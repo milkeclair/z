@@ -81,7 +81,7 @@ z.cls.attr() {
 
   local key="$z_cls_drawing:$attribute"
 
-  if z.hash.has.key z_cls_defaults "key=$key"; then
+  if z.var.hash.has.key z_cls_defaults "key=$key"; then
     z.io.error "Attribute $attribute already exists."
     z_cls_draw_failed=1
     return 1

@@ -6,14 +6,14 @@
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.to_arr hash
+#  z.var.hash.to_arr hash
 #  # REPLY: ("name:John")
-z.hash.to_arr() {
-  z.hash.entries "$1"
+z.var.hash.to_arr() {
+  z.var.hash.entries "$1"
   local -A values=("${REPLY[@]}")
   local arr=()
 
-  z.hash.keys values
+  z.var.hash.keys values
   for key in "${REPLY[@]}"; do
     arr+=("$key:$values[$key]")
   done
@@ -31,18 +31,18 @@ z.hash.to_arr() {
 # example:
 #  local -A hash1=(name "John")
 #  local -A hash2=(age "30")
-#  z.hash.merge base=hash1 other=hash2
+#  z.var.hash.merge base=hash1 other=hash2
 #  local -A merged=($REPLY)
 #  # merged[name]: "John"
 #  # merged[age]: "30"
-z.hash.merge() {
+z.var.hash.merge() {
   z.arg.named base $@ && local base=$REPLY
   z.arg.named other $@ && local other=$REPLY
 
-  z.hash.entries "$base"
+  z.var.hash.entries "$base"
   local -A merged_hash=("${REPLY[@]}")
-  z.hash.entries "$other"
+  z.var.hash.entries "$other"
   merged_hash+=("${REPLY[@]}")
 
-  z.hash.entries merged_hash
+  z.var.hash.entries merged_hash
 }

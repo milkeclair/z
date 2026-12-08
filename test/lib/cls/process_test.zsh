@@ -161,7 +161,7 @@ z.t.describe "z.cls.method"; {
       z.cls.draw EmptyMethod
         z.cls.method empty ''
 
-        z.hash.has.key z_cls_bodies key=EmptyMethod:empty
+        z.var.hash.has.key z_cls_bodies key=EmptyMethod:empty
 
         z.t.expect.status.is.true
         z.t.expect.is.null "$z_cls_bodies[EmptyMethod:empty]"
@@ -216,7 +216,7 @@ z.t.describe "z.cls.drew"; {
 
       z.t.expect.status.is.false
 
-      z.hash.has.key z_cls_classes key=InvalidAttributeClass
+      z.var.hash.has.key z_cls_classes key=InvalidAttributeClass
 
       z.t.expect.status.is.false
     }
@@ -305,7 +305,7 @@ z.t.describe "z.cls.new"; {
         z.t.expect.status.is.false
         z.t.expect.is.null "$object"
 
-        z.hash.count z_cls_instances
+        z.var.hash.count z_cls_instances
 
         z.t.expect.reply 0
       }
@@ -322,7 +322,7 @@ z.t.describe "z.cls.new"; {
 
         z.t.expect.status.is.false
 
-        z.hash.count z_cls_instances
+        z.var.hash.count z_cls_instances
 
         z.t.expect.reply 0
       }
@@ -909,7 +909,7 @@ z.t.describe "z.cls.delete"; {
 
         z.t.expect.status.is.false
 
-        z.hash.count z_cls_instances
+        z.var.hash.count z_cls_instances
 
         z.t.expect.reply 0
       }

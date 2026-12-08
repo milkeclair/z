@@ -28,7 +28,7 @@ z.completion.argument.spec._index() {
     esac
   done
 
-  z.hash.entries indexed
+  z.var.hash.entries indexed
 }
 
 # 1つの単語へ対応する仕様を選び、位置引数の数を進める
@@ -47,7 +47,7 @@ z.completion.argument.spec._match() {
   z.arg.named specs "$@" && local specs_name=$REPLY
   z.arg.named position "$@" && local position=$REPLY
   z.arg.named value "$@" && local value=$REPLY
-  z.hash.entries "$specs_name"
+  z.var.hash.entries "$specs_name"
   local -A parameters=("${REPLY[@]}")
   local name_pattern='^[^=]+='
   z.str.match "$value" "$name_pattern"

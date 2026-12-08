@@ -26,5 +26,5 @@ z.wtproxy._state.entry() {
     entry[$port_key]=$REPLY
   done
 
-  z.hash.entries entry
+  z.var.hash.entries entry
 }

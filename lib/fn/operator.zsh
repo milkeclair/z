@@ -14,7 +14,7 @@ z.fn.exists() {
   local name=$1
   local key
 
-  z.hash.keys z_fn_set
+  z.var.hash.keys z_fn_set
   for key in $REPLY; do
     z.is.eq $key $name && return 0
   done

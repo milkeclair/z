@@ -21,7 +21,7 @@ z.completion.cache._dump() {
     "typeset -g z_completion_cache_ready=false"
   )
 
-  z.hash.keys z_completion_docs
+  z.var.hash.keys z_completion_docs
   z.arr.sort "${REPLY[@]}"
   local doc_names=("${REPLY[@]}")
   local key function_name
@@ -31,7 +31,7 @@ z.completion.cache._dump() {
     lines+=("z_completion_docs+=($REPLY[1] $REPLY[2])")
   done
 
-  z.hash.keys z_completion_argument_specs
+  z.var.hash.keys z_completion_argument_specs
   z.arr.sort "${REPLY[@]}"
   local spec_names=("${REPLY[@]}")
   for function_name in "${spec_names[@]}"; do

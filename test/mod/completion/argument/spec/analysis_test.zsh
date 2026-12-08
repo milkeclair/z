@@ -19,7 +19,7 @@ z.t.describe "z.completion.argument.spec._index"; {
       local -A actual=("${REPLY[@]}")
 
       z.t.expect "$actual[last]" 0
-      z.hash.count actual
+      z.var.hash.count actual
       z.t.expect.reply 1
     }
   }

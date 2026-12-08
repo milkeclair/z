@@ -6,9 +6,9 @@
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.keys hash
+#  z.var.hash.keys hash
 #  # REPLY: ("name")
-z.hash.keys() {
+z.var.hash.keys() {
   local hash_name=$1
 
   REPLY=("${(@Pk)hash_name}")
@@ -22,9 +22,9 @@ z.hash.keys() {
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.values hash
+#  z.var.hash.values hash
 #  # REPLY: ("John")
-z.hash.values() {
+z.var.hash.values() {
   local hash_name=$1
 
   REPLY=("${(@Pv)hash_name}")
@@ -38,9 +38,9 @@ z.hash.values() {
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.entries hash
+#  z.var.hash.entries hash
 #  # REPLY: ("name" "John")
-z.hash.entries() {
+z.var.hash.entries() {
   local hash_name=$1
 
   REPLY=("${(@Pkv)hash_name}")
@@ -54,10 +54,10 @@ z.hash.entries() {
 #
 # example:
 #  local -A hash=(name "John" age "30")
-#  z.hash.count hash
+#  z.var.hash.count hash
 #  # REPLY: 2
-z.hash.count() {
-  z.hash.entries "$1"
+z.var.hash.count() {
+  z.var.hash.entries "$1"
   local -A hash_ref=("${REPLY[@]}")
 
   REPLY=${#hash_ref}

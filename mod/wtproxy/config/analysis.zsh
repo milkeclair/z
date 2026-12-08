@@ -29,7 +29,7 @@ z.wtproxy._config() {
   config[pid_file]="$state_dir/$config[project].pid"
   config[log_file]="$state_dir/$config[project].log"
 
-  z.hash.entries config
+  z.var.hash.entries config
 }
 
 # wtproxyの設定値を1つ取得する
@@ -62,21 +62,21 @@ z.wtproxy._config.value() {
 #  local -A config=($REPLY)
 #  # config: proxy_port_1=3000、proxy_port_2=5432、proxy_port_3=5173
 z.wtproxy._config.values() {
-  z.hash.entries z_wtproxy_default_config_values
+  z.var.hash.entries z_wtproxy_default_config_values
   local -A config=("${REPLY[@]}")
 
   z.wtproxy._config.file.values
   local -A file_config=("${(@)REPLY}")
 
-  z.hash.merge base=config other=file_config
+  z.var.hash.merge base=config other=file_config
   config=("${(@)REPLY}")
 
   # envがconfig fileより優先
   z.wtproxy._config.port.env.values
   local -A env_config=("${(@)REPLY}")
 
-  z.hash.merge base=config other=env_config
+  z.var.hash.merge base=config other=env_config
   config=("${(@)REPLY}")
 
-  z.hash.entries config
+  z.var.hash.entries config
 }

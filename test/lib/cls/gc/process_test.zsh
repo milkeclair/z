@@ -19,7 +19,7 @@ z.t.describe "z.cls.gc._collect"; {
             } || return
           done
 
-          z.hash.count z_cls_instances
+          z.var.hash.count z_cls_instances
           z.int.is.lt "$REPLY" 70
         } always {
           z_cls_gc_allocations=64

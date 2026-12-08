@@ -7,9 +7,9 @@
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.has.not.key hash key=age
+#  z.var.hash.has.not.key hash key=age
 #  # return: 0
-z.hash.has.not.key() {
+z.var.hash.has.not.key() {
   z.arg.named.shift key $@ && local hash_name=$REPLY
   z.arg.named key $@ && local key=$REPLY
 
@@ -27,9 +27,9 @@ z.hash.has.not.key() {
 #
 # example:
 #  local -A hash=(name "")
-#  z.hash.has.not.value hash key=name
+#  z.var.hash.has.not.value hash key=name
 #  # return: 0
-z.hash.has.not.value() {
+z.var.hash.has.not.value() {
   z.arg.named key $@ && local key=$REPLY
   z.arg.named.shift key $@ && local hash_name=$REPLY
 

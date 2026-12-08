@@ -1,13 +1,13 @@
 source ${z_main}
 
-z.t.describe "z.hash.keys"; {
+z.t.describe "z.var.hash.keys"; {
   z.t.context "name, ageを持つハッシュが渡された場合"; {
     z.t.it "キーだけが返る"; {
       local -A hash
       hash[name]="John"
       hash[age]="30"
 
-      z.hash.keys hash
+      z.var.hash.keys hash
       local rep=$REPLY
 
       z.t.expect.includes $rep "name"
@@ -19,7 +19,7 @@ z.t.describe "z.hash.keys"; {
     z.t.it "単一の真偽値風キーを変換せず配列で返す"; {
       local -A hash=([true]="value")
 
-      z.hash.keys hash
+      z.var.hash.keys hash
       local result=("${REPLY[@]}")
 
       z.t.expect "${#result[@]}" 1
@@ -29,7 +29,7 @@ z.t.describe "z.hash.keys"; {
     z.t.it "空のハッシュを空配列で返す"; {
       local -A hash=()
 
-      z.hash.keys hash
+      z.var.hash.keys hash
       local result=("${REPLY[@]}")
 
       z.t.expect "${#result[@]}" 0
@@ -37,14 +37,14 @@ z.t.describe "z.hash.keys"; {
   }
 }
 
-z.t.describe "z.hash.values"; {
+z.t.describe "z.var.hash.values"; {
   z.t.context "nameにJohn, ageに30を持つハッシュが渡された場合"; {
     z.t.it "値だけが返る"; {
       local -A hash
       hash[name]="John"
       hash[age]="30"
 
-      z.hash.values hash
+      z.var.hash.values hash
       local rep=$REPLY
 
       z.t.expect.includes $rep "John"
@@ -56,21 +56,21 @@ z.t.describe "z.hash.values"; {
     z.t.it "空の配列を返す"; {
       local -A empty_hash
 
-      z.hash.values empty_hash
+      z.var.hash.values empty_hash
 
       z.t.expect.reply.is.null
     }
   }
 }
 
-z.t.describe "z.hash.entries"; {
+z.t.describe "z.var.hash.entries"; {
   z.t.context "nameにJohn, ageに30を持つハッシュが渡された場合"; {
     z.t.it "keyとvalueのペアが交互に返る"; {
       local -A hash
       hash[name]="John"
       hash[age]="30"
 
-      z.hash.entries hash
+      z.var.hash.entries hash
       local rep=$REPLY
 
       z.t.expect.includes $rep "name"
@@ -84,12 +84,12 @@ z.t.describe "z.hash.entries"; {
     z.t.it "空の値と書式風の値を含む組を保持する"; {
       local -A hash=([empty]="" [word]="keep_empty=true" [flag]="false")
 
-      z.hash.entries hash
+      z.var.hash.entries hash
       local result=("${REPLY[@]}")
       local -A entries=("${result[@]}")
 
       z.t.expect "${#result[@]}" 6
-      z.hash.has.key entries key=empty
+      z.var.hash.has.key entries key=empty
 
       z.t.expect.status.is.true
       z.t.expect.is.null "${entries[empty]}"
@@ -100,7 +100,7 @@ z.t.describe "z.hash.entries"; {
     z.t.it "空のハッシュを空配列で返す"; {
       local -A hash=()
 
-      z.hash.entries hash
+      z.var.hash.entries hash
       local result=("${REPLY[@]}")
 
       z.t.expect "${#result[@]}" 0
@@ -108,7 +108,7 @@ z.t.describe "z.hash.entries"; {
   }
 }
 
-z.t.describe "z.hash.count"; {
+z.t.describe "z.var.hash.count"; {
   z.t.context "要素があるハッシュが渡された場合"; {
     z.t.it "要素数を返す"; {
       local -A hash
@@ -116,7 +116,7 @@ z.t.describe "z.hash.count"; {
       hash[age]="30"
       hash[city]="Tokyo"
 
-      z.hash.count hash
+      z.var.hash.count hash
 
       z.t.expect.reply "3"
     }
@@ -126,7 +126,7 @@ z.t.describe "z.hash.count"; {
     z.t.it "0を返す"; {
       local -A empty_hash
 
-      z.hash.count empty_hash
+      z.var.hash.count empty_hash
 
       z.t.expect.reply "0"
     }
@@ -137,7 +137,7 @@ z.t.describe "z.hash.count"; {
       local -A single_hash
       single_hash[key]="value"
 
-      z.hash.count single_hash
+      z.var.hash.count single_hash
 
       z.t.expect.reply "1"
     }

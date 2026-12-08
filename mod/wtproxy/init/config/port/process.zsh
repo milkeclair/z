@@ -37,7 +37,7 @@ z.wtproxy.init._config.port.value() {
 #  # REPLY: ("proxy_port_1" "proxy_port_2" "proxy_port_3" "proxy_port_4")
 z.wtproxy.init._config.port.keys() {
   z.group "default values"; {
-    z.hash.keys z_wtproxy_default_config_values
+    z.var.hash.keys z_wtproxy_default_config_values
     local -a keys=("${(@)REPLY}")
   }
 
@@ -53,7 +53,7 @@ z.wtproxy.init._config.port.keys() {
   z.group "environment proxy config"; {
     z.wtproxy._config.port.env.values
     local -A env_config=("${(@)REPLY}")
-    z.hash.keys env_config
+    z.var.hash.keys env_config
     keys+=("${(@)REPLY}")
   }
 
