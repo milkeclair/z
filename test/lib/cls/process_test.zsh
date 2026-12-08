@@ -1072,3 +1072,39 @@ z.t.describe "z.cls.delete"; {
     }
   }
 }
+
+z.t.describe "z.cls.attr"; {
+  z.t.context "辞書の既定値を複数行で設定する場合"; {
+    z.t.it "配列の中の辞書をパスで取得できる"; {
+      () {
+        z.cls.draw NestedDefaults
+          z.cls.attr settings type=hash default='{
+            "roles": [{"team": "ops"}],
+            "enabled": false
+          }'
+        z.cls.drew
+        local object=""
+        z.cls.new NestedDefaults object
+
+        $object.settings.get path=/roles/0/team
+
+        z.t.expect.reply ops
+
+        z.cls.delete object
+      }
+    }
+  }
+
+  z.t.context "既定値の型が宣言と異なる場合"; {
+    z.t.it "クラス定義を拒否する"; {
+      () {
+        z.t.mock name=z.io.error
+        z.cls.draw InvalidCollectionDefault
+          z.cls.attr settings type=hash default='[]'
+        z.cls.drew
+
+        z.t.expect.status.is.false
+      }
+    }
+  }
+}

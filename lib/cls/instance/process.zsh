@@ -67,6 +67,9 @@ z.cls.instance._release() {
   local attribute
   for attribute in "${REPLY[@]}"; do
     unset "z_cls_scalars[$instance_id:$attribute]"
+    if z.var.exists "z_cls_attribute_types[$class_name:$attribute]"; then
+      unset "z_cls_hash_${instance_id}_$attribute"
+    fi
   done
 
   unset "z_cls_instances[$instance_id]" "z_cls_active[$instance_id]"

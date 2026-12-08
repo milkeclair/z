@@ -36,10 +36,11 @@ z.cls.draw() {
   return 1
 }
 
-# 定義中のクラスにスカラー属性と初期値を登録する。
+# 定義中のクラスに属性と初期値を登録する。
 #
 # $1: 属性名
-# $default: 空文字列を含む属性の初期値
+# $default?: 文字列の初期値。辞書・配列はJSONで指定する
+# $type?: hashまたはarray。省略時は文字列
 # REPLY: null
 # return: 0|1
 #
@@ -57,16 +58,21 @@ z.cls.attr() {
   fi
 
   local REPLY=""
-  local -a input_args=("$@")
-  local -A parsed_named=([default]="")
-  local -a parsed_args=()
+  local -a input_args=("$@") parsed_args=()
+  local -A parsed_named=([default]="" [type]="")
 
   z.arg.parse input=input_args named=parsed_named rest=parsed_args
-  z.arr.count "${parsed_args[@]}"
+  local argument defaults=0 types=0
+  for argument in "$@"; do
+    case $argument in
+      default=*) (( ++defaults )) ;;
+      type=*) (( ++types )) ;;
+    esac
+  done
 
-  # 指定されたdefault=を数え、省略や重複と区別する。
-  if z.int.is.not.eq "$#" 2 || z.int.is.not.eq "$REPLY" 1; then
-    z.io.error "Expected an attribute name and one default= argument."
+  if (( ${#parsed_args} != 1 || defaults > 1 || types > 1 ||
+        $# != 1 + defaults + types || defaults + types == 0 )); then
+    z.io.error "Expected an attribute name and default= or type=."
     z_cls_draw_failed=1
     return 1
   fi
@@ -87,7 +93,35 @@ z.cls.attr() {
     return 1
   fi
 
-  z_cls_defaults[$key]=${parsed_named[default]}
+  if (( types )); then
+    local kind=$parsed_named[type]
+    local initial=$parsed_named[default]
+    case $kind in
+      hash) (( defaults )) || initial='{}' ;;
+      array) (( defaults )) || initial='[]' ;;
+      *)
+        z.io.error "Expected type=hash or type=array for attribute $attribute."
+        z_cls_draw_failed=1
+        return 1
+        ;;
+    esac
+
+    local -A parsed_default=()
+    if ! z.hash.json._load parsed_default "$initial" || z.is.not.eq "$REPLY" "$kind"; then
+      z.io.error "Expected a JSON $kind as the initial value of $attribute."
+      z_cls_draw_failed=1
+      return 1
+    fi
+
+    local default_table="z_cls_hash_default_${#z_cls_drawing}_${z_cls_drawing}_$attribute"
+    typeset -gA "$default_table"
+    z.var.hash.entries parsed_default
+    set -A "$default_table" "${REPLY[@]}"
+    z_cls_defaults[$key]=$default_table
+    z_cls_attribute_types[$key]=$kind
+  else
+    z_cls_defaults[$key]=$parsed_named[default]
+  fi
   z_cls_class_attrs[$z_cls_drawing]+="$attribute "
 }
 
