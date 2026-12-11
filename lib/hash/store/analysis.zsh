@@ -12,8 +12,10 @@
 #  # REPLY: hash
 z.hash.store._read() {
   local z_hash_key="$2:$1"
+  # z.var.hash.has.key の通常の添字では、] や $ を含むキーをそのまま引けない。
   local z_hash_entry="${z_hash_target}[(e)\$z_hash_key]"
-  if (( ${(P)+z_hash_entry} )); then
+  if z.var.exists "$z_hash_entry"; then
+    # z.var.get を使うと、スカラーを読んだ場合も返り値が配列になる。
     REPLY=${(P)z_hash_entry}
     return 0
   fi
@@ -23,13 +25,13 @@ z.hash.store._read() {
   while true; do
     local z_hash_mask="mask:$z_hash_ancestor"
     local z_hash_mask_entry="${z_hash_target}[(e)\$z_hash_mask]"
-    (( ${(P)+z_hash_mask_entry} )) && return 1
+    z.var.exists "$z_hash_mask_entry" && return 1
     z.is.null "$z_hash_ancestor" && break
     z_hash_ancestor=${z_hash_ancestor%/*}
   done
 
   z_hash_entry="${z_hash_default}[(e)\$z_hash_key]"
-  (( ${(P)+z_hash_entry} )) || return
+  z.var.exists "$z_hash_entry" || return
   REPLY=${(P)z_hash_entry}
 }
 

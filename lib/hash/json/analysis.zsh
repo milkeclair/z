@@ -65,7 +65,7 @@ z.hash.json._render() {
       esac
     fi
 
-    if (( z_hash_indices[z_hash_top] == z_hash_counts[z_hash_top] )); then
+    if z.is.eq "$z_hash_indices[z_hash_top]" "$z_hash_counts[z_hash_top]"; then
       case $z_hash_kinds[z_hash_top] in
         hash) z_hash_output+='}' ;;
         array) z_hash_output+=']' ;;

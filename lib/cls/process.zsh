@@ -70,8 +70,8 @@ z.cls.attr() {
     esac
   done
 
-  if (( ${#parsed_args} != 1 || defaults > 1 || types > 1 ||
-        $# != 1 + defaults + types || defaults + types == 0 )); then
+  if z.is.not.eq "${#parsed_args}" 1 || z.int.is.gt "$defaults" 1 ||
+    z.int.is.gt "$types" 1 || z.is.eq "$(( defaults + types ))" 0; then
     z.io.error "Expected an attribute name and default= or type=."
     z_cls_draw_failed=1
     return 1
@@ -93,12 +93,12 @@ z.cls.attr() {
     return 1
   fi
 
-  if (( types )); then
+  if z.is.not.eq "$types" 0; then
     local kind=$parsed_named[type]
     local initial=$parsed_named[default]
     case $kind in
-      hash) (( defaults )) || initial='{}' ;;
-      array) (( defaults )) || initial='[]' ;;
+      hash) z.is.not.eq "$defaults" 0 || initial='{}' ;;
+      array) z.is.not.eq "$defaults" 0 || initial='[]' ;;
       *)
         z.io.error "Expected type=hash or type=array for attribute $attribute."
         z_cls_draw_failed=1

@@ -20,7 +20,8 @@ z.hash.set() {
   local z_hash_target=$1 z_hash_pointer=$REPLY
 
   z.str.start_with "$3" type= || return
-  local z_hash_kind=${3#type=}
+  z.str.remove.prefix "$3" type=
+  local z_hash_kind=$REPLY
   shift 3
   case $z_hash_kind in
     string) z.is.eq "$#" 1 || return ;;
