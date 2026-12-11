@@ -13,7 +13,7 @@ z.wtproxy._config.port.env.values() {
 
   local -A config=()
 
-  z.hash.keys parameters
+  z.var.hash.keys parameters
   for env_name in ${(@)REPLY}; do
     z.wtproxy._config.file.key $env_name || continue
     local key=$REPLY
@@ -23,5 +23,5 @@ z.wtproxy._config.port.env.values() {
     z.is.not.null "$value" && config[$key]=$value
   done
 
-  z.hash.entries config
+  z.var.hash.entries config
 }

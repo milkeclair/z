@@ -9,7 +9,7 @@
 #  # return: 0
 #  # 変更後: _comps[z.arg.get]="_z_completion"
 z.completion.compdef._register() {
-  if ! z.hash.has.key functions key=compdef; then
+  if ! z.var.hash.has.key functions key=compdef; then
     return 1
   fi
 

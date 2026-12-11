@@ -10,7 +10,7 @@ typeset -A z_t_mock_originals=()
 #  z.t._state.mock_originals
 #  # REPLY: ("my_func")
 z.t._state.mock_originals() {
-  z.hash.keys z_t_mock_originals
+  z.var.hash.keys z_t_mock_originals
   return 0
 }
 

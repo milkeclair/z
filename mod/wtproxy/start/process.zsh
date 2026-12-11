@@ -74,7 +74,7 @@ z.wtproxy.start._serve() {
     local -A ready=()
     zselect -A ready $listener_fds || return 1
 
-    z.hash.keys ready
+    z.var.hash.keys ready
     for listener_fd in "${REPLY[@]}"; do
       z.wtproxy.start._serve.accept "$listener_fd" "$listener_keys[$listener_fd]" "${(@)listener_fds}"
     done

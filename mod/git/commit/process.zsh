@@ -71,7 +71,7 @@ z.git.commit() {
     local -A args=("${(@)REPLY}")
     local tag=$args[tag] && local message=$args[message] && local ticket=$args[ticket]
 
-    z.hash.entries args
+    z.var.hash.entries args
     z.git.commit._arg.extract.opts "${REPLY[@]}"
     local opts=(${(@)REPLY})
   }
@@ -112,7 +112,7 @@ z.git.commit.tdd() {
     local -A args=("${(@)REPLY}")
     local tag=$args[tag] && local message=$args[message] && local ticket=$args[ticket]
 
-    z.hash.entries args
+    z.var.hash.entries args
     z.git.commit._arg.extract.opts "${REPLY[@]}"
     local opts=(${(@)REPLY})
   }

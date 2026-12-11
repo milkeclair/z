@@ -1,145 +1,72 @@
 source ${z_main}
 
-z.t.describe "z.hash.keys"; {
-  z.t.context "name, ageを持つハッシュが渡された場合"; {
-    z.t.it "キーだけが返る"; {
-      local -A hash
-      hash[name]="John"
-      hash[age]="30"
+z.t.describe "z.hash.get"; {
+  z.t.context "配列を取得する場合"; {
+    z.t.it "要素の順序と空文字列を保ってZsh配列に代入できる"; {
+      local -A config=()
+      z.hash.set config path=/tags type=array 'read only' ''
 
-      z.hash.keys hash
-      local rep=$REPLY
+      z.hash.get config path=/tags
+      local -a tags=("${REPLY[@]}")
 
-      z.t.expect.includes $rep "name"
-      z.t.expect.includes $rep "age"
+      z.t.expect "${#tags}" 2
+      z.t.expect "$tags[1]" 'read only'
+      z.t.expect.is.null "$tags[2]"
     }
   }
 
-  z.t.context "値をそのまま取得する場合"; {
-    z.t.it "単一の真偽値風キーを変換せず配列で返す"; {
-      local -A hash=([true]="value")
+  z.t.context "辞書を取得する場合"; {
+    z.t.it "キーと値の組をZsh連想配列に代入できる"; {
+      local -A config=()
+      z.hash.set config path=/user type=hash
+      z.hash.set config 'path=/user/display name' type=string ''
+      z.hash.set config path=/user/roles type=array 'read only'
 
-      z.hash.keys hash
-      local result=("${REPLY[@]}")
+      z.hash.get config path=/user
+      local -A user=("${REPLY[@]}")
 
-      z.t.expect "${#result[@]}" 1
-      z.t.expect "${result[1]}" "true"
-    }
-
-    z.t.it "空のハッシュを空配列で返す"; {
-      local -A hash=()
-
-      z.hash.keys hash
-      local result=("${REPLY[@]}")
-
-      z.t.expect "${#result[@]}" 0
-    }
-  }
-}
-
-z.t.describe "z.hash.values"; {
-  z.t.context "nameにJohn, ageに30を持つハッシュが渡された場合"; {
-    z.t.it "値だけが返る"; {
-      local -A hash
-      hash[name]="John"
-      hash[age]="30"
-
-      z.hash.values hash
-      local rep=$REPLY
-
-      z.t.expect.includes $rep "John"
-      z.t.expect.includes $rep "30"
+      z.t.expect "${#user}" 2
+      z.t.expect.is.null "$user[display name]"
+      z.t.expect "$user[roles]" '["read only"]'
     }
   }
 
-  z.t.context "空のハッシュが渡された場合"; {
+  z.t.context "キーにスラッシュやチルダがある場合"; {
+    z.t.it "パスのエスケープから元のキーを解決する"; {
+      local -A config=()
+      z.hash.set config path=/a~1b~0 type=string found
+
+      z.hash.get config path=/a~1b~0
+
+      z.t.expect.reply found
+    }
+  }
+
+  z.t.context "空のコンテナを取得する場合"; {
     z.t.it "空の配列を返す"; {
-      local -A empty_hash
+      local -A config=()
+      z.hash.set config path=/empty type=array
 
-      z.hash.values empty_hash
+      z.hash.get config path=/empty
+      local -a items=("${REPLY[@]}")
 
-      z.t.expect.reply.is.null
+      z.t.expect "${#items}" 0
     }
   }
 }
 
-z.t.describe "z.hash.entries"; {
-  z.t.context "nameにJohn, ageに30を持つハッシュが渡された場合"; {
-    z.t.it "keyとvalueのペアが交互に返る"; {
-      local -A hash
-      hash[name]="John"
-      hash[age]="30"
+z.t.describe "z.hash.keys"; {
+  z.t.context "辞書に子の辞書がある場合"; {
+    z.t.it "直下のキーだけを返す"; {
+      local -A config=()
+      z.hash.set config path=/a~1b type=hash
+      z.hash.set config path=/a~1b/child type=number 2
 
-      z.hash.entries hash
-      local rep=$REPLY
+      z.hash.keys config path=
+      local -a keys=("${REPLY[@]}")
 
-      z.t.expect.includes $rep "name"
-      z.t.expect.includes $rep "John"
-      z.t.expect.includes $rep "age"
-      z.t.expect.includes $rep "30"
-    }
-  }
-
-  z.t.context "値をそのまま取得する場合"; {
-    z.t.it "空の値と書式風の値を含む組を保持する"; {
-      local -A hash=([empty]="" [word]="keep_empty=true" [flag]="false")
-
-      z.hash.entries hash
-      local result=("${REPLY[@]}")
-      local -A entries=("${result[@]}")
-
-      z.t.expect "${#result[@]}" 6
-      z.hash.has.key entries key=empty
-
-      z.t.expect.status.is.true
-      z.t.expect.is.null "${entries[empty]}"
-      z.t.expect "${entries[word]}" "keep_empty=true"
-      z.t.expect "${entries[flag]}" "false"
-    }
-
-    z.t.it "空のハッシュを空配列で返す"; {
-      local -A hash=()
-
-      z.hash.entries hash
-      local result=("${REPLY[@]}")
-
-      z.t.expect "${#result[@]}" 0
-    }
-  }
-}
-
-z.t.describe "z.hash.count"; {
-  z.t.context "要素があるハッシュが渡された場合"; {
-    z.t.it "要素数を返す"; {
-      local -A hash
-      hash[name]="John"
-      hash[age]="30"
-      hash[city]="Tokyo"
-
-      z.hash.count hash
-
-      z.t.expect.reply "3"
-    }
-  }
-
-  z.t.context "空のハッシュが渡された場合"; {
-    z.t.it "0を返す"; {
-      local -A empty_hash
-
-      z.hash.count empty_hash
-
-      z.t.expect.reply "0"
-    }
-  }
-
-  z.t.context "1つの要素を持つハッシュが渡された場合"; {
-    z.t.it "1を返す"; {
-      local -A single_hash
-      single_hash[key]="value"
-
-      z.hash.count single_hash
-
-      z.t.expect.reply "1"
+      z.t.expect "${#keys}" 1
+      z.t.expect "$keys[1]" 'a/b'
     }
   }
 }

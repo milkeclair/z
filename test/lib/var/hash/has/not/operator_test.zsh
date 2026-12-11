@@ -1,12 +1,12 @@
 source ${z_main}
 
-z.t.describe "z.hash.has.not.key"; {
+z.t.describe "z.var.hash.has.not.key"; {
   z.t.context "指定したキーが存在しない場合"; {
     z.t.it "成功ステータスを返す"; {
       local -A hash
       hash[name]="John"
 
-      z.hash.has.not.key hash key=age
+      z.var.hash.has.not.key hash key=age
       z.t.expect.status.is.true
       unset hash
     }
@@ -16,7 +16,7 @@ z.t.describe "z.hash.has.not.key"; {
     z.t.it "成功ステータスを返す"; {
       local -A empty_hash
 
-      z.hash.has.not.key empty_hash key=any_key
+      z.var.hash.has.not.key empty_hash key=any_key
       z.t.expect.status.is.true
       unset empty_hash
     }
@@ -27,7 +27,7 @@ z.t.describe "z.hash.has.not.key"; {
       local -A hash
       hash[name]="John"
 
-      z.hash.has.not.key hash key=name
+      z.var.hash.has.not.key hash key=name
       z.t.expect.status.is.false
       unset hash
     }
@@ -36,20 +36,20 @@ z.t.describe "z.hash.has.not.key"; {
       local -A hash
       hash[name]=""
 
-      z.hash.has.not.key hash key=name
+      z.var.hash.has.not.key hash key=name
       z.t.expect.status.is.false
       unset hash
     }
   }
 }
 
-z.t.describe "z.hash.has.not.value"; {
+z.t.describe "z.var.hash.has.not.value"; {
   z.t.context "指定したキーの値が空の場合"; {
     z.t.it "成功ステータスを返す"; {
       local -A hash
       hash[name]=""
 
-      z.hash.has.not.value hash key=name
+      z.var.hash.has.not.value hash key=name
       z.t.expect.status.is.true
       unset hash
     }
@@ -60,7 +60,7 @@ z.t.describe "z.hash.has.not.value"; {
       local -A hash
       hash[name]="John"
 
-      z.hash.has.not.value hash key=unknown
+      z.var.hash.has.not.value hash key=unknown
       z.t.expect.status.is.true
       unset hash
     }
@@ -71,7 +71,7 @@ z.t.describe "z.hash.has.not.value"; {
       local -A hash
       hash[name]="John"
 
-      z.hash.has.not.value hash key=name
+      z.var.hash.has.not.value hash key=name
       z.t.expect.status.is.false
       unset hash
     }
@@ -81,7 +81,7 @@ z.t.describe "z.hash.has.not.value"; {
     z.t.it "成功ステータスを返す"; {
       local -A empty_hash
 
-      z.hash.has.not.value empty_hash key=any_key
+      z.var.hash.has.not.value empty_hash key=any_key
       z.t.expect.status.is.true
       unset empty_hash
     }

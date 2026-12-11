@@ -29,7 +29,7 @@ z.completion.cache.build.docs._from_file() {
     local trimmed_line=$REPLY
     if z.completion.cache.build.line._function_name "$line" "$trimmed_line"; then
       local function_name=$REPLY
-      if z.hash.has.key functions "key=$function_name" &&
+      if z.var.hash.has.key functions "key=$function_name" &&
         z.int.is.positive ${#docs_lines[@]}; then
         z.arr.join.line "${docs_lines[@]}"
         z.help._strip_comment_prefix "$REPLY"

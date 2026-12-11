@@ -62,7 +62,7 @@ z.help.mod._show_readme() {
 z.help._show_function_docs() {
   local function_name=$1
 
-  if ! z.hash.has.key functions "key=$function_name"; then
+  if ! z.var.hash.has.key functions "key=$function_name"; then
     z.io.error "Function not found: $function_name"
     return 1
   fi
