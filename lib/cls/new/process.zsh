@@ -30,7 +30,11 @@ z.cls.new._validate() {
       ;;
   esac
 
-  if z.is.not.null "${z_cls_instances[${(P)2}]-}"; then
+  local -a REPLY=()
+  z.var.get "$2"
+  local reference=$REPLY[1]
+
+  if z.is.not.null "$reference" && z.var.exists "z_cls_instances[$reference]"; then
     z.io.error "Instance variable $2 already holds a reference."
     return 1
   fi
