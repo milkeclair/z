@@ -404,7 +404,7 @@ z.t.describe "z.cls.capture._watch"; {
       output=("${(@f)$(
         local trap_line=before
         trap '
-          if [[ $funcstack[1] == z.cls.capture._watch ]]; then
+          if z.is.eq "$funcstack[1]" z.cls.capture._watch; then
             trap_line="assigned by DEBUG"
           fi
         ' DEBUG
