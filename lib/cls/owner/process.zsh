@@ -88,6 +88,7 @@ z.cls.owner._bind() {
 
   local z_cls_marker="z_cls_owner_$(( ++z_cls_next_owner_id ))"
 
+  # 通常の代入で作ったマークは所有変数のスコープと連動せず、所有者が消えた後も残る。
   builtin typeset -gT "$z_cls_binding=$z_cls_reference" "$z_cls_marker" || return 1
   builtin typeset -gr -- "$z_cls_binding" || return 1
 
