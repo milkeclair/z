@@ -16,7 +16,7 @@ z.t.describe "z.cls.draw"; {
       output=("${(@f)$(
         local result=before
         TRAPDEBUG() {
-          if [[ $funcstack[2] == z.cls.draw ]]; then
+          if z.is.eq "$funcstack[2]" z.cls.draw; then
             result=61
           fi
           return 0
@@ -248,7 +248,7 @@ z.t.describe "z.cls.abort"; {
       output=("${(@f)$(
         local key=before
         TRAPDEBUG() {
-          if [[ $ZSH_DEBUG_CMD == ': after_abort' ]]; then
+          if z.is.eq "$ZSH_DEBUG_CMD" ": after_abort"; then
             key=other
           fi
           return 0

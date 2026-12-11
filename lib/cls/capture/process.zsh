@@ -103,7 +103,7 @@ z.cls.capture._stop() {
     eval "$z_cls_debug_trap"
   fi
 
-  # 復元したDEBUGトラップに追加の関数呼び出しを見せずにオプションを戻す。
+  # z.is.eq を呼ぶと、復元済みのDEBUGトラップが関数内でも発火する。
   if [[ $z_cls_debug_before == on ]]; then
     setopt debugbeforecmd
   else

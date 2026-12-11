@@ -27,7 +27,7 @@ z.t.describe "z.cls.method.defined"; {
         local result=before
         z_cls_capture_done_result=1
         TRAPDEBUG() {
-          if [[ $funcstack[2] == z.cls.method.defined ]]; then
+          if z.is.eq "$funcstack[2]" z.cls.method.defined; then
             result=62
           fi
           return 0
