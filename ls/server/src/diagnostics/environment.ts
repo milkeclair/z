@@ -24,6 +24,7 @@ export function emptyShellEnvironment(): ShellEnvironment {
   return { kind: 'unavailable', reason: 'not-started' };
 }
 
+// zの関数に依存すると、zを読み込んでいないシェルでは関数の定義元を収集できない。
 const QUERY = [
   'builtin zmodload zsh/parameter || exit 1',
   'builtin rehash',
