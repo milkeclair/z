@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 env:
-  ZSH_VERSION: '5.9.2'
+  ZSH_VERSION: '5.9.3'
 
 jobs:
   test-zsh:
