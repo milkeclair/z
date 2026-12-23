@@ -1,8 +1,8 @@
 import { initializationSettings } from "./initializationSettings";
-import type { ZLsSettings } from "./initialize";
+import type { ZlsSettings } from "./initialize";
 import { isRecord } from "./isRecord";
 
-export function configurationSettings(value: unknown): ZLsSettings {
+export function configurationSettings(value: unknown): ZlsSettings {
 	if (!isRecord(value)) {
 		return initializationSettings({});
 	}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { collectFileFacts } from "../../src/diagnostics/facts";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 
 describe("collectFileFacts", () => {
 	describe("引数の使用状況を調べる場合", () => {
@@ -14,7 +14,7 @@ function positionalCases() {
 	test("位置パラメータの直接使用を数える", () => {
 		const body = 'print "$1"';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\ngreet() { " + body + " }\n",
@@ -29,7 +29,7 @@ function positionalCases() {
 	test("波括弧付きの位置パラメータ使用を数える", () => {
 		const body = 'print "$' + '{1}"';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\ngreet() { " + body + " }\n",
@@ -46,7 +46,7 @@ function localVariableCases() {
 	test("ローカル変数へ渡した位置パラメータ使用を数える", () => {
 		const body = 'local value="$1"; print "$value"';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\ngreet() { " + body + " }\n",
@@ -61,7 +61,7 @@ function localVariableCases() {
 	test("単引用内の位置パラメータを使用に数えない", () => {
 		const body = "print '$1'";
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\ngreet() { " + body + " }\n",
@@ -84,7 +84,7 @@ function localVariableCases() {
 function checkComment() {
 	const body = "# $1\n:";
 
-	const file = createZshFileHydration({
+	const file = hydrateFile({
 		sourceFile: "arguments.zsh",
 		file: "arguments.zsh",
 		content: "# $1: value\ngreet() { " + body + " }\n",

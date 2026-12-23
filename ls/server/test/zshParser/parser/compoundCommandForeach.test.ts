@@ -96,7 +96,7 @@ function branchesCases() {
 		expect(command.elseBody?.items).toHaveLength(1);
 		expect(command.syntax.postBodyRedirects[0].target?.raw).toBe("out");
 		expect(
-			findAll(result.ast, "functionDefinition").map(
+			findAll({ root: result.ast, kind: "functionDefinition" }).map(
 				(node) => node.header.names[0].raw,
 			),
 		).toEqual(["first", "second", "third"]);
@@ -114,7 +114,7 @@ function branchesCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);

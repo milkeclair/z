@@ -29,7 +29,7 @@ function heredocCases() {
 	test("複数heredocの演算子とそれぞれの終端の所有者を検索する", () => {
 		const source = "cat <<A <<B\none\nA\ntwo\nB\n";
 		const file = parse(source).ast;
-		const redirects = findAll(file, "redirect");
+		const redirects = findAll({ root: file, kind: "redirect" });
 		const query = createQueryContext(file);
 
 		expect(locate(query, source.indexOf("<<B"))?.node).toBe(redirects[1]);
@@ -44,8 +44,12 @@ function checkShared() {
 	).ast;
 	const syntaxObserver = vi.fn<(node: AstNode) => void>();
 	const relatedObserver = vi.fn<(node: AstNode) => void>();
-	walk(file, syntaxObserver);
-	walk(file, relatedObserver, { includeRelated: true });
+	walk({ root: file, visit: syntaxObserver });
+	walk({
+		root: file,
+		visit: relatedObserver,
+		options: { includeRelated: true },
+	});
 	const syntax = syntaxObserver.mock.calls.map(([node]) => node);
 	const related = relatedObserver.mock.calls.map(([node]) => node);
 
@@ -53,7 +57,7 @@ function checkShared() {
 	expect(
 		related.filter((node) => node.kind === "word" && node.raw === "config.zsh"),
 	).toHaveLength(1);
-	const definition = findAll(file, "functionDefinition")[0];
+	const definition = findAll({ root: file, kind: "functionDefinition" })[0];
 
 	expect(definition.header.leadingDoc?.comments[0]).toBe(file.comments[0]);
 	expect(related.filter((node) => node === file.comments[0])).toHaveLength(1);
@@ -67,7 +71,7 @@ function checkLeading() {
 	expect(locate(query, 2)).toMatchObject({
 		kind: "comment",
 		node: file.comments[0],
-		target: findAll(file, "functionDefinition")[0],
+		target: findAll({ root: file, kind: "functionDefinition" })[0],
 	});
 	const location = locate(query, source.indexOf("name") + 1);
 
@@ -93,14 +97,17 @@ function checkLeading() {
 function checkControl() {
 	const file = parse("helper() { print inner }\nprint outer\n").ast;
 	const observed = vi.fn<(value: string) => void>();
-	walk(file, (node) => {
-		if (node.kind === "functionDefinition") {
-			return "skip";
-		}
+	walk({
+		root: file,
+		visit: (node) => {
+			if (node.kind === "functionDefinition") {
+				return "skip";
+			}
 
-		if (node.kind === "word") {
-			observed(node.raw);
-		}
+			if (node.kind === "word") {
+				observed(node.raw);
+			}
+		},
 	});
 
 	expect(observed.mock.calls.map(([value]) => value)).toEqual([
@@ -108,7 +115,7 @@ function checkControl() {
 		"outer",
 	]);
 	const visitor = vi.fn<() => "stop">(() => "stop");
-	walk(file, visitor);
+	walk({ root: file, visit: visitor });
 
 	expect(visitor).toHaveBeenCalledTimes(1);
 }

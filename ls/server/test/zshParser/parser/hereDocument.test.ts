@@ -25,7 +25,7 @@ function missingCases() {
 			parsed.diagnostics.some((item) => item.kind === "unexpectedToken"),
 		).toBe(true);
 		expect(parsed.ast.comments).toHaveLength(1);
-		expect(findAll(parsed.ast, "hereDocument")).toEqual([]);
+		expect(findAll({ root: parsed.ast, kind: "hereDocument" })).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
 	});
 
@@ -38,7 +38,7 @@ function missingCases() {
 			parsed.diagnostics.some((item) => item.kind === "unexpectedToken"),
 		).toBe(true);
 		expect(parsed.ast.comments).toHaveLength(1);
-		expect(findAll(parsed.ast, "hereDocument")).toEqual([]);
+		expect(findAll({ root: parsed.ast, kind: "hereDocument" })).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
 	});
 
@@ -51,7 +51,7 @@ function missingCases() {
 			parsed.diagnostics.some((item) => item.kind === "unexpectedToken"),
 		).toBe(true);
 		expect(parsed.ast.comments).toHaveLength(1);
-		expect(findAll(parsed.ast, "hereDocument")).toEqual([]);
+		expect(findAll({ root: parsed.ast, kind: "hereDocument" })).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
 	});
 }
@@ -62,7 +62,9 @@ function continuationCases() {
 		const parsed = parse(source);
 
 		expect(Lexer.tokenize(source).diagnostics).toEqual([]);
-		expect(findAll(parsed.ast, "hereDocument")[0]).toMatchObject({
+		expect(
+			findAll({ root: parsed.ast, kind: "hereDocument" })[0],
+		).toMatchObject({
 			marker: { delimiter: "EOF", quoted: false },
 		});
 	});
@@ -72,7 +74,9 @@ function continuationCases() {
 		const parsed = parse(source);
 
 		expect(Lexer.tokenize(source).diagnostics).toEqual([]);
-		expect(findAll(parsed.ast, "hereDocument")[0]?.raw).toBe("EO\\\n\tF\n");
+		expect(findAll({ root: parsed.ast, kind: "hereDocument" })[0]?.raw).toBe(
+			"EO\\\n\tF\n",
+		);
 		expect(parsed.ast.body.items).toHaveLength(2);
 	});
 

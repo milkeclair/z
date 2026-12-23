@@ -12,9 +12,8 @@ function flushDelimiter(scanState: DelimiterProgress): DelimiterProgress {
 		return scanState;
 	}
 
-	const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-		Uint8Array.from(scanState.bytes),
-	);
+	// シェルの区切り語では、先頭のBOMも文字として照合される。
+	const text = Buffer.from(scanState.bytes).toString("utf8");
 
 	return {
 		...scanState,

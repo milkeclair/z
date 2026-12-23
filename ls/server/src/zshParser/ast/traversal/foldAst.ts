@@ -36,17 +36,28 @@ type FoldStep<State> = {
 	readonly control?: WalkControl;
 };
 
+type Reducer<State> = (input: {
+	readonly previous: State;
+	readonly node: AstNode;
+	readonly depth: number;
+}) => FoldStep<State>;
+
 type FoldProgress<State> = {
 	readonly result: State;
 	readonly tasks: Stack<Task> | null;
 };
 
-export function foldAst<State>(
-	root: AstNode,
-	initial: State,
-	reduce: (traversal: State, node: AstNode, depth: number) => FoldStep<State>,
-	options: WalkOptions = {},
-): State {
+export function foldAst<State>({
+	root,
+	initial,
+	reduce,
+	options = {},
+}: {
+	readonly root: AstNode;
+	readonly initial: State;
+	readonly reduce: Reducer<State>;
+	readonly options?: WalkOptions;
+}): State {
 	if (!options.includeRelated) {
 		return foldNodes({ root, initial, reduce, childCursor: syntaxChildCursor });
 	}
@@ -78,11 +89,7 @@ function foldNodes<State>({
 }: {
 	readonly root: AstNode;
 	readonly initial: State;
-	readonly reduce: (
-		traversal: State,
-		node: AstNode,
-		depth: number,
-	) => FoldStep<State>;
+	readonly reduce: Reducer<State>;
 	readonly childCursor: (node: AstNode) => ChildCursor | null;
 	readonly seen?: Map<AstNode, true>;
 }): State {
@@ -122,7 +129,11 @@ function foldNodes<State>({
 			return again({ ...traversal, tasks: remaining });
 		}
 
-		const result = reduce(traversal.result, task.node, task.depth);
+		const result = reduce({
+			previous: traversal.result,
+			node: task.node,
+			depth: task.depth,
+		});
 
 		if (result.control === "stop") {
 			return done(result.traversal);

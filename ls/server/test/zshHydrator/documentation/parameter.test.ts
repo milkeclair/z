@@ -12,7 +12,7 @@ describe("parseFunctionDocumentation", () => {
 function checkNamed() {
 	const comment = "# $behavior? [code]: commands to execute";
 	const kind = "namedParameterDoc";
-	const optional = true;
+	const isOptional = true;
 
 	const result = hydrate(comment);
 
@@ -21,7 +21,7 @@ function checkNamed() {
 		{
 			kind,
 			annotation: {
-				optional,
+				optional: isOptional,
 				valueType: "code",
 				description: "commands to execute",
 			},
@@ -41,7 +41,7 @@ function checkNamed() {
 function checkPosition() {
 	const comment = "# $1 [code]: commands to execute";
 	const kind = "positionalParameterDoc";
-	const optional = false;
+	const isOptional = false;
 
 	const result = hydrate(comment);
 
@@ -50,7 +50,7 @@ function checkPosition() {
 		{
 			kind,
 			annotation: {
-				optional,
+				optional: isOptional,
 				valueType: "code",
 				description: "commands to execute",
 			},
@@ -70,7 +70,7 @@ function checkPosition() {
 function checkRest() {
 	const comment = "# $@? [code]: commands to execute";
 	const kind = "restParameterDoc";
-	const optional = true;
+	const isOptional = true;
 
 	const result = hydrate(comment);
 
@@ -79,7 +79,7 @@ function checkRest() {
 		{
 			kind,
 			annotation: {
-				optional,
+				optional: isOptional,
 				valueType: "code",
 				description: "commands to execute",
 			},

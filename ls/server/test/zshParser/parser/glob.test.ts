@@ -20,9 +20,10 @@ function parenthesesCases() {
 
 		expect(parsed.diagnostics).toEqual([]);
 		expect(
-			findAll(parsed.ast, "simpleCommand")[0].invocation.arguments.map(
-				(word) => word.raw,
-			),
+			findAll({
+				root: parsed.ast,
+				kind: "simpleCommand",
+			})[0].invocation.arguments.map((word) => word.raw),
 		).toEqual(expected);
 		expect(
 			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
@@ -37,9 +38,10 @@ function parenthesesCases() {
 
 		expect(parsed.diagnostics).toEqual([]);
 		expect(
-			findAll(parsed.ast, "simpleCommand")[0].invocation.arguments.map(
-				(word) => word.raw,
-			),
+			findAll({
+				root: parsed.ast,
+				kind: "simpleCommand",
+			})[0].invocation.arguments.map((word) => word.raw),
 		).toEqual(expected);
 		expect(
 			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
@@ -56,9 +58,10 @@ function qualifierCases() {
 
 		expect(parsed.diagnostics).toEqual([]);
 		expect(
-			findAll(parsed.ast, "simpleCommand")[0].invocation.arguments.map(
-				(word) => word.raw,
-			),
+			findAll({
+				root: parsed.ast,
+				kind: "simpleCommand",
+			})[0].invocation.arguments.map((word) => word.raw),
 		).toEqual(expected);
 		expect(
 			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
@@ -71,7 +74,7 @@ function qualifierCases() {
 
 		expect(parsed.diagnostics).toEqual([]);
 		expect(
-			findAll(parsed.ast, "simpleCommand").map(
+			findAll({ root: parsed.ast, kind: "simpleCommand" }).map(
 				(command) => command.invocation.commandName?.value,
 			),
 		).toEqual(["print", "print"]);

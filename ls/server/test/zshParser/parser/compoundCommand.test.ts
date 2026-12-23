@@ -111,7 +111,8 @@ function separatorCases() {
 
 		expect(command.header.arithmetic?.raw).toBe("((i=(1+(2)); i<4; i++))");
 		expect(
-			findAll(command.body, "simpleCommand")[0].invocation.commandName?.value,
+			findAll({ root: command.body, kind: "simpleCommand" })[0].invocation
+				.commandName?.value,
 		).toBe("print");
 	});
 

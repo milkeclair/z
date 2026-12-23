@@ -13,7 +13,7 @@ function tabCases() {
 	test("タブ区切りの宣言にもcode型を付加する", () => {
 		const comment = "# $behavior?\t[code]\t:\tcommands to execute";
 		const kind = "namedParameterDoc";
-		const optional = true;
+		const isOptional = true;
 
 		const result = hydrate(comment);
 
@@ -22,7 +22,7 @@ function tabCases() {
 			{
 				kind,
 				annotation: {
-					optional,
+					optional: isOptional,
 					valueType: "code",
 					description: "commands to execute",
 				},

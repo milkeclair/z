@@ -67,11 +67,15 @@ function getMappedNode<K extends AstNode["kind"]>({
 }
 
 /** 関連辺を含む共有ノードを1回だけ変換する。shouldVisitがfalseの部分木は元の参照を保つ。 */
-export function mapAst(
-	file: FileNode,
-	transform: (node: AstNode) => AstNode,
-	shouldVisit?: (node: AstNode) => boolean,
-): FileNode {
+export function mapAst({
+	file,
+	transform,
+	shouldVisit,
+}: {
+	readonly file: FileNode;
+	readonly transform: (node: AstNode) => AstNode;
+	readonly shouldVisit?: (node: AstNode) => boolean;
+}): FileNode {
 	const mapped = new Map<AstNode, () => AstNode>();
 	const active = new Map<AstNode, true>([[file, true]]);
 	const initial = pushStack<Frame>({

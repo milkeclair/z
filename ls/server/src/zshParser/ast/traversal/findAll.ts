@@ -15,11 +15,15 @@ function hasKind<K extends AstNode["kind"]>(
 	return node.kind === kind;
 }
 
-export function findAll<K extends AstNode["kind"]>(
-	root: AstNode,
-	kind: K,
-	options: WalkOptions = {},
-): readonly Extract<
+export function findAll<K extends AstNode["kind"]>({
+	root,
+	kind,
+	options = {},
+}: {
+	readonly root: AstNode;
+	readonly kind: K;
+	readonly options?: WalkOptions;
+}): readonly Extract<
 	AstNode,
 	{
 		readonly kind: K;
@@ -27,14 +31,14 @@ export function findAll<K extends AstNode["kind"]>(
 >[] {
 	type Node = Extract<AstNode, { readonly kind: K }>;
 
-	const nodes = foldAst<Stack<Node> | null>(
+	const nodes = foldAst<Stack<Node> | null>({
 		root,
-		null,
-		(previous, node) => ({
+		initial: null,
+		reduce: ({ previous, node }) => ({
 			traversal: hasKind(node, kind) ? pushStack(node, previous) : previous,
 		}),
 		options,
-	);
+	});
 
 	return Array.from(stackValues(nodes)).toReversed();
 }

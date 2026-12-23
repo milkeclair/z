@@ -32,9 +32,8 @@ function readWordSegment(
 			nestedOperatorEnd({
 				tokens,
 				index: index + 1,
-				depth: 0,
+
 				startOperatorKind: "leftParen",
-				endOperatorKind: "rightParen",
 			}) ?? Math.max(index + 1, tokens.length - 2);
 
 		return { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
@@ -44,9 +43,8 @@ function readWordSegment(
 		const end = nestedOperatorEnd({
 			tokens,
 			index,
-			depth: 0,
+
 			startOperatorKind: "leftParen",
-			endOperatorKind: "rightParen",
 		});
 
 		return end === null
@@ -78,14 +76,13 @@ function readWordSegment(
 		const end = nestedOperatorEnd({
 			tokens,
 			index: index + 1,
-			depth: 0,
+
 			lexicalKind: brace
 				? "brace"
 				: token.value.endsWith("=")
 					? "arrayParen"
 					: "patternParen",
 			startOperatorKind: brace ? "leftBrace" : "leftParen",
-			endOperatorKind: brace ? "rightBrace" : "rightParen",
 		});
 
 		return end === null

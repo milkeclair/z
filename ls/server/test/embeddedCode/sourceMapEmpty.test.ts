@@ -4,7 +4,7 @@ import { codeRange } from "../../src/embeddedCode/codeRange";
 import { decodeLiteral } from "../../src/embeddedCode/literal";
 import { literalValue } from "../../src/embeddedCode/literalValue";
 import { createSourceMap } from "../../src/embeddedCode/sourceMap";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 
 describe("codeOffset", () => {
@@ -16,13 +16,13 @@ describe("codeOffset", () => {
 function checkEmpty() {
 	for (const raw of ["code=''", "code='"]) {
 		const content = "run " + raw;
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content,
 		});
-		const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
-			.arguments[0];
+		const word = findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
+			.invocation.arguments[0];
 		const decoded = decodeLiteral(word, true);
 
 		if (!decoded) {
@@ -45,13 +45,13 @@ function checkEmpty() {
 	}
 
 	const content = "run code=$'\\x67reet'";
-	const file = createZshFileHydration({
+	const file = hydrateFile({
 		sourceFile: "x",
 		file: "x",
 		content,
 	});
-	const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
-		.arguments[0];
+	const word = findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
+		.invocation.arguments[0];
 	const decoded = decodeLiteral(word);
 
 	if (!decoded) {

@@ -5,7 +5,7 @@ hydratorは、汎用Zsh AST上の関数ドキュメントと、登録済みの�
 ## ファイルの解析と情報の付加
 
 ```ts
-const result = createZshFileHydration({
+const result = hydrateFile({
 	sourceFile: "/project/example.zsh",
 	file: "example.zsh",
 	content: '# $1: file path\nhelper() { print "$1" }\n',
@@ -56,7 +56,7 @@ mock() { : }
 ## 付加するdirective
 
 ```ts
-const result = createZshFileHydration({
+const result = hydrateFile({
 	sourceFile: "/project/example.zsh",
 	file: "example.zsh",
 	content: "helper() { : } # custom: ignore rule\n",
@@ -75,7 +75,7 @@ const directives = directivesOf(result.syntax.ast.comments[0]);
 
 バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。各ファイルの `syntax` はASTとトークン、`index` は位置検索と関数一覧、`diagnostics` は各段階の診断を保持します。
 
-`documentationOf`、`directivesOf`、`isHydratedDocBlock`、`isHydratedComment`で、型を保って付加情報へアクセスできます。汎用ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこれらのhydrator APIから参照します。
+`documentationOf`、`directivesOf`、`hasDocumentation`、`isHydratedComment`で、型を保って付加情報へアクセスできます。汎用ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこれらのhydrator APIから参照します。
 
 LSP接続はこのAPIを通して、ドキュメントと制御コメントの情報を付加したASTを共有します。
 

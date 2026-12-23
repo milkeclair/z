@@ -4,6 +4,7 @@ import type {
 	CommentNode,
 	DocBlockNode,
 	FileNode,
+	FunctionDefinitionNode,
 } from "../zshParser/ast";
 import { findAll } from "../zshParser/ast/traversal/findAll";
 import { mapAst } from "../zshParser/ast/traversal/map";
@@ -24,12 +25,17 @@ export type HydratedComment = CommentNode & {
 };
 
 /** 変更時に新しい値を作り、コメントの参照を共有しながら、情報を付加した単一のASTを返す。 */
-export function hydrateAst(
-	ast: FileNode,
-	source: string,
-	options: HydrationOptions = {},
-	definitions = findAll(ast, "functionDefinition"),
-): FileNode {
+export function hydrateAst({
+	ast,
+	source,
+	options = {},
+	definitions = findAll({ root: ast, kind: "functionDefinition" }),
+}: {
+	readonly ast: FileNode;
+	readonly source: string;
+	readonly options?: HydrationOptions;
+	readonly definitions?: readonly FunctionDefinitionNode[];
+}): FileNode {
 	const documentedFunctions = definitions.flatMap((definition) =>
 		definition.header.leadingDoc
 			? [{ definition, leadingDoc: definition.header.leadingDoc }]
@@ -37,7 +43,7 @@ export function hydrateAst(
 	);
 	const parsed = documentedFunctions.map(({ leadingDoc }) => ({
 		offset: leadingDoc.range.start.offset,
-		...parseFunctionDocumentation(leadingDoc, source, options),
+		...parseFunctionDocumentation({ block: leadingDoc, source, options }),
 	}));
 	const documents = new Map(
 		parsed.map(({ offset, documentation }) => [offset, documentation]),
@@ -61,9 +67,9 @@ export function hydrateAst(
 		.map(({ definition }) => definition.range.start.offset)
 		.toSorted((left, right) => left - right);
 
-	return mapAst(
-		ast,
-		(node: AstNode): AstNode => {
+	return mapAst({
+		file: ast,
+		transform: (node: AstNode): AstNode => {
 			if (node.kind === "docBlock") {
 				const original = documents.get(node.range.start.offset);
 
@@ -95,7 +101,7 @@ export function hydrateAst(
 
 			return node;
 		},
-		(node) => {
+		shouldVisit: (node) => {
 			if (node.kind !== "listItem") {
 				return true;
 			}
@@ -108,5 +114,5 @@ export function hydrateAst(
 
 			return first < offsets.length && offsets[first] < end.offset;
 		},
-	);
+	});
 }

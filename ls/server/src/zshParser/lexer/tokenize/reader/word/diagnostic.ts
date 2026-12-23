@@ -1,7 +1,4 @@
-import {
-	createLexerDiagnostic,
-	type LexerDiagnostic,
-} from "../../../diagnostic";
+import type { LexerDiagnostic } from "../../../diagnostic";
 import type { QuoteKind, SourcePosition } from "../../../token";
 
 export function unclosedQuoteDiagnostic({
@@ -15,12 +12,11 @@ export function unclosedQuoteDiagnostic({
 	readonly end: SourcePosition;
 	readonly quote: QuoteKind;
 }): LexerDiagnostic {
-	return createLexerDiagnostic({
+	return {
 		kind: "unclosedQuote",
 		message: `Unclosed ${quote} quote.`,
 		sourceFile,
-		start,
-		end,
+		range: { start, end },
 		quoteKind: quote,
-	});
+	};
 }

@@ -1,7 +1,7 @@
 import { emptyShellEnvironment } from "../../src/diagnostics/emptyShellEnvironment";
 import type { ShellEnvironment } from "../../src/diagnostics/environment";
-import { createIOState } from "../../src/util/ioState";
+import { createIoState } from "../../src/util/ioState";
 
-export const environmentReference = createIOState<ShellEnvironment>(
+export const environmentReference = createIoState<ShellEnvironment>(
 	emptyShellEnvironment(),
 );

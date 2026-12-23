@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { directivesOf } from "../../src/zshHydrator/directivesOf";
 import { documentationOf } from "../../src/zshHydrator/documentationOf";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 import { locate } from "../../src/zshParser/ast/traversal/query";
 
-describe("createZshFileHydration", () => {
+describe("hydrateFile", () => {
 	describe("一つのファイルへ情報を付加する場合", () => {
 		exampleCases();
 		test("全関数名の定義を同じASTへの参照として保持する", checkDefinitions);
@@ -21,7 +21,7 @@ function exampleCases() {
 			"#   zls: ignore example",
 			"helper() { : }",
 		].join("\n");
-		const result = createZshFileHydration({
+		const result = hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content: source,
@@ -37,7 +37,7 @@ function exampleCases() {
 	});
 
 	test("制御コメントを付加しても構文診断を抑制しない", () => {
-		const result = createZshFileHydration({
+		const result = hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content: "helper() { # zls: ignore\n",
@@ -51,7 +51,7 @@ function exampleCases() {
 }
 
 function checkDefinitions() {
-	const result = createZshFileHydration({
+	const result = hydrateFile({
 		sourceFile: "/project/sample.zsh",
 		file: "sample.zsh",
 		content: [
@@ -75,7 +75,10 @@ function checkDefinitions() {
 	expect(result.diagnostics.lexerDiagnostics).toEqual([]);
 	expect(result.diagnostics.parserDiagnostics).toEqual([]);
 	expect(result.diagnostics.hydrationDiagnostics).toEqual([]);
-	const definitions = findAll(result.syntax.ast, "functionDefinition");
+	const definitions = findAll({
+		root: result.syntax.ast,
+		kind: "functionDefinition",
+	});
 
 	expect(result.index.functions.map((fn) => fn.name)).toEqual([
 		"helper",

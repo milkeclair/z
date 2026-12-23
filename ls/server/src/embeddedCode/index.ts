@@ -21,7 +21,7 @@ import { collectArray } from "../util/collectArray";
 import { done } from "../util/done";
 import { loop } from "../util/loop";
 import type { ZshFileHydration } from "../zshHydrator";
-import { createZshFileHydration } from "../zshHydrator/fileHydration";
+import { hydrateFile } from "../zshHydrator/fileHydration";
 import type { SimpleCommandNode, WordNode } from "../zshParser/ast";
 import { type CodeArgument, codeArguments } from "./arguments";
 import { codeRange } from "./codeRange";
@@ -246,7 +246,7 @@ function expandArgument({
 	const localSource = sourceMap
 		? createSourceMap({ word: argument.word, literal: argument.source })
 		: source;
-	const child = createZshFileHydration({
+	const child = hydrateFile({
 		sourceFile: root.origin.sourceFile,
 		file:
 			current.file.origin.file + "#code:" + argument.word.range.start.offset,
@@ -297,7 +297,7 @@ function expandArgument({
 }
 
 /** 明示スタックと文字数上限を共有し、診断と編集に使う埋め込みASTを一度だけ生成する。 */
-type AnalyzeEmbeddedCodeInput = {
+type EmbeddedAnalysisInput = {
 	readonly snapshot: FunctionSnapshot;
 	readonly file: ZshFileHydration;
 	readonly calls: readonly SimpleCommandNode[];
@@ -314,7 +314,7 @@ export function analyzeEmbeddedCode({
 	calls,
 	context,
 	limits = {},
-}: AnalyzeEmbeddedCodeInput): {
+}: EmbeddedAnalysisInput): {
 	readonly diagnostics: readonly Diagnostics[];
 	readonly programs: readonly CodeProgram[];
 } {

@@ -229,11 +229,15 @@ function readComment({
 	};
 }
 
-export function parseFunctionDocumentation(
-	block: DocBlockNode,
-	source: string,
-	options: HydrationOptions = {},
-): {
+export function parseFunctionDocumentation({
+	block,
+	source,
+	options = {},
+}: {
+	readonly block: DocBlockNode;
+	readonly source: string;
+	readonly options?: HydrationOptions;
+}): {
 	readonly documentation: FunctionDocumentation;
 	readonly exampleComments: ReadonlySet<number>;
 } {

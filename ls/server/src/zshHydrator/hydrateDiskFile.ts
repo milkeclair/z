@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { DiskFingerprint, ZshHydrationEntry } from "./entry";
-import { createZshFileHydration } from "./fileHydration";
+import { hydrateFile } from "./fileHydration";
 import type { ZshHydrator } from "./hydrator";
 import { sameFingerprint } from "./sameFingerprint";
 
@@ -34,7 +34,7 @@ export function hydrateDiskFile({
 			return cached;
 		} else {
 			return {
-				...createZshFileHydration({
+				...hydrateFile({
 					sourceFile: absolutePath,
 					file: relativePath,
 					content: fs.readFileSync(absolutePath, "utf-8"),

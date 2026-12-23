@@ -1,9 +1,9 @@
 import { documentationOf } from "../../../src/zshHydrator/documentationOf";
-import { createZshFileHydration } from "../../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../../src/zshHydrator/fileHydration";
 
 export function hydrate(comment: string) {
 	const content = comment + "\nhelper() { : }\n";
-	const file = createZshFileHydration({
+	const file = hydrateFile({
 		sourceFile: "parameters.zsh",
 		file: "parameters.zsh",
 		content,

@@ -105,7 +105,9 @@ function checkComment() {
 
 	expect(result.diagnostics).toEqual([]);
 	expect(
-		findAll(result.ast, "variableReference").map((node) => node.name.value),
+		findAll({ root: result.ast, kind: "variableReference" }).map(
+			(node) => node.name.value,
+		),
 	).toEqual(["real"]);
 	expect(result.ast.comments.map((node) => node.text)).toEqual(["# '$fake"]);
 }

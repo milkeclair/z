@@ -7,7 +7,7 @@ import { createSourceMap } from "../../src/embeddedCode/sourceMap";
 import { textLineStarts } from "../../src/embeddedCode/textLineStarts";
 import { textPosition } from "../../src/embeddedCode/textPosition";
 import { numberRange } from "../../src/util/numberRange";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 
 describe("createCodeSourceMap", () => {
@@ -40,12 +40,12 @@ function checkComposition() {
 	const physical = "print 😀;\r\n" + text + "\r\n";
 
 	type Layer = {
-		readonly file: ReturnType<typeof createZshFileHydration>;
+		readonly file: ReturnType<typeof hydrateFile>;
 		readonly source: ReturnType<typeof createSourceMap> | undefined;
 	};
 
 	const initial: Layer = {
-		file: createZshFileHydration({
+		file: hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content: physical,
@@ -54,9 +54,10 @@ function checkComposition() {
 	};
 	const { file, source } = numberRange({ start: 0, end: 4 }).reduce<Layer>(
 		(previous) => {
-			const call = findAll(previous.file.syntax.ast, "simpleCommand").find(
-				(command) => command.invocation.commandName?.word.raw === "run",
-			);
+			const call = findAll({
+				root: previous.file.syntax.ast,
+				kind: "simpleCommand",
+			}).find((command) => command.invocation.commandName?.word.raw === "run");
 
 			if (!call) {
 				throw new Error("run expected");
@@ -77,7 +78,7 @@ function checkComposition() {
 					literal: value,
 					parent: previous.source,
 				}),
-				file: createZshFileHydration({
+				file: hydrateFile({
 					sourceFile: "x",
 					file: "x",
 					content: value.text,
@@ -91,7 +92,7 @@ function checkComposition() {
 		throw new Error("source map expected");
 	}
 
-	const command = findAll(file.syntax.ast, "simpleCommand")[0];
+	const command = findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0];
 	const range = codeRange(source, command.range);
 
 	expect(physical.slice(range.start.offset, range.end.offset)).toBe(
@@ -120,13 +121,13 @@ function checkNewline() {
 
 function checkRanges() {
 	const content = "run code='gr'e'et'";
-	const file = createZshFileHydration({
+	const file = hydrateFile({
 		sourceFile: "x",
 		file: "x",
 		content,
 	});
-	const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
-		.arguments[0];
+	const word = findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
+		.invocation.arguments[0];
 	const decoded = decodeLiteral(word);
 
 	if (!decoded) {

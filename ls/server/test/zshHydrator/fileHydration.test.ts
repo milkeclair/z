@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { directivesOf } from "../../src/zshHydrator/directivesOf";
 import { documentationOf } from "../../src/zshHydrator/documentationOf";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 
-describe("createZshFileHydration", () => {
+describe("hydrateFile", () => {
 	describe("一つのファイルへ情報を付加する場合", () => {
 		test("タブで区切った引数コメントを元の範囲とともに付加する", checkSpacing);
 		test("ハッシュ直後がタブでも制御コメントを読む", checkTabs);
@@ -13,7 +13,7 @@ describe("createZshFileHydration", () => {
 
 function checkSpacing() {
 	const source = "#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n";
-	const result = createZshFileHydration({
+	const result = hydrateFile({
 		sourceFile: "x",
 		file: "x",
 		content: source,
@@ -48,7 +48,7 @@ function checkTabs() {
 	const comment = "#\tzls:\tignore\trule\tother";
 
 	const source = comment + "\nhelper() { : }\n";
-	const result = createZshFileHydration({
+	const result = hydrateFile({
 		sourceFile: "x",
 		file: "x",
 		content: source,
@@ -79,7 +79,7 @@ function checkNamespace() {
 	const comment = "# zls:\tignore\trule\tother";
 
 	const source = comment + "\nhelper() { : }\n";
-	const result = createZshFileHydration({
+	const result = hydrateFile({
 		sourceFile: "x",
 		file: "x",
 		content: source,

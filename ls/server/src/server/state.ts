@@ -9,7 +9,7 @@ import {
 } from "../diagnostics/snapshot";
 import { createFunctionSnapshot } from "../refreshFunctions/createFunctionSnapshot";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
-import type { IOState } from "../util/ioState";
+import type { IoState } from "../util/ioState";
 
 type ServerState = {
 	readonly analysis: {
@@ -41,7 +41,7 @@ type ServerState = {
 export type ServerContext = {
 	readonly connection: Connection;
 	readonly documents: TextDocuments<TextDocument>;
-	readonly serverState: IOState<ServerState>;
+	readonly serverState: IoState<ServerState>;
 };
 
 export function createServerState(): ServerState {

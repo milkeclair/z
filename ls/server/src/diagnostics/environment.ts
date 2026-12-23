@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createIOState } from "../util/ioState";
+import { createIoState } from "../util/ioState";
 import { parseShellEnvironment } from "./parseShellEnvironment";
 
 const MAX_OUTPUT_BYTES = 2_097_152;
@@ -71,7 +71,7 @@ export function readShellEnvironment({
 			stdio: ["ignore", "pipe", "pipe"],
 			detached: process.platform !== "win32",
 		});
-		const probeState = createIOState<ProbeState>({
+		const probeState = createIoState<ProbeState>({
 			bytes: 0,
 			settled: false,
 			output: [],
@@ -105,7 +105,7 @@ export function readShellEnvironment({
 			resolve(result);
 		}
 
-		function receive(buffer: Buffer, keep: boolean): void {
+		function receive(buffer: Buffer, shouldCapture: boolean): void {
 			probeState.update((previous) => ({
 				...previous,
 				bytes: previous.bytes + buffer.length,
@@ -114,7 +114,7 @@ export function readShellEnvironment({
 
 			if (current.bytes > maxBytes) {
 				finish({ kind: "unavailable", reason: "output-limit" });
-			} else if (keep && !current.settled) {
+			} else if (shouldCapture && !current.settled) {
 				probeState.update((previous) => ({
 					...previous,
 					output: [...previous.output, buffer],

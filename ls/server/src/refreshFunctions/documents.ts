@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { ZshFileHydration, ZshHydrator } from "../zshHydrator";
-import { createZshFileHydration } from "../zshHydrator/fileHydration";
+import { hydrateFile } from "../zshHydrator/fileHydration";
 import { projectFileFunctions } from "./projection";
 import type { FunctionTargets } from "./target";
 
@@ -58,7 +58,7 @@ function snapshotForDocument({
 
 	const file =
 		projectFile ??
-		createZshFileHydration({
+		hydrateFile({
 			sourceFile,
 			file: sourceFile,
 			content,

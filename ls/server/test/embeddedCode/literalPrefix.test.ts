@@ -3,12 +3,12 @@ import { codeRange } from "../../src/embeddedCode/codeRange";
 import { decodeLiteral } from "../../src/embeddedCode/literal";
 import { literalValue } from "../../src/embeddedCode/literalValue";
 import { createSourceMap } from "../../src/embeddedCode/sourceMap";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 
 function word(argument: string, prefix = "run ") {
 	const content = prefix + argument + "\n";
-	const file = createZshFileHydration({
+	const file = hydrateFile({
 		sourceFile: "literal.zsh",
 		file: "literal.zsh",
 		content,
@@ -16,7 +16,8 @@ function word(argument: string, prefix = "run ") {
 
 	return {
 		content,
-		word: findAll(file.syntax.ast, "simpleCommand")[0].invocation.arguments[0],
+		word: findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
+			.invocation.arguments[0],
 	};
 }
 

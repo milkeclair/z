@@ -9,24 +9,24 @@ export function createQueryContext(
 	const entries =
 		file.comments.length === 0
 			? []
-			: (definitions ?? findAll(file, "functionDefinition")).flatMap(
-					(target) => {
-						const docBlock = target.header.leadingDoc;
+			: (
+					definitions ?? findAll({ root: file, kind: "functionDefinition" })
+				).flatMap((target) => {
+					const docBlock = target.header.leadingDoc;
 
-						if (!docBlock) {
-							return [];
-						}
+					if (!docBlock) {
+						return [];
+					}
 
-						const context: DocContext = { docBlock, target };
+					const context: DocContext = { docBlock, target };
 
-						return docBlock.comments.map(
-							(comment): readonly [number, DocContext] => [
-								comment.range.start.offset,
-								context,
-							],
-						);
-					},
-				);
+					return docBlock.comments.map(
+						(comment): readonly [number, DocContext] => [
+							comment.range.start.offset,
+							context,
+						],
+					);
+				});
 
 	return { file, documentationByOffset: new Map(entries) };
 }

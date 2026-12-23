@@ -13,14 +13,7 @@ type ReaderContext = {
 
 export function Reader({ sourceFile }: ReaderContext) {
 	return {
-		newline(cursor: Cursor) {
-			return readNewline(cursor);
-		},
-
-		continuation(cursor: Cursor) {
-			return readContinuation(cursor);
-		},
-
+		line: { newline: readNewline, continuation: readContinuation },
 		whitespace(cursor: Cursor) {
 			return readWhitespace({ sourceFile, cursor });
 		},

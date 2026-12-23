@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createIOState } from "../../src/util/ioState";
+import { createIoState } from "../../src/util/ioState";
 
 /** テストが作った一時ディレクトリだけを、I/O資源として登録して後始末する。 */
 export function createTemporaryDirectories() {
-	const directories = createIOState<readonly string[]>([]);
+	const directories = createIoState<readonly string[]>([]);
 	const track = (directory: string): void =>
 		directories.update((previous) => [...previous, directory]);
 

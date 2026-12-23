@@ -112,7 +112,7 @@ function selectParameter({
 	};
 }
 
-type InspectCodeArgumentInput = {
+type ArgumentInspection = {
 	readonly word: WordNode;
 	readonly previous: ArgumentProgress;
 	readonly selected: SelectedParameter;
@@ -126,7 +126,7 @@ function inspectCodeArgument({
 	selected,
 	context,
 	allowUnterminated,
-}: InspectCodeArgumentInput): ArgumentProgress {
+}: ArgumentInspection): ArgumentProgress {
 	const current = {
 		...previous,
 		position: selected.position,

@@ -15,7 +15,7 @@ const source = 'if ready; then helper() { print "$1" }; fi\n';
 const lexed = Lexer.tokenize(source, { sourceFile: "example.zsh" });
 const parsed = Parser.parse(lexed.tokens, { path: "example.zsh" });
 
-const functions = findAll(parsed.ast, "functionDefinition");
+const functions = findAll({ root: parsed.ast, kind: "functionDefinition" });
 const names = functions.flatMap((node) =>
 	node.header.names.map((name) => name.raw),
 );

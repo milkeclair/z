@@ -15,8 +15,8 @@ export function createObservedClient(root: string) {
 					path.resolve(__dirname, "../../dist/zshHydrator/fileHydration.js"),
 				) +
 				");",
-			"const original = hydration.createZshFileHydration;",
-			"hydration.createZshFileHydration = input => {",
+			"const original = hydration.hydrateFile;",
+			"hydration.hydrateFile = input => {",
 			"  const result = original(input);",
 			"  fs.appendFileSync(" +
 				JSON.stringify(filename) +

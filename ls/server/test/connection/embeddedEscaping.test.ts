@@ -8,7 +8,7 @@ import { decodeLiteral } from "../../src/embeddedCode/literal";
 import { literalValue } from "../../src/embeddedCode/literalValue";
 import { literalWord } from "../../src/refreshFunctions/word";
 import { numberRange } from "../../src/util/numberRange";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 import { Lexer } from "../../src/zshParser/lexer";
 import { createTestProject } from "./embeddedFixture";
@@ -39,27 +39,30 @@ function checkEscaping() {
 		}
 
 		const edited = TextDocument.applyEdits(request.document, [item.textEdit]);
-		const outer = createZshFileHydration({
+		const outer = hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content: edited,
 		});
 
 		expect(outer.diagnostics.lexerDiagnostics).toEqual([]);
-		const word = findAll(outer.syntax.ast, "simpleCommand")[0].invocation
-			.arguments[0];
+		const word = findAll({ root: outer.syntax.ast, kind: "simpleCommand" })[0]
+			.invocation.arguments[0];
 		const decoded = decodeLiteral(word);
 
 		if (!decoded) {
 			throw new Error("literal expected");
 		}
 
-		const inner = createZshFileHydration({
+		const inner = hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content: literalValue(decoded, 5).text,
 		});
-		const command = findAll(inner.syntax.ast, "simpleCommand")[0];
+		const command = findAll({
+			root: inner.syntax.ast,
+			kind: "simpleCommand",
+		})[0];
 
 		if (!command.invocation.commandName) {
 			throw new Error("command expected");

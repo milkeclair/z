@@ -33,7 +33,9 @@ function checkHexadecimal() {
 			}),
 		).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
-		const targets = findAll(parsed.ast, "redirect").map((node) => node.target);
+		const targets = findAll({ root: parsed.ast, kind: "redirect" }).map(
+			(node) => node.target,
+		);
 
 		expect(targets).toHaveLength(1);
 		expect(targets[0]?.parts).toEqual([
@@ -63,7 +65,9 @@ function checkOctal() {
 			}),
 		).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
-		const targets = findAll(parsed.ast, "redirect").map((node) => node.target);
+		const targets = findAll({ root: parsed.ast, kind: "redirect" }).map(
+			(node) => node.target,
+		);
 
 		expect(targets).toHaveLength(1);
 		expect(targets[0]?.parts).toEqual([
@@ -93,7 +97,9 @@ function checkShortUnicode() {
 			}),
 		).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
-		const targets = findAll(parsed.ast, "redirect").map((node) => node.target);
+		const targets = findAll({ root: parsed.ast, kind: "redirect" }).map(
+			(node) => node.target,
+		);
 
 		expect(targets).toHaveLength(1);
 		expect(targets[0]?.parts).toEqual([

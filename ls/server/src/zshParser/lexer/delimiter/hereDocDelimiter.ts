@@ -3,14 +3,14 @@ import { unquoteDelimiter } from "./unquoteDelimiter";
 
 export function hereDocDelimiter(
 	raw: string,
-	stripTabs = false,
+	shouldStripTabs = false,
 ): {
 	readonly delimiter: string;
 	readonly quoted: boolean;
 } {
 	return unquoteDelimiter({
 		raw,
-		stripTabs,
+		stripTabs: shouldStripTabs,
 		commandEnd: (start) =>
 			delimitedEnd({
 				text: raw,

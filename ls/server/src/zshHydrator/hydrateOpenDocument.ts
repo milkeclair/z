@@ -1,5 +1,5 @@
 import type { DocumentFingerprint, ZshHydrationEntry } from "./entry";
-import { createZshFileHydration } from "./fileHydration";
+import { hydrateFile } from "./fileHydration";
 import type { ZshHydrator } from "./hydrator";
 import type { DocumentInput } from "./inputs";
 import { sameFingerprint } from "./sameFingerprint";
@@ -24,7 +24,7 @@ export function hydrateOpenDocument({
 		return cached;
 	} else {
 		return {
-			...createZshFileHydration({
+			...hydrateFile({
 				sourceFile: input.absolutePath,
 				file: input.relativePath,
 				content,

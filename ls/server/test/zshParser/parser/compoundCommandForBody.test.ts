@@ -24,7 +24,7 @@ function forBodyCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
@@ -42,7 +42,7 @@ function forBodyCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
@@ -62,7 +62,7 @@ function foreachBodyCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
@@ -80,7 +80,7 @@ function foreachBodyCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
@@ -100,7 +100,7 @@ function shortRepeatCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
@@ -118,7 +118,7 @@ function shortRepeatCases() {
 			body: { kind: "list", items: expect.any(Array) },
 		});
 		expect(
-			findAll(result.ast, "simpleCommand").some(
+			findAll({ root: result.ast, kind: "simpleCommand" }).some(
 				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);

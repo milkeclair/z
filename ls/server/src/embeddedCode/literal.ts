@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { again } from "../util/again";
 import { produce } from "../util/collections";
 import { done } from "../util/done";
@@ -65,10 +66,11 @@ function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
 
 	try {
 		const bytes = stepState.buffers.bytes;
-		const text = new TextDecoder("utf-8", {
-			fatal: true,
-			ignoreBOM: true,
-		}).decode(Uint8Array.from(bytes.map((byte) => byte.value)));
+		const encoded = Buffer.from(bytes.map((byte) => byte.value));
+		if (!isUtf8(encoded)) {
+			return null;
+		}
+		const text = encoded.toString("utf8");
 		const decoded = [...text].reduce(
 			(progress, char) => {
 				const length = Buffer.byteLength(char, "utf8");
@@ -99,9 +101,9 @@ type LiteralText = Omit<DecodedLiteral, "spans">;
 
 function finishLiteral(
 	stepState: DecodeProgress,
-	allowUnterminated: boolean,
+	canBeUnterminated: boolean,
 ): LiteralText | null {
-	if (stepState.quote && !allowUnterminated) {
+	if (stepState.quote && !canBeUnterminated) {
 		return null;
 	}
 
@@ -232,7 +234,7 @@ function readLiteralCharacter(
 /** UTF-16の各単位に対応する物理的な範囲を保ち、静的なシェルの引用を取り除く。 */
 export function decodeLiteral(
 	word: Pick<WordNode, "parts" | "raw">,
-	allowUnterminated = false,
+	canBeUnterminated = false,
 ): DecodedLiteral | null {
 	if (word.parts.some((part) => part.kind !== "stringLiteral")) {
 		return null;
@@ -256,7 +258,7 @@ export function decodeLiteral(
 			initial,
 			(stepState) => {
 				if (stepState.index >= raw.length) {
-					return done(finishLiteral(stepState, allowUnterminated));
+					return done(finishLiteral(stepState, canBeUnterminated));
 				}
 
 				const next = readLiteralCharacter(raw, stepState);

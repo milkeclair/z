@@ -166,12 +166,14 @@ export function astContractViolations({
 		return [...basic, ...word, ...docs, ...semantic];
 	}
 
-	return foldAst(
-		ast,
+	return foldAst({
+		root: ast,
 		initial,
-		(previous, node) => ({ traversal: previous.concat(nodeIssues(node)) }),
-		{
+		reduce: ({ previous, node }) => ({
+			traversal: previous.concat(nodeIssues(node)),
+		}),
+		options: {
 			includeRelated: true,
 		},
-	);
+	});
 }

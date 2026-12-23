@@ -18,8 +18,12 @@ function fileCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
-		expect(findAll(result.ast, "hereDocument")[0]?.raw).toBe(") literal\n");
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(findAll({ root: result.ast, kind: "hereDocument" })[0]?.raw).toBe(
+			") literal\n",
+		);
 	});
 
 	test("タブの後のファイル置換を配列要素として保持する", () => {
@@ -29,8 +33,12 @@ function fileCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
-		expect(findAll(result.ast, "hereDocument")[0]?.raw).toBe(") literal\n");
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(findAll({ root: result.ast, kind: "hereDocument" })[0]?.raw).toBe(
+			") literal\n",
+		);
 	});
 
 	test("改行の後のファイル置換を配列要素として保持する", () => {
@@ -40,8 +48,12 @@ function fileCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
-		expect(findAll(result.ast, "hereDocument")[0]?.raw).toBe(") literal\n");
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(findAll({ root: result.ast, kind: "hereDocument" })[0]?.raw).toBe(
+			") literal\n",
+		);
 	});
 }
 
@@ -52,9 +64,11 @@ function iterationCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
 		expect(
-			findAll(result.ast, "processSubstitution")[0].body?.items,
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" })[0].body?.items,
 		).toHaveLength(1);
 	});
 
@@ -64,9 +78,11 @@ function iterationCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
 		expect(
-			findAll(result.ast, "processSubstitution")[0].body?.items,
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" })[0].body?.items,
 		).toHaveLength(1);
 	});
 
@@ -76,9 +92,11 @@ function iterationCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
 		expect(
-			findAll(result.ast, "processSubstitution")[0].body?.items,
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" })[0].body?.items,
 		).toHaveLength(1);
 	});
 }
@@ -90,9 +108,11 @@ function subjectCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
 		expect(
-			findAll(result.ast, "processSubstitution")[0].body?.items,
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" })[0].body?.items,
 		).toHaveLength(1);
 	});
 
@@ -102,9 +122,11 @@ function subjectCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
 		expect(
-			findAll(result.ast, "processSubstitution")[0].body?.items,
+			findAll({ root: result.ast, kind: "processSubstitution" }),
+		).toHaveLength(1);
+		expect(
+			findAll({ root: result.ast, kind: "processSubstitution" })[0].body?.items,
 		).toHaveLength(1);
 	});
 
@@ -114,7 +136,7 @@ function subjectCases() {
 
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.comments.map((node) => node.text)).toEqual(["# after"]);
-		expect(findAll(result.ast, "hereDocument")[0].raw).toBe(
+		expect(findAll({ root: result.ast, kind: "hereDocument" })[0].raw).toBe(
 			") literal # $fake\n",
 		);
 	});

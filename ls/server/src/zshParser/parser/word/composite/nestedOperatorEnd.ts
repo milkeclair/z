@@ -11,10 +11,9 @@ export function nestedOperatorEnd({
 }: {
 	readonly tokens: readonly Token[];
 	readonly index: number;
-	readonly depth: number;
+
 	readonly lexicalKind?: DelimiterKind;
 	readonly startOperatorKind: NonNullable<Token["metadata"]["operatorKind"]>;
-	readonly endOperatorKind: NonNullable<Token["metadata"]["operatorKind"]>;
 }): number | null {
 	return delimitedTokenEnd({
 		tokens,

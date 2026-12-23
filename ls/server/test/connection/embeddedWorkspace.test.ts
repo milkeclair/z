@@ -8,7 +8,7 @@ import { decodeLiteral } from "../../src/embeddedCode/literal";
 import { literalValue } from "../../src/embeddedCode/literalValue";
 import { literalWord } from "../../src/refreshFunctions/word";
 import { numberRange } from "../../src/util/numberRange";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 import { createTestProject } from "./embeddedFixture";
 
@@ -83,15 +83,17 @@ function checkLayered() {
 
 		const initial = TextDocument.applyEdits(request.document, [item.textEdit]);
 		const text = numberRange({ start: 0, end: 2 }).reduce((previous) => {
-			const file = createZshFileHydration({
+			const file = hydrateFile({
 				sourceFile: "x",
 				file: "x",
 				content: previous,
 			});
 
 			expect(file.diagnostics.lexerDiagnostics).toEqual([]);
-			const argument = findAll(file.syntax.ast, "simpleCommand")[0].invocation
-				.arguments[0];
+			const argument = findAll({
+				root: file.syntax.ast,
+				kind: "simpleCommand",
+			})[0].invocation.arguments[0];
 			const decoded = decodeLiteral(argument);
 
 			if (!decoded) {
@@ -100,13 +102,13 @@ function checkLayered() {
 
 			return literalValue(decoded, 5).text;
 		}, initial);
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "x",
 			file: "x",
 			content: text,
 		});
-		const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
-			.commandName?.word;
+		const word = findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
+			.invocation.commandName?.word;
 
 		if (!word) {
 			throw new Error("command expected");

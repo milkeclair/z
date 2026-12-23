@@ -34,7 +34,7 @@ export type ZshFileHydration = {
 	};
 };
 
-export function createZshFileHydration({
+export function hydrateFile({
 	sourceFile,
 	file,
 	content,
@@ -47,10 +47,20 @@ export function createZshFileHydration({
 }): ZshFileHydration {
 	const lexed = Lexer.tokenize(content, { sourceFile });
 	const parsed = Parser.parse(lexed.tokens, { sourceFile, path: sourceFile });
-	const parsedDefinitions = findAll(parsed.ast, "functionDefinition");
-	const ast = hydrateAst(parsed.ast, content, options, parsedDefinitions);
+	const parsedDefinitions = findAll({
+		root: parsed.ast,
+		kind: "functionDefinition",
+	});
+	const ast = hydrateAst({
+		ast: parsed.ast,
+		source: content,
+		options,
+		definitions: parsedDefinitions,
+	});
 	const definitions =
-		ast === parsed.ast ? parsedDefinitions : findAll(ast, "functionDefinition");
+		ast === parsed.ast
+			? parsedDefinitions
+			: findAll({ root: ast, kind: "functionDefinition" });
 
 	return {
 		origin: { sourceFile, file },

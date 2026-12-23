@@ -16,7 +16,7 @@ import {
 	RegistrationRequest,
 	ShutdownRequest,
 } from "vscode-languageserver/node";
-import { createIOState } from "../../src/util/ioState";
+import { createIoState } from "../../src/util/ioState";
 import { temporaryDirectories } from "./temporaryDirectories";
 import { withRequestTimeout } from "./withRequestTimeout";
 
@@ -36,10 +36,10 @@ afterEach(() => {
 	temporaryDirectories.cleanup();
 });
 
-function watchCapabilities(dynamicRegistration: boolean) {
+function watchCapabilities(canRegister: boolean) {
 	const capability: NonNullable<InitializeParams["capabilities"]["workspace"]> =
 		{};
-	capability.didChangeWatchedFiles = { dynamicRegistration };
+	capability.didChangeWatchedFiles = { dynamicRegistration: canRegister };
 	return capability;
 }
 
@@ -56,7 +56,7 @@ function startServer({ env, preload }: LspClientOptions) {
 			env,
 		},
 	);
-	const trace = createIOState<{
+	const trace = createIoState<{
 		readonly stderr: string;
 		readonly registrations: readonly string[];
 		readonly refreshRequests: readonly string[];

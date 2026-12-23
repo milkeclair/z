@@ -1,9 +1,9 @@
-import type { ZLsSettings } from "./initialize";
+import type { ZlsSettings } from "./initialize";
 import { isRecord } from "./isRecord";
 
 const DEFAULT_Z_PATH = "~/.z";
 
-const SHOW_PRIVATE_DEFAULT = false;
+const IS_PRIVATE_VISIBLE = false;
 
 function readObject(value: unknown, key: string): Record<string, unknown> {
 	if (!isRecord(value)) {
@@ -51,7 +51,7 @@ function readBoolean({
 	return typeof child === "boolean" ? child : defaultValue;
 }
 
-export function initializationSettings(value: unknown): ZLsSettings {
+export function initializationSettings(value: unknown): ZlsSettings {
 	const completion = readObject(value, "completion");
 
 	return {
@@ -60,7 +60,7 @@ export function initializationSettings(value: unknown): ZLsSettings {
 			showPrivateFunctions: readBoolean({
 				value: completion,
 				key: "showPrivateFunctions",
-				defaultValue: SHOW_PRIVATE_DEFAULT,
+				defaultValue: IS_PRIVATE_VISIBLE,
 			}),
 		},
 	};

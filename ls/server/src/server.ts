@@ -8,7 +8,7 @@ import { flushAnalysis } from "./server/flushAnalysis";
 import { registerServerLifecycle } from "./server/lifecycle";
 import { registerLanguageFeatures } from "./server/providers";
 import { createServerState, type ServerContext } from "./server/state";
-import { createIOState } from "./util/ioState";
+import { createIoState } from "./util/ioState";
 
 function currentLanguageState(context: ServerContext) {
 	flushAnalysis(context);
@@ -25,7 +25,7 @@ function startServer(): void {
 	const context: ServerContext = {
 		connection,
 		documents,
-		serverState: createIOState(createServerState()),
+		serverState: createIoState(createServerState()),
 	};
 
 	registerServerLifecycle(context);

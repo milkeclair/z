@@ -5,22 +5,7 @@ export type OperatorDefinition = {
 	readonly kind: OperatorKind;
 };
 
-type SpecialCharacterSet = {
-	readonly empty: string;
-	readonly space: string;
-	readonly tab: string;
-	readonly lineFeed: string;
-	readonly carriageReturn: string;
-	readonly crlf: string;
-	readonly backslash: string;
-	readonly backslashLineFeed: string;
-	readonly hash: string;
-	readonly singleQuote: string;
-	readonly doubleQuote: string;
-	readonly ansiQuoteStart: string;
-};
-
-export const SpecialCharacters: SpecialCharacterSet = {
+export const SpecialCharacters = {
 	empty: "",
 	space: " ",
 	tab: "\t",
@@ -33,4 +18,4 @@ export const SpecialCharacters: SpecialCharacterSet = {
 	singleQuote: "'",
 	doubleQuote: '"',
 	ansiQuoteStart: "$'",
-};
+} as const;

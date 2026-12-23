@@ -176,10 +176,10 @@ function aliasArgument({
 		readonly ancestors: ReadonlyArray<AstNode>;
 	};
 
-	return foldAst<AliasState>(
-		target.definition.body,
-		{ result: null, ancestors: collectArray() },
-		(previous, node, depth) => {
+	return foldAst<AliasState>({
+		root: target.definition.body,
+		initial: { result: null, ancestors: collectArray() },
+		reduce: ({ previous, node, depth }) => {
 			const ancestors = appendItems(previous.ancestors.slice(0, depth), node);
 			const progress = { ...previous, ancestors };
 
@@ -244,7 +244,7 @@ function aliasArgument({
 				},
 			};
 		},
-	).result;
+	}).result;
 }
 
 export function parameterArgument(

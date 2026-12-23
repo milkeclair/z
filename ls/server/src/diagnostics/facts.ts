@@ -392,9 +392,13 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
 		},
 	};
 
-	const facts = foldAst(file.syntax.ast, initial, (previous, node, depth) => ({
-		traversal: collectNodeFacts({ file, previous, node, depth }),
-	}));
+	const facts = foldAst({
+		root: file.syntax.ast,
+		initial,
+		reduce: ({ previous, node, depth }) => ({
+			traversal: collectNodeFacts({ file, previous, node, depth }),
+		}),
+	});
 
 	const base: readonly Diagnostics[] = [
 		...formatDiagnostics(file),

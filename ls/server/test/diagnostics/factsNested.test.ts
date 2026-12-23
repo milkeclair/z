@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { collectFileFacts } from "../../src/diagnostics/facts";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 
 describe("collectFileFacts", () => {
 	describe("引数の使用状況を調べる場合", () => {
@@ -14,7 +14,7 @@ function nestedCases() {
 	test("入れ子の関数の位置パラメータを外側へ数えない", () => {
 		const body = 'nested() { print "$1" }';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\ngreet() { " + body + " }\n",
@@ -36,7 +36,7 @@ function nestedCases() {
 	test("全位置引数を転送する場合は未使用の判定を保留する", () => {
 		const body = 'print "$@"';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\n# $2: other\ngreet() { " + body + " }\n",
@@ -53,7 +53,7 @@ function allPositionsCases() {
 	test("全位置引数を結合する場合は未使用の判定を保留する", () => {
 		const body = 'print "$*"';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\n# $2: other\ngreet() { " + body + " }\n",
@@ -68,7 +68,7 @@ function allPositionsCases() {
 	test("条件式内の位置パラメータは判定を保留する", () => {
 		const body = '[[ "$1" = x ]]';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\n# $2: other\ngreet() { " + body + " }\n",
@@ -85,7 +85,7 @@ function complexCases() {
 	test("複雑なパラメータ展開は判定を保留する", () => {
 		const body = 'print "$' + '{1:-default}"';
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\n# $2: other\ngreet() { " + body + " }\n",
@@ -100,7 +100,7 @@ function complexCases() {
 	test("展開するヒアドキュメント内の参照は判定を保留する", () => {
 		const body = "print <<END\n$1\nEND\n";
 
-		const file = createZshFileHydration({
+		const file = hydrateFile({
 			sourceFile: "arguments.zsh",
 			file: "arguments.zsh",
 			content: "# $1: value\n# $2: other\ngreet() { " + body + " }\n",

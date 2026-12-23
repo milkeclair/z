@@ -202,10 +202,10 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 		words: collectArray<SourceRange>(),
 		remaining: program.sourceText.content.length * SCAN_MULTIPLIER,
 	};
-	return foldAst<Progress>(
-		program.scope.file.syntax.ast,
+	return foldAst<Progress>({
+		root: program.scope.file.syntax.ast,
 		initial,
-		(progress, node) => {
+		reduce: ({ previous: progress, node }) => {
 			const classified = classify({ progress, node, program, maxSpans });
 			const traversal = keywordRanges(node).reduce<Progress>(
 				(current, range) =>
@@ -223,7 +223,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 			);
 			return { traversal };
 		},
-	);
+	});
 }
 
 function tokenSpans({

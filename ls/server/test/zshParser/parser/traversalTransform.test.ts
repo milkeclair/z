@@ -28,14 +28,17 @@ describe("walk", () => {
 
 function checkTransform() {
 	const original = parse("source config.zsh").ast;
-	const transformed = mapAst(original, (node) => {
-		if (node.kind === "word" && node.raw === "config.zsh") {
-			const decorated = { ...node, testFlag: true };
+	const transformed = mapAst({
+		file: original,
+		transform: (node) => {
+			if (node.kind === "word" && node.raw === "config.zsh") {
+				const decorated = { ...node, testFlag: true };
 
-			return decorated;
-		}
+				return decorated;
+			}
 
-		return node;
+			return node;
+		},
 	});
 	const command = commandFromItem(transformed.body.items[0]);
 	const before = commandFromItem(original.body.items[0]);
@@ -53,7 +56,7 @@ function checkTransform() {
 		before.invocation.arguments[0],
 	);
 	expect("testFlag" in before.invocation.arguments[0]).toBe(false);
-	expect(mapAst(original, (node) => node)).toBe(original);
+	expect(mapAst({ file: original, transform: (node) => node })).toBe(original);
 }
 
 function checkDepth() {
@@ -118,8 +121,10 @@ function checkDepth() {
 		},
 	};
 
-	expect(findAll(file, "groupCommand")).toHaveLength(GROUP_COUNT);
-	expect(mapAst(file, (node) => node)).toBe(file);
+	expect(findAll({ root: file, kind: "groupCommand" })).toHaveLength(
+		GROUP_COUNT,
+	);
+	expect(mapAst({ file, transform: (node) => node })).toBe(file);
 	const location = locate(createQueryContext(file), 1);
 
 	if (location?.kind !== "syntax") {

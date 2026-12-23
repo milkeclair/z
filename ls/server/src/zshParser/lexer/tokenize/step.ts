@@ -177,7 +177,7 @@ function readNext({
 		return lineToken({
 			kind: "continuation",
 			cursor,
-			result: reader.continuation(cursor),
+			result: reader.line.continuation(cursor),
 			sourceFile,
 		});
 	}
@@ -186,7 +186,7 @@ function readNext({
 		return lineToken({
 			kind: "newline",
 			cursor,
-			result: reader.newline(cursor),
+			result: reader.line.newline(cursor),
 			sourceFile,
 		});
 	}

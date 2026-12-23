@@ -11,9 +11,8 @@ export function startsParenthesizedWord(
 		nestedOperatorEnd({
 			tokens,
 			index,
-			depth: 0,
+
 			startOperatorKind: "leftParen",
-			endOperatorKind: "rightParen",
 		}) !== null
 	);
 }

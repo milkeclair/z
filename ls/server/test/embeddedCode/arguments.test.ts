@@ -1,19 +1,20 @@
 import { describe, expect, test } from "vitest";
 import { createDiagnosticSnapshot } from "../../src/diagnostics/snapshot";
 import { codeArguments } from "../../src/embeddedCode/arguments";
-import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateFile } from "../../src/zshHydrator/fileHydration";
 import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 
 function createArgumentInput(documentation: string, call: string) {
-	const file = createZshFileHydration({
+	const file = hydrateFile({
 		sourceFile: "arguments.zsh",
 		file: "arguments.zsh",
 		content: documentation + "\nrun_code() { : }\n" + call + "\n",
 	});
 	const target = file.index.functions[0]?.definition;
-	const command = findAll(file.syntax.ast, "simpleCommand").find(
-		(node) => node.invocation.commandName?.word.raw === "run_code",
-	);
+	const command = findAll({
+		root: file.syntax.ast,
+		kind: "simpleCommand",
+	}).find((node) => node.invocation.commandName?.word.raw === "run_code");
 
 	if (!target || !command) {
 		throw new Error("コード引数の定義と呼び出しが必要です");

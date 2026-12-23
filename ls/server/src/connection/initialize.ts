@@ -9,7 +9,7 @@ import { configuredProjectRoot } from "./configuredProjectRoot";
 import { initializationSettings } from "./initializationSettings";
 import { workspaceProjectRoot } from "./projectRoot";
 
-export type ZLsSettings = {
+export type ZlsSettings = {
 	readonly zPath: string;
 	readonly completion: {
 		showPrivateFunctions: boolean;
@@ -21,7 +21,7 @@ export function zInitialize(params: InitializeParams): {
 	readonly workspaceRoot: string;
 	readonly snapshot: FunctionSnapshot;
 
-	readonly settings: ZLsSettings;
+	readonly settings: ZlsSettings;
 	readonly serverCapabilities: ReturnType<typeof serverCapability>;
 } {
 	const settings = initializationSettings(params.initializationOptions);

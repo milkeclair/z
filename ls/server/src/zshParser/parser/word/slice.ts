@@ -18,11 +18,9 @@ export function wordFromSlice({
 }): WordNode {
 	const parts = sliceWordParts({
 		parts: word.parts,
-		index: 0,
-		rawOffset: 0,
+
 		start,
 		end,
-		collected: [],
 	});
 	const raw = parts.map(rawPartText).join("");
 
@@ -44,20 +42,16 @@ export function wordFromSlice({
 
 function sliceWordParts({
 	parts,
-	index,
-	rawOffset,
+
 	start,
 	end,
-	collected,
 }: {
 	readonly parts: readonly WordPartNode[];
-	readonly index: number;
-	readonly rawOffset: number;
+
 	readonly start: number;
 	readonly end: number;
-	readonly collected: readonly WordPartNode[];
 }): readonly WordPartNode[] {
-	const initial = { index, offset: rawOffset, parts: collectArray(collected) };
+	const initial = { index: 0, offset: 0, parts: collectArray<WordPartNode>() };
 
 	return loop<typeof initial, readonly WordPartNode[]>(initial, (current) => {
 		const part = parts[current.index];
