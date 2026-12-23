@@ -5,7 +5,10 @@ import { Parser } from "../../../src/zshParser/parser";
 import { astContractViolations } from "./astContractViolations";
 
 describe("astContractViolations", () => {
-	describe("構文木の契約を検証する場合", contractsCases);
+	describe("構文木の契約を検証する場合", () => {
+		contractsCases();
+		rangeCases();
+	});
 });
 
 function contractsCases() {
@@ -35,7 +38,9 @@ function contractsCases() {
 			}),
 		).toContain("wordParts");
 	});
+}
 
+function rangeCases() {
 	test("既知の座標・token欠落を検出する", () => {
 		const source = "echo value\r\n";
 		const parsed = Parser.parse(Lexer.tokenize(source).tokens);

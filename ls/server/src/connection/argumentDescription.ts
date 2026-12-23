@@ -1,24 +1,12 @@
 import type { Result } from "../document/type";
 import type { FuncArg } from "../getFunctions/type";
 
-function argumentName(arg: FuncArg): string {
-	if (arg.isNamed) {
-		return arg.name;
-	}
-
-	if (arg.name === "@" || arg.name === "*") {
-		return arg.name;
-	}
-
-	return arg.position.toString();
-}
-
-export function argumentDescription(doc: Result | null, arg: FuncArg): string {
-	if (!doc) {
-		return "";
-	}
-
-	const name = argumentName(arg);
+export function argumentDescription(
+	parameters: Result["parameters"],
+	arg: FuncArg,
+): string {
+	const isRest = arg.name === "@" || arg.name === "*";
+	const name = arg.isNamed || isRest ? arg.name : arg.position.toString();
 	const patterns = [
 		`$${name}`,
 		`$${name}:`,
@@ -27,7 +15,7 @@ export function argumentDescription(doc: Result | null, arg: FuncArg): string {
 		`${name}:`,
 		`${name}?:`,
 	];
-	const parameter = doc.parameters.find((parameter) =>
+	const parameter = parameters.find((parameter) =>
 		patterns.includes(parameter.name),
 	);
 

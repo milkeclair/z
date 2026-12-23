@@ -56,6 +56,50 @@ function readWordSegment(
 		return null;
 	}
 
+	return extendWord({ tokens, index, token });
+}
+
+export function readWordTokens({
+	tokens,
+	index,
+	collected,
+}: {
+	readonly tokens: readonly Token[];
+	readonly index: number;
+	readonly collected: readonly Token[];
+}): TokenReadResult {
+	const initial = { index, parts: collectArray(collected) };
+
+	return loop<typeof initial, TokenReadResult>(initial, (progress) => {
+		const segment = readWordSegment(tokens, progress.index);
+
+		if (!segment) {
+			return done({ tokens: progress.parts, nextIndex: progress.index });
+		}
+
+		const parts = progress.parts.concat(segment.tokens);
+		const previous = parts.at(-1);
+		const next = tokens[segment.nextIndex];
+		const adjacent = previous && next && areAdjacentTokens(previous, next);
+		const continued =
+			next?.kind === "word" ||
+			startsProcessSubstitution(tokens, segment.nextIndex);
+
+		return !segment.finished && adjacent && continued
+			? again({ index: segment.nextIndex, parts })
+			: done({ tokens: parts, nextIndex: segment.nextIndex });
+	});
+}
+
+function extendWord({
+	tokens,
+	index,
+	token,
+}: {
+	readonly tokens: readonly Token[];
+	readonly index: number;
+	readonly token: Token;
+}): TokenSegment | null {
 	const expansion = readFollowingExpansion(tokens, index);
 	const next = tokens[index + 1];
 
@@ -91,36 +135,4 @@ function readWordSegment(
 		areAdjacentTokens(token, next)
 		? { tokens: [token, next], nextIndex: index + 2 }
 		: { tokens: [token], nextIndex: index + 1 };
-}
-
-export function readWordTokens({
-	tokens,
-	index,
-	collected,
-}: {
-	readonly tokens: readonly Token[];
-	readonly index: number;
-	readonly collected: readonly Token[];
-}): TokenReadResult {
-	const initial = { index, parts: collectArray(collected) };
-
-	return loop<typeof initial, TokenReadResult>(initial, (progress) => {
-		const segment = readWordSegment(tokens, progress.index);
-
-		if (!segment) {
-			return done({ tokens: progress.parts, nextIndex: progress.index });
-		}
-
-		const parts = progress.parts.concat(segment.tokens);
-		const previous = parts.at(-1);
-		const next = tokens[segment.nextIndex];
-		const adjacent = previous && next && areAdjacentTokens(previous, next);
-		const continued =
-			next?.kind === "word" ||
-			startsProcessSubstitution(tokens, segment.nextIndex);
-
-		return !segment.finished && adjacent && continued
-			? again({ index: segment.nextIndex, parts })
-			: done({ tokens: parts, nextIndex: segment.nextIndex });
-	});
 }

@@ -32,30 +32,13 @@ function readSubstitutionBody({
 	const prefix = raw[0] === "`" ? 1 : 2;
 	const closed = raw.endsWith(prefix === 1 ? "`" : ")");
 	const content = raw.slice(prefix, closed ? -1 : undefined);
-	const lexed = Lexer.tokenize(content, {
-		sourceFile: parserState.input.sourceFile,
+	const { tokens, lexed } = substitutionTokens({
+		content,
+		parserState,
+		range,
+		raw,
+		prefix,
 	});
-	const tokens = lexed.tokens.map((token) => ({
-		...token,
-		range: rangeWithinText({
-			range,
-			text: raw,
-			startOffset: token.range.start.offset + prefix,
-			endOffset: token.range.end.offset + prefix,
-		}),
-		metadata: {
-			...token.metadata,
-			hereDoc: token.metadata.hereDoc
-				? {
-						...token.metadata.hereDoc,
-						operatorOffset:
-							token.metadata.hereDoc.operatorOffset +
-							range.start.offset +
-							prefix,
-					}
-				: undefined,
-		},
-	}));
 
 	const parsed = parserState.input.parseSubstitution(tokens, {
 		sourceFile: parserState.input.sourceFile,
@@ -65,19 +48,13 @@ function readSubstitutionBody({
 			limit: parserState.control.nesting.limit,
 		},
 	});
-	const lexical = lexed.diagnostics.map(
-		(diagnostic): ParserDiagnostic => ({
-			kind: "unexpectedToken",
-			message: diagnostic.message,
-			sourceFile: parserState.input.sourceFile,
-			range: rangeWithinText({
-				range,
-				text: raw,
-				startOffset: diagnostic.range.start.offset + prefix,
-				endOffset: diagnostic.range.end.offset + prefix,
-			}),
-		}),
-	);
+	const lexical = substitutionDiagnostics({
+		lexed,
+		parserState,
+		range,
+		raw,
+		prefix,
+	});
 	const closing: readonly ParserDiagnostic[] = closed
 		? []
 		: [
@@ -156,4 +133,75 @@ export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 			diagnostics: [...next.diagnostics, ...parsed.diagnostics],
 		},
 	};
+}
+
+function substitutionTokens({
+	content,
+	parserState,
+	range,
+	raw,
+	prefix,
+}: {
+	readonly content: string;
+	readonly parserState: Pick<ParseState, "input" | "control">;
+	readonly range: SourceRange;
+	readonly raw: string;
+	readonly prefix: 2 | 1;
+}) {
+	const lexed = Lexer.tokenize(content, {
+		sourceFile: parserState.input.sourceFile,
+	});
+	const tokens = lexed.tokens.map((token) => ({
+		...token,
+		range: rangeWithinText({
+			range,
+			text: raw,
+			startOffset: token.range.start.offset + prefix,
+			endOffset: token.range.end.offset + prefix,
+		}),
+		metadata: {
+			...token.metadata,
+			hereDoc: token.metadata.hereDoc
+				? {
+						...token.metadata.hereDoc,
+						operatorOffset:
+							token.metadata.hereDoc.operatorOffset +
+							range.start.offset +
+							prefix,
+					}
+				: undefined,
+		},
+	}));
+
+	return { tokens, lexed };
+}
+
+function substitutionDiagnostics({
+	lexed,
+	parserState,
+	range,
+	raw,
+	prefix,
+}: {
+	readonly lexed: import("../../../lexer").TokenizeResult;
+	readonly parserState: Pick<ParseState, "input" | "control">;
+	readonly range: SourceRange;
+	readonly raw: string;
+	readonly prefix: 2 | 1;
+}) {
+	const lexical = lexed.diagnostics.map(
+		(diagnostic): ParserDiagnostic => ({
+			kind: "unexpectedToken",
+			message: diagnostic.message,
+			sourceFile: parserState.input.sourceFile,
+			range: rangeWithinText({
+				range,
+				text: raw,
+				startOffset: diagnostic.range.start.offset + prefix,
+				endOffset: diagnostic.range.end.offset + prefix,
+			}),
+		}),
+	);
+
+	return lexical;
 }

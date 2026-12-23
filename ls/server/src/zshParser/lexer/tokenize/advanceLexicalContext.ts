@@ -127,6 +127,10 @@ export function advanceLexicalContext(
 		});
 	}
 
+	return updateHeredocs(context, token);
+}
+
+function updateHeredocs(context: LexicalContext, token: Token): LexicalContext {
 	const base = {
 		...context,
 		previous: token,

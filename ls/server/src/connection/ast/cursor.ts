@@ -93,27 +93,7 @@ export function cursorAt({
 		return null;
 	}
 
-	const scoped = programs.reduce<{
-		readonly program: CodeProgram | undefined;
-		readonly offset: number;
-	}>(
-		(previous, candidate) => {
-			if (
-				candidate.scope.root !== cached.file ||
-				(previous.program &&
-					candidate.nesting.depth <= previous.program.nesting.depth)
-			) {
-				return previous;
-			}
-
-			const mapped = codeOffset(candidate.mapping.source, inputOffset);
-
-			return mapped === null
-				? previous
-				: { program: candidate, offset: mapped };
-		},
-		{ program: undefined, offset: inputOffset },
-	);
+	const scoped = embeddedPosition({ programs, cached, inputOffset });
 	const { program, offset } = scoped;
 	const file = program?.scope.file ?? cached.file;
 	const content = program?.sourceText.content ?? cached.content;
@@ -123,16 +103,7 @@ export function cursorAt({
 		return null;
 	}
 
-	const token = tokenAtOffset(file.syntax.tokens, offset);
-	const previous =
-		token?.kind !== "word" ||
-		offset >= token.range.end.offset ||
-		(direct?.kind === "syntax" &&
-			(direct.node.kind === "commandSubstitution" ||
-				direct.node.kind === "processSubstitution"));
-	const chosen = previous
-		? previousSyntaxToken({ file, content, offset })
-		: { selected: offset, token };
+	const chosen = syntaxSelection({ file, offset, direct, content });
 
 	if (
 		chosen.token?.kind === "comment" ||
@@ -177,4 +148,63 @@ function tokenAtOffset(tokens: readonly Token[], offset: number): Token | null {
 	const token = tokens[index];
 
 	return token && offset >= token.range.start.offset ? token : null;
+}
+
+function embeddedPosition({
+	programs,
+	cached,
+	inputOffset,
+}: {
+	readonly programs: readonly CodeProgram[];
+	readonly cached: { readonly file: ZshFileHydration };
+	readonly inputOffset: number;
+}) {
+	const scoped = programs.reduce<{
+		readonly program: CodeProgram | undefined;
+		readonly offset: number;
+	}>(
+		(previous, candidate) => {
+			if (
+				candidate.scope.root !== cached.file ||
+				(previous.program &&
+					candidate.nesting.depth <= previous.program.nesting.depth)
+			) {
+				return previous;
+			}
+
+			const mapped = codeOffset(candidate.mapping.source, inputOffset);
+
+			return mapped === null
+				? previous
+				: { program: candidate, offset: mapped };
+		},
+		{ program: undefined, offset: inputOffset },
+	);
+
+	return scoped;
+}
+
+function syntaxSelection({
+	file,
+	offset,
+	direct,
+	content,
+}: {
+	readonly file: ZshFileHydration;
+	readonly offset: number;
+	readonly direct: ReturnType<typeof locate>;
+	readonly content: string;
+}) {
+	const token = tokenAtOffset(file.syntax.tokens, offset);
+	const previous =
+		token?.kind !== "word" ||
+		offset >= token.range.end.offset ||
+		(direct?.kind === "syntax" &&
+			(direct.node.kind === "commandSubstitution" ||
+				direct.node.kind === "processSubstitution"));
+	const chosen = previous
+		? previousSyntaxToken({ file, content, offset })
+		: { selected: offset, token };
+
+	return chosen;
 }

@@ -60,31 +60,45 @@ export function parseSubshellCommand({
 			parserState: postBodyRedirects.parserState,
 		};
 	} else {
-		const diagnosed = addDiagnostic({
-			parserState: closeState,
-			kind: "missingClosingParen",
-			message: "Missing closing parenthesis for subshell command",
-			tokens: [openParen],
-		});
-		const tokens = tokenSlice({
-			parserState: diagnosed,
-			startIndex,
-			endIndexExclusive: diagnosed.index,
-		});
-
-		return {
-			node: {
-				kind: "subshellCommand",
-				range: rangeFromTokens(tokens, openParen.range),
-				parentheses: { openParen: openParen.range, closeParen: null },
-				body: body.node,
-				postBodyRedirects: [],
-			},
-			parserState: diagnosed,
-		};
+		return unclosedSubshell({ closeState, openParen, startIndex, body });
 	}
 }
 
 function isSubshellEnd(token: Pick<Token, "kind" | "metadata">): boolean {
 	return token.kind === "eof" || token.metadata.operatorKind === "rightParen";
+}
+
+function unclosedSubshell({
+	closeState,
+	openParen,
+	startIndex,
+	body,
+}: {
+	readonly closeState: ParseState;
+	readonly openParen: Token;
+	readonly startIndex: number;
+	readonly body: NodeResult<import("../../ast").ListNode>;
+}): NodeResult<SubshellCommandNode> {
+	const diagnosed = addDiagnostic({
+		parserState: closeState,
+		kind: "missingClosingParen",
+		message: "Missing closing parenthesis for subshell command",
+		tokens: [openParen],
+	});
+	const tokens = tokenSlice({
+		parserState: diagnosed,
+		startIndex,
+		endIndexExclusive: diagnosed.index,
+	});
+
+	return {
+		node: {
+			kind: "subshellCommand",
+			range: rangeFromTokens(tokens, openParen.range),
+			parentheses: { openParen: openParen.range, closeParen: null },
+			body: body.node,
+			postBodyRedirects: [],
+		},
+		parserState: diagnosed,
+	};
 }

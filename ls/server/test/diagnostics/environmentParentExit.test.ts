@@ -23,22 +23,7 @@ describe("readShellEnvironment", () => {
 async function checkParentExit() {
 	const project = createDiagnosticProject();
 	const pidFile = path.join(project.root, "pids");
-	fs.writeFileSync(
-		path.join(project.root, ".zshrc"),
-		[
-			"sleep 10 &",
-			'print -r -- "$$ $!" > ' + JSON.stringify(pidFile),
-			"wait",
-		].join("\n"),
-	);
-	const modulePath = path.resolve(
-		__dirname,
-		"../../dist/diagnostics/environment.js",
-	);
-	const source =
-		"const {readShellEnvironment}=require(" +
-		JSON.stringify(modulePath) +
-		'); void readShellEnvironment({timeoutMs:10000}); process.on("message",()=>process.exit(0));';
+	const source = prepareProbe(project, pidFile);
 	const child = spawn(process.execPath, ["-e", source], {
 		env: project.env,
 		stdio: ["ignore", "ignore", "ignore", "ipc"],
@@ -130,4 +115,28 @@ function checkStartup() {
 		parseShellEnvironment(["__ZLS_ENV_V1__", "command", "x", ""].join(zero))
 			.kind,
 	).toBe("unavailable");
+}
+
+function prepareProbe(
+	project: ReturnType<typeof createDiagnosticProject>,
+	pidFile: string,
+) {
+	fs.writeFileSync(
+		path.join(project.root, ".zshrc"),
+		[
+			"sleep 10 &",
+			'print -r -- "$$ $!" > ' + JSON.stringify(pidFile),
+			"wait",
+		].join("\n"),
+	);
+	const modulePath = path.resolve(
+		__dirname,
+		"../../dist/diagnostics/environment.js",
+	);
+	const source =
+		"const {readShellEnvironment}=require(" +
+		JSON.stringify(modulePath) +
+		'); void readShellEnvironment({timeoutMs:10000}); process.on("message",()=>process.exit(0));';
+
+	return source;
 }

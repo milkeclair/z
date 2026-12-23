@@ -85,19 +85,7 @@ function updateProjectHydrator({
 	readonly documents: readonly DocumentInput[];
 	readonly changedPaths: readonly string[];
 }): ZshHydrator {
-	const open = new Map(documents.map((input) => [input.relativePath, input]));
-	const changed = changedPaths
-		.map((filename) => relativeProjectPath(previous.projectRoot, filename))
-		.filter((filename): filename is string => filename !== null);
-	const closed = [...previous.files].flatMap(([filename, entry]) =>
-		entry.fingerprint.kind === "document" && !open.has(filename)
-			? [filename]
-			: [],
-	);
-	const added = documents
-		.filter((input) => !previous.files.has(input.relativePath))
-		.map((input) => input.relativePath);
-	const pending = new Set([...changed, ...closed, ...added]);
+	const { pending, open } = pendingPaths({ documents, changedPaths, previous });
 
 	const disk = produce(
 		{ files: previous.files, diskPaths: previous.diskPaths },
@@ -140,6 +128,45 @@ function updateProjectHydrator({
 			}
 		},
 	);
+
+	return mergeDocuments({ disk, documents, previous });
+}
+
+function pendingPaths({
+	documents,
+	changedPaths,
+	previous,
+}: {
+	readonly documents: readonly DocumentInput[];
+	readonly changedPaths: readonly string[];
+	readonly previous: ZshHydrator;
+}) {
+	const open = new Map(documents.map((input) => [input.relativePath, input]));
+	const changed = changedPaths
+		.map((filename) => relativeProjectPath(previous.projectRoot, filename))
+		.filter((filename): filename is string => filename !== null);
+	const closed = [...previous.files].flatMap(([filename, entry]) =>
+		entry.fingerprint.kind === "document" && !open.has(filename)
+			? [filename]
+			: [],
+	);
+	const added = documents
+		.filter((input) => !previous.files.has(input.relativePath))
+		.map((input) => input.relativePath);
+	const pending = new Set([...changed, ...closed, ...added]);
+
+	return { pending, open };
+}
+
+function mergeDocuments({
+	disk,
+	documents,
+	previous,
+}: {
+	readonly disk: Pick<ZshHydrator, "diskPaths" | "files">;
+	readonly documents: readonly DocumentInput[];
+	readonly previous: ZshHydrator;
+}) {
 	const diskEntries = [...disk.diskPaths].toSorted().flatMap((filename) => {
 		const entry = disk.files.get(filename);
 

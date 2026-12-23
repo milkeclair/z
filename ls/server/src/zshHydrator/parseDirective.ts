@@ -27,6 +27,46 @@ export function parseDirective(
 		return null;
 	}
 
+	const words = directiveWords({ payload, namespace, comment });
+
+	return {
+		kind: "directive",
+		range: rangeWithinText({
+			range: comment.range,
+			text: comment.text,
+			startOffset: payload.start,
+			endOffset: comment.text.length,
+		}),
+		raw: comment.text.slice(payload.start),
+		action: {
+			namespace,
+			command: words.at(0)?.value ?? null,
+			arguments: words.slice(1).map(
+				(word): DirectiveArgument => ({
+					kind: "directiveArgument",
+					raw: word.value,
+					value: word.value,
+					range: rangeWithinText({
+						range: comment.range,
+						text: comment.text,
+						startOffset: word.start,
+						endOffset: word.end,
+					}),
+				}),
+			),
+		},
+	};
+}
+
+function directiveWords({
+	payload,
+	namespace,
+	comment,
+}: {
+	readonly payload: { readonly text: string; readonly start: number };
+	readonly namespace: string;
+	readonly comment: CommentNode;
+}) {
 	type Word = {
 		readonly value: string;
 		readonly start: number;
@@ -65,31 +105,5 @@ export function parseDirective(
 		},
 	);
 
-	return {
-		kind: "directive",
-		range: rangeWithinText({
-			range: comment.range,
-			text: comment.text,
-			startOffset: payload.start,
-			endOffset: comment.text.length,
-		}),
-		raw: comment.text.slice(payload.start),
-		action: {
-			namespace,
-			command: words.at(0)?.value ?? null,
-			arguments: words.slice(1).map(
-				(word): DirectiveArgument => ({
-					kind: "directiveArgument",
-					raw: word.value,
-					value: word.value,
-					range: rangeWithinText({
-						range: comment.range,
-						text: comment.text,
-						startOffset: word.start,
-						endOffset: word.end,
-					}),
-				}),
-			),
-		},
-	};
+	return words;
 }

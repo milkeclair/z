@@ -43,19 +43,21 @@ function pendingHeredocEnd({
 	});
 }
 
+type HeredocInput = {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+	readonly mode: DelimiterMode;
+	readonly scan: typeof delimitedEnd;
+};
+
 export function readHereDocument({
 	scan,
 	text,
 	progress,
 	frame,
 	mode,
-}: {
-	readonly text: string;
-	readonly progress: Progress;
-	readonly frame: Frame;
-	readonly mode: DelimiterMode;
-	readonly scan: typeof delimitedEnd;
-}): DelimiterStep | null {
+}: HeredocInput): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
 

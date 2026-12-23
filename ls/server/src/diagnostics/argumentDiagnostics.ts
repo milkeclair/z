@@ -33,6 +33,40 @@ export function argumentDiagnostics({
 		return [];
 	}
 
+	const supplied = suppliedParameters(parameters, command);
+	const { present, positional } = supplied;
+	const range = protocolRange(
+		mapRange(command.invocation.commandName?.range ?? command.range),
+	);
+	const positionalDiagnostics = missingPositions({
+		parameters,
+		positional,
+		range,
+	});
+	const namedDiagnostics = parameters.flatMap(
+		(parameter): readonly Diagnostics[] =>
+			parameter.kind === "namedParameterDoc" &&
+			!parameter.annotation.optional &&
+			!present.has(parameter.name)
+				? [
+						{
+							severity: DiagnosticSeverity.Error,
+							code: "missing-named-argument",
+							range,
+							source: "z-ls",
+							message: "Missing required named argument: " + parameter.name,
+						},
+					]
+				: [],
+	);
+
+	return [...positionalDiagnostics, ...namedDiagnostics];
+}
+
+function suppliedParameters(
+	parameters: readonly import("../zshHydrator").ParameterDoc[],
+	command: Pick<SimpleCommandNode, "invocation">,
+) {
 	const named = new Set(
 		parameters
 			.filter((parameter) => parameter.kind === "namedParameterDoc")
@@ -51,10 +85,19 @@ export function argumentDiagnostics({
 		},
 		{ present: makeSet<string>(), positional: 0 },
 	);
-	const { present, positional } = supplied;
-	const range = protocolRange(
-		mapRange(command.invocation.commandName?.range ?? command.range),
-	);
+
+	return supplied;
+}
+
+function missingPositions({
+	parameters,
+	positional,
+	range,
+}: {
+	readonly parameters: readonly import("../zshHydrator").ParameterDoc[];
+	readonly positional: number;
+	readonly range: ReturnType<typeof protocolRange>;
+}) {
 	const missing = parameters.filter(
 		(parameter) =>
 			parameter.kind === "positionalParameterDoc" &&
@@ -81,22 +124,6 @@ export function argumentDiagnostics({
 				},
 			]
 		: [];
-	const namedDiagnostics = parameters.flatMap(
-		(parameter): readonly Diagnostics[] =>
-			parameter.kind === "namedParameterDoc" &&
-			!parameter.annotation.optional &&
-			!present.has(parameter.name)
-				? [
-						{
-							severity: DiagnosticSeverity.Error,
-							code: "missing-named-argument",
-							range,
-							source: "z-ls",
-							message: "Missing required named argument: " + parameter.name,
-						},
-					]
-				: [],
-	);
 
-	return [...positionalDiagnostics, ...namedDiagnostics];
+	return positionalDiagnostics;
 }

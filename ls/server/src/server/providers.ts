@@ -126,6 +126,7 @@ function registerColoring({
 		// LSP が要求するフィールド名は data で固定されている。
 		const payload: keyof import("vscode-languageserver/node").SemanticTokens =
 			"data";
+
 		return { [payload]: [...result] };
 	});
 }

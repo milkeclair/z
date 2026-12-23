@@ -122,33 +122,7 @@ function readDelimiterCharacter({
 		return readDelimiterEscape(raw, scanState);
 	}
 
-	const current = flushDelimiter(scanState);
-
-	if (char === "\\" && quote !== "'") {
-		return readDelimiterBackslash(raw, current);
-	}
-
-	if (quote && char === (quote === "ansi" ? "'" : quote)) {
-		return {
-			...current,
-			index: index + 1,
-			quote: "",
-			quoted: true,
-			delimiter: current.delimiter + (quote[0] === "`" ? char : ""),
-		};
-	}
-
-	if (!quote && (char === "'" || char === '"' || char[0] === "`")) {
-		return {
-			...current,
-			index: index + 1,
-			quote: char,
-			quoted: true,
-			delimiter: current.delimiter + (char[0] === "`" ? char : ""),
-		};
-	}
-
-	return { ...current, index: index + 1, delimiter: current.delimiter + char };
+	return readQuotedCharacter({ scanState, char, quote, raw, index });
 }
 
 /** 展開を文字列のまま保ち、ヒアドキュメントの終端名から引用を取り除く。 */
@@ -185,4 +159,46 @@ export function unquoteDelimiter({
 			: parsed.delimiter,
 		quoted: parsed.quoted,
 	};
+}
+
+function readQuotedCharacter({
+	scanState,
+	char,
+	quote,
+	raw,
+	index,
+}: {
+	readonly scanState: DelimiterProgress;
+	readonly char: string;
+	readonly quote: string;
+	readonly raw: string;
+	readonly index: number;
+}): DelimiterProgress {
+	const current = flushDelimiter(scanState);
+
+	if (char === "\\" && quote !== "'") {
+		return readDelimiterBackslash(raw, current);
+	}
+
+	if (quote && char === (quote === "ansi" ? "'" : quote)) {
+		return {
+			...current,
+			index: index + 1,
+			quote: "",
+			quoted: true,
+			delimiter: current.delimiter + (quote[0] === "`" ? char : ""),
+		};
+	}
+
+	if (!quote && (char === "'" || char === '"' || char[0] === "`")) {
+		return {
+			...current,
+			index: index + 1,
+			quote: char,
+			quoted: true,
+			delimiter: current.delimiter + (char[0] === "`" ? char : ""),
+		};
+	}
+
+	return { ...current, index: index + 1, delimiter: current.delimiter + char };
 }

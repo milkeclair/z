@@ -64,6 +64,28 @@ export function parseCompoundCommand({
 		return result;
 	}
 
+	return recoverCompound({
+		parserState,
+		result,
+		context,
+		readBodyRedirects,
+		closeWord,
+	});
+}
+
+function recoverCompound({
+	parserState,
+	result,
+	context,
+	readBodyRedirects,
+	closeWord,
+}: {
+	readonly parserState: ParseState;
+	readonly result: NodeResult<CompoundCommandNode>;
+	readonly context: ParserContext;
+	readonly readBodyRedirects: boolean;
+	readonly closeWord: string;
+}): NodeResult<CompoundCommandNode> {
 	const boundary = findLineBoundary(
 		parserState.input.tokens,
 		parserState.index,

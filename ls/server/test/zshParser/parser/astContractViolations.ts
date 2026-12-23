@@ -8,6 +8,7 @@ import type {
 	SourceRange,
 	Token,
 } from "../../../src/zshParser/lexer";
+import { partsRaw } from "./wordFixture";
 
 export function astContractViolations({
 	ast,
@@ -18,6 +19,33 @@ export function astContractViolations({
 	readonly tokens: readonly Token[];
 	readonly source: string;
 }): readonly string[] {
+	const validRange = rangeValidator(source);
+	const comments = new Map(
+		ast.comments.map((comment) => [comment.range.start.offset, comment]),
+	);
+	const initial = coverageIssues({
+		ast,
+		source,
+		tokens,
+		validRange,
+		commentCount: comments.size,
+	});
+
+	return foldAst({
+		root: ast,
+		initial,
+		reduce: ({ previous, node }) => ({
+			traversal: previous.concat(
+				nodeIssues({ node, source, validRange, comments }),
+			),
+		}),
+		options: {
+			includeRelated: true,
+		},
+	});
+}
+
+function rangeValidator(source: string) {
 	const lines = [
 		0,
 		...numberRange({ start: 0, end: source.length })
@@ -65,6 +93,24 @@ export function astContractViolations({
 		);
 	}
 
+	return validRange;
+}
+
+type CoverageInput = {
+	readonly ast: FileNode;
+	readonly source: string;
+	readonly tokens: readonly Token[];
+	readonly validRange: (range: SourceRange) => boolean;
+	readonly commentCount: number;
+};
+
+function coverageIssues({
+	ast,
+	source,
+	tokens,
+	validRange,
+	commentCount,
+}: CoverageInput) {
 	const coverage = tokens.reduce(
 		(previous, token) => {
 			const valid =
@@ -82,10 +128,8 @@ export function astContractViolations({
 		},
 		{ cursor: 0, issues: collectArray<string>() },
 	);
-	const comments = new Map(
-		ast.comments.map((comment) => [comment.range.start.offset, comment]),
-	);
-	const initial = coverage.issues.concat([
+
+	return coverage.issues.concat([
 		...(coverage.cursor !== source.length || tokens.at(-1)?.kind !== "eof"
 			? ["tokenCoverage"]
 			: []),
@@ -96,85 +140,69 @@ export function astContractViolations({
 		ast.source.eof.range.end.offset !== source.length
 			? ["eofRange"]
 			: []),
-		...(comments.size !== ast.comments.length ? ["duplicateComment"] : []),
+		...(commentCount !== ast.comments.length ? ["duplicateComment"] : []),
 	]);
+}
 
-	function nodeIssues(node: AstNode): readonly string[] {
-		const syntax = "syntax" in node ? node.syntax : node;
-		const basic = [
-			...(!validRange(node.range) ? ["nodeRange:" + node.kind] : []),
-			...(node.kind === "unknown" ? ["unknown"] : []),
-			...("raw" in syntax &&
-			syntax.raw !==
-				source.slice(node.range.start.offset, node.range.end.offset)
-				? ["rawRange:" + node.kind]
-				: []),
-			...(node.kind === "stringLiteral" &&
-			node.value !==
-				source.slice(node.range.start.offset, node.range.end.offset)
-				? ["literalRange"]
-				: []),
-		];
-		const parts =
-			node.kind === "word"
-				? node.parts.reduce(
-						(previous, part) => ({
-							offset: part.range.end.offset,
-							issues:
-								part.range.start.offset === previous.offset
-									? previous.issues
-									: appendItems(previous.issues, "wordPartCoverage"),
-						}),
-						{ offset: node.range.start.offset, issues: collectArray<string>() },
-					)
-				: null;
-		const word =
-			node.kind === "word"
-				? [
-						...(node.parts
-							.map((part) =>
-								part.kind === "stringLiteral"
-									? part.value
-									: part.kind === "variableReference"
-										? part.sigil + part.name.value
-										: part.raw,
-							)
-							.join("") !== node.raw
-							? ["wordParts"]
-							: []),
-						...(parts?.issues ?? []),
-						...(parts?.offset !== node.range.end.offset
-							? ["wordPartCoverage"]
-							: []),
-					]
-				: [];
-		const docs =
-			node.kind === "functionDefinition" && node.header.leadingDoc
-				? node.header.leadingDoc.comments
-						.filter(
-							(comment) => comments.get(comment.range.start.offset) !== comment,
-						)
-						.map(() => "commentIdentity")
-				: [];
-
-		const semantic =
-			node.kind === "simpleCommand" &&
-			node.semantic.role === "source" &&
-			node.semantic.source.target !== (node.invocation.arguments[0] ?? null)
-				? ["sourceIdentity"]
-				: [];
-
-		return [...basic, ...word, ...docs, ...semantic];
-	}
-
-	return foldAst({
-		root: ast,
-		initial,
-		reduce: ({ previous, node }) => ({
-			traversal: previous.concat(nodeIssues(node)),
+function wordIssues(node: import("../../../src/zshParser/ast").WordNode) {
+	const coverage = node.parts.reduce(
+		(previous, part) => ({
+			offset: part.range.end.offset,
+			issues:
+				part.range.start.offset === previous.offset
+					? previous.issues
+					: appendItems(previous.issues, "wordPartCoverage"),
 		}),
-		options: {
-			includeRelated: true,
-		},
-	});
+		{ offset: node.range.start.offset, issues: collectArray<string>() },
+	);
+
+	return [
+		...(partsRaw(node.parts) !== node.raw ? ["wordParts"] : []),
+		...coverage.issues,
+		...(coverage.offset !== node.range.end.offset ? ["wordPartCoverage"] : []),
+	];
+}
+
+function nodeIssues({
+	node,
+	source,
+	validRange,
+	comments,
+}: {
+	readonly node: AstNode;
+	readonly source: string;
+	readonly validRange: (range: SourceRange) => boolean;
+	readonly comments: ReadonlyMap<number, AstNode>;
+}): readonly string[] {
+	const syntax = "syntax" in node ? node.syntax : node;
+	const basic = [
+		...(!validRange(node.range) ? ["nodeRange:" + node.kind] : []),
+		...(node.kind === "unknown" ? ["unknown"] : []),
+		...("raw" in syntax &&
+		syntax.raw !== source.slice(node.range.start.offset, node.range.end.offset)
+			? ["rawRange:" + node.kind]
+			: []),
+		...(node.kind === "stringLiteral" &&
+		node.value !== source.slice(node.range.start.offset, node.range.end.offset)
+			? ["literalRange"]
+			: []),
+	];
+	const word = node.kind === "word" ? wordIssues(node) : [];
+	const docs =
+		node.kind === "functionDefinition" && node.header.leadingDoc
+			? node.header.leadingDoc.comments
+					.filter(
+						(comment) => comments.get(comment.range.start.offset) !== comment,
+					)
+					.map(() => "commentIdentity")
+			: [];
+
+	const semantic =
+		node.kind === "simpleCommand" &&
+		node.semantic.role === "source" &&
+		node.semantic.source.target !== (node.invocation.arguments[0] ?? null)
+			? ["sourceIdentity"]
+			: [];
+
+	return [...basic, ...word, ...docs, ...semantic];
 }

@@ -99,6 +99,18 @@ export function readNext({
 		);
 	}
 
+	return readShellInput({ reader, sourceFile, scanState, isWordBoundary });
+}
+
+function readShellInput({
+	reader,
+	sourceFile,
+	scanState,
+	isWordBoundary,
+}: TokenizeStepInput): TokenReadResult {
+	const cursor = scanState.cursor;
+	const start = position(cursor);
+
 	if (isContinuation(cursor)) {
 		return lineToken({
 			kind: "continuation",

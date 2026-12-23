@@ -26,27 +26,7 @@ export function readExpansion(
 	parserState: WordPartState,
 ): ExpansionReadResult | null {
 	if (parserState.source.text[parserState.scan.index] === "`") {
-		const end =
-			delimitedEnd({
-				text: parserState.source.text.slice(0, parserState.bounds.end),
-				start: parserState.scan.index,
-				kind: "backtick",
-			}) ?? parserState.bounds.end;
-
-		return {
-			node: createExpansionNode({
-				kind: "commandSubstitution",
-				raw: parserState.source.text.slice(parserState.scan.index, end),
-				range: rangeWithinText({
-					range: parserState.source.range,
-					text: parserState.source.text,
-					startOffset: parserState.scan.index,
-					endOffset: end,
-				}),
-				readBody: parserState.readBody,
-			}),
-			nextIndex: end,
-		};
+		return backtickExpansion(parserState);
 	} else if (
 		parserState.scan.quote === "none" &&
 		["<", ">", "="].includes(parserState.source.text[parserState.scan.index]) &&
@@ -56,30 +36,7 @@ export function readExpansion(
 			parserState.source.text[parserState.scan.index - 1] === "=" ||
 			parserState.expansions.processStarts?.has(parserState.scan.index))
 	) {
-		const end =
-			delimitedEnd({
-				text: parserState.source.text.slice(0, parserState.bounds.end),
-				start: parserState.scan.index + 1,
-				kind: "paren",
-			}) ?? parserState.bounds.end;
-		const raw = parserState.source.text.slice(parserState.scan.index, end);
-		const range = rangeWithinText({
-			range: parserState.source.range,
-			text: parserState.source.text,
-			startOffset: parserState.scan.index,
-			endOffset: end,
-		});
-
-		return {
-			node: {
-				kind: "processSubstitution",
-				raw,
-				range,
-				direction: substitutionDirection(raw),
-				body: parserState.readBody?.(raw, range) ?? null,
-			},
-			nextIndex: end,
-		};
+		return processExpansion(parserState);
 	} else if (parserState.source.text[parserState.scan.index] !== Dollar) {
 		return null;
 	} else if (
@@ -128,6 +85,57 @@ function readCommandSubstitution(
 			}),
 			raw: parserState.source.text.slice(parserState.scan.index, end),
 		}),
+		nextIndex: end,
+	};
+}
+
+function backtickExpansion(parserState: WordPartState): ExpansionReadResult {
+	const end =
+		delimitedEnd({
+			text: parserState.source.text.slice(0, parserState.bounds.end),
+			start: parserState.scan.index,
+			kind: "backtick",
+		}) ?? parserState.bounds.end;
+
+	return {
+		node: createExpansionNode({
+			kind: "commandSubstitution",
+			raw: parserState.source.text.slice(parserState.scan.index, end),
+			range: rangeWithinText({
+				range: parserState.source.range,
+				text: parserState.source.text,
+				startOffset: parserState.scan.index,
+				endOffset: end,
+			}),
+			readBody: parserState.readBody,
+		}),
+		nextIndex: end,
+	};
+}
+
+function processExpansion(parserState: WordPartState): ExpansionReadResult {
+	const end =
+		delimitedEnd({
+			text: parserState.source.text.slice(0, parserState.bounds.end),
+			start: parserState.scan.index + 1,
+			kind: "paren",
+		}) ?? parserState.bounds.end;
+	const raw = parserState.source.text.slice(parserState.scan.index, end);
+	const range = rangeWithinText({
+		range: parserState.source.range,
+		text: parserState.source.text,
+		startOffset: parserState.scan.index,
+		endOffset: end,
+	});
+
+	return {
+		node: {
+			kind: "processSubstitution",
+			raw,
+			range,
+			direction: substitutionDirection(raw),
+			body: parserState.readBody?.(raw, range) ?? null,
+		},
 		nextIndex: end,
 	};
 }

@@ -37,16 +37,6 @@ export function classify({
 		});
 	}
 
-	if (node.kind === "commandName") {
-		return add({
-			progress,
-			range: node.range,
-			style: { type: "function", priority: 30 },
-			program,
-			maxSpans,
-		});
-	}
-
 	if (node.kind === "functionDefinition") {
 		return node.header.names.reduce(
 			(current, name) =>
@@ -61,29 +51,24 @@ export function classify({
 		);
 	}
 
-	if (
-		node.kind === "variableReference" ||
-		node.kind === "parameterExpansion" ||
-		node.kind === "variableName"
-	) {
-		return add({
-			progress,
-			range: node.range,
-			style: { type: "variable", priority: 40 },
-			program,
-			maxSpans,
-		});
-	}
-
-	return node.kind === "precommandModifier" ||
-		node.kind === "pipelineModifier" ||
-		node.kind === "pipelineTiming"
-		? add({
-				progress,
-				range: node.range,
-				style: { type: "keyword", priority: 20 },
-				program,
-				maxSpans,
-			})
+	const style = tokenStyle(node.kind);
+	return style
+		? add({ progress, range: node.range, style, program, maxSpans })
 		: progress;
+}
+function tokenStyle(kind: AstNode["kind"]) {
+	switch (kind) {
+		case "commandName":
+			return { type: "function", priority: 30 } as const;
+		case "variableReference":
+		case "parameterExpansion":
+		case "variableName":
+			return { type: "variable", priority: 40 } as const;
+		case "precommandModifier":
+		case "pipelineModifier":
+		case "pipelineTiming":
+			return { type: "keyword", priority: 20 } as const;
+		default:
+			return null;
+	}
 }

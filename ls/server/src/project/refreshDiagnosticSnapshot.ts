@@ -50,17 +50,7 @@ export function refreshDiagnosticSnapshot({
 	readonly previous?: DiagnosticSnapshot;
 }): DiagnosticSnapshot {
 	const inputs = diagnosticInputs(snapshot);
-	const facts = new Map(
-		[...inputs].map(([uri, input]) => [
-			uri,
-			previous.files.get(uri)?.input.file === input.file
-				? (previous.files.get(uri)?.facts ?? collectFileFacts(input.file))
-				: collectFileFacts(input.file),
-		]),
-	);
-	const projectFacts = [...inputs]
-		.flatMap(([uri, input]) => (input.project ? [facts.get(uri)] : []))
-		.filter((file): file is FileFacts => file !== undefined);
+	const { projectFacts, facts } = collectProjectFacts(inputs, previous);
 	const context = resolutionContext({
 		facts: projectFacts,
 		environment,
@@ -113,4 +103,23 @@ export function refreshDiagnosticSnapshot({
 	}
 
 	return { revision, files, targets: snapshot.targets, context };
+}
+
+function collectProjectFacts(
+	inputs: ReadonlyMap<string, DiagnosticInput>,
+	previous: Pick<DiagnosticSnapshot, "files">,
+) {
+	const facts = new Map(
+		[...inputs].map(([uri, input]) => [
+			uri,
+			previous.files.get(uri)?.input.file === input.file
+				? (previous.files.get(uri)?.facts ?? collectFileFacts(input.file))
+				: collectFileFacts(input.file),
+		]),
+	);
+	const projectFacts = [...inputs]
+		.flatMap(([uri, input]) => (input.project ? [facts.get(uri)] : []))
+		.filter((file): file is FileFacts => file !== undefined);
+
+	return { projectFacts, facts };
 }

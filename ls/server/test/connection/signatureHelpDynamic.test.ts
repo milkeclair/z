@@ -41,46 +41,19 @@ function dynamicCases() {
 
 	test("改行を含む引数の後は第2引数を選ぶ", () => {
 		const source = 'greet "hello\nworld" ¦';
-		const index = 1;
-
-		const { request } = createTestProject(source);
-
-		const signature = zSignatureHelp(request);
-
-		expect(signature).toMatchObject({
-			activeParameter: index,
-			signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
-		});
+		expectSecondArgument(source);
 	});
 }
 
 function lineBreakCases() {
 	test("行継続した引数の後は第2引数を選ぶ", () => {
 		const source = "greet a " + "\\" + "\n ¦";
-		const index = 1;
-
-		const { request } = createTestProject(source);
-
-		const signature = zSignatureHelp(request);
-
-		expect(signature).toMatchObject({
-			activeParameter: index,
-			signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
-		});
+		expectSecondArgument(source);
 	});
 
 	test("コマンド置換内の引数位置を選ぶ", () => {
 		const source = 'print "$(greet a ¦)"';
-		const index = 1;
-
-		const { request } = createTestProject(source);
-
-		const signature = zSignatureHelp(request);
-
-		expect(signature).toMatchObject({
-			activeParameter: index,
-			signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
-		});
+		expectSecondArgument(source);
 	});
 
 	test("パイプ先の呼び出しの引数位置を選ぶ", () => {
@@ -131,5 +104,13 @@ function separatorCases() {
 		const signature = zSignatureHelp(request);
 
 		expect(signature).toBeNull();
+	});
+}
+
+function expectSecondArgument(source: string) {
+	const { request } = createTestProject(source);
+	expect(zSignatureHelp(request)).toMatchObject({
+		activeParameter: 1,
+		signatures: [{ activeParameter: 1, parameters: expect.any(Array) }],
 	});
 }

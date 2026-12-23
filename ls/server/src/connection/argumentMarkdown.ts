@@ -10,9 +10,9 @@ export function argumentMarkdown({
 }: {
 	readonly func: Pick<Func, "name">;
 	readonly arg: FuncArg;
-	readonly doc: Result;
+	readonly doc: Pick<Result, "parameters">;
 }): string {
-	const description = argumentDescription(doc, arg);
+	const description = argumentDescription(doc.parameters, arg);
 	const header = `\`${func.name} ${argumentDisplay(arg)}\``;
 
 	if (!description) {

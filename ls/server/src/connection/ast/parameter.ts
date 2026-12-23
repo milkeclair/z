@@ -26,15 +26,7 @@ export function parameterArgument(
 				node.raw[1] === "{" && node.raw.endsWith("}")
 					? node.raw.slice(2, -1)
 					: "";
-			const identifier =
-				name.length > 0 &&
-				[...name].every(
-					(char, index) =>
-						char === "_" ||
-						(char >= "a" && char <= "z") ||
-						(char >= "A" && char <= "Z") ||
-						(index > 0 && char >= "0" && char <= "9"),
-				);
+			const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
 
 			return identifier ? aliasArgument({ target, cursor, name }) : null;
 		}

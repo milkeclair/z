@@ -31,62 +31,14 @@ describe("codeRanges", () => {
 	});
 });
 
+type Layer = {
+	readonly file: ReturnType<typeof hydrateFile>;
+	readonly source: ReturnType<typeof createSourceMap> | undefined;
+};
 function checkComposition() {
-	const quote = (value: string) => "'" + value.split("'").join("'\\''") + "'";
-	const text = numberRange({ start: 0, end: 4 }).reduce(
-		(text) => "run code=" + quote(text),
-		"missing-command",
-	);
-	const physical = "print 😀;\r\n" + text + "\r\n";
+	const physical = nestedSource();
 
-	type Layer = {
-		readonly file: ReturnType<typeof hydrateFile>;
-		readonly source: ReturnType<typeof createSourceMap> | undefined;
-	};
-
-	const initial: Layer = {
-		file: hydrateFile({
-			sourceFile: "x",
-			file: "x",
-			content: physical,
-		}),
-		source: undefined,
-	};
-	const { file, source } = numberRange({ start: 0, end: 4 }).reduce<Layer>(
-		(previous) => {
-			const call = findAll({
-				root: previous.file.syntax.ast,
-				kind: "simpleCommand",
-			}).find((command) => command.invocation.commandName?.word.raw === "run");
-
-			if (!call) {
-				throw new Error("run expected");
-			}
-
-			const word = call.invocation.arguments[0];
-			const decoded = decodeLiteral(word);
-
-			if (!decoded) {
-				throw new Error("literal expected");
-			}
-
-			const value = literalValue(decoded, "code=".length);
-
-			return {
-				source: createSourceMap({
-					word,
-					literal: value,
-					parent: previous.source,
-				}),
-				file: hydrateFile({
-					sourceFile: "x",
-					file: "x",
-					content: value.text,
-				}),
-			};
-		},
-		initial,
-	);
+	const { source, file } = composeLayers(physical);
 
 	if (!source) {
 		throw new Error("source map expected");
@@ -152,4 +104,63 @@ function checkRanges() {
 	).toEqual(["gr", "e", "et"]);
 	expect(codeRanges({ source, range, maxRanges: 2 })).toHaveLength(2);
 	expect(codeRanges({ source, range, maxRanges: 0 })).toEqual([]);
+}
+
+function nestedSource() {
+	const quote = (value: string) => "'" + value.split("'").join("'\\''") + "'";
+	const text = numberRange({ start: 0, end: 4 }).reduce(
+		(text) => "run code=" + quote(text),
+		"missing-command",
+	);
+	const physical = "print 😀;\r\n" + text + "\r\n";
+
+	return physical;
+}
+
+function composeLayers(physical: string) {
+	const initial: Layer = {
+		file: hydrateFile({
+			sourceFile: "x",
+			file: "x",
+			content: physical,
+		}),
+		source: undefined,
+	};
+	const { file, source } = numberRange({ start: 0, end: 4 }).reduce<Layer>(
+		(previous) => {
+			const call = findAll({
+				root: previous.file.syntax.ast,
+				kind: "simpleCommand",
+			}).find((command) => command.invocation.commandName?.word.raw === "run");
+
+			if (!call) {
+				throw new Error("run expected");
+			}
+
+			const word = call.invocation.arguments[0];
+			const decoded = decodeLiteral(word);
+
+			if (!decoded) {
+				throw new Error("literal expected");
+			}
+
+			const value = literalValue(decoded, "code=".length);
+
+			return {
+				source: createSourceMap({
+					word,
+					literal: value,
+					parent: previous.source,
+				}),
+				file: hydrateFile({
+					sourceFile: "x",
+					file: "x",
+					content: value.text,
+				}),
+			};
+		},
+		initial,
+	);
+
+	return { source, file };
 }

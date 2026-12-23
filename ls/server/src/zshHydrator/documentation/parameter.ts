@@ -49,17 +49,10 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
 		return null;
 	}
 
-	const name = text.slice(1, markerEnd);
-	const optional = text[markerEnd] === "?";
-	const beforeType = horizontalWhitespaceEnd(
+	const { cursor, annotation, optional, name } = parameterSyntax(
 		text,
-		markerEnd + (optional ? 1 : 0),
+		markerEnd,
 	);
-	const annotation =
-		text[beforeType] === "[" ? parseCodeType(text, beforeType) : null;
-	const cursor = annotation
-		? horizontalWhitespaceEnd(text, annotation.end)
-		: beforeType;
 
 	if (text[cursor] !== ":") {
 		return null;
@@ -104,4 +97,20 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
 	}
 
 	return { ...base, kind: "namedParameterDoc", name };
+}
+
+function parameterSyntax(text: string, markerEnd: number) {
+	const name = text.slice(1, markerEnd);
+	const optional = text[markerEnd] === "?";
+	const beforeType = horizontalWhitespaceEnd(
+		text,
+		markerEnd + (optional ? 1 : 0),
+	);
+	const annotation =
+		text[beforeType] === "[" ? parseCodeType(text, beforeType) : null;
+	const cursor = annotation
+		? horizontalWhitespaceEnd(text, annotation.end)
+		: beforeType;
+
+	return { cursor, annotation, optional, name };
 }

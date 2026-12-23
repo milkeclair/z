@@ -70,6 +70,50 @@ export function expandArgument({
 			: progress;
 	}
 
+	const { child, program } = childProgram({
+		argument,
+		sourceMap,
+		root,
+		current,
+		complete,
+	});
+	const facts = collectFileFacts(child);
+
+	const pending: Pending = {
+		file: child,
+		scope: {
+			calls: facts.calls,
+			context: inheritedContext(current.scope.context, facts.declarations),
+			scopes: [
+				{ file: current.file, offset: argument.word.range.start.offset },
+				...current.scope.scopes,
+			],
+		},
+		program,
+		depth: current.depth + 1,
+	};
+
+	return {
+		...progress,
+		programs: appendItems(progress.programs, program),
+		diagnostics: progress.diagnostics.concat(embeddedSyntax(program)),
+		pending: appendItems(progress.pending, pending),
+	};
+}
+
+function childProgram({
+	argument,
+	sourceMap,
+	root,
+	current,
+	complete,
+}: {
+	readonly argument: Extract<CodeArgument, { kind: "code" }>;
+	readonly sourceMap: CodeSourceMap | undefined;
+	readonly root: ZshFileHydration;
+	readonly current: Pending;
+	readonly complete: boolean;
+}) {
 	const source = createSourceMap({
 		word: argument.word,
 		literal: argument.source,
@@ -104,26 +148,6 @@ export function expandArgument({
 			depth: current.depth + 1,
 		},
 	};
-	const facts = collectFileFacts(child);
 
-	const pending: Pending = {
-		file: child,
-		scope: {
-			calls: facts.calls,
-			context: inheritedContext(current.scope.context, facts.declarations),
-			scopes: [
-				{ file: current.file, offset: argument.word.range.start.offset },
-				...current.scope.scopes,
-			],
-		},
-		program,
-		depth: current.depth + 1,
-	};
-
-	return {
-		...progress,
-		programs: appendItems(progress.programs, program),
-		diagnostics: progress.diagnostics.concat(embeddedSyntax(program)),
-		pending: appendItems(progress.pending, pending),
-	};
+	return { child, program };
 }

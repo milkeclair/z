@@ -36,21 +36,8 @@ export function hydrateAst({
 	readonly options?: HydrationOptions;
 	readonly definitions?: readonly FunctionDefinitionNode[];
 }): FileNode {
-	const documentedFunctions = definitions.flatMap((definition) =>
-		definition.header.leadingDoc
-			? [{ definition, leadingDoc: definition.header.leadingDoc }]
-			: [],
-	);
-	const parsed = documentedFunctions.map(({ leadingDoc }) => ({
-		offset: leadingDoc.range.start.offset,
-		...parseFunctionDocumentation({ block: leadingDoc, source, options }),
-	}));
-	const documents = new Map(
-		parsed.map(({ offset, documentation }) => [offset, documentation]),
-	);
-	const exampleComments = new Set(
-		parsed.flatMap(({ exampleComments }) => [...exampleComments]),
-	);
+	const { documents, documentedFunctions, exampleComments } =
+		documentationIndex({ definitions, source, options });
 
 	if (
 		documents.size === 0 &&
@@ -115,4 +102,32 @@ export function hydrateAst({
 			return first < offsets.length && offsets[first] < end.offset;
 		},
 	});
+}
+
+function documentationIndex({
+	definitions,
+	source,
+	options,
+}: {
+	readonly definitions: readonly FunctionDefinitionNode[];
+	readonly source: string;
+	readonly options: HydrationOptions;
+}) {
+	const documentedFunctions = definitions.flatMap((definition) =>
+		definition.header.leadingDoc
+			? [{ definition, leadingDoc: definition.header.leadingDoc }]
+			: [],
+	);
+	const parsed = documentedFunctions.map(({ leadingDoc }) => ({
+		offset: leadingDoc.range.start.offset,
+		...parseFunctionDocumentation({ block: leadingDoc, source, options }),
+	}));
+	const documents = new Map(
+		parsed.map(({ offset, documentation }) => [offset, documentation]),
+	);
+	const exampleComments = new Set(
+		parsed.flatMap(({ exampleComments }) => [...exampleComments]),
+	);
+
+	return { documents, documentedFunctions, exampleComments };
 }

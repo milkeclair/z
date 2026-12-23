@@ -28,6 +28,27 @@ export function formatDiagnostics(
 		return [];
 	}
 
+	const scanned = scanLines(text, file);
+
+	if (text.endsWith("\n")) {
+		return scanned.diagnostics;
+	}
+
+	const position = {
+		line: file.syntax.ast.source.eof.range.start.line,
+		character: file.syntax.ast.source.eof.range.start.character,
+	};
+
+	return appendItems(scanned.diagnostics, {
+		severity: DiagnosticSeverity.Warning,
+		code: "final-newline",
+		range: { start: position, end: position },
+		message: "File does not end with a newline.",
+		source: "z-ls",
+	});
+}
+
+function scanLines(text: string, file: Pick<ZshFileHydration, "syntax">) {
 	const scanned = text.split("\n").reduce(
 		(progress, physical, lineIndex) => {
 			const line = physical.endsWith("\r") ? physical.slice(0, -1) : physical;
@@ -67,20 +88,5 @@ export function formatDiagnostics(
 		{ offset: 0, tokenIndex: 0, diagnostics: collectArray<Diagnostics>() },
 	);
 
-	if (text.endsWith("\n")) {
-		return scanned.diagnostics;
-	}
-
-	const position = {
-		line: file.syntax.ast.source.eof.range.start.line,
-		character: file.syntax.ast.source.eof.range.start.character,
-	};
-
-	return appendItems(scanned.diagnostics, {
-		severity: DiagnosticSeverity.Warning,
-		code: "final-newline",
-		range: { start: position, end: position },
-		message: "File does not end with a newline.",
-		source: "z-ls",
-	});
+	return scanned;
 }

@@ -69,6 +69,40 @@ function checkDepth() {
 
 	const initialCommand: CommandNode = first.sublist.first.first;
 	const range = initialCommand.range;
+	const command = nestedGroups(range, initialCommand);
+	const file: FileNode = {
+		...sample,
+		body: {
+			...sample.body,
+			items: [
+				{
+					...first,
+					sublist: {
+						...first.sublist,
+						first: { ...first.sublist.first, first: command },
+					},
+				},
+			],
+		},
+	};
+
+	expect(findAll({ root: file, kind: "groupCommand" })).toHaveLength(
+		GROUP_COUNT,
+	);
+	expect(mapAst({ file, transform: (node) => node })).toBe(file);
+	const location = locate(createQueryContext(file), 1);
+
+	if (location?.kind !== "syntax") {
+		throw new Error("syntax location required");
+	}
+
+	expect(location.path.length).toBeGreaterThan(MIN_PATH_LENGTH);
+}
+
+function nestedGroups(
+	range: CommandNode["range"],
+	initialCommand: CommandNode,
+) {
 	const command = numberRange({
 		start: 0,
 		end: GROUP_COUNT,
@@ -105,31 +139,6 @@ function checkDepth() {
 
 		return group;
 	}, initialCommand);
-	const file: FileNode = {
-		...sample,
-		body: {
-			...sample.body,
-			items: [
-				{
-					...first,
-					sublist: {
-						...first.sublist,
-						first: { ...first.sublist.first, first: command },
-					},
-				},
-			],
-		},
-	};
 
-	expect(findAll({ root: file, kind: "groupCommand" })).toHaveLength(
-		GROUP_COUNT,
-	);
-	expect(mapAst({ file, transform: (node) => node })).toBe(file);
-	const location = locate(createQueryContext(file), 1);
-
-	if (location?.kind !== "syntax") {
-		throw new Error("syntax location required");
-	}
-
-	expect(location.path.length).toBeGreaterThan(MIN_PATH_LENGTH);
+	return command;
 }

@@ -24,9 +24,7 @@ function patternsCases() {
 		}
 
 		expect(command.subject?.raw).toBe('"$x"');
-		expect(
-			command.arms.map((arm) => arm.patterns.map((word) => word.raw)),
-		).toEqual([["a", "b"], ["c"], ["*"]]);
+		expect(command.arms.map(patterns)).toEqual([["a", "b"], ["c"], ["*"]]);
 		expect(command.arms.map((arm) => arm.ending.termination)).toEqual([
 			";&",
 			";|",
@@ -134,4 +132,10 @@ function reservedCases() {
 			},
 		});
 	});
+}
+
+function patterns(
+	arm: Pick<import("../../../src/zshParser/ast").CaseArmNode, "patterns">,
+) {
+	return arm.patterns.map((word) => word.raw);
 }

@@ -68,7 +68,10 @@ describe("hydrateAst", () => {
 		});
 	});
 
-	describe("関数ドキュメントと他の構文が混在する場合", mixedCases);
+	describe("関数ドキュメントと他の構文が混在する場合", () => {
+		mixedCases();
+		unfinishedCases();
+	});
 });
 
 function mixedCases() {
@@ -118,7 +121,9 @@ function mixedCases() {
 		expect(hydrated.body.items[0]).toBe(ast.body.items[0]);
 		expect(hydrated.body.items[2]).toBe(ast.body.items[2]);
 	});
+}
 
+function unfinishedCases() {
 	test("閉じ括弧のない関数本体でも文書を付加する", () => {
 		const source = "if true; then\n  # inner function\n  inner() {\n";
 		const { ast, diagnostics } = Parser.parse(Lexer.tokenize(source).tokens);

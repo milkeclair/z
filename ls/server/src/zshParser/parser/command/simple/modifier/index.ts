@@ -61,7 +61,7 @@ function readPrecommandOptions({
 		const candidate = skipInlineTrivia(progress.current);
 		const option = createPrecommandOption({
 			type,
-			token: currentToken(candidate),
+
 			parserState: candidate,
 		});
 
@@ -76,13 +76,13 @@ function readPrecommandOptions({
 
 function createPrecommandOption({
 	type,
-	token,
 	parserState,
 }: {
 	readonly type: PrecommandModifierType;
-	readonly token: Token;
 	readonly parserState: ParseState;
 }): NodeResult<OptionNode> | null {
+	const token = currentToken(parserState);
+
 	if (token.kind !== "word") {
 		return null;
 	} else if (type === "command" && isCommandOption(token.value)) {
@@ -91,7 +91,7 @@ function createPrecommandOption({
 			parserState: advanceState(parserState),
 		};
 	} else if (type === "exec" && takesExecValue(token.value)) {
-		return execValueOption(token, parserState);
+		return execValueOption(token, advanceState(parserState));
 	} else if (type === "exec" && acceptsExecFlag(token.value)) {
 		return {
 			node: optionFromToken(token, null),
@@ -104,9 +104,9 @@ function createPrecommandOption({
 
 function execValueOption(
 	token: Token,
-	parserState: ParseState,
+	afterFlag: ParseState,
 ): NodeResult<OptionNode> {
-	const valueState = skipInlineTrivia(advanceState(parserState));
+	const valueState = skipInlineTrivia(afterFlag);
 	const valueToken = currentToken(valueState);
 
 	if (
@@ -122,7 +122,7 @@ function execValueOption(
 	} else {
 		return {
 			node: optionFromToken(token, null),
-			parserState: advanceState(parserState),
+			parserState: afterFlag,
 		};
 	}
 }

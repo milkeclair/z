@@ -22,10 +22,15 @@ function signatureToken(arg: FuncArg): string {
 	return arg.annotation.optional ? "[" + token + "]" : token;
 }
 
-function parameterInformation(doc: Result, arg: FuncArg): ParameterInformation {
+function parameterInformation(
+	doc: Pick<Result, "parameters">,
+	arg: FuncArg,
+): ParameterInformation {
 	return {
 		label: argumentDisplay(arg),
-		documentation: markdownDocumentation(argumentDescription(doc, arg)),
+		documentation: markdownDocumentation(
+			argumentDescription(doc.parameters, arg),
+		),
 	};
 }
 

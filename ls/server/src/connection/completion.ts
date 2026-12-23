@@ -96,6 +96,7 @@ export function zCompletion({
 					? { local: true }
 					: {}),
 			};
+
 			return [item];
 		},
 	);

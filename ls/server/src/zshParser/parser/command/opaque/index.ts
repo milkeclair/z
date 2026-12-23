@@ -27,29 +27,7 @@ export function parseOpaqueCommand({
 		return null;
 	}
 
-	const condition = open.metadata.operatorKind === "conditionStart";
-	const endIndex = findOperatorEnd({
-		tokens: parserState.input.tokens,
-		index: parserState.index + 1,
-		endOperatorKind: condition ? "conditionEnd" : "arithmeticEnd",
-	});
-	const next =
-		endIndex === null
-			? {
-					...addDiagnostic({
-						parserState,
-						kind: condition ? "missingConditionEnd" : "missingArithmeticEnd",
-						message: condition
-							? "Missing closing ]] for condition command"
-							: "Missing closing )) for arithmetic command",
-						tokens: [open],
-					}),
-					index: findLineBoundary(
-						parserState.input.tokens,
-						parserState.index + 1,
-					),
-				}
-			: advanceState(parserState, endIndex - parserState.index + 1);
+	const { endIndex, next, condition } = readExpression(open, parserState);
 	const post =
 		endIndex !== null && readBodyRedirects
 			? readTrailingRedirects(next)
@@ -81,4 +59,35 @@ export function parseOpaqueCommand({
 		},
 		parserState: post.parserState,
 	};
+}
+
+function readExpression(
+	open: import("../../../lexer").Token,
+	parserState: ParseState,
+) {
+	const condition = open.metadata.operatorKind === "conditionStart";
+	const endIndex = findOperatorEnd({
+		tokens: parserState.input.tokens,
+		index: parserState.index + 1,
+		endOperatorKind: condition ? "conditionEnd" : "arithmeticEnd",
+	});
+	const next =
+		endIndex === null
+			? {
+					...addDiagnostic({
+						parserState,
+						kind: condition ? "missingConditionEnd" : "missingArithmeticEnd",
+						message: condition
+							? "Missing closing ]] for condition command"
+							: "Missing closing )) for arithmetic command",
+						tokens: [open],
+					}),
+					index: findLineBoundary(
+						parserState.input.tokens,
+						parserState.index + 1,
+					),
+				}
+			: advanceState(parserState, endIndex - parserState.index + 1);
+
+	return { endIndex, next, condition };
 }

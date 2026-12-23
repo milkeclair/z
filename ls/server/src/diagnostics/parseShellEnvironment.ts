@@ -24,22 +24,7 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
 	const words = output
 		.slice(start + marker.length)
 		.split(String.fromCharCode(0));
-	const initial: {
-		readonly tables: SymbolTables;
-		readonly valid: boolean;
-		readonly commandBuiltins: boolean;
-	} = {
-		valid: false,
-		commandBuiltins: false,
-		tables: {
-			commands: new Set(),
-			builtins: new Set(),
-			aliases: new Set(),
-			functions: new Set(),
-			globalAliases: new Set(),
-			suffixAliases: new Set(),
-		},
-	};
+	const initial = emptyTables();
 	const parsed = produce(initial, (draft) => {
 		loop<number, void>(0, (index) => {
 			const kind = words[index];
@@ -83,4 +68,25 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
 				commandBuiltins: parsed.commandBuiltins,
 			}
 		: { kind: "unavailable", reason: "invalid-output" };
+}
+
+function emptyTables() {
+	const initial: {
+		readonly tables: SymbolTables;
+		readonly valid: boolean;
+		readonly commandBuiltins: boolean;
+	} = {
+		valid: false,
+		commandBuiltins: false,
+		tables: {
+			commands: new Set(),
+			builtins: new Set(),
+			aliases: new Set(),
+			functions: new Set(),
+			globalAliases: new Set(),
+			suffixAliases: new Set(),
+		},
+	};
+
+	return initial;
 }

@@ -15,7 +15,8 @@ function argumentToken(arg: FuncArg): string {
 
 /** 呼び出し用の引数表記へ、型アノテーションを付ける。 */
 export function argumentDisplay(arg: FuncArg): string {
-	const annotation = argumentType(arg);
+	const { annotation: type } = arg;
+	const annotation = argumentType({ annotation: type });
 
 	return argumentToken(arg) + (annotation ? " " + annotation : "");
 }

@@ -160,6 +160,10 @@ function stopServer(context: ServerContext) {
 }
 
 function synchronizeDocument(context: ServerContext, uri: string): void {
+	if (context.serverState.read().lifecycle.stopped) {
+		return;
+	}
+
 	scheduleUriChanges(context, [uri]);
 	flushAnalysis(context);
 }

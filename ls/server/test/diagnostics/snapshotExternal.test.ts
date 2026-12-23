@@ -102,6 +102,20 @@ function checkModule() {
 	});
 
 	expect(semantic(diagnostics3)).toMatchObject([{ code: "undefined-command" }]);
+	checkRestoration({ project, snapshot, environment, next });
+}
+
+function checkRestoration({
+	project,
+	snapshot,
+	environment,
+	next,
+}: {
+	readonly project: ReturnType<typeof createDiagnosticProject>;
+	readonly snapshot: ReturnType<typeof refreshFunctionSnapshot>;
+	readonly environment: ReturnType<typeof environmentReference.read>;
+	readonly next: ReturnType<typeof refreshDiagnosticSnapshot>;
+}) {
 	const restored = TextDocument.create(
 		project.definitionUri,
 		"shellscript",

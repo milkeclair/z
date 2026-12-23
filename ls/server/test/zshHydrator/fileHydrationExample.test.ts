@@ -51,26 +51,7 @@ function exampleCases() {
 }
 
 function checkDefinitions() {
-	const result = hydrateFile({
-		sourceFile: "/project/sample.zsh",
-		file: "sample.zsh",
-		content: [
-			"# helper description",
-			"# $1: file path",
-			"# $verbose?: verbose mode",
-			"# $@: remaining arguments",
-			"# REPLY: result",
-			"# return: 0|1",
-			"# example:",
-			"#  helper x",
-			"# $2: example only",
-			"# zls: ignore example",
-			'helper() { echo "$1" }',
-			"# zls: ignore real",
-			"if true; then other() { : }; fi",
-			"",
-		].join("\n"),
-	});
+	const result = documentedFile();
 
 	expect(result.diagnostics.lexerDiagnostics).toEqual([]);
 	expect(result.diagnostics.parserDiagnostics).toEqual([]);
@@ -110,6 +91,38 @@ function checkDefinitions() {
 	expect(documentation?.sections.examples[0].text).toContain(
 		"$2: example only",
 	);
+	checkDirectives(result, definitions);
+}
+
+function documentedFile() {
+	const result = hydrateFile({
+		sourceFile: "/project/sample.zsh",
+		file: "sample.zsh",
+		content: [
+			"# helper description",
+			"# $1: file path",
+			"# $verbose?: verbose mode",
+			"# $@: remaining arguments",
+			"# REPLY: result",
+			"# return: 0|1",
+			"# example:",
+			"#  helper x",
+			"# $2: example only",
+			"# zls: ignore example",
+			'helper() { echo "$1" }',
+			"# zls: ignore real",
+			"if true; then other() { : }; fi",
+			"",
+		].join("\n"),
+	});
+
+	return result;
+}
+
+function checkDirectives(
+	result: ReturnType<typeof hydrateFile>,
+	definitions: readonly import("../../src/zshParser/ast").FunctionDefinitionNode[],
+) {
 	const comments = result.syntax.ast.comments;
 	const example = comments.find((comment) =>
 		comment.text.includes("ignore example"),

@@ -65,28 +65,7 @@ export function parseGroupCommand({
 			parserState: postBodyRedirects.parserState,
 		};
 	} else {
-		const diagnosed = addDiagnostic({
-			parserState: closeState,
-			kind: "missingClosingBrace",
-			message: "Missing closing brace for group command",
-			tokens: [openBrace],
-		});
-		const tokens = tokenSlice({
-			parserState: diagnosed,
-			startIndex,
-			endIndexExclusive: diagnosed.index,
-		});
-
-		return {
-			node: {
-				kind: "groupCommand",
-				range: rangeFromTokens(tokens, openBrace.range),
-				block: { openBrace: openBrace.range, closeBrace: null, always: null },
-				body: body.node,
-				postBodyRedirects: [],
-			},
-			parserState: diagnosed,
-		};
+		return unclosedGroup({ closeState, openBrace, startIndex, body });
 	}
 }
 
@@ -149,4 +128,39 @@ function readAlwaysClause({
 			};
 		}
 	}
+}
+
+function unclosedGroup({
+	closeState,
+	openBrace,
+	startIndex,
+	body,
+}: {
+	readonly closeState: ParseState;
+	readonly openBrace: Token;
+	readonly startIndex: number;
+	readonly body: NodeResult<import("../../ast").ListNode>;
+}): NodeResult<GroupCommandNode> {
+	const diagnosed = addDiagnostic({
+		parserState: closeState,
+		kind: "missingClosingBrace",
+		message: "Missing closing brace for group command",
+		tokens: [openBrace],
+	});
+	const tokens = tokenSlice({
+		parserState: diagnosed,
+		startIndex,
+		endIndexExclusive: diagnosed.index,
+	});
+
+	return {
+		node: {
+			kind: "groupCommand",
+			range: rangeFromTokens(tokens, openBrace.range),
+			block: { openBrace: openBrace.range, closeBrace: null, always: null },
+			body: body.node,
+			postBodyRedirects: [],
+		},
+		parserState: diagnosed,
+	};
 }

@@ -94,21 +94,35 @@ function transformTree({
 			);
 		}
 
-		const changed = someChild(
-			relatedChildCursor(frame.node),
-			(source) => (mapped.get(castDraft(source))?.() ?? source) !== source,
-		);
-		const node = changed ? rebuildNode(frame.node, mapped) : frame.node;
-		const transformed = transform(node);
-
-		if (transformed.kind !== node.kind) {
-			throw new Error("AST transformation changed a node kind");
-		}
-
-		// 関数を介して保持し、共有ノードをdraftに変換せず元の参照を返す。
-		mapped.set(castDraft(frame.node), () => transformed);
-		active.delete(castDraft(frame.node));
+		finishFrame({ frame, mapped, transform, active });
 
 		return again(stack.next);
 	});
+}
+
+function finishFrame({
+	frame,
+	mapped,
+	transform,
+	active,
+}: {
+	readonly frame: Frame;
+	readonly mapped: TransformPlan["draft"]["mapped"];
+	readonly transform: (node: AstNode) => AstNode;
+	readonly active: TransformPlan["draft"]["active"];
+}) {
+	const changed = someChild(
+		relatedChildCursor(frame.node),
+		(source) => (mapped.get(castDraft(source))?.() ?? source) !== source,
+	);
+	const node = changed ? rebuildNode(frame.node, mapped) : frame.node;
+	const transformed = transform(node);
+
+	if (transformed.kind !== node.kind) {
+		throw new Error("AST transformation changed a node kind");
+	}
+
+	// 関数を介して保持し、共有ノードをdraftに変換せず元の参照を返す。
+	mapped.set(castDraft(frame.node), () => transformed);
+	active.delete(castDraft(frame.node));
 }

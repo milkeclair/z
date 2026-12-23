@@ -19,7 +19,7 @@ type RedirectReadResult = NodeResult<RedirectNode> & {
 };
 
 export function readRedirectNode(parserState: ParseState): RedirectReadResult {
-	const fd = readRedirectFd(parserState);
+	const fd = startsFdRedirect(parserState) ? currentToken(parserState) : null;
 	const operator = fd
 		? currentToken(advanceState(parserState))
 		: currentToken(parserState);
@@ -40,36 +40,10 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 				? readHeredocDelimiter(afterOperator)
 				: readWordNode(afterOperator);
 		const nextState = target.parserState;
-		const bodyToken =
-			operator.value === "<<" || operator.value === "<<-"
-				? parserState.input.tokens.find(
-						(token) =>
-							token.kind === "hereDocBody" &&
-							token.metadata.hereDoc?.operatorOffset ===
-								operator.range.start.offset,
-					)
-				: undefined;
-		const closingToken = bodyToken?.metadata.hereDoc?.closed
-			? parserState.input.tokens.find(
-					(token) =>
-						token.kind === "hereDocEnd" &&
-						token.metadata.hereDoc?.operatorOffset ===
-							operator.range.start.offset,
-				)
-			: undefined;
-		const hereDocument: HereDocumentNode | null = bodyToken?.metadata.hereDoc
-			? {
-					kind: "hereDocument",
-					range: bodyToken.range,
-					raw: bodyToken.value,
-					marker: {
-						delimiter: bodyToken.metadata.hereDoc.delimiter,
-						quoted: bodyToken.metadata.hereDoc.quoted,
-						stripTabs: bodyToken.metadata.hereDoc.stripTabs,
-					},
-					close: closingToken?.range ?? null,
-				}
-			: null;
+		const { closingToken, bodyToken, hereDocument } = attachedHeredoc(
+			operator,
+			parserState,
+		);
 
 		return {
 			node: {
@@ -89,29 +63,14 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 			syntaxEndIndex: nextState.index,
 		};
 	} else {
-		const diagnosed = addDiagnostic({
-			parserState: afterOperator,
-			kind: "unexpectedToken",
-			message: `Missing redirect target after ${operator.value}`,
-			tokens: [operator],
-		});
-
-		return {
-			node: {
-				kind: "redirect",
-				range: redirectOperatorRange(fd, operator),
-				operator: operatorValue,
-				target: null,
-				hereDocument: null,
-			},
-			parserState: diagnosed,
+		return missingTarget({
+			afterOperator,
+			operator,
+			fd,
+			operatorValue,
 			syntaxEndIndex: parserState.index + operatorLength,
-		};
+		});
 	}
-}
-
-function readRedirectFd(parserState: ParseState): Token | null {
-	return startsFdRedirect(parserState) ? currentToken(parserState) : null;
 }
 
 function redirectOperatorRange(
@@ -145,5 +104,78 @@ function readHeredocDelimiter(parserState: ParseState): NodeResult<WordNode> {
 			],
 		},
 		parserState: advanceState(parserState),
+	};
+}
+
+function attachedHeredoc(
+	operator: Pick<Token, "value" | "range">,
+	parserState: Pick<ParseState, "input">,
+) {
+	const bodyToken =
+		operator.value === "<<" || operator.value === "<<-"
+			? parserState.input.tokens.find(
+					(token) =>
+						token.kind === "hereDocBody" &&
+						token.metadata.hereDoc?.operatorOffset ===
+							operator.range.start.offset,
+				)
+			: undefined;
+	const closingToken = bodyToken?.metadata.hereDoc?.closed
+		? parserState.input.tokens.find(
+				(token) =>
+					token.kind === "hereDocEnd" &&
+					token.metadata.hereDoc?.operatorOffset ===
+						operator.range.start.offset,
+			)
+		: undefined;
+	const hereDocument: HereDocumentNode | null = bodyToken?.metadata.hereDoc
+		? {
+				kind: "hereDocument",
+				range: bodyToken.range,
+				raw: bodyToken.value,
+				marker: {
+					delimiter: bodyToken.metadata.hereDoc.delimiter,
+					quoted: bodyToken.metadata.hereDoc.quoted,
+					stripTabs: bodyToken.metadata.hereDoc.stripTabs,
+				},
+				close: closingToken?.range ?? null,
+			}
+		: null;
+
+	return { closingToken, bodyToken, hereDocument };
+}
+
+type MissingTarget = {
+	readonly afterOperator: ParseState;
+	readonly operator: Token;
+	readonly fd: Token | null;
+	readonly operatorValue: string;
+	readonly syntaxEndIndex: number;
+};
+
+function missingTarget({
+	afterOperator,
+	operator,
+	fd,
+	operatorValue,
+	syntaxEndIndex,
+}: MissingTarget): RedirectReadResult {
+	const diagnosed = addDiagnostic({
+		parserState: afterOperator,
+		kind: "unexpectedToken",
+		message: `Missing redirect target after ${operator.value}`,
+		tokens: [operator],
+	});
+
+	return {
+		node: {
+			kind: "redirect",
+			range: redirectOperatorRange(fd, operator),
+			operator: operatorValue,
+			target: null,
+			hereDocument: null,
+		},
+		parserState: diagnosed,
+		syntaxEndIndex,
 	};
 }

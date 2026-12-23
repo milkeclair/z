@@ -69,6 +69,22 @@ function checkProjection() {
 		["inner", declarationLine],
 		["alternative", declarationLine + 1],
 	]);
+	checkArguments(result);
+	expect(result.functions[0].documentation?.parameters).toEqual([
+		{ name: "$2", description: "second" },
+		{ name: "$1", description: "first" },
+		{ name: "$@", description: "tail" },
+		{ name: "$one", description: "option one" },
+		{ name: "$two", description: "option two" },
+	]);
+	expect(
+		refreshFunctionSnapshot({ projectRoot: root, documents: [] }).functions,
+	).toEqual(result.functions);
+}
+
+function checkArguments(
+	result: Pick<ReturnType<typeof refreshFunctionSnapshot>, "functions">,
+) {
 	expect(result.functions[0]).toMatchObject({
 		name: "greet",
 		file: "sample.zsh",
@@ -106,14 +122,4 @@ function checkProjection() {
 			},
 		],
 	});
-	expect(result.functions[0].documentation?.parameters).toEqual([
-		{ name: "$2", description: "second" },
-		{ name: "$1", description: "first" },
-		{ name: "$@", description: "tail" },
-		{ name: "$one", description: "option one" },
-		{ name: "$two", description: "option two" },
-	]);
-	expect(
-		refreshFunctionSnapshot({ projectRoot: root, documents: [] }).functions,
-	).toEqual(result.functions);
 }

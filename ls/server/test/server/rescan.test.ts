@@ -100,12 +100,7 @@ async function checkUnsaved() {
 	}
 }
 
-async function checkRename({
-	paths: { added, renamed, first },
-	ticks,
-	client,
-	caller,
-}: {
+type RenameRequest = {
 	readonly paths: {
 		readonly added: string;
 		readonly renamed: string;
@@ -114,7 +109,14 @@ async function checkRename({
 	readonly ticks: () => number;
 	readonly client: Pick<TestClient, "documents" | "connection">;
 	readonly caller: string;
-}) {
+};
+
+async function checkRename({
+	paths: { added, renamed, first },
+	ticks,
+	client,
+	caller,
+}: RenameRequest) {
 	fs.renameSync(added, renamed);
 	fs.unlinkSync(first);
 	const moved = ticks();

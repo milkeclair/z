@@ -17,9 +17,7 @@ import { isWordStart } from "./syntax";
 import { takeKeyword } from "./takeKeyword";
 import type { CompoundContents } from "./types";
 
-function readSubject(parserState: ParseState): NodeResult<WordNode | null> {
-	const current = skipTrivia(parserState);
-
+function readSubject(current: ParseState): NodeResult<WordNode | null> {
 	return isWordStart(current)
 		? readWordNode(current)
 		: {
@@ -125,7 +123,7 @@ export function readCaseBody(
 	parserState: ParseState,
 	context: ParserContext,
 ): NodeResult<CompoundContents> {
-	const subject = readSubject(parserState);
+	const subject = readSubject(skipTrivia(parserState));
 	const afterIn = skipCommandTerm(
 		takeKeyword(skipCommandTerm(subject.parserState), "in").parserState,
 	);

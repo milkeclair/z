@@ -3,19 +3,21 @@ import { CompletionResolveRequest } from "vscode-languageserver/node";
 import type { TestClient } from "./client";
 import { withRequestTimeout } from "./withRequestTimeout";
 
+type ResolutionRequest = {
+	readonly client: TestClient;
+	readonly root: string;
+	readonly uri: string;
+	readonly initial: string;
+	readonly caller: string;
+};
+
 export async function checkResolution({
 	client,
 	root,
 	uri,
 	initial,
 	caller,
-}: {
-	readonly client: TestClient;
-	readonly root: string;
-	readonly uri: string;
-	readonly initial: string;
-	readonly caller: string;
-}) {
+}: ResolutionRequest) {
 	await client.initialize({ projectRoot: root, supportsRefresh: true });
 	await client.documents.open({ uri, content: initial });
 	await client.documents.open({ uri: caller, content: "gre" });

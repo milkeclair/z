@@ -37,24 +37,7 @@ export function activeArgument(
 		return { argument: args[named], index: named };
 	}
 
-	const supplied = takeWhile(
-		Iterator.from(command.invocation.arguments),
-		(word) =>
-			word !== current && word.range.start.offset < cursor.position.offset,
-	).reduce(
-		(previous, word) => {
-			const candidate = namedKey(word);
-
-			return candidate &&
-				args.some((argument) => argument.isNamed && argument.name === candidate)
-				? {
-						position: previous.position,
-						used: addValue(previous.used, candidate),
-					}
-				: { used: previous.used, position: previous.position + 1 };
-		},
-		{ used: makeSet<string>(), position: 1 },
-	);
+	const supplied = suppliedArguments({ command, current, cursor, args });
 	const positional = args.findIndex(
 		(argument) => !argument.isNamed && argument.position === supplied.position,
 	);
@@ -74,4 +57,40 @@ export function activeArgument(
 				);
 
 	return index < 0 ? null : { argument: args[index], index };
+}
+
+function suppliedArguments({
+	command,
+	current,
+	cursor,
+	args,
+}: {
+	readonly command: Pick<
+		import("../../zshParser/ast").SimpleCommandNode,
+		"invocation"
+	>;
+	readonly current: import("../../zshParser/ast").WordNode | null | undefined;
+	readonly cursor: Pick<Cursor, "position">;
+	readonly args: readonly FuncArg[];
+}) {
+	const supplied = takeWhile(
+		Iterator.from(command.invocation.arguments),
+		(word) =>
+			word !== current && word.range.start.offset < cursor.position.offset,
+	).reduce(
+		(previous, word) => {
+			const candidate = namedKey(word);
+
+			return candidate &&
+				args.some((argument) => argument.isNamed && argument.name === candidate)
+				? {
+						position: previous.position,
+						used: addValue(previous.used, candidate),
+					}
+				: { used: previous.used, position: previous.position + 1 };
+		},
+		{ used: makeSet<string>(), position: 1 },
+	);
+
+	return supplied;
 }

@@ -61,6 +61,55 @@ function checkUnsaved() {
 			documents: [opened],
 		}).files.get("sample.zsh"),
 	).toBe(entry);
+	checkEdits({ root, live, entry });
+}
+
+function checkBuffer() {
+	const root = createHydrationFixture();
+	const docState = createZshHydrator(root);
+	const result = refreshZshHydrator({
+		previous: docState,
+		projectRoot: root,
+		documents: [
+			document({
+				root,
+				name: "..helper.zsh",
+				version: 1,
+				content: "helper() { : }\n",
+			}),
+			document({
+				root,
+				name: "new.zsh",
+				version: 1,
+				content: "new_function() { : }\n",
+			}),
+			document({
+				root: path.dirname(root),
+				name: "outside.zsh",
+				version: 1,
+				content: "outside() { : }\n",
+			}),
+		],
+	});
+
+	expect([...result.files.keys()].toSorted()).toEqual([
+		"..helper.zsh",
+		"new.zsh",
+	]);
+}
+
+function checkEdits({
+	root,
+	live,
+	entry,
+}: {
+	readonly root: string;
+	readonly live: ReturnType<typeof createZshHydrator>;
+	readonly entry: Pick<
+		import("../../src/zshHydrator").ZshFileHydration,
+		"syntax" | "index"
+	>;
+}) {
 	const edited = document({
 		root,
 		name: "sample.zsh",
@@ -95,39 +144,5 @@ function checkUnsaved() {
 		)?.sections.parameters,
 	).toMatchObject([
 		{ kind: "positionalParameterDoc", annotation: { description: "disk" } },
-	]);
-}
-
-function checkBuffer() {
-	const root = createHydrationFixture();
-	const docState = createZshHydrator(root);
-	const result = refreshZshHydrator({
-		previous: docState,
-		projectRoot: root,
-		documents: [
-			document({
-				root,
-				name: "..helper.zsh",
-				version: 1,
-				content: "helper() { : }\n",
-			}),
-			document({
-				root,
-				name: "new.zsh",
-				version: 1,
-				content: "new_function() { : }\n",
-			}),
-			document({
-				root: path.dirname(root),
-				name: "outside.zsh",
-				version: 1,
-				content: "outside() { : }\n",
-			}),
-		],
-	});
-
-	expect([...result.files.keys()].toSorted()).toEqual([
-		"..helper.zsh",
-		"new.zsh",
 	]);
 }

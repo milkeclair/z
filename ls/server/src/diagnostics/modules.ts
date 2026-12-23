@@ -40,6 +40,33 @@ export function moduleBuiltins(
 		return [];
 	}
 
+	const { index, options } = readOptions(values);
+	const modules = values.slice(index);
+
+	if (!modules.length) {
+		return [];
+	}
+
+	if (options.has("F")) {
+		return moduleFeatures(options, modules);
+	}
+
+	if (options.has("a")) {
+		if ([...options].some((flag) => !"abi".includes(flag))) {
+			return [];
+		}
+
+		return modules.length > 1 ? modules.slice(1) : modules;
+	}
+
+	if ([...options].some((flag) => !"is".includes(flag))) {
+		return [];
+	}
+
+	return modules.flatMap((module) => BUILTINS.get(module) ?? []);
+}
+
+function readOptions(values: string[]) {
 	const initial = { index: 0, options: makeSet<string>() };
 	const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
 		const option = values[progress.index];
@@ -56,45 +83,31 @@ export function moduleBuiltins(
 				});
 	});
 	const { index, options } = parsed;
-	const modules = values.slice(index);
 
-	if (!modules.length) {
+	return { index, options };
+}
+
+function moduleFeatures(
+	options: ReadonlySet<string>,
+	modules: readonly string[],
+): readonly string[] {
+	if ([...options].some((flag) => !"Fa".includes(flag))) {
 		return [];
 	}
 
-	if (options.has("F")) {
-		if ([...options].some((flag) => !"Fa".includes(flag))) {
-			return [];
+	const builtins = modules.slice(1).reduce((previous, feature) => {
+		if (feature.startsWith("b:")) {
+			return addValue(previous, feature.slice(2));
 		}
 
-		const builtins = modules.slice(1).reduce((previous, feature) => {
-			if (feature.startsWith("b:")) {
-				return addValue(previous, feature.slice(2));
-			}
-
-			if (feature.startsWith("+b:")) {
-				return addValue(previous, feature.slice("+b:".length));
-			}
-
-			return feature.startsWith("-b:")
-				? deleteValue(previous, feature.slice("-b:".length))
-				: previous;
-		}, makeSet<string>());
-
-		return [...builtins];
-	}
-
-	if (options.has("a")) {
-		if ([...options].some((flag) => !"abi".includes(flag))) {
-			return [];
+		if (feature.startsWith("+b:")) {
+			return addValue(previous, feature.slice("+b:".length));
 		}
 
-		return modules.length > 1 ? modules.slice(1) : modules;
-	}
+		return feature.startsWith("-b:")
+			? deleteValue(previous, feature.slice("-b:".length))
+			: previous;
+	}, makeSet<string>());
 
-	if ([...options].some((flag) => !"is".includes(flag))) {
-		return [];
-	}
-
-	return modules.flatMap((module) => BUILTINS.get(module) ?? []);
+	return [...builtins];
 }

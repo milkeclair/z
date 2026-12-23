@@ -12,20 +12,22 @@ import {
 import type { TestClient } from "./client";
 import { withRequestTimeout } from "./withRequestTimeout";
 
-export async function checkStale({
-	root,
-	client,
-	definitionUri,
-	callerUri,
-	live,
-}: {
+type StaleRequest = {
 	readonly root: string;
 
 	readonly client: Pick<TestClient, "connection" | "documents">;
 	readonly definitionUri: string;
 	readonly callerUri: string;
 	readonly live: import("vscode-languageserver/node").CompletionItem;
-}) {
+};
+
+export async function checkStale({
+	root,
+	client,
+	definitionUri,
+	callerUri,
+	live,
+}: StaleRequest) {
 	const definition = fileURLToPath(definitionUri);
 	const extra = path.join(root, "extra.zsh");
 	fs.writeFileSync(extra, "z.extra() { : }\n");
