@@ -5,7 +5,7 @@ import {
 	locate,
 } from "../../../src/zshParser/ast";
 import { Lexer } from "../../../src/zshParser/lexer";
-import { astContractViolations } from "./contracts";
+import { astContractViolations } from "./astContractViolations";
 import { parse, simpleCommandFromItem } from "./helper";
 
 describe("Parser.parse", () => {

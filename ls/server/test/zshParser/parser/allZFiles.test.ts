@@ -4,7 +4,7 @@ import { globSync } from "glob";
 import { describe, expect, test } from "vitest";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { Parser } from "../../../src/zshParser/parser";
-import { astContractViolations } from "./contracts";
+import { astContractViolations } from "./astContractViolations";
 
 const repoRoot = resolve(__dirname, "../../../../..");
 const files = globSync("**/*.zsh", {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { findAll } from "../../../src/zshParser/ast";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { Parser } from "../../../src/zshParser/parser";
-import { astContractViolations } from "./contracts";
+import { astContractViolations } from "./astContractViolations";
 
 describe("Parser.parse", () => {
 	describe("括弧付きのglob引数を解析する場合", () => {

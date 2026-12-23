@@ -5,7 +5,7 @@ import type { FunctionSnapshot } from "../refreshFunctions/main";
 import type { FunctionTargets } from "../refreshFunctions/target";
 import type { ZshFileHydration } from "../zshHydrator";
 import type { ResolutionContext } from "./calls";
-import { sameCallContracts } from "./contracts";
+import { sameCallContracts } from "./sameCallContracts";
 import { collectIgnoreControls, ignored } from "./controls";
 import type { ShellEnvironment } from "./environment";
 import { emptyShellEnvironment } from "./environment";

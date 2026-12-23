@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { mapAst } from "../../../src/zshParser/ast";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { Parser } from "../../../src/zshParser/parser";
-import { astContractViolations } from "./contracts";
+import { astContractViolations } from "./astContractViolations";
 
 describe("astContractViolations", () => {
 	describe("構文木の契約を検証する場合", () => {

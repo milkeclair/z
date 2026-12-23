@@ -1,8 +1,19 @@
 {
   "typescript": {
-    "engines": ["biome", "compiler"],
+    "engines": [
+      "biome",
+      "compiler"
+    ],
     "project": "tsconfig.forme.json",
-    "entries": ["server/src/server.ts"],
-    "publicEntries": ["client/src/extension.ts"]
+    "entries": [
+      "server/src/server.ts"
+    ],
+    "publicEntries": [
+      "client/src/extension.ts",
+      "server/src/zshParser/lexer/index.ts",
+      "server/src/zshParser/parser/index.ts",
+      "server/src/zshParser/ast/index.ts",
+      "server/src/zshHydrator/index.ts"
+    ]
   }
 }
