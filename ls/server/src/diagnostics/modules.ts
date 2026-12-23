@@ -39,18 +39,18 @@ export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
 	}
 
 	const initial = { index: 0, options: makeSet<string>() };
-	const parsed = loop<typeof initial, typeof initial>(initial, (state) => {
-		const option = values[state.index];
+	const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
+		const option = values[progress.index];
 
 		if (!option?.startsWith("-")) {
-			return done(state);
+			return done(progress);
 		}
 
 		return option === "--"
-			? done({ ...state, index: state.index + 1 })
+			? done({ ...progress, index: progress.index + 1 })
 			: again({
-					index: state.index + 1,
-					options: unionValues(state.options, option.slice(1)),
+					index: progress.index + 1,
+					options: unionValues(progress.options, option.slice(1)),
 				});
 	});
 	const { index, options } = parsed;

@@ -37,20 +37,20 @@ type Progress = {
 };
 
 function add(
-	state: Progress,
+	progress: Progress,
 	range: SourceRange,
 	type: TokenType,
 	priority: number,
 	program: CodeProgram,
 	maxSpans: number,
 ): Progress {
-	if (state.remaining <= 0 || state.spans.length >= maxSpans) {
-		return state;
+	if (progress.remaining <= 0 || progress.spans.length >= maxSpans) {
+		return progress;
 	}
 
 	const length = Math.min(
 		range.end.offset - range.start.offset,
-		state.remaining,
+		progress.remaining,
 	);
 	const bounded =
 		length < range.end.offset - range.start.offset
@@ -62,7 +62,7 @@ function add(
 	const physical = codeRanges(
 		program.source,
 		bounded,
-		maxSpans - state.spans.length,
+		maxSpans - progress.spans.length,
 	)
 		.filter((range) => range.end.offset > range.start.offset)
 		.map(
@@ -75,14 +75,14 @@ function add(
 		);
 
 	return {
-		...state,
-		remaining: state.remaining - length,
-		spans: state.spans.concat(physical),
+		...progress,
+		remaining: progress.remaining - length,
+		spans: progress.spans.concat(physical),
 	};
 }
 
 function classify(
-	state: Progress,
+	progress: Progress,
 	node: AstNode,
 	program: CodeProgram,
 	maxSpans: number,
@@ -93,7 +93,7 @@ function classify(
 			[...node.raw].every((char) => char >= "0" && char <= "9");
 
 		return add(
-			{ ...state, words: appendItems(state.words, node.range) },
+			{ ...progress, words: appendItems(progress.words, node.range) },
 			node.range,
 			node.quoted ? "string" : number ? "number" : "parameter",
 			10,
@@ -103,14 +103,14 @@ function classify(
 	}
 
 	if (node.kind === "commandName") {
-		return add(state, node.range, "function", 30, program, maxSpans);
+		return add(progress, node.range, "function", 30, program, maxSpans);
 	}
 
 	if (node.kind === "functionDefinition") {
 		return node.names.reduce(
 			(current, name) =>
 				add(current, name.range, "function", 30, program, maxSpans),
-			state,
+			progress,
 		);
 	}
 
@@ -119,14 +119,14 @@ function classify(
 		node.kind === "parameterExpansion" ||
 		node.kind === "variableName"
 	) {
-		return add(state, node.range, "variable", 40, program, maxSpans);
+		return add(progress, node.range, "variable", 40, program, maxSpans);
 	}
 
 	return node.kind === "precommandModifier" ||
 		node.kind === "pipelineModifier" ||
 		node.kind === "pipelineTiming"
-		? add(state, node.range, "keyword", 20, program, maxSpans)
-		: state;
+		? add(progress, node.range, "keyword", 20, program, maxSpans)
+		: progress;
 }
 
 function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
@@ -135,8 +135,8 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 		words: collectArray(),
 		remaining: program.content.length * 8,
 	};
-	const syntax = foldAst(program.file.ast, initial, (state, node) => {
-		const classified = classify(state, node, program, maxSpans);
+	const syntax = foldAst(program.file.ast, initial, (progress, node) => {
+		const classified = classify(progress, node, program, maxSpans);
 		const keyword =
 			"keyword" in node
 				? add(classified, node.keyword, "keyword", 20, program, maxSpans)
@@ -147,7 +147,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 				: keyword;
 
 		return {
-			state:
+			traversal:
 				"thenKeyword" in node && node.thenKeyword
 					? add(closed, node.thenKeyword, "keyword", 20, program, maxSpans)
 					: closed,

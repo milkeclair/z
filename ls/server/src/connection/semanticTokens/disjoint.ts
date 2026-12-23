@@ -83,18 +83,18 @@ export function disjoint(spans: readonly Span[]): readonly Span[] {
 	};
 
 	return produce(initial, (draft) => {
-		loop({ offset: 0, index: 0 }, (state) => {
-			const event = events[state.index];
+		loop({ offset: 0, index: 0 }, (progress) => {
+			const event = events[progress.index];
 
 			if (!event) return done(undefined);
 
 			appendSpan(
 				draft.spans,
 				visibleSpan(draft.active),
-				state.offset,
+				progress.offset,
 				event.offset,
 			);
-			const index = applyBoundaryEvents(events, state.index, draft.active);
+			const index = applyBoundaryEvents(events, progress.index, draft.active);
 
 			return again({ offset: event.offset, index });
 		});

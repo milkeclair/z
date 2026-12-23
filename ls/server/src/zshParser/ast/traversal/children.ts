@@ -210,13 +210,13 @@ function cursorArray(cursor: ChildCursor | null): readonly AstNode[] {
 			readonly nodes: ReadonlyArray<AstNode>;
 		},
 		readonly AstNode[]
-	>({ cursor, nodes: collectArray() }, (state) =>
-		state.cursor
+	>({ cursor, nodes: collectArray() }, (traversal) =>
+		traversal.cursor
 			? again({
-					cursor: state.cursor.tail(),
-					nodes: appendItems(state.nodes, state.cursor.node),
+					cursor: traversal.cursor.tail(),
+					nodes: appendItems(traversal.nodes, traversal.cursor.node),
 				})
-			: done(state.nodes),
+			: done(traversal.nodes),
 	);
 }
 

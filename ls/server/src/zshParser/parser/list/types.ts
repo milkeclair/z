@@ -5,6 +5,6 @@ import type { NodeResult, ParseState } from "../state";
 export type ListEnd = (token: Token) => boolean;
 
 export type ParseList = (
-	state: ParseState,
+	parserState: ParseState,
 	isEnd: ListEnd,
 ) => NodeResult<ListNode>;

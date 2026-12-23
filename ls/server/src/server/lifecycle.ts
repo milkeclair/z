@@ -20,10 +20,10 @@ async function initializeServer(
 	context: ServerContext,
 	params: InitializeParams,
 ) {
-	const { state, connection } = context;
+	const { serverState, connection } = context;
 
 	const initialized = zInitialize(params);
-	state.update((previous) => ({
+	serverState.update((previous) => ({
 		...previous,
 		projectRoot: initialized.projectRoot,
 		workspaceRoot: initialized.workspaceRoot,
@@ -37,8 +37,8 @@ async function initializeServer(
 		);
 	}
 
-	const current = state.read();
-	state.replace({
+	const current = serverState.read();
+	serverState.replace({
 		...current,
 		environment,
 		diagnosticSnapshot: refreshDiagnosticSnapshot({
@@ -57,9 +57,9 @@ async function initializeServer(
 }
 
 function startWatching(context: ServerContext) {
-	const { state, connection } = context;
+	const { serverState, connection } = context;
 
-	const current = state.read();
+	const current = serverState.read();
 
 	if (current.stopped) {
 		return;
@@ -68,14 +68,14 @@ function startWatching(context: ServerContext) {
 	current.stopRescan?.();
 	const stopRescan = startPeriodicRescan(
 		() => {
-			if (state.read().projectRoot) {
+			if (serverState.read().projectRoot) {
 				refreshAll(context);
 			}
 		},
 		(error) =>
 			connection.console.error("Periodic rescan failed: " + String(error)),
 	);
-	state.update((previous) => ({ ...previous, stopRescan }));
+	serverState.update((previous) => ({ ...previous, stopRescan }));
 
 	if (current.supportsWatchRegistration) {
 		void connection.client
@@ -83,12 +83,12 @@ function startWatching(context: ServerContext) {
 				watchers: [{ globPattern: "**/*.zsh" }],
 			})
 			.then(() => {
-				if (state.read().stopped) {
+				if (serverState.read().stopped) {
 					return;
 				}
 
 				refreshAll(context);
-				state.update((previous) => ({
+				serverState.update((previous) => ({
 					...previous,
 					watcherReady:
 						previous.workspaceRoot !== "" &&
@@ -107,24 +107,24 @@ function applyConfiguration(
 	context: ServerContext,
 	params: DidChangeConfigurationParams,
 ) {
-	const { state } = context;
+	const { serverState } = context;
 
 	const settings = zSettingsFromConfigurationNotification(params.settings);
-	state.update((previous) => ({
+	serverState.update((previous) => ({
 		...previous,
 		showPrivateFunctions: settings.completion.showPrivateFunctions,
 	}));
 	refreshAll(
 		context,
-		projectRootFromSettings(state.read().workspaceRoot, settings.zPath),
+		projectRootFromSettings(serverState.read().workspaceRoot, settings.zPath),
 	);
 }
 
 function stopServer(context: ServerContext) {
-	const { state } = context;
+	const { serverState } = context;
 
-	const current = state.read();
-	state.replace({
+	const current = serverState.read();
+	serverState.replace({
 		...current,
 		stopped: true,
 		stopRescan: undefined,

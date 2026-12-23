@@ -45,16 +45,21 @@ export function tokenize(
 }
 
 function* readTokens(
-	state: TokenizeState,
+	scanState: TokenizeState,
 	sourceFile: string,
 	reader: ReturnType<typeof Reader>,
 ): Generator<TokenizeResult> {
-	while (!eof(state.cursor) || state.context.readHereDocs) {
-		state = readTokenizeStep({ state, sourceFile, reader, isWordBoundary });
-		yield { tokens: state.tokens, diagnostics: state.diagnostics };
+	while (!eof(scanState.cursor) || scanState.context.readHereDocs) {
+		scanState = readTokenizeStep({
+			scanState,
+			sourceFile,
+			reader,
+			isWordBoundary,
+		});
+		yield { tokens: scanState.tokens, diagnostics: scanState.diagnostics };
 	}
 
-	const end = position(state.cursor);
+	const end = position(scanState.cursor);
 	yield {
 		tokens: [
 			createToken({
@@ -66,7 +71,7 @@ function* readTokens(
 			}),
 		],
 		diagnostics: Array.from(
-			unclosedHereDocuments(state.context, sourceFile, end),
+			unclosedHereDocuments(scanState.context, sourceFile, end),
 		),
 	};
 }

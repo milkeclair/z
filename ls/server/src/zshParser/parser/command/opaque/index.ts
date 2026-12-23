@@ -11,13 +11,13 @@ import {
 import { findLineBoundaryIndex, findOperatorEndIndex } from "./scan";
 
 export function parseOpaqueCommandIfStart({
-	state,
+	parserState,
 	readPostBodyRedirects,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly readPostBodyRedirects: boolean;
 }): NodeResult<OpaqueCommandNode> | null {
-	const open = currentToken(state);
+	const open = currentToken(parserState);
 
 	if (
 		open.operatorKind !== "conditionStart" &&
@@ -28,29 +28,36 @@ export function parseOpaqueCommandIfStart({
 
 	const condition = open.operatorKind === "conditionStart";
 	const endIndex = findOperatorEndIndex({
-		tokens: state.tokens,
-		index: state.index + 1,
+		tokens: parserState.tokens,
+		index: parserState.index + 1,
 		endOperatorKind: condition ? "conditionEnd" : "arithmeticEnd",
 	});
 	const next =
 		endIndex === null
 			? {
 					...addDiagnostic({
-						state,
+						parserState,
 						kind: condition ? "missingConditionEnd" : "missingArithmeticEnd",
 						message: condition
 							? "Missing closing ]] for condition command"
 							: "Missing closing )) for arithmetic command",
 						tokens: [open],
 					}),
-					index: findLineBoundaryIndex(state.tokens, state.index + 1),
+					index: findLineBoundaryIndex(
+						parserState.tokens,
+						parserState.index + 1,
+					),
 				}
-			: advanceState(state, endIndex - state.index + 1);
+			: advanceState(parserState, endIndex - parserState.index + 1);
 	const post =
 		endIndex !== null && readPostBodyRedirects
 			? readPostCommandRedirects(next)
-			: { state: next, redirects: [] };
-	const tokens = tokenSlice(post.state, state.index, post.state.index);
+			: { parserState: next, redirects: [] };
+	const tokens = tokenSlice(
+		post.parserState,
+		parserState.index,
+		post.parserState.index,
+	);
 
 	const headerRange = rangeFromTokens(tokens, open.range);
 	const range = enclosingRange(headerRange, post.redirects);
@@ -63,11 +70,11 @@ export function parseOpaqueCommandIfStart({
 			raw:
 				range.end.offset === headerRange.end.offset
 					? tokens.map((token) => token.value).join("")
-					: textForRange(state.tokens, range),
+					: textForRange(parserState.tokens, range),
 			open: open.range,
-			close: endIndex === null ? null : state.tokens[endIndex].range,
+			close: endIndex === null ? null : parserState.tokens[endIndex].range,
 			postBodyRedirects: post.redirects,
 		},
-		state: post.state,
+		parserState: post.parserState,
 	};
 }

@@ -165,7 +165,7 @@ export function astContractViolations(
 	return foldAst(
 		ast,
 		initial,
-		(previous, node) => ({ state: previous.concat(nodeIssues(node)) }),
+		(previous, node) => ({ traversal: previous.concat(nodeIssues(node)) }),
 		{
 			includeRelated: true,
 		},

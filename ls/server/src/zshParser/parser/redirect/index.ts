@@ -15,48 +15,58 @@ import { isProcessSubstitutionStart } from "../word/composite/token";
 
 type RedirectsReadResult = {
 	readonly redirects: readonly RedirectNode[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
 type RedirectReadResult = NodeResult<RedirectNode> & {
 	readonly syntaxEndIndex: number;
 };
 
-export function isRedirectStart(state: ParseState): boolean {
-	const token = currentToken(state);
+export function isRedirectStart(parserState: ParseState): boolean {
+	const token = currentToken(parserState);
 
 	return (
-		!isProcessSubstitutionStart(state.tokens, state.index) &&
-		(token.operatorKind === "redirect" || isFdRedirectStart(state))
+		!isProcessSubstitutionStart(parserState.tokens, parserState.index) &&
+		(token.operatorKind === "redirect" || isFdRedirectStart(parserState))
 	);
 }
 
 export function readPostCommandRedirects(
-	state: ParseState,
+	parserState: ParseState,
 ): RedirectsReadResult {
-	const initial = { current: state, redirects: collectArray<RedirectNode>() };
+	const initial = {
+		current: parserState,
+		redirects: collectArray<RedirectNode>(),
+	};
 
 	return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
 		const candidate = skipInlineTrivia(progress.current);
 
 		if (!isRedirectStart(candidate)) {
-			return done({ redirects: progress.redirects, state: progress.current });
+			return done({
+				redirects: progress.redirects,
+				parserState: progress.current,
+			});
 		}
 
 		const result = readRedirectNode(candidate);
 
 		return again({
-			current: result.state,
+			current: result.parserState,
 			redirects: appendItems(progress.redirects, result.node),
 		});
 	});
 }
 
-export function readRedirectNode(state: ParseState): RedirectReadResult {
-	const fd = readRedirectFd(state);
-	const operator = fd ? currentToken(advanceState(state)) : currentToken(state);
+export function readRedirectNode(parserState: ParseState): RedirectReadResult {
+	const fd = readRedirectFd(parserState);
+	const operator = fd
+		? currentToken(advanceState(parserState))
+		: currentToken(parserState);
 	const operatorLength = fd ? 2 : 1;
-	const afterOperator = skipInlineTrivia(advanceState(state, operatorLength));
+	const afterOperator = skipInlineTrivia(
+		advanceState(parserState, operatorLength),
+	);
 	const targetToken = currentToken(afterOperator);
 
 	const operatorValue = fd ? `${fd.value}${operator.value}` : operator.value;
@@ -69,17 +79,17 @@ export function readRedirectNode(state: ParseState): RedirectReadResult {
 			operator.value === "<<" || operator.value === "<<-"
 				? readHereDocumentDelimiter(afterOperator)
 				: readWordNode(afterOperator);
-		const nextState = target.state;
+		const nextState = target.parserState;
 		const bodyToken =
 			operator.value === "<<" || operator.value === "<<-"
-				? state.tokens.find(
+				? parserState.tokens.find(
 						(token) =>
 							token.kind === "hereDocBody" &&
 							token.hereDoc?.operatorOffset === operator.range.start.offset,
 					)
 				: undefined;
 		const closingToken = bodyToken?.hereDoc?.closed
-			? state.tokens.find(
+			? parserState.tokens.find(
 					(token) =>
 						token.kind === "hereDocEnd" &&
 						token.hereDoc?.operatorOffset === operator.range.start.offset,
@@ -111,12 +121,12 @@ export function readRedirectNode(state: ParseState): RedirectReadResult {
 				target: target.node,
 				hereDocument,
 			},
-			state: nextState,
+			parserState: nextState,
 			syntaxEndIndex: nextState.index,
 		};
 	} else {
 		const diagnosed = addDiagnostic({
-			state: afterOperator,
+			parserState: afterOperator,
 			kind: "unexpectedToken",
 			message: `Missing redirect target after ${operator.value}`,
 			tokens: [operator],
@@ -130,19 +140,19 @@ export function readRedirectNode(state: ParseState): RedirectReadResult {
 				target: null,
 				hereDocument: null,
 			},
-			state: diagnosed,
-			syntaxEndIndex: state.index + operatorLength,
+			parserState: diagnosed,
+			syntaxEndIndex: parserState.index + operatorLength,
 		};
 	}
 }
 
-function readRedirectFd(state: ParseState): Token | null {
-	return isFdRedirectStart(state) ? currentToken(state) : null;
+function readRedirectFd(parserState: ParseState): Token | null {
+	return isFdRedirectStart(parserState) ? currentToken(parserState) : null;
 }
 
-function isFdRedirectStart(state: ParseState): boolean {
-	const token = currentToken(state);
-	const next = currentToken(advanceState(state));
+function isFdRedirectStart(parserState: ParseState): boolean {
+	const token = currentToken(parserState);
+	const next = currentToken(advanceState(parserState));
 
 	return (
 		token.kind === "word" &&
@@ -171,8 +181,10 @@ function isAsciiDigit(char: string): boolean {
 	return char >= "0" && char <= "9";
 }
 
-function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
-	const token = currentToken(state);
+function readHereDocumentDelimiter(
+	parserState: ParseState,
+): NodeResult<WordNode> {
+	const token = currentToken(parserState);
 
 	return {
 		node: {
@@ -185,6 +197,6 @@ function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
 				{ kind: "stringLiteral", range: token.range, value: token.value },
 			],
 		},
-		state: advanceState(state),
+		parserState: advanceState(parserState),
 	};
 }

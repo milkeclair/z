@@ -21,36 +21,52 @@ const Hash = "#";
 const SpecialParameterChars = new Set(["@", "*", "?", "!", "$", "-"]);
 
 export function readExpansion(
-	state: WordPartState,
+	parserState: WordPartState,
 ): ExpansionReadResult | null {
-	if (state.text.charCodeAt(state.index) === 96) {
+	if (parserState.text.charCodeAt(parserState.index) === 96) {
 		const end =
-			delimitedEnd(state.text.slice(0, state.end), state.index, "backtick") ??
-			state.end;
+			delimitedEnd(
+				parserState.text.slice(0, parserState.end),
+				parserState.index,
+				"backtick",
+			) ?? parserState.end;
 
 		return {
 			node: createExpansionNode({
 				kind: "commandSubstitution",
-				raw: state.text.slice(state.index, end),
-				range: rangeWithinText(state.range, state.text, state.index, end),
-				readBody: state.readBody,
+				raw: parserState.text.slice(parserState.index, end),
+				range: rangeWithinText(
+					parserState.range,
+					parserState.text,
+					parserState.index,
+					end,
+				),
+				readBody: parserState.readBody,
 			}),
 			nextIndex: end,
 		};
 	} else if (
-		state.quote === "none" &&
-		["<", ">", "="].includes(state.text[state.index]) &&
-		state.text[state.index + 1] === LeftParen &&
-		(state.text[state.index] !== "=" ||
-			state.index === state.start ||
-			state.text[state.index - 1] === "=" ||
-			state.processStarts?.has(state.index))
+		parserState.quote === "none" &&
+		["<", ">", "="].includes(parserState.text[parserState.index]) &&
+		parserState.text[parserState.index + 1] === LeftParen &&
+		(parserState.text[parserState.index] !== "=" ||
+			parserState.index === parserState.start ||
+			parserState.text[parserState.index - 1] === "=" ||
+			parserState.processStarts?.has(parserState.index))
 	) {
 		const end =
-			delimitedEnd(state.text.slice(0, state.end), state.index + 1, "paren") ??
-			state.end;
-		const raw = state.text.slice(state.index, end);
-		const range = rangeWithinText(state.range, state.text, state.index, end);
+			delimitedEnd(
+				parserState.text.slice(0, parserState.end),
+				parserState.index + 1,
+				"paren",
+			) ?? parserState.end;
+		const raw = parserState.text.slice(parserState.index, end);
+		const range = rangeWithinText(
+			parserState.range,
+			parserState.text,
+			parserState.index,
+			end,
+		);
 
 		return {
 			node: {
@@ -59,80 +75,106 @@ export function readExpansion(
 				range,
 				direction:
 					raw[0] === "<" ? "input" : raw[0] === ">" ? "output" : "file",
-				body: state.readBody?.(raw, range) ?? null,
+				body: parserState.readBody?.(raw, range) ?? null,
 			},
 			nextIndex: end,
 		};
-	} else if (state.text[state.index] !== Dollar) {
+	} else if (parserState.text[parserState.index] !== Dollar) {
 		return null;
-	} else if (state.text[state.index + 1] === LeftBrace) {
-		return readParameterExpansion(state);
+	} else if (parserState.text[parserState.index + 1] === LeftBrace) {
+		return readParameterExpansion(parserState);
 	} else if (
-		state.text[state.index + 1] === LeftParen &&
-		state.text[state.index + 2] === LeftParen
+		parserState.text[parserState.index + 1] === LeftParen &&
+		parserState.text[parserState.index + 2] === LeftParen
 	) {
-		return readArithmeticExpansion(state);
-	} else if (state.text[state.index + 1] === LeftParen) {
-		return readCommandSubstitution(state);
+		return readArithmeticExpansion(parserState);
+	} else if (parserState.text[parserState.index + 1] === LeftParen) {
+		return readCommandSubstitution(parserState);
 	} else {
-		return readSpecialParameterExpansion(state) ?? readVariableReference(state);
+		return (
+			readSpecialParameterExpansion(parserState) ??
+			readVariableReference(parserState)
+		);
 	}
 }
 
-function readParameterExpansion(state: WordPartState): ExpansionReadResult {
+function readParameterExpansion(
+	parserState: WordPartState,
+): ExpansionReadResult {
 	const closeIndex = findMatchingCharacter({
-		text: state.text,
-		index: state.index + Dollar.length,
-		max: state.end,
+		text: parserState.text,
+		index: parserState.index + Dollar.length,
+		max: parserState.end,
 		open: LeftBrace,
 	});
-	const end = closeIndex === null ? state.end : closeIndex + RightBrace.length;
+	const end =
+		closeIndex === null ? parserState.end : closeIndex + RightBrace.length;
 
 	return {
 		node: createExpansionNode({
-			readBody: state.readBody,
+			readBody: parserState.readBody,
 			kind: "parameterExpansion",
-			range: rangeWithinText(state.range, state.text, state.index, end),
-			raw: state.text.slice(state.index, end),
+			range: rangeWithinText(
+				parserState.range,
+				parserState.text,
+				parserState.index,
+				end,
+			),
+			raw: parserState.text.slice(parserState.index, end),
 		}),
 		nextIndex: end,
 	};
 }
 
-function readArithmeticExpansion(state: WordPartState): ExpansionReadResult {
+function readArithmeticExpansion(
+	parserState: WordPartState,
+): ExpansionReadResult {
 	const end =
 		delimitedEnd(
-			state.text.slice(0, state.end),
-			state.index + 1,
+			parserState.text.slice(0, parserState.end),
+			parserState.index + 1,
 			"arithmetic",
-		) ?? state.end;
+		) ?? parserState.end;
 
 	return {
 		node: createExpansionNode({
-			readBody: state.readBody,
+			readBody: parserState.readBody,
 			kind: "arithmeticExpansion",
-			range: rangeWithinText(state.range, state.text, state.index, end),
-			raw: state.text.slice(state.index, end),
+			range: rangeWithinText(
+				parserState.range,
+				parserState.text,
+				parserState.index,
+				end,
+			),
+			raw: parserState.text.slice(parserState.index, end),
 		}),
 		nextIndex: end,
 	};
 }
 
-function readCommandSubstitution(state: WordPartState): ExpansionReadResult {
+function readCommandSubstitution(
+	parserState: WordPartState,
+): ExpansionReadResult {
 	const closeIndex = findMatchingCharacter({
-		text: state.text,
-		index: state.index + Dollar.length,
-		max: state.end,
+		text: parserState.text,
+		index: parserState.index + Dollar.length,
+		max: parserState.end,
 		open: LeftParen,
 	});
-	const end = closeIndex === null ? state.end : closeIndex + RightParen.length;
+	const end =
+		closeIndex === null ? parserState.end : closeIndex + RightParen.length;
 
 	return {
 		node: createExpansionNode({
-			readBody: state.readBody,
+			readBody: parserState.readBody,
 			kind: "commandSubstitution",
-			range: rangeWithinText(state.range, state.text, state.index, end),
-			raw: state.text.slice(state.index, end),
+			range: rangeWithinText(
+				parserState.range,
+				parserState.text,
+				parserState.index,
+				end,
+			),
+			raw: parserState.text.slice(parserState.index, end),
 		}),
 		nextIndex: end,
 	};
@@ -156,27 +198,37 @@ function findMatchingCharacter({
 }
 
 function readVariableReference(
-	state: WordPartState,
+	parserState: WordPartState,
 ): ExpansionReadResult | null {
-	const nameStart = state.index + Dollar.length;
+	const nameStart = parserState.index + Dollar.length;
 
-	if (!isNameStart(state.text[nameStart] ?? Empty)) {
+	if (!isNameStart(parserState.text[nameStart] ?? Empty)) {
 		return null;
 	} else {
 		const nameEnd = readNameEnd({
-			value: state.text,
+			value: parserState.text,
 			index: nameStart + 1,
-			max: state.end,
+			max: parserState.end,
 		});
 		const name = createVariableNameNode({
-			value: state.text.slice(nameStart, nameEnd),
-			range: rangeWithinText(state.range, state.text, nameStart, nameEnd),
+			value: parserState.text.slice(nameStart, nameEnd),
+			range: rangeWithinText(
+				parserState.range,
+				parserState.text,
+				nameStart,
+				nameEnd,
+			),
 		});
 
 		return {
 			node: {
 				kind: "variableReference",
-				range: rangeWithinText(state.range, state.text, state.index, nameEnd),
+				range: rangeWithinText(
+					parserState.range,
+					parserState.text,
+					parserState.index,
+					nameEnd,
+				),
 				sigil: "$",
 				name,
 			} satisfies VariableReferenceNode,
@@ -186,13 +238,13 @@ function readVariableReference(
 }
 
 function readSpecialParameterExpansion(
-	state: WordPartState,
+	parserState: WordPartState,
 ): ExpansionReadResult | null {
-	const parameterStart = state.index + Dollar.length;
+	const parameterStart = parserState.index + Dollar.length;
 	const end = specialParameterEnd({
-		text: state.text,
+		text: parserState.text,
 		parameterStart,
-		max: state.end,
+		max: parserState.end,
 	});
 
 	if (end === null) {
@@ -200,10 +252,15 @@ function readSpecialParameterExpansion(
 	} else {
 		return {
 			node: createExpansionNode({
-				readBody: state.readBody,
+				readBody: parserState.readBody,
 				kind: "parameterExpansion",
-				range: rangeWithinText(state.range, state.text, state.index, end),
-				raw: state.text.slice(state.index, end),
+				range: rangeWithinText(
+					parserState.range,
+					parserState.text,
+					parserState.index,
+					end,
+				),
+				raw: parserState.text.slice(parserState.index, end),
 			}),
 			nextIndex: end,
 		};

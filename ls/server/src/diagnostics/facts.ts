@@ -398,7 +398,7 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
 	};
 
 	const facts = foldAst(file.ast, initial, (previous, node, depth) => ({
-		state: collectNodeFacts(file, previous, node, depth),
+		traversal: collectNodeFacts(file, previous, node, depth),
 	}));
 
 	const base: readonly Diagnostics[] = [

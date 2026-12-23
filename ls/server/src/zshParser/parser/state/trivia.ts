@@ -3,11 +3,11 @@ import { advanceState, currentToken } from "./cursor";
 import type { ParseState } from "./types";
 
 function skip(
-	state: ParseState,
+	parserState: ParseState,
 	comments: boolean,
 	lines: boolean,
 ): ParseState {
-	return loop(state, (current) => {
+	return loop(parserState, (current) => {
 		const token = currentToken(current);
 		const trivia =
 			token.kind === "whitespace" ||
@@ -22,14 +22,14 @@ function skip(
 	});
 }
 
-export function skipTrivia(state: ParseState): ParseState {
-	return skip(state, true, false);
+export function skipTrivia(parserState: ParseState): ParseState {
+	return skip(parserState, true, false);
 }
 
-export function skipInlineTrivia(state: ParseState): ParseState {
-	return skip(state, false, false);
+export function skipInlineTrivia(parserState: ParseState): ParseState {
+	return skip(parserState, false, false);
 }
 
-export function skipLineContinuingTrivia(state: ParseState): ParseState {
-	return skip(state, true, true);
+export function skipLineContinuingTrivia(parserState: ParseState): ParseState {
+	return skip(parserState, true, true);
 }

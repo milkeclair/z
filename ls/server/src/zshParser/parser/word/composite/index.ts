@@ -21,13 +21,13 @@ type BodyResult = {
 function readSubstitutionBody(
 	raw: string,
 	range: SourceRange,
-	state: ParseState,
+	parserState: ParseState,
 	comments: CommentContext,
 ): BodyResult {
 	const prefix = raw.charCodeAt(0) === 96 ? 1 : 2;
 	const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ")");
 	const content = raw.slice(prefix, closed ? -1 : undefined);
-	const lexed = Lexer.tokenize(content, { sourceFile: state.sourceFile });
+	const lexed = Lexer.tokenize(content, { sourceFile: parserState.sourceFile });
 	const tokens = lexed.tokens.map((token) => ({
 		...token,
 		range: rangeWithinText(
@@ -46,15 +46,18 @@ function readSubstitutionBody(
 	}));
 
 	const parsed = parseWithContext(tokens, {
-		sourceFile: state.sourceFile,
+		sourceFile: parserState.sourceFile,
 		comments,
-		nesting: { depth: state.nesting.depth + 1, limit: state.nesting.limit },
+		nesting: {
+			depth: parserState.nesting.depth + 1,
+			limit: parserState.nesting.limit,
+		},
 	});
 	const lexical = lexed.diagnostics.map(
 		(diagnostic): ParserDiagnostic => ({
 			kind: "unexpectedToken",
 			message: diagnostic.message,
-			sourceFile: state.sourceFile,
+			sourceFile: parserState.sourceFile,
 			range: rangeWithinText(
 				range,
 				raw,
@@ -69,7 +72,7 @@ function readSubstitutionBody(
 				{
 					kind: "missingClosingParen",
 					message: "Missing substitution closing parenthesis",
-					sourceFile: state.sourceFile,
+					sourceFile: parserState.sourceFile,
 					range,
 				},
 			];
@@ -81,10 +84,10 @@ function readSubstitutionBody(
 	};
 }
 
-export function readWordNode(state: ParseState): NodeResult<WordNode> {
+export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 	const result = readWordTokens({
-		tokens: state.tokens,
-		index: state.index,
+		tokens: parserState.tokens,
+		index: parserState.index,
 		collected: [],
 	});
 	const syntax =
@@ -103,7 +106,7 @@ export function readWordNode(state: ParseState): NodeResult<WordNode> {
 			const body = readSubstitutionBody(
 				part.raw,
 				part.range,
-				state,
+				parserState,
 				previous.comments,
 			);
 
@@ -115,15 +118,15 @@ export function readWordNode(state: ParseState): NodeResult<WordNode> {
 		},
 		{
 			parts: collectArray<WordPartNode>(),
-			comments: state.comments,
+			comments: parserState.comments,
 			diagnostics: collectArray<ParserDiagnostic>(),
 		},
 	);
-	const next = advanceState(state, result.nextIndex - state.index);
+	const next = advanceState(parserState, result.nextIndex - parserState.index);
 
 	return {
 		node: { ...syntax, parts: parsed.parts },
-		state: {
+		parserState: {
 			...next,
 			comments: parsed.comments,
 			stopped:

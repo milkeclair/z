@@ -6,13 +6,15 @@ import { isAssignmentPrefix } from "../../word";
 
 const FunctionKeyword = "function";
 
-export function isFunctionDefinitionStart(state: ParseState): boolean {
-	const token = currentToken(state);
+export function isFunctionDefinitionStart(parserState: ParseState): boolean {
+	const token = currentToken(parserState);
 
 	if (isFunctionKeyword(token)) {
 		return true;
 	} else {
-		return shCompatibleHeaderEndIndex(state.tokens, state.index) !== null;
+		return (
+			shCompatibleHeaderEndIndex(parserState.tokens, parserState.index) !== null
+		);
 	}
 }
 

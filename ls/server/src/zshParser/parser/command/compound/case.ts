@@ -13,15 +13,15 @@ import { readWordNode } from "../../word/composite";
 import { endAt, isWordStart, skipCommandTerm, takeKeyword } from "./syntax";
 import type { CompoundContents } from "./types";
 
-function readSubject(state: ParseState): NodeResult<WordNode | null> {
-	const current = skipTrivia(state);
+function readSubject(parserState: ParseState): NodeResult<WordNode | null> {
+	const current = skipTrivia(parserState);
 
 	return isWordStart(current)
 		? readWordNode(current)
 		: {
 				node: null,
-				state: addDiagnostic({
-					state: current,
+				parserState: addDiagnostic({
+					parserState: current,
 					kind: "unexpectedToken",
 					message: "Expected case subject",
 					tokens: [currentToken(current)],
@@ -29,23 +29,26 @@ function readSubject(state: ParseState): NodeResult<WordNode | null> {
 			};
 }
 
-function readPatterns(state: ParseState): {
+function readPatterns(parserState: ParseState): {
 	readonly patterns: readonly WordNode[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 } {
-	const initial = { current: state, patterns: collectArray<WordNode>() };
+	const initial = { current: parserState, patterns: collectArray<WordNode>() };
 
 	return loop<
 		typeof initial,
 		{
 			readonly patterns: readonly WordNode[];
-			readonly state: ParseState;
+			readonly parserState: ParseState;
 		}
 	>(initial, (progress) => {
 		const token = currentToken(progress.current);
 
 		if (token.kind === "eof" || token.operatorKind === "rightParen") {
-			return done({ patterns: progress.patterns, state: progress.current });
+			return done({
+				patterns: progress.patterns,
+				parserState: progress.current,
+			});
 		}
 
 		const word = isWordStart(progress.current)
@@ -53,7 +56,7 @@ function readPatterns(state: ParseState): {
 			: null;
 
 		return again({
-			current: skipTrivia(word?.state ?? advanceState(progress.current)),
+			current: skipTrivia(word?.parserState ?? advanceState(progress.current)),
 			patterns: word
 				? appendItems(progress.patterns, word.node)
 				: progress.patterns,
@@ -62,22 +65,22 @@ function readPatterns(state: ParseState): {
 }
 
 function readCaseArm(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 ): NodeResult<CaseArmNode> {
-	const open = currentToken(state);
+	const open = currentToken(parserState);
 	const patterns = readPatterns(
-		open.operatorKind === "leftParen" ? advanceState(state) : state,
+		open.operatorKind === "leftParen" ? advanceState(parserState) : parserState,
 	);
 	const diagnosed =
 		patterns.patterns.length === 0
 			? addDiagnostic({
-					state: patterns.state,
+					parserState: patterns.parserState,
 					kind: "unexpectedToken",
 					message: "Expected case pattern",
-					tokens: [currentToken(patterns.state)],
+					tokens: [currentToken(patterns.parserState)],
 				})
-			: patterns.state;
+			: patterns.parserState;
 	const current =
 		currentToken(diagnosed).operatorKind === "rightParen"
 			? advanceState(diagnosed)
@@ -91,7 +94,7 @@ function readCaseArm(
 			token.operatorKind === "caseContinue",
 	);
 
-	const close = currentToken(body.state);
+	const close = currentToken(body.parserState);
 	const termination =
 		close.value === ";;" || close.value === ";&" || close.value === ";|"
 			? close.value
@@ -109,17 +112,17 @@ function readCaseArm(
 			terminator: termination ? close.range : null,
 			termination,
 		},
-		state: body.state,
+		parserState: body.parserState,
 	};
 }
 
 export function readCaseBody(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 ): NodeResult<CompoundContents> {
-	const subject = readSubject(state);
+	const subject = readSubject(parserState);
 	const afterIn = skipCommandTerm(
-		takeKeyword(skipCommandTerm(subject.state), "in").state,
+		takeKeyword(skipCommandTerm(subject.parserState), "in").parserState,
 	);
 	const initial = { current: afterIn, arms: collectArray<CaseArmNode>() };
 	const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
@@ -131,12 +134,12 @@ export function readCaseBody(
 		const arms = appendItems(progress.arms, arm.node);
 
 		return arm.node.termination
-			? again({ current: skipCommandTerm(advanceState(arm.state)), arms })
-			: done({ current: arm.state, arms });
+			? again({ current: skipCommandTerm(advanceState(arm.parserState)), arms })
+			: done({ current: arm.parserState, arms });
 	});
 
 	return {
 		node: { kind: "caseCommand", subject: subject.node, arms: parsed.arms },
-		state: parsed.current,
+		parserState: parsed.current,
 	};
 }

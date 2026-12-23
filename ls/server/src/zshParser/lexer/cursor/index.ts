@@ -63,23 +63,23 @@ function advanceOne(cursor: Cursor, char: string): Cursor {
 	};
 }
 
-function advanceDone(state: AdvanceState): boolean {
-	return state.remaining <= 0 || eof(state.cursor);
+function advanceDone(scanState: AdvanceState): boolean {
+	return scanState.remaining <= 0 || eof(scanState.cursor);
 }
 
-function advanceStep(state: AdvanceState): AdvanceState {
-	const char = current(state.cursor);
+function advanceStep(scanState: AdvanceState): AdvanceState {
+	const char = current(scanState.cursor);
 
 	return {
-		cursor: advanceOne(state.cursor, char),
-		remaining: state.remaining - 1,
-		accumulatedText: state.accumulatedText + char,
+		cursor: advanceOne(scanState.cursor, char),
+		remaining: scanState.remaining - 1,
+		accumulatedText: scanState.accumulatedText + char,
 	};
 }
 
 export function advance(cursor: Cursor, length = 1): AdvanceResult {
 	const result = scan({
-		state: {
+		scanState: {
 			cursor,
 			remaining: length,
 			accumulatedText: SpecialCharacters.empty,

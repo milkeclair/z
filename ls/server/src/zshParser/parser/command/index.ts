@@ -13,21 +13,21 @@ import { parseSubshellCommand } from "./subshell";
 import { createUnknownCommand } from "./unknown";
 
 export function parseCommand(input: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly readPostBodyRedirects?: boolean;
 }): NodeResult<CommandNode> {
-	const state = skipTrivia(input.state);
-	const nesting = enterNesting(state.nesting);
+	const parserState = skipTrivia(input.parserState);
+	const nesting = enterNesting(parserState.nesting);
 
-	if (state.stopped || nesting.kind === "limit") {
-		const diagnosed = state.stopped
-			? state
+	if (parserState.stopped || nesting.kind === "limit") {
+		const diagnosed = parserState.stopped
+			? parserState
 			: addDiagnostic({
-					state,
+					parserState,
 					kind: "nestingLimitExceeded",
 					message: "Parser nesting limit exceeded",
-					tokens: [currentToken(state)],
+					tokens: [currentToken(parserState)],
 				});
 
 		return {
@@ -35,35 +35,39 @@ export function parseCommand(input: {
 				kind: "unknown",
 				reason: "nestingLimitExceeded",
 				range: {
-					start: currentToken(state).range.start,
-					end: state.eof.range.end,
+					start: currentToken(parserState).range.start,
+					end: parserState.eof.range.end,
 				},
 			},
-			state: { ...diagnosed, stopped: true, index: state.tokens.length - 1 },
+			parserState: {
+				...diagnosed,
+				stopped: true,
+				index: parserState.tokens.length - 1,
+			},
 		};
 	}
 
 	const result = parseCommandInside({
 		...input,
-		state: { ...state, nesting: nesting.state },
+		parserState: { ...parserState, nesting: nesting.parserState },
 	});
 
 	return {
 		node: result.node,
-		state: { ...result.state, nesting: state.nesting },
+		parserState: { ...result.parserState, nesting: parserState.nesting },
 	};
 }
 
 function parseCommandInside({
-	state,
+	parserState,
 	context,
 	readPostBodyRedirects = true,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly readPostBodyRedirects?: boolean;
 }): NodeResult<CommandNode> {
-	const current = skipTrivia(state);
+	const current = skipTrivia(parserState);
 	const token = currentToken(current);
 
 	if (token.kind === "eof") {
@@ -88,35 +92,35 @@ function parseCommandInside({
 		);
 	} else if (isFunctionDefinitionStart(current)) {
 		return parseFunctionDefinition({
-			state: current,
+			parserState: current,
 			parseBodyCommand: (bodyState) =>
 				parseCommand({
-					state: bodyState,
+					parserState: bodyState,
 					context,
 					readPostBodyRedirects: false,
 				}),
 		});
 	} else if (token.operatorKind === "leftBrace") {
 		return parseGroupCommand({
-			state: current,
+			parserState: current,
 			context,
 			readPostBodyRedirects,
 		});
 	} else if (token.operatorKind === "leftParen") {
 		return parseSubshellCommand({
-			state: current,
+			parserState: current,
 			context,
 			readPostBodyRedirects,
 		});
 	} else if (isCompoundStart(token)) {
 		return parseCompoundCommand({
-			state: current,
+			parserState: current,
 			context,
 			readPostBodyRedirects,
 		});
 	} else {
 		const opaqueCommand = parseOpaqueCommandIfStart({
-			state: current,
+			parserState: current,
 			readPostBodyRedirects,
 		});
 

@@ -261,11 +261,14 @@ export function analyzeEmbeddedCode(
 			readonly diagnostics: readonly Diagnostics[];
 			readonly programs: readonly CodeProgram[];
 		}
-	>(initial, (state) => {
-		const current = state.pending.at(-1);
+	>(initial, (stepState) => {
+		const current = stepState.pending.at(-1);
 
 		if (!current) {
-			return done({ diagnostics: state.diagnostics, programs: state.programs });
+			return done({
+				diagnostics: stepState.diagnostics,
+				programs: stepState.programs,
+			});
 		}
 
 		const sourceMap = current.program?.source;
@@ -285,11 +288,11 @@ export function analyzeEmbeddedCode(
 			},
 		);
 		const reported: AnalysisProgress = {
-			...state,
-			pending: state.pending.slice(0, -1),
+			...stepState,
+			pending: stepState.pending.slice(0, -1),
 			diagnostics: complete
-				? state.diagnostics.concat(analysis.diagnostics)
-				: state.diagnostics,
+				? stepState.diagnostics.concat(analysis.diagnostics)
+				: stepState.diagnostics,
 		};
 
 		const next = [...analysis.targets].reduce((progress, [command, target]) => {

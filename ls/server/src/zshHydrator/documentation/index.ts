@@ -60,13 +60,13 @@ function sectionHeader(payload: string): SectionHeader | null {
 }
 
 function finishSection(
-	state: DocumentationProgress,
+	docState: DocumentationProgress,
 	source: string,
 ): DocumentationProgress {
-	const section = state.section;
+	const section = docState.section;
 
 	if (!section) {
-		return state;
+		return docState;
 	}
 
 	const range = {
@@ -81,7 +81,7 @@ function finishSection(
 	const joined = lines.join("\n");
 	const text = section.kind === "example" ? joined : joined.trim();
 
-	const base = { ...state, section: null };
+	const base = { ...docState, section: null };
 
 	switch (section.kind) {
 		case "reply":
@@ -91,7 +91,7 @@ function finishSection(
 		case "example":
 			return {
 				...base,
-				examples: appendItems(state.examples, {
+				examples: appendItems(docState.examples, {
 					kind: "docExample",
 					range,
 					raw,
@@ -102,7 +102,7 @@ function finishSection(
 }
 
 function readComment(
-	state: DocumentationProgress,
+	docState: DocumentationProgress,
 	comment: CommentNode,
 	source: string,
 	options: HydrationOptions,
@@ -113,9 +113,12 @@ function readComment(
 
 	if (
 		header &&
-		!(state.section?.kind === "example" && info.start > state.section.indent)
+		!(
+			docState.section?.kind === "example" &&
+			info.start > docState.section.indent
+		)
 	) {
-		const finished = finishSection(state, source);
+		const finished = finishSection(docState, source);
 
 		return {
 			...finished,
@@ -133,7 +136,7 @@ function readComment(
 		};
 	}
 
-	const section = state.section;
+	const section = docState.section;
 
 	if (section?.kind === "example") {
 		const content = comment.text.slice(
@@ -141,25 +144,25 @@ function readComment(
 		);
 
 		return {
-			...state,
+			...docState,
 			section: {
 				...section,
 				last: comment,
 				text: appendItems(section.text, content),
 			},
 			exampleComments: addValue(
-				state.exampleComments,
+				docState.exampleComments,
 				comment.range.start.offset,
 			),
 		};
 	}
 
 	if (parseDirective(comment, options)) {
-		return state;
+		return docState;
 	}
 
 	if (payload.startsWith("$")) {
-		const finished = finishSection(state, source);
+		const finished = finishSection(docState, source);
 		const parameter = parseParameter(comment);
 
 		return parameter
@@ -177,7 +180,7 @@ function readComment(
 
 	if (section) {
 		return {
-			...state,
+			...docState,
 			section: {
 				...section,
 				last: comment,
@@ -187,8 +190,8 @@ function readComment(
 	}
 
 	return {
-		...state,
-		description: appendItems(state.description, {
+		...docState,
+		description: appendItems(docState.description, {
 			kind: "docDescription",
 			range: comment.range,
 			raw: comment.text,
@@ -216,7 +219,7 @@ export function parseFunctionDocumentation(
 		section: null,
 	};
 	const parsed = block.comments.reduce(
-		(state, comment) => readComment(state, comment, source, options),
+		(docState, comment) => readComment(docState, comment, source, options),
 		initial,
 	);
 	const result = finishSection(parsed, source);

@@ -9,12 +9,12 @@ import { endAt, isWord, takeKeyword } from "./syntax";
 import type { CompoundContents } from "./types";
 
 export function readIfBody(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 	open: Token,
 ): NodeResult<CompoundContents> {
 	const initial = {
-		current: state,
+		current: parserState,
 		keyword: open,
 		branches: collectArray<IfBranchNode>(),
 	};
@@ -23,9 +23,9 @@ export function readIfBody(
 			progress.current,
 			endAt("then", "fi"),
 		);
-		const then = takeKeyword(condition.state, "then");
+		const then = takeKeyword(condition.parserState, "then");
 		const body = context.parseNestedList(
-			then.state,
+			then.parserState,
 			endAt("elif", "else", "fi"),
 		);
 		const branches = appendItems<IfBranchNode>(progress.branches, {
@@ -36,11 +36,15 @@ export function readIfBody(
 			thenKeyword: then.token?.range ?? null,
 			body: body.node,
 		});
-		const keyword = currentToken(body.state);
+		const keyword = currentToken(body.parserState);
 
 		return isWord(keyword, "elif")
-			? again({ current: advanceState(body.state), keyword, branches })
-			: done({ current: body.state, keyword: progress.keyword, branches });
+			? again({ current: advanceState(body.parserState), keyword, branches })
+			: done({
+					current: body.parserState,
+					keyword: progress.keyword,
+					branches,
+				});
 	});
 	const alternative = isWord(currentToken(parsed.current), "else")
 		? context.parseNestedList(advanceState(parsed.current), endAt("fi"))
@@ -52,21 +56,21 @@ export function readIfBody(
 			branches: parsed.branches,
 			elseBody: alternative?.node ?? null,
 		},
-		state: alternative?.state ?? parsed.current,
+		parserState: alternative?.parserState ?? parsed.current,
 	};
 }
 
 export function readConditionalLoopBody(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 	kind: "whileCommand" | "untilCommand",
 ): NodeResult<CompoundContents> {
-	const condition = context.parseNestedList(state, endAt("do", "done"));
-	const keyword = takeKeyword(condition.state, "do");
-	const body = context.parseNestedList(keyword.state, endAt("done"));
+	const condition = context.parseNestedList(parserState, endAt("do", "done"));
+	const keyword = takeKeyword(condition.parserState, "do");
+	const body = context.parseNestedList(keyword.parserState, endAt("done"));
 
 	return {
 		node: { kind, condition: condition.node, body: body.node },
-		state: body.state,
+		parserState: body.parserState,
 	};
 }

@@ -5,14 +5,14 @@ export type IOState<State> = {
 };
 
 /** I/O境界で、保持中の値への参照を更新する。 */
-export function createIOState<State>(state: State): IOState<State> {
+export function createIOState<State>(snapshot: State): IOState<State> {
 	return {
-		read: () => state,
+		read: () => snapshot,
 		replace: (next) => {
-			state = next;
+			snapshot = next;
 		},
 		update: (transition) => {
-			state = transition(state);
+			snapshot = transition(snapshot);
 		},
 	};
 }

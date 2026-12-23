@@ -9,23 +9,26 @@ type DocumentationState = {
 	readonly result: Result;
 };
 
-function readLine(state: DocumentationState, line: string): DocumentationState {
+function readLine(
+	progress: DocumentationState,
+	line: string,
+): DocumentationState {
 	const text = line.trim();
 
 	if (text === "") {
-		return state;
+		return progress;
 	}
 
 	if (sectionRegexes.parameters.test(text)) {
 		const match = text.match(sectionExtractRegexes.parameters) || ["", ""];
 
 		return {
-			...state,
+			...progress,
 			section: "parameters",
 			result: {
-				...state.result,
+				...progress.result,
 				parameters: [
-					...state.result.parameters,
+					...progress.result.parameters,
 					{ name: match[1], description: match[2] },
 				],
 			},
@@ -36,9 +39,9 @@ function readLine(state: DocumentationState, line: string): DocumentationState {
 		const match = text.match(sectionExtractRegexes.reply) || [""];
 
 		return {
-			...state,
+			...progress,
 			section: "reply",
-			result: { ...state.result, reply: match[1] },
+			result: { ...progress.result, reply: match[1] },
 		};
 	}
 
@@ -46,29 +49,32 @@ function readLine(state: DocumentationState, line: string): DocumentationState {
 		const match = text.match(sectionExtractRegexes.return) || [""];
 
 		return {
-			...state,
+			...progress,
 			section: "return",
-			result: { ...state.result, return: match[1] },
+			result: { ...progress.result, return: match[1] },
 		};
 	}
 
 	if (sectionRegexes.example.test(text)) {
-		return { ...state, section: "example" };
+		return { ...progress, section: "example" };
 	}
 
-	if (state.section === "example") {
+	if (progress.section === "example") {
 		const match = text.match(sectionExtractRegexes.example) || [""];
 
-		return { ...state, example: appendItems(state.example, match[1]) };
+		return { ...progress, example: appendItems(progress.example, match[1]) };
 	}
 
-	if (state.section === "description") {
+	if (progress.section === "description") {
 		const match = text.match(sectionExtractRegexes.description) || [""];
 
-		return { ...state, description: appendItems(state.description, match[1]) };
+		return {
+			...progress,
+			description: appendItems(progress.description, match[1]),
+		};
 	}
 
-	return state;
+	return progress;
 }
 
 export function Document(commentText: string): Result {

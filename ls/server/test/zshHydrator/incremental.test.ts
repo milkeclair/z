@@ -41,20 +41,23 @@ function document(
 	);
 }
 
-function parity(state: ZshHydrator, documents: readonly TextDocument[] = []) {
+function parity(
+	docState: ZshHydrator,
+	documents: readonly TextDocument[] = [],
+) {
 	const fresh = refreshZshHydrator({
 		previous: EmptyZshHydrator,
-		projectRoot: state.projectRoot,
+		projectRoot: docState.projectRoot,
 		documents,
-		options: state.options,
+		options: docState.options,
 	});
 
-	expect([...state.files.keys()]).toEqual([...fresh.files.keys()]);
-	expect([...state.diskPaths].toSorted()).toEqual(
+	expect([...docState.files.keys()]).toEqual([...fresh.files.keys()]);
+	expect([...docState.diskPaths].toSorted()).toEqual(
 		[...fresh.diskPaths].toSorted(),
 	);
 
-	for (const [filename, entry] of state.files) {
+	for (const [filename, entry] of docState.files) {
 		expect(entry).toEqual(fresh.files.get(filename));
 	}
 }

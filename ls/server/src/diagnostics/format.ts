@@ -14,11 +14,11 @@ export function formatDiagnostics(
 	}
 
 	const scanned = text.split("\n").reduce(
-		(state, physical, lineIndex) => {
+		(progress, physical, lineIndex) => {
 			const line = physical.endsWith("\r") ? physical.slice(0, -1) : physical;
-			const tokenIndex = loop(state.tokenIndex, (index) =>
+			const tokenIndex = loop(progress.tokenIndex, (index) =>
 				index + 1 < file.tokens.length &&
-				file.tokens[index].range.end.offset <= state.offset
+				file.tokens[index].range.end.offset <= progress.offset
 					? again(index + 1)
 					: done(index),
 			);
@@ -36,7 +36,7 @@ export function formatDiagnostics(
 
 			const diagnostics =
 				message && syntaxSpace
-					? appendItems(state.diagnostics, {
+					? appendItems(progress.diagnostics, {
 							severity: DiagnosticSeverity.Warning,
 							code: "empty-line",
 							range: {
@@ -46,10 +46,10 @@ export function formatDiagnostics(
 							message,
 							source: "z-ls",
 						})
-					: state.diagnostics;
+					: progress.diagnostics;
 
 			return {
-				offset: state.offset + physical.length + 1,
+				offset: progress.offset + physical.length + 1,
 				tokenIndex,
 				diagnostics,
 			};

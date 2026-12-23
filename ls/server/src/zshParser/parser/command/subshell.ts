@@ -13,18 +13,21 @@ import {
 } from "../state";
 
 export function parseSubshellCommand({
-	state,
+	parserState,
 	context,
 	readPostBodyRedirects,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly readPostBodyRedirects: boolean;
 }): NodeResult<SubshellCommandNode> {
-	const openParen = currentToken(state);
-	const startIndex = state.index;
-	const body = context.parseNestedList(advanceState(state), isSubshellEnd);
-	const closeState = skipTrivia(body.state);
+	const openParen = currentToken(parserState);
+	const startIndex = parserState.index;
+	const body = context.parseNestedList(
+		advanceState(parserState),
+		isSubshellEnd,
+	);
+	const closeState = skipTrivia(body.parserState);
 	const closeToken = currentToken(closeState);
 
 	if (closeToken.operatorKind === "rightParen") {
@@ -33,12 +36,12 @@ export function parseSubshellCommand({
 			? readPostCommandRedirects(nextState)
 			: {
 					redirects: [],
-					state: nextState,
+					parserState: nextState,
 				};
 		const tokens = tokenSlice(
-			postBodyRedirects.state,
+			postBodyRedirects.parserState,
 			startIndex,
-			postBodyRedirects.state.index,
+			postBodyRedirects.parserState.index,
 		);
 
 		return {
@@ -53,11 +56,11 @@ export function parseSubshellCommand({
 				closeParen: closeToken.range,
 				postBodyRedirects: postBodyRedirects.redirects,
 			},
-			state: postBodyRedirects.state,
+			parserState: postBodyRedirects.parserState,
 		};
 	} else {
 		const diagnosed = addDiagnostic({
-			state: closeState,
+			parserState: closeState,
 			kind: "missingClosingParen",
 			message: "Missing closing parenthesis for subshell command",
 			tokens: [openParen],
@@ -73,7 +76,7 @@ export function parseSubshellCommand({
 				closeParen: null,
 				postBodyRedirects: [],
 			},
-			state: diagnosed,
+			parserState: diagnosed,
 		};
 	}
 }

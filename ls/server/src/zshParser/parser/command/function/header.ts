@@ -23,28 +23,28 @@ type HeaderResult = {
 	readonly names: readonly WordNode[];
 	readonly openParen: SourceRange | null;
 	readonly closeParen: SourceRange | null;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
-export function readFunctionHeader(state: ParseState): HeaderResult {
-	if (isFunctionKeyword(currentToken(state))) {
-		return readFunctionKeywordHeader(state);
+export function readFunctionHeader(parserState: ParseState): HeaderResult {
+	if (isFunctionKeyword(currentToken(parserState))) {
+		return readFunctionKeywordHeader(parserState);
 	} else {
-		return readShCompatibleHeader(state);
+		return readShCompatibleHeader(parserState);
 	}
 }
 
-function readFunctionKeywordHeader(state: ParseState): HeaderResult {
-	const afterKeyword = skipTrivia(advanceState(state));
+function readFunctionKeywordHeader(parserState: ParseState): HeaderResult {
+	const afterKeyword = skipTrivia(advanceState(parserState));
 	const options = readFunctionOptions({
-		state: afterKeyword,
+		parserState: afterKeyword,
 		options: [],
 	});
 	const names = readFunctionNames({
-		state: options.state,
+		parserState: options.parserState,
 		names: [],
 	});
-	const parens = readOptionalParens(names.state);
+	const parens = readOptionalParens(names.parserState);
 
 	return {
 		form: "functionKeyword",
@@ -52,22 +52,22 @@ function readFunctionKeywordHeader(state: ParseState): HeaderResult {
 		names: names.names,
 		openParen: parens.openParen,
 		closeParen: parens.closeParen,
-		state: parens.state,
+		parserState: parens.parserState,
 	};
 }
 
 function readFunctionOptions({
-	state,
+	parserState,
 	options,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly options: readonly OptionNode[];
 }): {
 	readonly options: readonly OptionNode[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 } {
 	const initial = {
-		current: skipTrivia(state),
+		current: skipTrivia(parserState),
 		collected: collectArray(options),
 	};
 
@@ -75,7 +75,7 @@ function readFunctionOptions({
 		typeof initial,
 		{
 			readonly options: readonly OptionNode[];
-			readonly state: ParseState;
+			readonly parserState: ParseState;
 		}
 	>(initial, (progress) => {
 		const token = currentToken(progress.current);
@@ -88,22 +88,22 @@ function readFunctionOptions({
 						createOptionNodeFromToken(token, null),
 					),
 				})
-			: done({ options: progress.collected, state: progress.current });
+			: done({ options: progress.collected, parserState: progress.current });
 	});
 }
 
 function readFunctionNames({
-	state,
+	parserState,
 	names,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly names: readonly WordNode[];
 }): {
 	readonly names: readonly WordNode[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 } {
 	const initial = {
-		current: skipTrivia(state),
+		current: skipTrivia(parserState),
 		collected: collectArray(names),
 	};
 
@@ -111,7 +111,7 @@ function readFunctionNames({
 		typeof initial,
 		{
 			readonly names: readonly WordNode[];
-			readonly state: ParseState;
+			readonly parserState: ParseState;
 		}
 	>(initial, (progress) => {
 		const token = currentToken(progress.current);
@@ -121,23 +121,23 @@ function readFunctionNames({
 					current: skipTrivia(advanceState(progress.current)),
 					collected: appendItems(progress.collected, createWordNode(token)),
 				})
-			: done({ names: progress.collected, state: progress.current });
+			: done({ names: progress.collected, parserState: progress.current });
 	});
 }
 
-function readOptionalParens(state: ParseState): {
+function readOptionalParens(parserState: ParseState): {
 	readonly openParen: SourceRange | null;
 	readonly closeParen: SourceRange | null;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 } {
-	const current = skipTrivia(state);
+	const current = skipTrivia(parserState);
 	const openParen = currentToken(current);
 
 	if (openParen.operatorKind !== "leftParen") {
 		return {
 			openParen: null,
 			closeParen: null,
-			state: current,
+			parserState: current,
 		};
 	} else {
 		return readCloseParen(current, openParen);
@@ -145,25 +145,25 @@ function readOptionalParens(state: ParseState): {
 }
 
 function readCloseParen(
-	state: ParseState,
+	parserState: ParseState,
 	openParen: Token,
 ): {
 	readonly openParen: SourceRange;
 	readonly closeParen: SourceRange | null;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 } {
-	const closeState = skipTrivia(advanceState(state));
+	const closeState = skipTrivia(advanceState(parserState));
 	const closeParen = currentToken(closeState);
 
 	if (closeParen.operatorKind === "rightParen") {
 		return {
 			openParen: openParen.range,
 			closeParen: closeParen.range,
-			state: advanceState(closeState),
+			parserState: advanceState(closeState),
 		};
 	} else {
 		const diagnosed = addDiagnostic({
-			state: closeState,
+			parserState: closeState,
 			kind: "missingClosingParen",
 			message: "Missing closing parenthesis in function definition",
 			tokens: [openParen],
@@ -172,17 +172,17 @@ function readCloseParen(
 		return {
 			openParen: openParen.range,
 			closeParen: null,
-			state: diagnosed,
+			parserState: diagnosed,
 		};
 	}
 }
 
-function readShCompatibleHeader(state: ParseState): HeaderResult {
+function readShCompatibleHeader(parserState: ParseState): HeaderResult {
 	const names = readFunctionNames({
-		state,
+		parserState,
 		names: [],
 	});
-	const parens = readOptionalParens(names.state);
+	const parens = readOptionalParens(names.parserState);
 
 	return {
 		form: "shCompatible",
@@ -190,6 +190,6 @@ function readShCompatibleHeader(state: ParseState): HeaderResult {
 		names: names.names,
 		openParen: parens.openParen,
 		closeParen: parens.closeParen,
-		state: parens.state,
+		parserState: parens.parserState,
 	};
 }

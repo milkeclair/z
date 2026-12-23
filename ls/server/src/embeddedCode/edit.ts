@@ -13,8 +13,8 @@ function quoteAt(raw: string, end: number): Quote {
 			readonly quote: Quote;
 		},
 		Quote
-	>({ index: 0, quote: "" }, (state) => {
-		const { index, quote } = state;
+	>({ index: 0, quote: "" }, (progress) => {
+		const { index, quote } = progress;
 
 		if (index >= end) {
 			return done(quote);
@@ -91,8 +91,8 @@ export function codeEdit(
 
 	return loop<Progress, Edit>(
 		{ current: program, edit: { range, newText } },
-		(state) => {
-			const { current, edit } = state;
+		(progress) => {
+			const { current, edit } = progress;
 
 			if (!current) {
 				return done(edit);

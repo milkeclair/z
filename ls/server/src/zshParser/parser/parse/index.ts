@@ -25,23 +25,23 @@ export function parseWithContext(
 	tokens: readonly Token[],
 	options: ParseStateOptions,
 ): ParseResult {
-	const state = createParseState(tokens, options);
-	const bodyResult = parseList(state, isFileEnd);
-	const eof = createEofNode(bodyResult.state.eof);
-	const allTokens = bodyResult.state.tokens;
+	const parserState = createParseState(tokens, options);
+	const bodyResult = parseList(parserState, isFileEnd);
+	const eof = createEofNode(bodyResult.parserState.eof);
+	const allTokens = bodyResult.parserState.tokens;
 	const fileRange = rangeFromTokens(allTokens, eof.range);
 
 	return {
 		ast: {
 			kind: "file",
 			range: fileRange,
-			path: options.path ?? state.sourceFile,
+			path: options.path ?? parserState.sourceFile,
 			body: bodyResult.node,
-			comments: bodyResult.state.comments.comments,
+			comments: bodyResult.parserState.comments.comments,
 			eof,
 		},
 		tokens: allTokens,
-		diagnostics: bodyResult.state.diagnostics,
+		diagnostics: bodyResult.parserState.diagnostics,
 	};
 }
 

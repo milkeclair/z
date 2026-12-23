@@ -4,26 +4,26 @@ import type { NodeResult, ParseState } from "../state";
 import { advanceState, currentToken } from "../state";
 
 export function readListTerminator(
-	state: ParseState,
+	parserState: ParseState,
 ): NodeResult<ListTerminatorNode | null> {
-	const token = currentToken(state);
+	const token = currentToken(parserState);
 	const type = listTerminatorType(token);
 
 	if (!type) {
 		return {
 			node: null,
-			state,
+			parserState,
 		};
 	} else {
-		return createListTerminatorNode(state, type);
+		return createListTerminatorNode(parserState, type);
 	}
 }
 
 function createListTerminatorNode(
-	state: ParseState,
+	parserState: ParseState,
 	type: ListTerminatorType,
 ): NodeResult<ListTerminatorNode> {
-	const token = currentToken(state);
+	const token = currentToken(parserState);
 
 	return {
 		node: {
@@ -31,6 +31,6 @@ function createListTerminatorNode(
 			range: token.range,
 			type,
 		},
-		state: advanceState(state),
+		parserState: advanceState(parserState),
 	};
 }

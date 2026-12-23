@@ -16,28 +16,32 @@ import { createLogicalOperatorNode, logicalOperatorType } from "./operator";
 
 type SublistRestResult = {
 	readonly rest: readonly SublistContinuation[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
 export function parseSublist({
-	state,
+	parserState,
 	context,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 }): NodeResult<SublistNode> {
-	const startState = skipTrivia(state);
+	const startState = skipTrivia(parserState);
 	const startIndex = startState.index;
 	const first = parsePipeline({
-		state: startState,
+		parserState: startState,
 		context,
 	});
 	const rest = readSublistRest({
-		state: first.state,
+		parserState: first.parserState,
 		context,
 		rest: [],
 	});
-	const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
+	const tokens = tokenSlice(
+		rest.parserState,
+		startIndex,
+		rest.parserState.index,
+	);
 
 	return {
 		node: {
@@ -49,21 +53,21 @@ export function parseSublist({
 			first: first.node,
 			rest: rest.rest,
 		},
-		state: rest.state,
+		parserState: rest.parserState,
 	};
 }
 
 function readSublistRest({
-	state,
+	parserState,
 	context,
 	rest,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly rest: readonly SublistContinuation[];
 }): SublistRestResult {
 	const initial = {
-		current: skipTrivia(state),
+		current: skipTrivia(parserState),
 		collected: collectArray<SublistContinuation>(rest),
 	};
 
@@ -74,16 +78,16 @@ function readSublistRest({
 			const type = logicalOperatorType(token);
 
 			if (current.stopped || !type) {
-				return done({ rest: collected, state: current });
+				return done({ rest: collected, parserState: current });
 			}
 
 			const parsed = parsePipeline({
-				state: skipLineContinuingTrivia(advanceState(current)),
+				parserState: skipLineContinuingTrivia(advanceState(current)),
 				context,
 			});
 
 			return again({
-				current: skipTrivia(parsed.state),
+				current: skipTrivia(parsed.parserState),
 				collected: appendItems(collected, {
 					operator: createLogicalOperatorNode(token, type),
 					pipeline: parsed.node,

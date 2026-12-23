@@ -18,31 +18,35 @@ import { readPipelineTiming } from "./timing";
 
 type PipelineRestResult = {
 	readonly rest: PipelineNode["rest"];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
 export function parsePipeline({
-	state,
+	parserState,
 	context,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 }): NodeResult<PipelineNode> {
-	const startState = skipTrivia(state);
+	const startState = skipTrivia(parserState);
 	const startIndex = startState.index;
 	const timing = readPipelineTiming(startState);
-	const modifier = readPipelineModifier(timing.state);
+	const modifier = readPipelineModifier(timing.parserState);
 	const command = parseCommand({
-		state: modifier.state,
+		parserState: modifier.parserState,
 		context,
 	});
 
 	const rest = readPipelineRest({
-		state: command.state,
+		parserState: command.parserState,
 		context,
 		rest: [],
 	});
-	const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
+	const tokens = tokenSlice(
+		rest.parserState,
+		startIndex,
+		rest.parserState.index,
+	);
 
 	return {
 		node: {
@@ -56,21 +60,21 @@ export function parsePipeline({
 			first: command.node,
 			rest: rest.rest,
 		},
-		state: rest.state,
+		parserState: rest.parserState,
 	};
 }
 
 function readPipelineRest({
-	state,
+	parserState,
 	context,
 	rest,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly rest: PipelineNode["rest"];
 }): PipelineRestResult {
 	const initial = {
-		current: skipTrivia(state),
+		current: skipTrivia(parserState),
 		collected: collectArray<PipelineNode["rest"][number]>(rest),
 	};
 
@@ -81,16 +85,16 @@ function readPipelineRest({
 			const type = pipelineOperatorType(token);
 
 			if (current.stopped || !type) {
-				return done({ rest: collected, state: current });
+				return done({ rest: collected, parserState: current });
 			}
 
 			const parsed = parseCommand({
-				state: skipLineContinuingTrivia(advanceState(current)),
+				parserState: skipLineContinuingTrivia(advanceState(current)),
 				context,
 			});
 
 			return again({
-				current: skipTrivia(parsed.state),
+				current: skipTrivia(parsed.parserState),
 				collected: appendItems(collected, {
 					operator: createPipelineOperatorNode(token, type),
 					command: parsed.node,

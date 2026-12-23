@@ -13,7 +13,7 @@ import {
 function currentLanguageState(context: ServerContext) {
 	flushAnalysis(context);
 	const { snapshot, diagnosticSnapshot, showPrivateFunctions } =
-		context.state.read();
+		context.serverState.read();
 
 	return { snapshot, diagnosticSnapshot, showPrivateFunctions };
 }
@@ -24,7 +24,7 @@ function startServer(): void {
 	const context: ServerContext = {
 		connection,
 		documents,
-		state: createIOState(createServerState()),
+		serverState: createIOState(createServerState()),
 	};
 
 	registerServerLifecycle(context);

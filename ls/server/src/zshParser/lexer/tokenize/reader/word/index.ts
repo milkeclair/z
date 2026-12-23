@@ -29,9 +29,9 @@ export function readWord({
 }: ReadWordContext): ReadResult<WordReadValue> {
 	const start = position(cursor);
 	const result = scan({
-		state: initialWordState(cursor),
-		done: (state: WordState) => readWordDone({ isWordBoundary, state }),
-		step: (state: WordState) => readWordStep({ sourceFile, state }),
+		scanState: initialWordState(cursor),
+		done: (scanState: WordState) => readWordDone({ isWordBoundary, scanState }),
+		step: (scanState: WordState) => readWordStep({ sourceFile, scanState }),
 	});
 
 	return {

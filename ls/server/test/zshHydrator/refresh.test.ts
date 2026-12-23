@@ -374,9 +374,9 @@ describe("refreshZshHydrator", () => {
 
 		test("新規bufferとdot名を扱い、project外の文書を除外する", () => {
 			const root = createHydrationFixture();
-			const state = createZshHydrator(root);
+			const docState = createZshHydrator(root);
 			const result = refreshZshHydrator({
-				previous: state,
+				previous: docState,
 				projectRoot: root,
 				documents: [
 					document(root, "..helper.zsh", 1, "helper() { : }\n"),

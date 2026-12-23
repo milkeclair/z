@@ -37,15 +37,15 @@ export function isCompoundStart(token: Token): boolean {
 }
 
 export function parseCompoundCommand({
-	state,
+	parserState,
 	context,
 	readPostBodyRedirects,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly readPostBodyRedirects: boolean;
 }): NodeResult<CompoundCommandNode> {
-	const syntax = currentToken(state).value;
+	const syntax = currentToken(parserState).value;
 	const closeWord =
 		syntax === "if"
 			? "fi"
@@ -55,39 +55,42 @@ export function parseCompoundCommand({
 					? "end"
 					: "done";
 
-	if (syntax === "repeat" && isWordStart(skipTrivia(advanceState(state)))) {
-		const count = readWordNode(skipTrivia(advanceState(state)));
+	if (
+		syntax === "repeat" &&
+		isWordStart(skipTrivia(advanceState(parserState)))
+	) {
+		const count = readWordNode(skipTrivia(advanceState(parserState)));
 
-		if (!isWord(currentToken(skipCommandTerm(count.state)), "do")) {
-			return parseShortRepeat(state, context, readPostBodyRedirects);
+		if (!isWord(currentToken(skipCommandTerm(count.parserState)), "do")) {
+			return parseShortRepeat(parserState, context, readPostBodyRedirects);
 		}
 	}
 
 	const result = parseCompoundWithin(
-		state,
+		parserState,
 		context,
 		readPostBodyRedirects,
 		closeWord,
 	);
 
-	if (result.node.close !== null || result.state.stopped) {
+	if (result.node.close !== null || result.parserState.stopped) {
 		return result;
 	}
 
-	const boundary = findLineBoundaryIndex(state.tokens, state.index);
+	const boundary = findLineBoundaryIndex(parserState.tokens, parserState.index);
 
-	if (state.tokens[boundary]?.kind === "eof") {
+	if (parserState.tokens[boundary]?.kind === "eof") {
 		return result;
 	}
 
-	const at = state.tokens[boundary] ?? state.eof;
+	const at = parserState.tokens[boundary] ?? parserState.eof;
 	const eof: Token = {
-		...state.eof,
+		...parserState.eof,
 		range: { start: at.range.start, end: at.range.start },
 	};
 	const window = {
-		...state,
-		tokens: [...state.tokens.slice(0, boundary), eof],
+		...parserState,
+		tokens: [...parserState.tokens.slice(0, boundary), eof],
 		eof,
 	};
 	const recovered = parseCompoundWithin(
@@ -99,10 +102,10 @@ export function parseCompoundCommand({
 
 	return {
 		node: recovered.node,
-		state: {
-			...recovered.state,
-			tokens: state.tokens,
-			eof: state.eof,
+		parserState: {
+			...recovered.parserState,
+			tokens: parserState.tokens,
+			eof: parserState.eof,
 			index: boundary,
 		},
 	};
@@ -138,21 +141,25 @@ function listFromCommand(command: CommandNode): ListNode {
 }
 
 function parseShortRepeat(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 	redirects: boolean,
 ): NodeResult<CompoundCommandNode> {
-	const keyword = currentToken(state);
-	const count = readWordNode(skipTrivia(advanceState(state)));
+	const keyword = currentToken(parserState);
+	const count = readWordNode(skipTrivia(advanceState(parserState)));
 	const result = parseCommand({
-		state: skipTrivia(count.state),
+		parserState: skipTrivia(count.parserState),
 		context,
 		readPostBodyRedirects: false,
 	});
 	const post = redirects
-		? readPostCommandRedirects(result.state)
-		: { state: result.state, redirects: [] };
-	const tokens = tokenSlice(post.state, state.index, post.state.index);
+		? readPostCommandRedirects(result.parserState)
+		: { parserState: result.parserState, redirects: [] };
+	const tokens = tokenSlice(
+		post.parserState,
+		parserState.index,
+		post.parserState.index,
+	);
 
 	const headerRange = rangeFromTokens(tokens, keyword.range);
 	const range = enclosingRange(headerRange, [result.node, ...post.redirects]);
@@ -164,55 +171,59 @@ function parseShortRepeat(
 			raw:
 				range.end.offset === headerRange.end.offset
 					? tokens.map((token) => token.value).join("")
-					: textForRange(state.tokens, range),
+					: textForRange(parserState.tokens, range),
 			keyword: keyword.range,
 			close: null,
 			postBodyRedirects: post.redirects,
 			count: count.node,
 			body: listFromCommand(result.node),
 		},
-		state: post.state,
+		parserState: post.parserState,
 	};
 }
 
 function readCompoundContents(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 	open: Token,
 	closeWord: string,
 ): NodeResult<CompoundContents> {
 	switch (open.value) {
 		case "if":
-			return readIfBody(state, context, open);
+			return readIfBody(parserState, context, open);
 		case "while":
-			return readConditionalLoopBody(state, context, "whileCommand");
+			return readConditionalLoopBody(parserState, context, "whileCommand");
 		case "until":
-			return readConditionalLoopBody(state, context, "untilCommand");
+			return readConditionalLoopBody(parserState, context, "untilCommand");
 		case "case":
-			return readCaseBody(state, context);
+			return readCaseBody(parserState, context);
 		default:
-			return readIterationBody(state, context, open.value, closeWord);
+			return readIterationBody(parserState, context, open.value, closeWord);
 	}
 }
 
 function parseCompoundWithin(
-	state: ParseState,
+	parserState: ParseState,
 	context: ParserContext,
 	redirects: boolean,
 	closeWord: string,
 ): NodeResult<CompoundCommandNode> {
-	const open = currentToken(state);
+	const open = currentToken(parserState);
 	const contents = readCompoundContents(
-		advanceState(state),
+		advanceState(parserState),
 		context,
 		open,
 		closeWord,
 	);
-	const close = takeKeyword(contents.state, closeWord);
+	const close = takeKeyword(contents.parserState, closeWord);
 	const post = redirects
-		? readPostCommandRedirects(close.state)
-		: { state: close.state, redirects: [] };
-	const tokens = tokenSlice(post.state, state.index, post.state.index);
+		? readPostCommandRedirects(close.parserState)
+		: { parserState: close.parserState, redirects: [] };
+	const tokens = tokenSlice(
+		post.parserState,
+		parserState.index,
+		post.parserState.index,
+	);
 
 	const headerRange = rangeFromTokens(tokens, open.range);
 	const range = enclosingRange(headerRange, post.redirects);
@@ -221,11 +232,11 @@ function parseCompoundWithin(
 		raw:
 			range.end.offset === headerRange.end.offset
 				? tokens.map((token) => token.value).join("")
-				: textForRange(state.tokens, range),
+				: textForRange(parserState.tokens, range),
 		keyword: open.range,
 		close: close.token?.range ?? null,
 		postBodyRedirects: post.redirects,
 	};
 
-	return { node: { ...base, ...contents.node }, state: post.state };
+	return { node: { ...base, ...contents.node }, parserState: post.parserState };
 }

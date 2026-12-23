@@ -9,10 +9,10 @@ import {
 } from "../../state";
 import { isProcessSubstitutionStart } from "../../word/composite/token";
 
-export function isWordStart(state: ParseState): boolean {
+export function isWordStart(parserState: ParseState): boolean {
 	return (
-		currentToken(state).kind === "word" ||
-		isProcessSubstitutionStart(state.tokens, state.index)
+		currentToken(parserState).kind === "word" ||
+		isProcessSubstitutionStart(parserState.tokens, parserState.index)
 	);
 }
 
@@ -28,23 +28,23 @@ export function endAt(...words: readonly string[]) {
 export { skipCommandTerm } from "../term";
 
 export function takeKeyword(
-	state: ParseState,
+	parserState: ParseState,
 	value: string,
 ): {
 	readonly token: Token | null;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 } {
-	const current = skipTrivia(state);
+	const current = skipTrivia(parserState);
 	const token = currentToken(current);
 
 	if (isWord(token, value)) {
-		return { token, state: advanceState(current) };
+		return { token, parserState: advanceState(current) };
 	}
 
 	return {
 		token: null,
-		state: addDiagnostic({
-			state: current,
+		parserState: addDiagnostic({
+			parserState: current,
 			kind: "missingCompoundEnd",
 			message: "Expected " + value,
 			tokens: [token],
@@ -52,8 +52,8 @@ export function takeKeyword(
 	};
 }
 
-export function emptyList(state: ParseState): ListNode {
-	const position = currentToken(state).range.start;
+export function emptyList(parserState: ParseState): ListNode {
+	const position = currentToken(parserState).range.start;
 
 	return { kind: "list", range: { start: position, end: position }, items: [] };
 }

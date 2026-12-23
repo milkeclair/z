@@ -31,28 +31,28 @@ type DecodeProgress = {
 };
 
 function emit(
-	state: DecodeProgress,
+	stepState: DecodeProgress,
 	text: string,
 	start: number,
 	end: number,
 ): DecodeProgress {
 	for (const char of text) {
 		const span = { start, end };
-		state.spans.push(span);
+		stepState.spans.push(span);
 
-		if (char.length === 2) state.spans.push({ start, end });
+		if (char.length === 2) stepState.spans.push({ start, end });
 	}
 
-	return { ...state, text: state.text + text, contentEnd: end };
+	return { ...stepState, text: stepState.text + text, contentEnd: end };
 }
 
-function flushBytes(state: DecodeProgress): DecodeProgress | null {
-	if (state.bytes.length === 0) {
-		return state;
+function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
+	if (stepState.bytes.length === 0) {
+		return stepState;
 	}
 
 	try {
-		const bytes = state.bytes;
+		const bytes = stepState.bytes;
 		const text = new TextDecoder("utf-8", {
 			fatal: true,
 			ignoreBOM: true,
@@ -65,14 +65,14 @@ function flushBytes(state: DecodeProgress): DecodeProgress | null {
 
 				return {
 					offset: progress.offset + length,
-					state: emit(progress.state, char, first.start, last.end),
+					stepState: emit(progress.stepState, char, first.start, last.end),
 				};
 			},
-			{ offset: 0, state },
+			{ offset: 0, stepState },
 		);
 
 		bytes.length = 0;
-		return decoded.state;
+		return decoded.stepState;
 	} catch {
 		return null;
 	}
@@ -81,14 +81,14 @@ function flushBytes(state: DecodeProgress): DecodeProgress | null {
 type LiteralText = Omit<DecodedLiteral, "spans">;
 
 function finishLiteral(
-	state: DecodeProgress,
+	stepState: DecodeProgress,
 	allowUnterminated: boolean,
 ): LiteralText | null {
-	if (state.quote && !allowUnterminated) {
+	if (stepState.quote && !allowUnterminated) {
 		return null;
 	}
 
-	const flushed = flushBytes(state);
+	const flushed = flushBytes(stepState);
 
 	if (!flushed || flushed.text.includes("\0") || !flushed.text.isWellFormed()) {
 		return null;
@@ -97,15 +97,15 @@ function finishLiteral(
 	return {
 		text: flushed.text,
 		end: flushed.contentEnd,
-		...(state.quote ? { unterminated: true } : {}),
+		...(stepState.quote ? { unterminated: true } : {}),
 	};
 }
 
 function readAnsiLiteralEscape(
 	raw: string,
-	state: DecodeProgress,
+	stepState: DecodeProgress,
 ): DecodeProgress | null {
-	const { index } = state;
+	const { index } = stepState;
 	const escaped = ansiEscape(raw, index);
 
 	if (!escaped.valid) {
@@ -113,15 +113,15 @@ function readAnsiLiteralEscape(
 	}
 
 	if (escaped.byte) {
-		state.bytes.push({
+		stepState.bytes.push({
 			value: escaped.value.charCodeAt(0),
 			start: index,
 			end: escaped.end,
 		});
-		return { ...state, index: escaped.end };
+		return { ...stepState, index: escaped.end };
 	}
 
-	const current = flushBytes(state);
+	const current = flushBytes(stepState);
 
 	return current
 		? {
@@ -160,13 +160,13 @@ function readLiteralBackslash(
 
 function readLiteralCharacter(
 	raw: string,
-	state: DecodeProgress,
+	stepState: DecodeProgress,
 ): DecodeProgress | null {
-	const { index, quote } = state;
+	const { index, quote } = stepState;
 	const char = raw[index];
 
 	if (!quote && char === "$" && raw[index + 1] === "'") {
-		const current = flushBytes(state);
+		const current = flushBytes(stepState);
 
 		return current
 			? { ...current, index: index + 2, quote: "ansi", contentEnd: index + 2 }
@@ -174,9 +174,9 @@ function readLiteralCharacter(
 	}
 
 	if (quote === "ansi" && char === "\\")
-		return readAnsiLiteralEscape(raw, state);
+		return readAnsiLiteralEscape(raw, stepState);
 
-	const current = flushBytes(state);
+	const current = flushBytes(stepState);
 
 	if (!current) {
 		return null;
@@ -221,11 +221,11 @@ export function decodeLiteral(
 
 		draft.literal = loop<DecodeProgress, LiteralText | null>(
 			initial,
-			(state) => {
-				if (state.index >= raw.length)
-					return done(finishLiteral(state, allowUnterminated));
+			(stepState) => {
+				if (stepState.index >= raw.length)
+					return done(finishLiteral(stepState, allowUnterminated));
 
-				const next = readLiteralCharacter(raw, state);
+				const next = readLiteralCharacter(raw, stepState);
 
 				return next ? again(next) : done(null);
 			},

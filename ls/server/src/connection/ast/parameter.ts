@@ -171,13 +171,13 @@ function aliasArgument(
 		{ result: null, ancestors: collectArray() },
 		(previous, node, depth) => {
 			const ancestors = appendItems(previous.ancestors.slice(0, depth), node);
-			const state = { ...previous, ancestors };
+			const progress = { ...previous, ancestors };
 
 			if (
 				node.range.start.offset >= cursor.offset ||
 				node.kind === "functionDefinition"
 			) {
-				return { state, control: "skip" };
+				return { traversal: progress, control: "skip" };
 			}
 
 			const scoped =
@@ -187,11 +187,11 @@ function aliasArgument(
 				node.kind === "processSubstitution";
 
 			if (scoped && !allowed.has(node)) {
-				return { state, control: "skip" };
+				return { traversal: progress, control: "skip" };
 			}
 
 			if (node.kind !== "simpleCommand") {
-				return { state };
+				return { traversal: progress };
 			}
 
 			const declaration =
@@ -220,10 +220,10 @@ function aliasArgument(
 				return assignment.operator === "=" && !assignment.subscript
 					? argumentByName(target, key)
 					: null;
-			}, state.result);
+			}, progress.result);
 
 			return {
-				state: {
+				traversal: {
 					ancestors,
 					result: declaration?.names.some((variable) => variable.value === name)
 						? null

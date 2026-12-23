@@ -131,30 +131,30 @@ export function codeRanges(
 	};
 	const spans = loop<typeof initial, ReadonlyArray<SourceSpan>>(
 		initial,
-		(state) => {
-			const span = source.spans[state.index];
+		(progress) => {
+			const span = source.spans[progress.index];
 
-			if (state.index >= range.end.offset || !span) {
-				return done(state.spans);
+			if (progress.index >= range.end.offset || !span) {
+				return done(progress.spans);
 			}
 
-			const last = state.spans.at(-1);
+			const last = progress.spans.at(-1);
 
 			if (last && span.start <= last.end) {
 				return again({
-					index: state.index + 1,
-					spans: replaceItem(state.spans, -1, {
+					index: progress.index + 1,
+					spans: replaceItem(progress.spans, -1, {
 						...last,
 						end: Math.max(last.end, span.end),
 					}),
 				});
 			}
 
-			return state.spans.length >= maxRanges
-				? done(state.spans)
+			return progress.spans.length >= maxRanges
+				? done(progress.spans)
 				: again({
-						index: state.index + 1,
-						spans: appendItems(state.spans, {
+						index: progress.index + 1,
+						spans: appendItems(progress.spans, {
 							start: span.start,
 							end: span.end,
 						}),

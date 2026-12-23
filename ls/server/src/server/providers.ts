@@ -50,13 +50,13 @@ function registerCompletion({
 
 	connection.onCompletionResolve((result) => {
 		const { snapshot, diagnosticSnapshot } = currentState();
-		const data: unknown = result.data;
+		const completionData: unknown = result.data;
 		const uri =
-			typeof data === "object" &&
-			data !== null &&
-			"uri" in data &&
-			typeof data.uri === "string"
-				? data.uri
+			typeof completionData === "object" &&
+			completionData !== null &&
+			"uri" in completionData &&
+			typeof completionData.uri === "string"
+				? completionData.uri
 				: "";
 
 		return zCompletionResolve(

@@ -27,7 +27,7 @@ type TokenizeStepValue = {
 };
 
 type TokenizeStepInput = {
-	readonly state: TokenizeState;
+	readonly scanState: TokenizeState;
 	readonly sourceFile: string;
 	readonly reader: TokenReader;
 	readonly isWordBoundary: (cursor: Cursor) => boolean;
@@ -36,31 +36,34 @@ type TokenizeStepInput = {
 type TokenReadResult = ReadResult<TokenizeStepValue>;
 
 export function readTokenizeStep(input: TokenizeStepInput): TokenizeState {
-	const { state, sourceFile } = input;
+	const { scanState, sourceFile } = input;
 	const result = readNext(input);
-	const context = state.context.readHereDocs
+	const context = scanState.context.readHereDocs
 		? {
-				...state.context,
-				previous: result.value.tokens.at(-1) ?? state.context.previous,
+				...scanState.context,
+				previous: result.value.tokens.at(-1) ?? scanState.context.previous,
 				pendingHereDocs: [],
 				awaitingHereDoc: null,
 				readHereDocs: false,
 			}
-		: result.value.tokens.reduce(advanceLexicalContext, state.context);
+		: result.value.tokens.reduce(advanceLexicalContext, scanState.context);
 	const closesContext = result.value.tokens.some(
-		(token) => token.operatorKind === state.context.close,
+		(token) => token.operatorKind === scanState.context.close,
 	);
 	const unclosed: readonly LexerDiagnostic[] = closesContext
-		? state.context.pendingHereDocs.map((request) => ({
+		? scanState.context.pendingHereDocs.map((request) => ({
 				kind: "unclosedHereDocument",
 				message: "Missing here-document delimiter " + request.delimiter,
 				sourceFile,
-				range: { start: position(state.cursor), end: position(result.cursor) },
+				range: {
+					start: position(scanState.cursor),
+					end: position(result.cursor),
+				},
 			}))
 		: [];
 
 	return {
-		...state,
+		...scanState,
 		context,
 		cursor: result.cursor,
 		tokens: result.value.tokens,
@@ -120,15 +123,15 @@ function startsPatternParenthesis(
 }
 
 function readNext({
-	state,
+	scanState,
 	sourceFile,
 	reader,
 	isWordBoundary,
 }: TokenizeStepInput): TokenReadResult {
-	if (state.context.readHereDocs) {
+	if (scanState.context.readHereDocs) {
 		const result = readHereDocuments(
-			state.cursor,
-			state.context.pendingHereDocs,
+			scanState.cursor,
+			scanState.context.pendingHereDocs,
 			sourceFile,
 		);
 
@@ -138,9 +141,9 @@ function readNext({
 		};
 	}
 
-	const cursor = state.cursor;
+	const cursor = scanState.cursor;
 	const start = position(cursor);
-	const pendingHeader = state.context.awaitingHereDoc;
+	const pendingHeader = scanState.context.awaitingHereDoc;
 	const header = pendingHeader
 		? hereDocHeader(cursor.text, pendingHeader.operatorOffset)
 		: null;
@@ -179,12 +182,12 @@ function readNext({
 
 	if (
 		current(cursor) === SpecialCharacters.hash &&
-		(state.context.kind === "command" || state.context.kind === "array")
+		(scanState.context.kind === "command" || scanState.context.kind === "array")
 	) {
 		return singleToken(reader.comment(cursor));
 	}
 
-	if (startsPatternParenthesis(cursor, state.context)) {
+	if (startsPatternParenthesis(cursor, scanState.context)) {
 		const end = delimitedEnd(cursor.text, start.offset, "patternParen");
 
 		if (end !== null) {
@@ -207,7 +210,7 @@ function readNext({
 		cursor,
 		reader,
 		isWordBoundary,
-		context: state.context,
+		context: scanState.context,
 	});
 }
 

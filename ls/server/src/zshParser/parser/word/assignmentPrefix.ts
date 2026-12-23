@@ -86,47 +86,50 @@ function readAssignmentTarget({
 function findAssignmentOperator(value: string): AssignmentOperator | null {
 	const initial = { index: 0, bracketDepth: 0, parenDepth: 0, braceDepth: 0 };
 
-	return loop<typeof initial, AssignmentOperator | null>(initial, (state) => {
-		if (state.index >= value.length) {
-			return done(null);
-		}
+	return loop<typeof initial, AssignmentOperator | null>(
+		initial,
+		(parserState) => {
+			if (parserState.index >= value.length) {
+				return done(null);
+			}
 
-		const char = value[state.index];
-		const canReadOperator =
-			state.bracketDepth === 0 &&
-			state.parenDepth === 0 &&
-			state.braceDepth === 0;
+			const char = value[parserState.index];
+			const canReadOperator =
+				parserState.bracketDepth === 0 &&
+				parserState.parenDepth === 0 &&
+				parserState.braceDepth === 0;
 
-		if (canReadOperator && value.startsWith(PlusEquals, state.index)) {
-			return done({ index: state.index, operator: PlusEquals });
-		}
+			if (canReadOperator && value.startsWith(PlusEquals, parserState.index)) {
+				return done({ index: parserState.index, operator: PlusEquals });
+			}
 
-		if (canReadOperator && char === Equals) {
-			return done({ index: state.index, operator: Equals });
-		}
+			if (canReadOperator && char === Equals) {
+				return done({ index: parserState.index, operator: Equals });
+			}
 
-		return again({
-			index: state.index + 1,
-			bracketDepth: nextDepth({
-				depth: state.bracketDepth,
-				char,
-				open: LeftBracket,
-				close: RightBracket,
-			}),
-			parenDepth: nextDepth({
-				depth: state.parenDepth,
-				char,
-				open: LeftParen,
-				close: RightParen,
-			}),
-			braceDepth: nextDepth({
-				depth: state.braceDepth,
-				char,
-				open: LeftBrace,
-				close: RightBrace,
-			}),
-		});
-	});
+			return again({
+				index: parserState.index + 1,
+				bracketDepth: nextDepth({
+					depth: parserState.bracketDepth,
+					char,
+					open: LeftBracket,
+					close: RightBracket,
+				}),
+				parenDepth: nextDepth({
+					depth: parserState.parenDepth,
+					char,
+					open: LeftParen,
+					close: RightParen,
+				}),
+				braceDepth: nextDepth({
+					depth: parserState.braceDepth,
+					char,
+					open: LeftBrace,
+					close: RightBrace,
+				}),
+			});
+		},
+	);
 }
 
 function nextDepth({

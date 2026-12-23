@@ -16,37 +16,37 @@ import { parseCommand } from "./index";
 import { skipCommandTerm } from "./term";
 
 export function parseGroupCommand({
-	state,
+	parserState,
 	context,
 	readPostBodyRedirects,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly readPostBodyRedirects: boolean;
 }): NodeResult<GroupCommandNode> {
-	const openBrace = currentToken(state);
-	const startIndex = state.index;
-	const body = context.parseNestedList(advanceState(state), isGroupEnd);
-	const closeState = skipTrivia(body.state);
+	const openBrace = currentToken(parserState);
+	const startIndex = parserState.index;
+	const body = context.parseNestedList(advanceState(parserState), isGroupEnd);
+	const closeState = skipTrivia(body.parserState);
 	const closeToken = currentToken(closeState);
 
 	if (closeToken.operatorKind === "rightBrace") {
 		const nextState = advanceState(closeState);
 		const always = readAlwaysClause({
-			state: nextState,
+			parserState: nextState,
 			context,
 			readPostBodyRedirects,
 		});
 		const postBodyRedirects = readPostBodyRedirects
-			? readPostCommandRedirects(always.state)
+			? readPostCommandRedirects(always.parserState)
 			: {
 					redirects: [],
-					state: always.state,
+					parserState: always.parserState,
 				};
 		const tokens = tokenSlice(
-			postBodyRedirects.state,
+			postBodyRedirects.parserState,
 			startIndex,
-			postBodyRedirects.state.index,
+			postBodyRedirects.parserState.index,
 		);
 
 		return {
@@ -62,11 +62,11 @@ export function parseGroupCommand({
 				always: always.node,
 				postBodyRedirects: postBodyRedirects.redirects,
 			},
-			state: postBodyRedirects.state,
+			parserState: postBodyRedirects.parserState,
 		};
 	} else {
 		const diagnosed = addDiagnostic({
-			state: closeState,
+			parserState: closeState,
 			kind: "missingClosingBrace",
 			message: "Missing closing brace for group command",
 			tokens: [openBrace],
@@ -83,7 +83,7 @@ export function parseGroupCommand({
 				always: null,
 				postBodyRedirects: [],
 			},
-			state: diagnosed,
+			parserState: diagnosed,
 		};
 	}
 }
@@ -93,21 +93,21 @@ function isGroupEnd(token: Token): boolean {
 }
 
 function readAlwaysClause({
-	state,
+	parserState,
 	context,
 	readPostBodyRedirects,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly readPostBodyRedirects: boolean;
 }): NodeResult<AlwaysClauseNode | null> {
-	const current = skipInlineTrivia(state);
+	const current = skipInlineTrivia(parserState);
 	const token = currentToken(current);
 
 	if (token.kind !== "word" || token.quoted || token.value !== "always") {
 		return {
 			node: null,
-			state,
+			parserState,
 		};
 	} else {
 		const bodyState = skipCommandTerm(advanceState(current));
@@ -116,11 +116,11 @@ function readAlwaysClause({
 		if (bodyStart.operatorKind !== "leftBrace") {
 			return {
 				node: null,
-				state,
+				parserState,
 			};
 		} else {
 			const body = parseCommand({
-				state: bodyState,
+				parserState: bodyState,
 				context,
 				readPostBodyRedirects,
 			});
@@ -139,7 +139,7 @@ function readAlwaysClause({
 					keyword: token.range,
 					body: body.node,
 				},
-				state: body.state,
+				parserState: body.parserState,
 			};
 		}
 	}

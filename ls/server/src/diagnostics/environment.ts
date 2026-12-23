@@ -147,7 +147,7 @@ export function readShellEnvironment({
 			stdio: ["ignore", "pipe", "pipe"],
 			detached: process.platform !== "win32",
 		});
-		const state = createIOState<ProbeState>({
+		const probeState = createIOState<ProbeState>({
 			bytes: 0,
 			settled: false,
 			output: [],
@@ -170,11 +170,11 @@ export function readShellEnvironment({
 		}
 
 		function finish(result: ShellEnvironment): void {
-			if (state.read().settled) {
+			if (probeState.read().settled) {
 				return;
 			}
 
-			state.update((previous) => ({ ...previous, settled: true }));
+			probeState.update((previous) => ({ ...previous, settled: true }));
 			clearTimeout(timer);
 			process.removeListener("exit", stop);
 			stop();
@@ -182,16 +182,16 @@ export function readShellEnvironment({
 		}
 
 		function receive(buffer: Buffer, keep: boolean): void {
-			state.update((previous) => ({
+			probeState.update((previous) => ({
 				...previous,
 				bytes: previous.bytes + buffer.length,
 			}));
-			const current = state.read();
+			const current = probeState.read();
 
 			if (current.bytes > maxBytes) {
 				finish({ kind: "unavailable", reason: "output-limit" });
 			} else if (keep && !current.settled) {
-				state.update((previous) => ({
+				probeState.update((previous) => ({
 					...previous,
 					output: [...previous.output, buffer],
 				}));
@@ -209,7 +209,7 @@ export function readShellEnvironment({
 			finish(
 				code === 0
 					? parseShellEnvironment(
-							Buffer.concat(state.read().output).toString("utf8"),
+							Buffer.concat(probeState.read().output).toString("utf8"),
 						)
 					: { kind: "unavailable", reason: "invalid-output" },
 			),

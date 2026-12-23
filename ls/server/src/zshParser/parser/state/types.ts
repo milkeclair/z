@@ -26,5 +26,5 @@ export type ParseState = {
 
 export type NodeResult<Node> = {
 	readonly node: Node;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };

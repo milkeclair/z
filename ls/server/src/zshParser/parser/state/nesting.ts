@@ -6,17 +6,20 @@ export type NestingState = {
 export type NestingStep =
 	| {
 			readonly kind: "enter";
-			readonly state: NestingState;
+			readonly parserState: NestingState;
 	  }
 	| {
 			readonly kind: "limit";
-			readonly state: NestingState;
+			readonly parserState: NestingState;
 	  };
 
 export const DefaultNestingLimit = 64;
 
-export function enterNesting(state: NestingState): NestingStep {
-	return state.depth >= state.limit
-		? { kind: "limit", state }
-		: { kind: "enter", state: { ...state, depth: state.depth + 1 } };
+export function enterNesting(parserState: NestingState): NestingStep {
+	return parserState.depth >= parserState.limit
+		? { kind: "limit", parserState }
+		: {
+				kind: "enter",
+				parserState: { ...parserState, depth: parserState.depth + 1 },
+			};
 }

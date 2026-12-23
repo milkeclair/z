@@ -12,37 +12,40 @@ export function readSimpleCommandWord(
 	const modifierType = parts.commandName
 		? null
 		: precommandModifierType(token.value);
-	const word = readWordNode(parts.state);
+	const word = readWordNode(parts.parserState);
 	const assignment = createAssignNodeFromWord(word.node);
 
 	if (modifierType && canReadPrecommandModifier(parts, modifierType)) {
-		const modifier = readPrecommandModifierNode(parts.state, modifierType);
+		const modifier = readPrecommandModifierNode(
+			parts.parserState,
+			modifierType,
+		);
 
 		return {
 			...parts,
-			state: modifier.state,
-			syntaxEndIndex: modifier.state.index,
+			parserState: modifier.parserState,
+			syntaxEndIndex: modifier.parserState.index,
 			precommandModifiers: [...parts.precommandModifiers, modifier.node],
 		};
 	} else if (!parts.commandName && assignment) {
 		return {
 			...parts,
-			state: word.state,
-			syntaxEndIndex: word.state.index,
+			parserState: word.parserState,
+			syntaxEndIndex: word.parserState.index,
 			prefixAssignments: [...parts.prefixAssignments, assignment],
 		};
 	} else if (!parts.commandName) {
 		return {
 			...parts,
-			state: word.state,
-			syntaxEndIndex: word.state.index,
+			parserState: word.parserState,
+			syntaxEndIndex: word.parserState.index,
 			commandName: createCommandNameNode(word.node),
 		};
 	} else {
 		return {
 			...parts,
-			state: word.state,
-			syntaxEndIndex: word.state.index,
+			parserState: word.parserState,
+			syntaxEndIndex: word.parserState.index,
 			arguments: [...parts.arguments, word.node],
 		};
 	}

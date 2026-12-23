@@ -38,20 +38,20 @@ export function doubleEscape(char: string): boolean {
 function escapePrefix(raw: string, start: number): EscapePrefix {
 	return loop<EscapePrefix, EscapePrefix>(
 		{ index: start + 1, mask: 0, control: false, escapedCharacter: true },
-		(state) => {
-			const kind = raw[state.index];
+		(scanState) => {
+			const kind = raw[scanState.index];
 
-			if ((kind !== "M" && kind !== "C") || raw[state.index + 1] !== "-") {
-				return done(state);
+			if ((kind !== "M" && kind !== "C") || raw[scanState.index + 1] !== "-") {
+				return done(scanState);
 			}
 
-			const next = state.index + 2;
+			const next = scanState.index + 2;
 			const escapedCharacter = raw[next] === "\\";
 
 			return again({
 				index: next + (escapedCharacter ? 1 : 0),
-				mask: kind === "M" ? 128 : state.mask,
-				control: state.control || kind === "C",
+				mask: kind === "M" ? 128 : scanState.mask,
+				control: scanState.control || kind === "C",
 				escapedCharacter,
 			});
 		},
@@ -129,34 +129,38 @@ type DelimiterProgress = {
 	readonly bytes: ReadonlyArray<number>;
 };
 
-function flushDelimiter(state: DelimiterProgress): DelimiterProgress {
-	if (state.bytes.length === 0) {
-		return state;
+function flushDelimiter(scanState: DelimiterProgress): DelimiterProgress {
+	if (scanState.bytes.length === 0) {
+		return scanState;
 	}
 
 	const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-		Uint8Array.from(state.bytes),
+		Uint8Array.from(scanState.bytes),
 	);
 
-	return { ...state, delimiter: state.delimiter + text, bytes: collectArray() };
+	return {
+		...scanState,
+		delimiter: scanState.delimiter + text,
+		bytes: collectArray(),
+	};
 }
 
 function readAnsiDelimiterEscape(
 	raw: string,
-	state: DelimiterProgress,
+	scanState: DelimiterProgress,
 ): DelimiterProgress {
-	const { index } = state;
+	const { index } = scanState;
 	const escaped = ansiEscape(raw, index);
 
 	if (escaped.byte) {
 		return {
-			...state,
+			...scanState,
 			index: escaped.end,
-			bytes: appendItems(state.bytes, escaped.value.charCodeAt(0)),
+			bytes: appendItems(scanState.bytes, escaped.value.charCodeAt(0)),
 		};
 	}
 
-	const current = flushDelimiter(state);
+	const current = flushDelimiter(scanState);
 
 	return {
 		...current,
@@ -196,9 +200,9 @@ function readDelimiterBackslash(
 function readDelimiterCharacter(
 	raw: string,
 	commandEnd: (start: number) => number | null,
-	state: DelimiterProgress,
+	scanState: DelimiterProgress,
 ): DelimiterProgress {
-	const { index, quote } = state;
+	const { index, quote } = scanState;
 	const char = raw[index];
 
 	if (
@@ -210,7 +214,7 @@ function readDelimiterCharacter(
 		const end = commandEnd(index);
 
 		if (end !== null) {
-			const current = flushDelimiter(state);
+			const current = flushDelimiter(scanState);
 
 			return {
 				...current,
@@ -222,7 +226,7 @@ function readDelimiterCharacter(
 
 	if (!quote && char === "$" && raw[index + 1] === "'") {
 		return {
-			...flushDelimiter(state),
+			...flushDelimiter(scanState),
 			index: index + 2,
 			quote: "ansi",
 			quoted: true,
@@ -230,9 +234,9 @@ function readDelimiterCharacter(
 	}
 
 	if (quote === "ansi" && char === "\\")
-		return readAnsiDelimiterEscape(raw, state);
+		return readAnsiDelimiterEscape(raw, scanState);
 
-	const current = flushDelimiter(state);
+	const current = flushDelimiter(scanState);
 
 	if (char === "\\" && quote !== "'")
 		return readDelimiterBackslash(raw, current);
@@ -276,10 +280,12 @@ export function removeHereDocQuotes(
 		quoted: false,
 		bytes: collectArray(),
 	};
-	const parsed = loop<DelimiterProgress, DelimiterProgress>(initial, (state) =>
-		state.index >= raw.length
-			? done(flushDelimiter(state))
-			: again(readDelimiterCharacter(raw, commandEnd, state)),
+	const parsed = loop<DelimiterProgress, DelimiterProgress>(
+		initial,
+		(scanState) =>
+			scanState.index >= raw.length
+				? done(flushDelimiter(scanState))
+				: again(readDelimiterCharacter(raw, commandEnd, scanState)),
 	);
 
 	return {
@@ -309,20 +315,20 @@ function logicalLine(
 ): LogicalLine {
 	return loop<LogicalLine, LogicalLine>(
 		{ index: start, line: "", physicalStart: true },
-		(state) => {
-			const { index, line } = state;
+		(scanState) => {
+			const { index, line } = scanState;
 
 			if (index >= text.length) {
-				return done(state);
+				return done(scanState);
 			}
 
 			const char = text[index];
 
-			if (state.physicalStart && request.stripTabs && char === "\t") {
-				return again({ ...state, index: index + 1 });
+			if (scanState.physicalStart && request.stripTabs && char === "\t") {
+				return again({ ...scanState, index: index + 1 });
 			}
 
-			const current = { ...state, physicalStart: false };
+			const current = { ...scanState, physicalStart: false };
 
 			if (!request.quoted && char === "\\") {
 				const next = text[index + 1];

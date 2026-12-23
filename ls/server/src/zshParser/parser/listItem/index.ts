@@ -7,22 +7,22 @@ import { parseSublist } from "../sublist";
 import { readListTerminator } from "./terminator";
 
 export function parseListItem({
-	state,
+	parserState,
 	context,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 }): NodeResult<ListItemNode> {
-	const startIndex = state.index;
+	const startIndex = parserState.index;
 	const sublist = parseSublist({
-		state,
+		parserState,
 		context,
 	});
-	const terminator = readListTerminator(skipTrivia(sublist.state));
+	const terminator = readListTerminator(skipTrivia(sublist.parserState));
 	const tokens = tokenSlice(
-		terminator.state,
+		terminator.parserState,
 		startIndex,
-		terminator.state.index,
+		terminator.parserState.index,
 	);
 
 	return {
@@ -34,6 +34,6 @@ export function parseListItem({
 			sublist: sublist.node,
 			terminator: terminator.node,
 		},
-		state: terminator.state,
+		parserState: terminator.parserState,
 	};
 }

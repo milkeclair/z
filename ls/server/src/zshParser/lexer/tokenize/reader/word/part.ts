@@ -10,28 +10,31 @@ import type { WordState } from "./state";
 
 function readQuotedPart({
 	sourceFile,
-	state,
+	scanState,
 	quoteStart,
 	quotedPart,
 }: {
 	readonly sourceFile: string;
-	readonly state: WordState;
+	readonly scanState: WordState;
 	readonly quoteStart: SourcePosition;
 	readonly quotedPart: NonNullable<ReturnType<typeof readQuote>>;
 }): WordState {
 	const nextState: WordState = {
 		cursor: quotedPart.cursor,
-		accumulatedText: state.accumulatedText + quotedPart.value.text,
+		accumulatedText: scanState.accumulatedText + quotedPart.value.text,
 		quoted: true,
-		tokenQuoteKind: quoteKind(state.tokenQuoteKind, quotedPart.value.quoteKind),
-		diagnostics: state.diagnostics,
+		tokenQuoteKind: quoteKind(
+			scanState.tokenQuoteKind,
+			quotedPart.value.quoteKind,
+		),
+		diagnostics: scanState.diagnostics,
 	};
 
 	if (!quotedPart.value.closed) {
 		return {
 			...nextState,
 			diagnostics: [
-				...state.diagnostics,
+				...scanState.diagnostics,
 				createUnclosedQuoteDiagnostic({
 					sourceFile,
 					start: quoteStart,
@@ -47,50 +50,50 @@ function readQuotedPart({
 
 export function readWordDone({
 	isWordBoundary,
-	state,
+	scanState,
 }: {
 	readonly isWordBoundary: (cursor: Cursor) => boolean;
-	readonly state: WordState;
+	readonly scanState: WordState;
 }): boolean {
-	return eof(state.cursor) || isWordBoundary(state.cursor);
+	return eof(scanState.cursor) || isWordBoundary(scanState.cursor);
 }
 
 export function readWordStep({
 	sourceFile,
-	state,
+	scanState,
 }: {
 	readonly sourceFile: string;
-	readonly state: WordState;
+	readonly scanState: WordState;
 }): WordState {
-	const quoteStart = position(state.cursor);
-	const quotedPart = readQuote(state.cursor);
+	const quoteStart = position(scanState.cursor);
+	const quotedPart = readQuote(scanState.cursor);
 
 	if (quotedPart !== null) {
 		return readQuotedPart({
 			sourceFile,
-			state,
+			scanState,
 			quoteStart,
 			quotedPart,
 		});
-	} else if (current(state.cursor) === SpecialCharacters.backslash) {
-		const result = readBackslash(state.cursor);
+	} else if (current(scanState.cursor) === SpecialCharacters.backslash) {
+		const result = readBackslash(scanState.cursor);
 
 		return {
 			cursor: result.cursor,
-			accumulatedText: state.accumulatedText + result.value,
+			accumulatedText: scanState.accumulatedText + result.value,
 			quoted: true,
-			tokenQuoteKind: quoteKind(state.tokenQuoteKind, "backslash"),
-			diagnostics: state.diagnostics,
+			tokenQuoteKind: quoteKind(scanState.tokenQuoteKind, "backslash"),
+			diagnostics: scanState.diagnostics,
 		};
 	} else {
-		const result = advance(state.cursor);
+		const result = advance(scanState.cursor);
 
 		return {
 			cursor: result.cursor,
-			accumulatedText: state.accumulatedText + result.value,
-			quoted: state.quoted,
-			tokenQuoteKind: state.tokenQuoteKind,
-			diagnostics: state.diagnostics,
+			accumulatedText: scanState.accumulatedText + result.value,
+			quoted: scanState.quoted,
+			tokenQuoteKind: scanState.tokenQuoteKind,
+			diagnostics: scanState.diagnostics,
 		};
 	}
 }

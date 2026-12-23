@@ -17,68 +17,84 @@ export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
 		parts: collectArray(),
 	};
 
-	const state = loop(initial, (current) =>
+	const parserState = loop(initial, (current) =>
 		current.index < current.end ? again(readWordPart(current)) : done(current),
 	);
 
-	return appendLiteralIfNeeded(state);
+	return appendLiteralIfNeeded(parserState);
 }
 
-function readWordPart(state: WordPartState): WordPartState {
-	const literalEnd = state.literalEnds?.get(state.index);
+function readWordPart(parserState: WordPartState): WordPartState {
+	const literalEnd = parserState.literalEnds?.get(parserState.index);
 
 	if (literalEnd !== undefined) {
-		return { ...state, index: Math.min(literalEnd, state.end) };
+		return { ...parserState, index: Math.min(literalEnd, parserState.end) };
 	}
 
-	const char = state.text[state.index];
+	const char = parserState.text[parserState.index];
 
-	if (isEscape(state)) {
-		return { ...state, index: Math.min(state.index + 2, state.end) };
-	} else if (state.quote === "single" || state.quote === "dollarSingle") {
+	if (isEscape(parserState)) {
 		return {
-			...state,
-			index: state.index + 1,
-			quote: char === "'" ? "none" : state.quote,
+			...parserState,
+			index: Math.min(parserState.index + 2, parserState.end),
+		};
+	} else if (
+		parserState.quote === "single" ||
+		parserState.quote === "dollarSingle"
+	) {
+		return {
+			...parserState,
+			index: parserState.index + 1,
+			quote: char === "'" ? "none" : parserState.quote,
 		};
 	} else if (char === '"') {
 		return {
-			...state,
-			index: state.index + 1,
-			quote: state.quote === "double" ? "none" : "double",
+			...parserState,
+			index: parserState.index + 1,
+			quote: parserState.quote === "double" ? "none" : "double",
 		};
-	} else if (state.quote === "none" && char === "'") {
-		return { ...state, index: state.index + 1, quote: "single" };
+	} else if (parserState.quote === "none" && char === "'") {
+		return { ...parserState, index: parserState.index + 1, quote: "single" };
 	} else if (
-		state.quote === "none" &&
-		state.text.startsWith("$'", state.index)
+		parserState.quote === "none" &&
+		parserState.text.startsWith("$'", parserState.index)
 	) {
-		return { ...state, index: state.index + 2, quote: "dollarSingle" };
+		return {
+			...parserState,
+			index: parserState.index + 2,
+			quote: "dollarSingle",
+		};
 	} else {
-		return readExpansionPart(state);
+		return readExpansionPart(parserState);
 	}
 }
 
-function readExpansionPart(state: WordPartState): WordPartState {
-	const expansion = readExpansion(state);
+function readExpansionPart(parserState: WordPartState): WordPartState {
+	const expansion = readExpansion(parserState);
 
 	if (expansion) {
 		return {
-			...state,
+			...parserState,
 			index: expansion.nextIndex,
 			literalStart: expansion.nextIndex,
-			parts: appendItems(appendLiteralBeforeExpansion(state), expansion.node),
+			parts: appendItems(
+				appendLiteralBeforeExpansion(parserState),
+				expansion.node,
+			),
 		};
 	} else {
-		return { ...state, index: state.index + 1 };
+		return { ...parserState, index: parserState.index + 1 };
 	}
 }
 
-function isEscape(state: WordPartState): boolean {
-	if (state.text[state.index] !== "\\" || state.quote === "single") {
+function isEscape(parserState: WordPartState): boolean {
+	if (
+		parserState.text[parserState.index] !== "\\" ||
+		parserState.quote === "single"
+	) {
 		return false;
-	} else if (state.quote === "double") {
-		const next = state.text[state.index + 1];
+	} else if (parserState.quote === "double") {
+		const next = parserState.text[parserState.index + 1];
 
 		return (
 			next === "$" ||
@@ -93,36 +109,39 @@ function isEscape(state: WordPartState): boolean {
 }
 
 function appendLiteralIfNeeded(
-	state: WordPartState,
+	parserState: WordPartState,
 ): ReadonlyArray<WordPartNode> {
-	if (state.literalStart < state.index || state.parts.length === 0) {
+	if (
+		parserState.literalStart < parserState.index ||
+		parserState.parts.length === 0
+	) {
 		return appendItems(
-			state.parts,
+			parserState.parts,
 			createStringLiteralNode({
-				...state,
-				start: state.literalStart,
-				end: state.index,
+				...parserState,
+				start: parserState.literalStart,
+				end: parserState.index,
 			}),
 		);
 	} else {
-		return state.parts;
+		return parserState.parts;
 	}
 }
 
 function appendLiteralBeforeExpansion(
-	state: WordPartState,
+	parserState: WordPartState,
 ): ReadonlyArray<WordPartNode> {
-	if (state.literalStart < state.index) {
+	if (parserState.literalStart < parserState.index) {
 		return appendItems(
-			state.parts,
+			parserState.parts,
 			createStringLiteralNode({
-				...state,
-				start: state.literalStart,
-				end: state.index,
+				...parserState,
+				start: parserState.literalStart,
+				end: parserState.index,
 			}),
 		);
 	} else {
-		return state.parts;
+		return parserState.parts;
 	}
 }
 

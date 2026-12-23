@@ -23,9 +23,9 @@ export function scheduleUriChanges(
 }
 
 function scheduleDiagnosticsRefresh(context: ServerContext): void {
-	const { state, connection } = context;
+	const { serverState, connection } = context;
 
-	const current = state.read();
+	const current = serverState.read();
 
 	if (!current.supportsRefresh) {
 		return;
@@ -33,22 +33,25 @@ function scheduleDiagnosticsRefresh(context: ServerContext): void {
 
 	clearTimeout(current.diagnosticsTimer);
 	const timer = setTimeout(() => {
-		state.update((previous) => ({ ...previous, diagnosticsTimer: undefined }));
+		serverState.update((previous) => ({
+			...previous,
+			diagnosticsTimer: undefined,
+		}));
 		void connection.languages.diagnostics.refresh().catch((error: unknown) => {
 			connection.console.warn("Diagnostic refresh failed: " + String(error));
 		});
 	}, 500);
-	state.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
+	serverState.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
 }
 
 function refreshAnalysis(
 	context: ServerContext,
-	root = context.state.read().projectRoot,
+	root = context.serverState.read().projectRoot,
 	changedPaths?: readonly string[],
 ): void {
-	const { state, documents } = context;
+	const { serverState, documents } = context;
 
-	const current = state.read();
+	const current = serverState.read();
 	const snapshot = refreshFunctionSnapshot({
 		projectRoot: root,
 		documents,
@@ -60,7 +63,7 @@ function refreshAnalysis(
 		environment: current.environment,
 		previous: current.diagnosticSnapshot,
 	});
-	state.replace({
+	serverState.replace({
 		...current,
 		snapshot,
 		diagnosticSnapshot,
@@ -70,11 +73,11 @@ function refreshAnalysis(
 }
 
 export function flushAnalysis(context: ServerContext): void {
-	const { state } = context;
+	const { serverState } = context;
 
-	const current = state.read();
+	const current = serverState.read();
 	clearTimeout(current.analysisTimer);
-	state.update((previous) => ({ ...previous, analysisTimer: undefined }));
+	serverState.update((previous) => ({ ...previous, analysisTimer: undefined }));
 
 	if (!current.pendingAnalysis) {
 		return;
@@ -85,16 +88,16 @@ export function flushAnalysis(context: ServerContext): void {
 		current.projectRoot,
 		current.pendingAnalysis.changedPaths,
 	);
-	state.update((previous) => ({ ...previous, pendingAnalysis: null }));
+	serverState.update((previous) => ({ ...previous, pendingAnalysis: null }));
 }
 
 export function scheduleAnalysis(
 	context: ServerContext,
 	changedPaths: readonly string[] | undefined,
 ): void {
-	const { state, connection } = context;
+	const { serverState, connection } = context;
 
-	const current = state.read();
+	const current = serverState.read();
 
 	if (current.stopped) {
 		return;
@@ -117,17 +120,17 @@ export function scheduleAnalysis(
 		},
 		analysisDelay(pendingAnalysis, now),
 	);
-	state.replace({ ...current, pendingAnalysis, analysisTimer: timer });
+	serverState.replace({ ...current, pendingAnalysis, analysisTimer: timer });
 }
 
 export function refreshAll(
 	context: ServerContext,
-	root = context.state.read().projectRoot,
+	root = context.serverState.read().projectRoot,
 ): void {
-	const { state } = context;
+	const { serverState } = context;
 
-	clearTimeout(state.read().analysisTimer);
-	state.update((previous) => ({ ...previous, analysisTimer: undefined }));
+	clearTimeout(serverState.read().analysisTimer);
+	serverState.update((previous) => ({ ...previous, analysisTimer: undefined }));
 	refreshAnalysis(context, root);
-	state.update((previous) => ({ ...previous, pendingAnalysis: null }));
+	serverState.update((previous) => ({ ...previous, pendingAnalysis: null }));
 }

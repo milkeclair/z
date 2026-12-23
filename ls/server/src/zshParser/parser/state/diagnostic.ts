@@ -6,29 +6,29 @@ import { currentToken } from "./cursor";
 import type { ParseState } from "./types";
 
 export function addDiagnostic({
-	state,
+	parserState,
 	kind,
 	message,
 	tokens,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly kind: ParserDiagnosticKind;
 	readonly message: string;
 	readonly tokens: readonly Token[];
 }): ParseState {
-	if (state.stopped) {
-		return state;
+	if (parserState.stopped) {
+		return parserState;
 	}
 
 	return {
-		...state,
+		...parserState,
 		diagnostics: [
-			...state.diagnostics,
+			...parserState.diagnostics,
 			createParserDiagnostic({
 				kind,
 				message,
-				sourceFile: state.sourceFile,
-				range: rangeFromTokens(tokens, currentToken(state).range),
+				sourceFile: parserState.sourceFile,
+				range: rangeFromTokens(tokens, currentToken(parserState).range),
 			}),
 		],
 	};

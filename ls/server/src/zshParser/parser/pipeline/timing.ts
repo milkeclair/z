@@ -6,11 +6,13 @@ const Time = "time";
 
 type PipelineTimingResult = {
 	readonly timing: PipelineTimingNode | null;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
-export function readPipelineTiming(state: ParseState): PipelineTimingResult {
-	const current = skipTrivia(state);
+export function readPipelineTiming(
+	parserState: ParseState,
+): PipelineTimingResult {
+	const current = skipTrivia(parserState);
 	const token = currentToken(current);
 
 	if (token.kind === "word" && !token.quoted && token.value === Time) {
@@ -19,12 +21,12 @@ export function readPipelineTiming(state: ParseState): PipelineTimingResult {
 				kind: "pipelineTiming",
 				range: token.range,
 			},
-			state: advanceState(current),
+			parserState: advanceState(current),
 		};
 	} else {
 		return {
 			timing: null,
-			state: current,
+			parserState: current,
 		};
 	}
 }

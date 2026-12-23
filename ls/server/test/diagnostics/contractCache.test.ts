@@ -114,22 +114,24 @@ function refreshDefinition(
 	};
 }
 
-function parity(state: DiagnosticState): void {
+function parity(progress: DiagnosticState): void {
 	const fresh = refreshDiagnosticSnapshot({
-		snapshot: state.snapshot,
+		snapshot: progress.snapshot,
 		environment: environmentReference.read(),
 	});
 
-	expect([...state.diagnostics.files.keys()]).toEqual([...fresh.files.keys()]);
+	expect([...progress.diagnostics.files.keys()]).toEqual([
+		...fresh.files.keys(),
+	]);
 
-	for (const [uri, report] of state.diagnostics.files) {
+	for (const [uri, report] of progress.diagnostics.files) {
 		expect(report.items).toEqual(fresh.files.get(uri)?.items);
 	}
 }
 
-function messages(state: DiagnosticState, uri: string): string[] {
+function messages(progress: DiagnosticState, uri: string): string[] {
 	return (
-		state.diagnostics.files.get(uri)?.items.map((item) => item.message) ?? []
+		progress.diagnostics.files.get(uri)?.items.map((item) => item.message) ?? []
 	);
 }
 

@@ -17,17 +17,17 @@ export function readTextWhile({
 	readonly shouldContinue: (cursor: Cursor) => boolean;
 }): ReadResult<string> {
 	const result = scan({
-		state: {
+		scanState: {
 			accumulatedText: SpecialCharacters.empty,
 			cursor,
 		},
-		done: (state: TextReadState) =>
-			eof(state.cursor) || !shouldContinue(state.cursor),
-		step: (state: TextReadState): TextReadState => {
-			const result = advance(state.cursor);
+		done: (scanState: TextReadState) =>
+			eof(scanState.cursor) || !shouldContinue(scanState.cursor),
+		step: (scanState: TextReadState): TextReadState => {
+			const result = advance(scanState.cursor);
 
 			return {
-				accumulatedText: state.accumulatedText + result.value,
+				accumulatedText: scanState.accumulatedText + result.value,
 				cursor: result.cursor,
 			};
 		},

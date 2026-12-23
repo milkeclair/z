@@ -16,7 +16,7 @@ export type SimpleCommandSemanticInput = {
 };
 
 export type SimpleCommandAccumulator = SimpleCommandSemanticInput & {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly startIndex: number;
 	readonly syntaxEndIndex: number;
 };

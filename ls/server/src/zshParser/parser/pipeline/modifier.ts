@@ -11,20 +11,20 @@ import {
 
 type PipelineModifierResult = {
 	readonly modifier: PipelineModifierNode | null;
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
 export function readPipelineModifier(
-	state: ParseState,
+	parserState: ParseState,
 ): PipelineModifierResult {
-	const current = skipTrivia(state);
+	const current = skipTrivia(parserState);
 	const token = currentToken(current);
 	const type = pipelineModifierType(token);
 
 	if (!type) {
 		return {
 			modifier: null,
-			state: current,
+			parserState: current,
 		};
 	} else {
 		return {
@@ -33,13 +33,13 @@ export function readPipelineModifier(
 				range: token.range,
 				type,
 			},
-			state: skipExtraPipelineModifiers(advanceState(current)),
+			parserState: skipExtraPipelineModifiers(advanceState(current)),
 		};
 	}
 }
 
-function skipExtraPipelineModifiers(state: ParseState): ParseState {
-	return loop(skipTrivia(state), (current) => {
+function skipExtraPipelineModifiers(parserState: ParseState): ParseState {
+	return loop(skipTrivia(parserState), (current) => {
 		const token = currentToken(current);
 
 		return pipelineModifierType(token)
@@ -47,7 +47,7 @@ function skipExtraPipelineModifiers(state: ParseState): ParseState {
 					skipTrivia(
 						advanceState(
 							addDiagnostic({
-								state: current,
+								parserState: current,
 								kind: "unexpectedToken",
 								message:
 									"Multiple pipeline modifiers are not allowed: " + token.value,

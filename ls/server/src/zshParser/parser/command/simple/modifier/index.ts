@@ -37,12 +37,12 @@ export function precommandModifierType(
 }
 
 export function readPrecommandModifierNode(
-	state: ParseState,
+	parserState: ParseState,
 	type: PrecommandModifierType,
 ): NodeResult<PrecommandModifierNode> {
-	const token = currentToken(state);
+	const token = currentToken(parserState);
 	const result = readPrecommandOptions({
-		state: advanceState(state),
+		parserState: advanceState(parserState),
 		type,
 		options: [],
 	});
@@ -54,25 +54,25 @@ export function readPrecommandModifierNode(
 			type,
 			options: result.options,
 		},
-		state: result.state,
+		parserState: result.parserState,
 	};
 }
 
 type OptionsResult = {
 	readonly options: readonly OptionNode[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
 function readPrecommandOptions({
-	state,
+	parserState,
 	type,
 	options,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly type: PrecommandModifierType;
 	readonly options: readonly OptionNode[];
 }): OptionsResult {
-	const initial = { current: state, options: collectArray(options) };
+	const initial = { current: parserState, options: collectArray(options) };
 
 	return loop<typeof initial, OptionsResult>(initial, (progress) => {
 		const candidate = skipInlineTrivia(progress.current);
@@ -84,31 +84,31 @@ function readPrecommandOptions({
 
 		return option
 			? again({
-					current: option.state,
+					current: option.parserState,
 					options: appendItems(progress.options, option.node),
 				})
-			: done({ options: progress.options, state: progress.current });
+			: done({ options: progress.options, parserState: progress.current });
 	});
 }
 
 function createPrecommandOption(
 	type: PrecommandModifierType,
 	token: Token,
-	state: ParseState,
+	parserState: ParseState,
 ): NodeResult<OptionNode> | null {
 	if (token.kind !== "word") {
 		return null;
 	} else if (type === "command" && isCommandOption(token.value)) {
 		return {
 			node: createOptionNodeFromToken(token, null),
-			state: advanceState(state),
+			parserState: advanceState(parserState),
 		};
 	} else if (type === "exec" && isExecValueOption(token.value)) {
-		return createExecValueOption(token, state);
+		return createExecValueOption(token, parserState);
 	} else if (type === "exec" && isExecFlagOption(token.value)) {
 		return {
 			node: createOptionNodeFromToken(token, null),
-			state: advanceState(state),
+			parserState: advanceState(parserState),
 		};
 	} else {
 		return null;
@@ -117,9 +117,9 @@ function createPrecommandOption(
 
 function createExecValueOption(
 	token: Token,
-	state: ParseState,
+	parserState: ParseState,
 ): NodeResult<OptionNode> {
-	const valueState = skipInlineTrivia(advanceState(state));
+	const valueState = skipInlineTrivia(advanceState(parserState));
 	const valueToken = currentToken(valueState);
 
 	if (
@@ -130,12 +130,12 @@ function createExecValueOption(
 
 		return {
 			node: createOptionNodeFromToken(token, value.node),
-			state: value.state,
+			parserState: value.parserState,
 		};
 	} else {
 		return {
 			node: createOptionNodeFromToken(token, null),
-			state: advanceState(state),
+			parserState: advanceState(parserState),
 		};
 	}
 }

@@ -83,17 +83,17 @@ function pendingHereDocEnd(
 			readonly offset: number;
 		},
 		number | null
-	>({ index: 0, offset: start }, (state) => {
-		const request = requests[state.index];
+	>({ index: 0, offset: start }, (scanState) => {
+		const request = requests[scanState.index];
 
 		if (!request) {
-			return done(state.offset);
+			return done(scanState.offset);
 		}
 
-		const ending = hereDocEnd(text, state.offset, request);
+		const ending = hereDocEnd(text, scanState.offset, request);
 
 		return ending
-			? again({ index: state.index + 1, offset: ending.end })
+			? again({ index: scanState.index + 1, offset: ending.end })
 			: done(null);
 	});
 }
@@ -537,8 +537,8 @@ function headerWordEnd(text: string, start: number): number | null {
 			readonly quote: string;
 		},
 		number | null
-	>({ index: start, quote: "" }, (state) => {
-		const { index, quote } = state;
+	>({ index: start, quote: "" }, (scanState) => {
+		const { index, quote } = scanState;
 
 		if (index >= text.length) {
 			return done(quote ? null : index);
@@ -559,7 +559,7 @@ function headerWordEnd(text: string, start: number): number | null {
 				"hereDocWord",
 			);
 
-			return end === null ? done(null) : again({ ...state, index: end });
+			return end === null ? done(null) : again({ ...scanState, index: end });
 		}
 
 		if (char === "\\" && quote !== "'") {
@@ -568,7 +568,7 @@ function headerWordEnd(text: string, start: number): number | null {
 					? 2
 					: 1;
 
-			return again({ ...state, index: index + width });
+			return again({ ...scanState, index: index + width });
 		}
 
 		if (!quote && char === "$" && text[index + 1] === "'") {
@@ -588,7 +588,7 @@ function headerWordEnd(text: string, start: number): number | null {
 
 		return " \t\r\n;|&()<>".includes(char)
 			? done(index)
-			: again({ ...state, index: index + 1 });
+			: again({ ...scanState, index: index + 1 });
 	});
 }
 

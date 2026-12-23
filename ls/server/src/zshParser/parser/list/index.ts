@@ -11,11 +11,11 @@ import type { ListEnd } from "./types";
 
 type ListItemsResult = {
 	readonly items: readonly ListItemNode[];
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 };
 
 export function parseList(
-	state: ParseState,
+	parserState: ParseState,
 	isEnd: ListEnd,
 ): NodeResult<ListNode> {
 	const context: ParserContext = {
@@ -23,53 +23,57 @@ export function parseList(
 			parseListWithContext(nestedState, nestedEnd, context),
 	};
 
-	return parseListWithContext(state, isEnd, context);
+	return parseListWithContext(parserState, isEnd, context);
 }
 
 function parseListWithContext(
-	state: ParseState,
+	parserState: ParseState,
 	isEnd: ListEnd,
 	context: ParserContext,
 ): NodeResult<ListNode> {
-	const startIndex = state.index;
+	const startIndex = parserState.index;
 	const result = parseListItems({
-		state,
+		parserState,
 		context,
 		isEnd,
 	});
-	const tokens = tokenSlice(result.state, startIndex, result.state.index);
+	const tokens = tokenSlice(
+		result.parserState,
+		startIndex,
+		result.parserState.index,
+	);
 
 	return {
 		node: {
 			kind: "list",
 			range: rangeFromTokens(tokens, {
-				start: currentToken(result.state).range.start,
-				end: currentToken(result.state).range.start,
+				start: currentToken(result.parserState).range.start,
+				end: currentToken(result.parserState).range.start,
 			}),
 			items: result.items,
 		},
-		state: result.state,
+		parserState: result.parserState,
 	};
 }
 
 function parseListItems({
-	state,
+	parserState,
 	context,
 	isEnd,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly context: ParserContext;
 	readonly isEnd: ListEnd;
 }): ListItemsResult {
 	type Progress = {
-		readonly state: ParseState;
+		readonly parserState: ParseState;
 		readonly items: Stack<ListItemNode> | null;
 	};
 
 	const result = loop<Progress, Progress>(
-		{ state: skipTrivia(state), items: null },
+		{ parserState: skipTrivia(parserState), items: null },
 		(progress) => {
-			const { state: current, items } = progress;
+			const { parserState: current, items } = progress;
 			const token = currentToken(current);
 
 			if (isEnd(token)) {
@@ -87,22 +91,23 @@ function parseListItems({
 
 				return done({
 					items: pushStack(item, items),
-					state: { ...current, index: current.tokens.length - 1 },
+					parserState: { ...current, index: current.tokens.length - 1 },
 				});
 			}
 
 			if (listTerminatorType(token)) {
-				return again({ state: skipTrivia(advanceState(current)), items });
+				return again({ parserState: skipTrivia(advanceState(current)), items });
 			}
 
-			const item = parseListItem({ state: current, context });
+			const item = parseListItem({ parserState: current, context });
 			const next =
-				item.state.index === current.index && !isEnd(currentToken(item.state))
-					? advanceState(item.state)
-					: item.state;
+				item.parserState.index === current.index &&
+				!isEnd(currentToken(item.parserState))
+					? advanceState(item.parserState)
+					: item.parserState;
 
 			return again({
-				state: skipTrivia(next),
+				parserState: skipTrivia(next),
 				items: pushStack(item.node, items),
 			});
 		},
@@ -110,6 +115,6 @@ function parseListItems({
 
 	return {
 		items: Array.from(stackValues(result.items)).toReversed(),
-		state: result.state,
+		parserState: result.parserState,
 	};
 }

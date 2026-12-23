@@ -6,10 +6,10 @@ enableMapSet();
 const immer = new Immer({ autoFreeze: false });
 
 export function produce<State>(
-	state: State,
+	progress: State,
 	update: (draft: Draft<State>) => void,
 ): State {
-	return immer.produce(state, update);
+	return immer.produce(progress, update);
 }
 
 export function collectArray<Value>(

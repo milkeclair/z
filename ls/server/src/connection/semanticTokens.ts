@@ -20,17 +20,17 @@ export function zSemanticTokens({
 	readonly data: readonly number[];
 } {
 	const initial = { index: 0, spans: collectArray<Span>() };
-	const spans = loop<typeof initial, readonly Span[]>(initial, (state) => {
-		const program = programs[state.index];
+	const spans = loop<typeof initial, readonly Span[]>(initial, (progress) => {
+		const program = programs[progress.index];
 
-		if (!program || state.spans.length >= MAX_HIGHLIGHT_SPANS) {
-			return done(state.spans);
+		if (!program || progress.spans.length >= MAX_HIGHLIGHT_SPANS) {
+			return done(progress.spans);
 		}
 
 		return again({
-			index: state.index + 1,
-			spans: state.spans.concat(
-				programSpans(program, MAX_HIGHLIGHT_SPANS - state.spans.length),
+			index: progress.index + 1,
+			spans: progress.spans.concat(
+				programSpans(program, MAX_HIGHLIGHT_SPANS - progress.spans.length),
 			),
 		});
 	});

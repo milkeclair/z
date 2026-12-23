@@ -1,21 +1,21 @@
 import type { Token } from "../../lexer";
 import type { ParseState } from "./types";
 
-export function currentToken(state: ParseState): Token {
-	return state.tokens[state.index] ?? state.eof;
+export function currentToken(parserState: ParseState): Token {
+	return parserState.tokens[parserState.index] ?? parserState.eof;
 }
 
-export function advanceState(state: ParseState, count = 1): ParseState {
+export function advanceState(parserState: ParseState, count = 1): ParseState {
 	return {
-		...state,
-		index: Math.min(state.index + count, state.tokens.length - 1),
+		...parserState,
+		index: Math.min(parserState.index + count, parserState.tokens.length - 1),
 	};
 }
 
 export function tokenSlice(
-	state: ParseState,
+	parserState: ParseState,
 	startIndex: number,
 	endIndexExclusive: number,
 ): readonly Token[] {
-	return state.tokens.slice(startIndex, endIndexExclusive);
+	return parserState.tokens.slice(startIndex, endIndexExclusive);
 }

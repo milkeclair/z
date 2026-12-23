@@ -28,18 +28,18 @@ export function findOperatorEndIndex({
 
 	const initial = { index: start, length: 0 };
 
-	return loop<typeof initial, number | null>(initial, (state) => {
-		const token = tokens[state.index];
+	return loop<typeof initial, number | null>(initial, (parserState) => {
+		const token = tokens[parserState.index];
 
 		if (!token) {
 			return done(null);
 		}
 
-		const length = state.length + token.value.length;
+		const length = parserState.length + token.value.length;
 
 		return length >= end
-			? done(state.index)
-			: again({ index: state.index + 1, length });
+			? done(parserState.index)
+			: again({ index: parserState.index + 1, length });
 	});
 }
 

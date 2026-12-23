@@ -19,38 +19,38 @@ import { isFunctionDefinitionStart } from "./detect";
 import { createLeadingDocBlock } from "./docBlock";
 import { readFunctionHeader } from "./header";
 
-type ParseCommand = (state: ParseState) => NodeResult<CommandNode>;
+type ParseCommand = (parserState: ParseState) => NodeResult<CommandNode>;
 
 export { isFunctionDefinitionStart };
 
 export function parseFunctionDefinition({
-	state,
+	parserState,
 	parseBodyCommand,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly parseBodyCommand: ParseCommand;
 }): NodeResult<FunctionDefinitionNode> {
-	const startState = skipTrivia(state);
+	const startState = skipTrivia(parserState);
 	const startIndex = startState.index;
 	const header = readFunctionHeader(startState);
 	const body = readFunctionBody({
-		state: skipCommandTerm(header.state),
+		parserState: skipCommandTerm(header.parserState),
 		parseBodyCommand,
 	});
-	const postBodyRedirects = readPostCommandRedirects(body.state);
+	const postBodyRedirects = readPostCommandRedirects(body.parserState);
 
 	const tokens = tokenSlice(
-		postBodyRedirects.state,
+		postBodyRedirects.parserState,
 		startIndex,
-		postBodyRedirects.state.index,
+		postBodyRedirects.parserState.index,
 	);
 	const functionRange = enclosingRange(
 		rangeFromTokens(tokens, body.node.range),
 		[body.node, ...postBodyRedirects.redirects],
 	);
 	const leadingDoc = createLeadingDocBlock({
-		context: postBodyRedirects.state.comments,
-		tokens: postBodyRedirects.state.tokens,
+		context: postBodyRedirects.parserState.comments,
+		tokens: postBodyRedirects.parserState.tokens,
 		targetIndex: startIndex,
 		targetRange: functionRange,
 	});
@@ -68,18 +68,18 @@ export function parseFunctionDefinition({
 			postBodyRedirects: postBodyRedirects.redirects,
 			leadingDoc,
 		},
-		state: postBodyRedirects.state,
+		parserState: postBodyRedirects.parserState,
 	};
 }
 
 function readFunctionBody({
-	state,
+	parserState,
 	parseBodyCommand,
 }: {
-	readonly state: ParseState;
+	readonly parserState: ParseState;
 	readonly parseBodyCommand: ParseCommand;
 }): NodeResult<FunctionBodyNode> {
-	const current = skipTrivia(state);
+	const current = skipTrivia(parserState);
 	const token = currentToken(current);
 
 	if (
@@ -94,11 +94,11 @@ function readFunctionBody({
 }
 
 function createMissingFunctionBody(
-	state: ParseState,
+	parserState: ParseState,
 	token: Token,
 ): NodeResult<UnknownNode> {
 	const diagnosed = addDiagnostic({
-		state,
+		parserState,
 		kind: "missingFunctionBody",
 		message: "Missing function body",
 		tokens: [token],
@@ -110,6 +110,6 @@ function createMissingFunctionBody(
 			range: token.range,
 			reason: "missingFunctionBody",
 		},
-		state: diagnosed,
+		parserState: diagnosed,
 	};
 }

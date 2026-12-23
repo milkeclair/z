@@ -33,7 +33,7 @@ type Task =
 	  };
 
 export type FoldStep<State> = {
-	readonly state: State;
+	readonly traversal: State;
 	readonly control?: WalkControl;
 };
 
@@ -45,7 +45,7 @@ type FoldProgress<State> = {
 export function foldAst<State>(
 	root: AstNode,
 	initial: State,
-	reduce: (state: State, node: AstNode, depth: number) => FoldStep<State>,
+	reduce: (traversal: State, node: AstNode, depth: number) => FoldStep<State>,
 	options: WalkOptions = {},
 ): State {
 	if (!options.includeRelated) {
@@ -73,7 +73,7 @@ export function foldAst<State>(
 function foldNodes<State>(
 	root: AstNode,
 	initial: State,
-	reduce: (state: State, node: AstNode, depth: number) => FoldStep<State>,
+	reduce: (traversal: State, node: AstNode, depth: number) => FoldStep<State>,
 	childCursor: (node: AstNode) => ChildCursor | null,
 	seen?: Map<AstNode, true>,
 ): State {
@@ -82,11 +82,11 @@ function foldNodes<State>(
 		tasks: pushStack({ kind: "node", node: root, depth: 0 }),
 	};
 
-	return loop<FoldProgress<State>, State>(progress, (state) => {
-		const stack = state.tasks;
+	return loop<FoldProgress<State>, State>(progress, (traversal) => {
+		const stack = traversal.tasks;
 
 		if (!stack) {
-			return done(state.result);
+			return done(traversal.result);
 		}
 
 		const task = stack.value;
@@ -97,7 +97,7 @@ function foldNodes<State>(
 
 			return cursor
 				? again({
-						...state,
+						...traversal,
 						tasks: pushStack<Task>(
 							{ kind: "node", node: cursor.node, depth: task.depth },
 							pushStack<Task>(
@@ -106,23 +106,23 @@ function foldNodes<State>(
 							),
 						),
 					})
-				: again({ ...state, tasks: remaining });
+				: again({ ...traversal, tasks: remaining });
 		}
 
 		if (seen?.has(task.node)) {
-			return again({ ...state, tasks: remaining });
+			return again({ ...traversal, tasks: remaining });
 		}
 
-		const result = reduce(state.result, task.node, task.depth);
+		const result = reduce(traversal.result, task.node, task.depth);
 
 		if (result.control === "stop") {
-			return done(result.state);
+			return done(result.traversal);
 		}
 
 		seen?.set(task.node, true);
 
 		return again({
-			result: result.state,
+			result: result.traversal,
 			tasks:
 				result.control === "skip"
 					? remaining
@@ -147,7 +147,7 @@ export function walk(
 		root,
 		undefined,
 		(_previous, node, depth) => ({
-			state: undefined,
+			traversal: undefined,
 			control: visit(node, depth),
 		}),
 		options,
@@ -182,7 +182,7 @@ export function findAll<K extends AstNode["kind"]>(
 		root,
 		null,
 		(previous, node) => ({
-			state: hasKind(node, kind) ? pushStack(node, previous) : previous,
+			traversal: hasKind(node, kind) ? pushStack(node, previous) : previous,
 		}),
 		options,
 	);

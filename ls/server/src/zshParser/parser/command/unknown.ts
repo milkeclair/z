@@ -4,7 +4,7 @@ import type { NodeResult, ParseState } from "../state";
 import { addDiagnostic, advanceState } from "../state";
 
 export function createUnknownCommand(
-	state: ParseState,
+	parserState: ParseState,
 	token: Token,
 	message: string,
 	options: {
@@ -12,7 +12,7 @@ export function createUnknownCommand(
 	} = {},
 ): NodeResult<UnknownNode> {
 	const diagnosed = addDiagnostic({
-		state,
+		parserState,
 		kind: "unknownCommand",
 		message,
 		tokens: [token],
@@ -27,6 +27,6 @@ export function createUnknownCommand(
 			range: token.range,
 			reason: "unknownCommand",
 		},
-		state: nextState,
+		parserState: nextState,
 	};
 }

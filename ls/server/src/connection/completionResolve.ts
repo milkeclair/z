@@ -9,25 +9,25 @@ export function zCompletionResolve(
 	snapshot: FunctionSnapshot,
 	programs: readonly CodeProgram[] = [],
 ): CompletionItem {
-	const data: unknown = result.data;
+	const completionData: unknown = result.data;
 
 	if (
-		typeof data !== "object" ||
-		data === null ||
-		!("uri" in data) ||
-		typeof data.uri !== "string" ||
-		!("name" in data) ||
-		typeof data.name !== "string" ||
-		!("offset" in data) ||
-		typeof data.offset !== "number"
+		typeof completionData !== "object" ||
+		completionData === null ||
+		!("uri" in completionData) ||
+		typeof completionData.uri !== "string" ||
+		!("name" in completionData) ||
+		typeof completionData.name !== "string" ||
+		!("offset" in completionData) ||
+		typeof completionData.offset !== "number"
 	) {
 		return result;
 	}
 
-	const name = data.name;
-	const uri = data.uri;
-	const offset = data.offset;
-	const local = "local" in data && data.local === true;
+	const name = completionData.name;
+	const uri = completionData.uri;
+	const offset = completionData.offset;
+	const local = "local" in completionData && completionData.local === true;
 	const candidates = local
 		? [
 				...(snapshot.documents.get(uri)?.targets?.get(name) ?? []),

@@ -29,7 +29,7 @@ export type ServerState = {
 export type ServerContext = {
 	readonly connection: Connection;
 	readonly documents: TextDocuments<TextDocument>;
-	readonly state: IOState<ServerState>;
+	readonly serverState: IOState<ServerState>;
 };
 
 export function createServerState(): ServerState {

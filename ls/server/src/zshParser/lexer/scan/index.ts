@@ -1,17 +1,17 @@
 import { again, done, loop } from "../../../util/loop";
 
 type ScanContext<State> = {
-	readonly state: State;
-	readonly done: (state: State) => boolean;
-	readonly step: (state: State) => State;
+	readonly scanState: State;
+	readonly done: (scanState: State) => boolean;
+	readonly step: (scanState: State) => State;
 };
 
 export function scan<State>({
-	state,
+	scanState,
 	done: isComplete,
 	step,
 }: ScanContext<State>): State {
-	return loop(state, (current) =>
+	return loop(scanState, (current) =>
 		isComplete(current) ? done(current) : again(step(current)),
 	);
 }
