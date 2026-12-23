@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "vitest";
 import { DidChangeConfigurationNotification } from "vscode-languageserver/node";
+import type { TestClient } from "./client";
 import { createPeriodicClient } from "./createPeriodicClient";
 import { createProjectDirectory } from "./createProjectDirectory";
 
@@ -34,20 +35,7 @@ async function checkSettings() {
 		});
 		await client.documents.open({ uri: caller, content: "z." });
 		await client.documents.items(caller);
-		await client.connection.sendNotification(
-			DidChangeConfigurationNotification.type,
-			{
-				settings: { "z-ls": { zPath: second } },
-			},
-		);
-		await client.documents.items(caller);
-		fs.writeFileSync(path.join(second, "new.zsh"), "z.new() { : }\n");
-		const before = ticks();
-
-		await expect.poll(ticks).toBeGreaterThan(before);
-		expect(
-			(await client.documents.items(caller)).map((item) => item.label),
-		).toEqual(["z.new", "z.second"]);
+		await checkChangedRoot({ client, second, caller, ticks });
 		await client.connection.sendNotification(
 			DidChangeConfigurationNotification.type,
 			{
@@ -62,4 +50,31 @@ async function checkSettings() {
 	} finally {
 		await client.close();
 	}
+}
+
+async function checkChangedRoot({
+	client,
+	second,
+	caller,
+	ticks,
+}: {
+	readonly client: Pick<TestClient, "connection" | "documents">;
+	readonly second: string;
+	readonly caller: string;
+	readonly ticks: () => number;
+}) {
+	await client.connection.sendNotification(
+		DidChangeConfigurationNotification.type,
+		{
+			settings: { "z-ls": { zPath: second } },
+		},
+	);
+	await client.documents.items(caller);
+	fs.writeFileSync(path.join(second, "new.zsh"), "z.new() { : }\n");
+	const before = ticks();
+
+	await expect.poll(ticks).toBeGreaterThan(before);
+	expect(
+		(await client.documents.items(caller)).map((item) => item.label),
+	).toEqual(["z.new", "z.second"]);
 }

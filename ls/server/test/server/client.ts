@@ -233,3 +233,5 @@ export function createLspClient({
 		close: () => closeServer(connection, server),
 	};
 }
+
+export type TestClient = ReturnType<typeof createLspClient>;

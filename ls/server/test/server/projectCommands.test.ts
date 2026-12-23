@@ -7,6 +7,7 @@ import {
 	HoverRequest,
 	SignatureHelpRequest,
 } from "vscode-languageserver/node";
+import type { TestClient } from "./client";
 import { createLspClient } from "./client";
 import { createProjectDirectory } from "./createProjectDirectory";
 import { withRequestTimeout } from "./withRequestTimeout";
@@ -40,69 +41,9 @@ async function checkCommands() {
 			uri: caller,
 			content: 'greet "hello\nworld" ',
 		});
-		const signature = await withRequestTimeout(
-			client.connection.sendRequest(SignatureHelpRequest.type, {
-				textDocument: { uri: caller },
-				position: { line: 1, character: 7 },
-			}),
-		);
+		await checkSignature({ client, caller, definitionUri });
 
-		expect(signature).toMatchObject({
-			activeParameter: 1,
-			signatures: [
-				{
-					parameters: [
-						{ documentation: { value: "first" } },
-						{ documentation: { value: "second" } },
-					],
-				},
-			],
-		});
-		const location = await withRequestTimeout(
-			client.connection.sendRequest(DefinitionRequest.type, {
-				textDocument: { uri: caller },
-				position: { line: 0, character: 2 },
-			}),
-		);
-
-		expect(location).toEqual({
-			uri: definitionUri,
-			range: {
-				start: { line: 3, character: 11 },
-				end: { line: 3, character: 16 },
-			},
-		});
-
-		for (const [version, text] of [
-			'print "greet"',
-			"# greet",
-			"print > greet",
-			"builtin greet",
-		].entries()) {
-			await client.documents.edit({
-				uri: caller,
-				content: text,
-				version: version + 2,
-			});
-			const character = text.indexOf("greet") + 2;
-
-			expect(
-				await withRequestTimeout(
-					client.connection.sendRequest(DefinitionRequest.type, {
-						textDocument: { uri: caller },
-						position: { line: 0, character },
-					}),
-				),
-			).toBeNull();
-			expect(
-				await withRequestTimeout(
-					client.connection.sendRequest(HoverRequest.type, {
-						textDocument: { uri: caller },
-						position: { line: 0, character },
-					}),
-				),
-			).toBeNull();
-		}
+		await checkSeparators(client, caller);
 
 		await client.documents.edit({
 			uri: caller,
@@ -120,5 +61,84 @@ async function checkCommands() {
 		).toMatchObject({ activeParameter: 1 });
 	} finally {
 		await client.close();
+	}
+}
+
+async function checkSignature({
+	client,
+	caller,
+	definitionUri,
+}: {
+	readonly client: Pick<TestClient, "connection">;
+	readonly caller: string;
+	readonly definitionUri: string;
+}) {
+	const signature = await withRequestTimeout(
+		client.connection.sendRequest(SignatureHelpRequest.type, {
+			textDocument: { uri: caller },
+			position: { line: 1, character: 7 },
+		}),
+	);
+
+	expect(signature).toMatchObject({
+		activeParameter: 1,
+		signatures: [
+			{
+				parameters: [
+					{ documentation: { value: "first" } },
+					{ documentation: { value: "second" } },
+				],
+			},
+		],
+	});
+	const location = await withRequestTimeout(
+		client.connection.sendRequest(DefinitionRequest.type, {
+			textDocument: { uri: caller },
+			position: { line: 0, character: 2 },
+		}),
+	);
+
+	expect(location).toEqual({
+		uri: definitionUri,
+		range: {
+			start: { line: 3, character: 11 },
+			end: { line: 3, character: 16 },
+		},
+	});
+}
+
+async function checkSeparators(
+	client: Pick<TestClient, "documents" | "connection">,
+	caller: string,
+) {
+	for (const [version, text] of [
+		'print "greet"',
+		"# greet",
+		"print > greet",
+		"builtin greet",
+	].entries()) {
+		await client.documents.edit({
+			uri: caller,
+			content: text,
+			version: version + 2,
+		});
+		const character = text.indexOf("greet") + 2;
+
+		expect(
+			await withRequestTimeout(
+				client.connection.sendRequest(DefinitionRequest.type, {
+					textDocument: { uri: caller },
+					position: { line: 0, character },
+				}),
+			),
+		).toBeNull();
+		expect(
+			await withRequestTimeout(
+				client.connection.sendRequest(HoverRequest.type, {
+					textDocument: { uri: caller },
+					position: { line: 0, character },
+				}),
+			),
+		).toBeNull();
 	}
 }

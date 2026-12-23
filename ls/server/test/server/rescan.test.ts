@@ -6,6 +6,7 @@ import {
 	DidCloseTextDocumentNotification,
 	WorkspaceDiagnosticRequest,
 } from "vscode-languageserver/node";
+import type { TestClient } from "./client";
 import { createPeriodicClient } from "./createPeriodicClient";
 import { createProjectDirectory } from "./createProjectDirectory";
 import { withRequestTimeout } from "./withRequestTimeout";
@@ -50,29 +51,7 @@ async function checkMissed() {
 		expect(
 			(await client.documents.items(caller)).map((item) => item.label),
 		).toEqual(["z.added", "z.changed"]);
-		fs.renameSync(added, renamed);
-		fs.unlinkSync(first);
-		const moved = ticks();
-
-		await expect.poll(ticks).toBeGreaterThan(moved);
-		expect(
-			(await client.documents.items(caller)).map((item) => item.label),
-		).toEqual(["z.added"]);
-		const workspace = await withRequestTimeout(
-			client.connection.sendRequest(WorkspaceDiagnosticRequest.type, {
-				previousResultIds: [],
-			}),
-		);
-
-		expect(
-			workspace.items.find((item) => item.uri === pathToFileURL(renamed).href),
-		).toMatchObject({
-			version: null,
-			items: [{ code: "undefined-command" }],
-		});
-		expect(
-			workspace.items.some((item) => item.uri === pathToFileURL(first).href),
-		).toBe(false);
+		await checkRename({ added, renamed, first, ticks, client, caller });
 	} finally {
 		await client.close();
 	}
@@ -114,4 +93,44 @@ async function checkUnsaved() {
 	} finally {
 		await client.close();
 	}
+}
+
+async function checkRename({
+	added,
+	renamed,
+	first,
+	ticks,
+	client,
+	caller,
+}: {
+	readonly added: string;
+	readonly renamed: string;
+	readonly first: string;
+	readonly ticks: () => number;
+	readonly client: Pick<TestClient, "documents" | "connection">;
+	readonly caller: string;
+}) {
+	fs.renameSync(added, renamed);
+	fs.unlinkSync(first);
+	const moved = ticks();
+
+	await expect.poll(ticks).toBeGreaterThan(moved);
+	expect(
+		(await client.documents.items(caller)).map((item) => item.label),
+	).toEqual(["z.added"]);
+	const workspace = await withRequestTimeout(
+		client.connection.sendRequest(WorkspaceDiagnosticRequest.type, {
+			previousResultIds: [],
+		}),
+	);
+
+	expect(
+		workspace.items.find((item) => item.uri === pathToFileURL(renamed).href),
+	).toMatchObject({
+		version: null,
+		items: [{ code: "undefined-command" }],
+	});
+	expect(
+		workspace.items.some((item) => item.uri === pathToFileURL(first).href),
+	).toBe(false);
 }

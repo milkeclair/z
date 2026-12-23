@@ -7,6 +7,7 @@ import {
 	HoverRequest,
 	SignatureHelpRequest,
 } from "vscode-languageserver/node";
+import type { TestClient } from "./client";
 import { createLspClient } from "./client";
 import { createProjectDirectory } from "./createProjectDirectory";
 import { withRequestTimeout } from "./withRequestTimeout";
@@ -50,29 +51,7 @@ async function checkNamed() {
 		await client.documents.open({ uri: caller, content: source });
 
 		expect(await request()).toMatchObject({ kind: "full", items: [] });
-		const position = { line: 0, character: source.indexOf("expected") };
-
-		expect(
-			await withRequestTimeout(
-				client.connection.sendRequest(SignatureHelpRequest.type, {
-					textDocument: { uri: caller },
-					position,
-				}),
-			),
-		).toMatchObject({
-			activeParameter: 1,
-			signatures: [{ activeParameter: 1 }],
-		});
-		expect(
-			await withRequestTimeout(
-				client.connection.sendRequest(HoverRequest.type, {
-					textDocument: { uri: caller },
-					position,
-				}),
-			),
-		).toMatchObject({
-			contents: { value: expect.stringContaining("error message") },
-		});
+		await checkArgumentHelp({ source, client, caller });
 		await client.documents.edit({
 			uri: caller,
 			content: "z.t._log.failure.handle first\n",
@@ -91,4 +70,38 @@ async function checkNamed() {
 	} finally {
 		await client.close();
 	}
+}
+
+async function checkArgumentHelp({
+	source,
+	client,
+	caller,
+}: {
+	readonly source: string;
+	readonly client: Pick<TestClient, "connection">;
+	readonly caller: string;
+}) {
+	const position = { line: 0, character: source.indexOf("expected") };
+
+	expect(
+		await withRequestTimeout(
+			client.connection.sendRequest(SignatureHelpRequest.type, {
+				textDocument: { uri: caller },
+				position,
+			}),
+		),
+	).toMatchObject({
+		activeParameter: 1,
+		signatures: [{ activeParameter: 1 }],
+	});
+	expect(
+		await withRequestTimeout(
+			client.connection.sendRequest(HoverRequest.type, {
+				textDocument: { uri: caller },
+				position,
+			}),
+		),
+	).toMatchObject({
+		contents: { value: expect.stringContaining("error message") },
+	});
 }
