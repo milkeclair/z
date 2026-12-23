@@ -1,6 +1,7 @@
 import path from "node:path";
 import { type ExtensionContext, workspace } from "vscode";
 import {
+	DidChangeConfigurationNotification,
 	LanguageClient,
 	type LanguageClientOptions,
 	type NodeModule,
@@ -46,23 +47,25 @@ function createServerOptions(context: ExtensionContext): ServerOptions {
 	};
 }
 
-function createClientOptions(): LanguageClientOptions {
+function readSettings() {
 	const configuration = workspace.getConfiguration("z-ls");
 
+	return {
+		zPath: configuration.get<string>("zPath"),
+		completion: {
+			showPrivateFunctions:
+				configuration.get<boolean>("completion.showPrivateFunctions") ?? false,
+		},
+	};
+}
+
+function createClientOptions(): LanguageClientOptions {
 	return {
 		documentSelector: [{ scheme: "file", language: "shellscript" }],
 		synchronize: {
 			fileEvents: workspace.createFileSystemWatcher("**/*.{zsh}"),
-			configurationSection: "z-ls",
 		},
-		initializationOptions: {
-			zPath: configuration.get<string>("zPath"),
-			completion: {
-				showPrivateFunctions:
-					configuration.get<boolean>("completion.showPrivateFunctions") ??
-					false,
-			},
-		},
+		initializationOptions: readSettings(),
 	};
 }
 
@@ -74,6 +77,16 @@ function activate(context: ExtensionContext): void {
 		createClientOptions(),
 	);
 	clientLifecycle.start(client);
+	context.subscriptions.push(
+		workspace.onDidChangeConfiguration((event) => {
+			if (event.affectsConfiguration("z-ls")) {
+				return client.sendNotification(
+					DidChangeConfigurationNotification.type,
+					{ settings: { "z-ls": readSettings() } },
+				);
+			}
+		}),
+	);
 }
 
 function deactivate() {

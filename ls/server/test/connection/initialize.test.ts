@@ -7,6 +7,8 @@ import type { InitializeParams } from "vscode-languageserver/node";
 import { zInitialize } from "../../src/connection/initialize";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
+type LegacyRoots = { rootUri?: string | null; rootPath?: string | null };
+
 const temporaryDirectories = createTemporaryDirectories();
 
 function createTestProject(): string {
@@ -20,13 +22,16 @@ afterEach(() => {
 	temporaryDirectories.cleanup();
 });
 
-function initialize(params: Partial<InitializeParams>) {
-	return zInitialize({
+function initialize(
+	params: Omit<Partial<InitializeParams>, "rootUri" | "rootPath"> & LegacyRoots,
+) {
+	const input = {
 		processId: null,
 		rootUri: null,
 		capabilities: {},
 		...params,
-	});
+	};
+	return zInitialize(input);
 }
 
 describe("zInitialize", () => {
@@ -45,7 +50,7 @@ function initializeCases() {
 		});
 
 		expect(result.projectRoot).toBe(root);
-		expect(result.functions.map((fn) => fn.name)).toEqual(["greet"]);
+		expect(result.snapshot.functions.map((fn) => fn.name)).toEqual(["greet"]);
 		expect(result.snapshot.hydrator.projectRoot).toBe(root);
 		expect(
 			result.serverCapabilities.capabilities.textDocumentSync,
@@ -71,6 +76,6 @@ function initializeCases() {
 
 		expect(result.workspaceRoot).toBe("");
 		expect(result.projectRoot).toBe(root);
-		expect(result.functions[0].name).toBe("z.legacy");
+		expect(result.snapshot.functions[0].name).toBe("z.legacy");
 	});
 }

@@ -61,7 +61,7 @@ async function checkIntegration() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({
+		await client.documents.open({
 			uri: caller,
 			content:
 				'greet "hello\nworld"\nfixture-protocol-command\nfixture-protocol-alias\nfixture-protocol-autoload\n',
@@ -76,13 +76,13 @@ async function checkIntegration() {
 				},
 			],
 		});
-		await client.open({
+		await client.documents.open({
 			uri: definitionUri,
 			content: '# $1: first\ngreet() { print "$1" }\n',
 		});
 
 		expect(await request()).toMatchObject({ kind: "full", items: [] });
-		await client.edit({
+		await client.documents.edit({
 			uri: caller,
 			content: "greet # zls: ignore\nfixture-unresolved-command\n",
 			version: 2,
@@ -96,7 +96,7 @@ async function checkIntegration() {
 				},
 			],
 		});
-		await client.edit({
+		await client.documents.edit({
 			uri: caller,
 			content: "greet # zls: ignore\n",
 			version: 3,

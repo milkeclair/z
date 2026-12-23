@@ -32,14 +32,20 @@ async function checkBuffer() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({ uri, content: "# New docs\ngreet() { : }\n" });
-		await client.open({ uri: outside, content: "z.outside() { : }\n" });
-		await client.edit({
+		await client.documents.open({
+			uri,
+			content: "# New docs\ngreet() { : }\n",
+		});
+		await client.documents.open({
+			uri: outside,
+			content: "z.outside() { : }\n",
+		});
+		await client.documents.edit({
 			uri,
 			content: "gre\n# New docs\ngreet() { : }\n",
 			version: 2,
 		});
-		const items = await client.items(uri, 3);
+		const items = await client.documents.items(uri, 3);
 
 		expect(items.map((item) => item.label)).toEqual(["greet"]);
 		expect(items[0].textEdit).toMatchObject({
@@ -63,7 +69,7 @@ async function checkBuffer() {
 			value: expect.stringContaining("New docs"),
 		});
 		expect(hovered).toBeNull();
-		await client.edit({
+		await client.documents.edit({
 			uri,
 			content: "greet\n# New docs\ngreet() { : }\n",
 			version: 3,
@@ -90,13 +96,13 @@ async function checkBuffer() {
 			},
 		);
 
-		expect((await client.items(uri, 3)).map((item) => item.label)).toEqual([
-			"greet",
-		]);
+		expect(
+			(await client.documents.items(uri, 3)).map((item) => item.label),
+		).toEqual(["greet"]);
 		await new Promise((resolve) => setTimeout(resolve, 650));
 
-		expect(client.registrations).toEqual([]);
-		expect(client.refreshRequests).toEqual([]);
+		expect(client.trace().registrations).toEqual([]);
+		expect(client.trace().refreshRequests).toEqual([]);
 	} finally {
 		await client.close();
 	}

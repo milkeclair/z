@@ -47,7 +47,7 @@ async function checkNamed() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({ uri: caller, content: source });
+		await client.documents.open({ uri: caller, content: source });
 
 		expect(await request()).toMatchObject({ kind: "full", items: [] });
 		const position = { line: 0, character: source.indexOf("expected") };
@@ -73,7 +73,7 @@ async function checkNamed() {
 		).toMatchObject({
 			contents: { value: expect.stringContaining("error message") },
 		});
-		await client.edit({
+		await client.documents.edit({
 			uri: caller,
 			content: "z.t._log.failure.handle first\n",
 			version: 2,

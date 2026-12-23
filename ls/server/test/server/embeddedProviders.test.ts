@@ -57,8 +57,11 @@ async function checkProviders() {
 			},
 		});
 		const initialContent = "run_code code='gr'\n";
-		await client.open({ uri, content: initialContent });
-		const items = await client.items(uri, initialContent.indexOf("gr") + 2);
+		await client.documents.open({ uri, content: initialContent });
+		const items = await client.documents.items(
+			uri,
+			initialContent.indexOf("gr") + 2,
+		);
 		const item = items.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({
@@ -72,7 +75,7 @@ async function checkProviders() {
 		});
 
 		const argumentContent = "run_code code='greet value'\n";
-		await client.edit({ uri, content: argumentContent, version: 2 });
+		await client.documents.edit({ uri, content: argumentContent, version: 2 });
 		const position = {
 			line: 0,
 			character: argumentContent.indexOf("greet") + 2,
@@ -131,13 +134,21 @@ async function checkProviders() {
 
 		expect(colors?.data.length).toBeGreaterThan(0);
 
-		await client.edit({ uri, content: "run_code code='gr", version: 3 });
+		await client.documents.edit({
+			uri,
+			content: "run_code code='gr",
+			version: 3,
+		});
 
-		expect((await client.items(uri, 17)).map((item) => item.label)).toContain(
-			"greet",
-		);
+		expect(
+			(await client.documents.items(uri, 17)).map((item) => item.label),
+		).toContain("greet");
 
-		await client.edit({ uri, content: "run_code code=noop\n", version: 4 });
+		await client.documents.edit({
+			uri,
+			content: "run_code code=noop\n",
+			version: 4,
+		});
 
 		expect(
 			await withRequestTimeout(
@@ -146,7 +157,11 @@ async function checkProviders() {
 				}),
 			),
 		).toEqual({ data: [] });
-		await client.edit({ uri, content: "print 'greet'\n", version: 5 });
+		await client.documents.edit({
+			uri,
+			content: "print 'greet'\n",
+			version: 5,
+		});
 
 		expect(
 			await withRequestTimeout(
@@ -157,7 +172,7 @@ async function checkProviders() {
 		).toEqual({ data: [] });
 
 		const localContent = "run_code code='inner() { : }; inner'\ninner\n";
-		await client.edit({ uri, content: localContent, version: 6 });
+		await client.documents.edit({ uri, content: localContent, version: 6 });
 		const innerPosition = {
 			line: 0,
 			character: localContent.lastIndexOf("inner'") + 2,

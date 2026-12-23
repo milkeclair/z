@@ -32,34 +32,33 @@ async function checkSettings() {
 			supportsRefresh: false,
 			useWorkspace: false,
 		});
-		await client.open({ uri: caller, content: "z." });
-		await client.items(caller);
+		await client.documents.open({ uri: caller, content: "z." });
+		await client.documents.items(caller);
 		await client.connection.sendNotification(
 			DidChangeConfigurationNotification.type,
 			{
 				settings: { "z-ls": { zPath: second } },
 			},
 		);
-		await client.items(caller);
+		await client.documents.items(caller);
 		fs.writeFileSync(path.join(second, "new.zsh"), "z.new() { : }\n");
 		const before = ticks();
 
 		await expect.poll(ticks).toBeGreaterThan(before);
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.new",
-			"z.second",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.new", "z.second"]);
 		await client.connection.sendNotification(
 			DidChangeConfigurationNotification.type,
 			{
 				settings: { "z-ls": { zPath: "" } },
 			},
 		);
-		await client.items(caller);
+		await client.documents.items(caller);
 		const empty = ticks();
 
 		await expect.poll(ticks).toBeGreaterThan(empty);
-		expect(await client.items(caller)).toEqual([]);
+		expect(await client.documents.items(caller)).toEqual([]);
 	} finally {
 		await client.close();
 	}

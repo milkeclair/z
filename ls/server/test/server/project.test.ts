@@ -32,11 +32,11 @@ async function checkSettings() {
 			supportsRefresh: false,
 			useWorkspace: false,
 		});
-		await client.open({ uri, content: "z." });
+		await client.documents.open({ uri, content: "z." });
 
-		expect((await client.items(uri)).map((item) => item.label)).toEqual([
-			"z.first",
-		]);
+		expect(
+			(await client.documents.items(uri)).map((item) => item.label),
+		).toEqual(["z.first"]);
 		await client.connection.sendNotification(
 			DidChangeConfigurationNotification.type,
 			{
@@ -44,9 +44,9 @@ async function checkSettings() {
 			},
 		);
 
-		expect((await client.items(uri)).map((item) => item.label)).toEqual([
-			"z.second",
-		]);
+		expect(
+			(await client.documents.items(uri)).map((item) => item.label),
+		).toEqual(["z.second"]);
 		await client.connection.sendNotification(
 			DidChangeConfigurationNotification.type,
 			{
@@ -54,7 +54,7 @@ async function checkSettings() {
 			},
 		);
 
-		expect(await client.items(uri)).toEqual([]);
+		expect(await client.documents.items(uri)).toEqual([]);
 	} finally {
 		await client.close();
 	}

@@ -33,22 +33,22 @@ async function checkChanges() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
-		await client.open({ uri, content: "greet_old() { : }\n" });
-		await client.open({ uri: caller, content: "greet_" });
-		await client.items(caller, 6);
+		await client.documents.open({ uri, content: "greet_old() { : }\n" });
+		await client.documents.open({ uri: caller, content: "greet_" });
+		await client.documents.items(caller, 6);
 		const before = parsed();
 
 		for (const version of numberRange({ start: 2, end: 101 + 1 })) {
-			await client.edit({
+			await client.documents.edit({
 				uri,
 				content: "# Version " + version + "\ngreet_final() { : }\n",
 				version,
 			});
 		}
 
-		expect((await client.items(caller, 6)).map((item) => item.label)).toEqual([
-			"greet_final",
-		]);
+		expect(
+			(await client.documents.items(caller, 6)).map((item) => item.label),
+		).toEqual(["greet_final"]);
 		const additions = parsed().slice(before.length);
 
 		expect(
@@ -69,12 +69,12 @@ async function checkDelayed() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({ uri, content: "old() { : }\n" });
-		await client.items(uri);
+		await client.documents.open({ uri, content: "old() { : }\n" });
+		await client.documents.items(uri);
 		const before = parsed();
 
 		for (const version of numberRange({ start: 2, end: 101 + 1 })) {
-			await client.edit({
+			await client.documents.edit({
 				uri,
 				content: "# Version " + version + "\nquiet_latest() { : }\n",
 				version,

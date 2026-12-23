@@ -32,15 +32,17 @@ async function checkWatcher() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
-		await client.open({ uri: caller, content: "z." });
-		await client.items(caller);
+		await client.documents.open({ uri: caller, content: "z." });
+		await client.documents.items(caller);
 
 		// 登録後の更新を確認し、差分更新の経路に入ったことを確かめる。
-		await expect.poll(() => client.refreshRequests.length).toBeGreaterThan(0);
+		await expect
+			.poll(() => client.trace().refreshRequests.length)
+			.toBeGreaterThan(0);
 		fs.writeFileSync(definition, "z.disk() { : }\n");
-		await client.edit({ uri: caller, content: "z.d", version: 2 });
+		await client.documents.edit({ uri: caller, content: "z.d", version: 2 });
 
-		expect(await client.items(caller, 3)).toEqual([]);
+		expect(await client.documents.items(caller, 3)).toEqual([]);
 		await client.connection.sendNotification(
 			DidChangeWatchedFilesNotification.type,
 			{
@@ -48,15 +50,15 @@ async function checkWatcher() {
 			},
 		);
 
-		expect((await client.items(caller, 3)).map((item) => item.label)).toEqual([
-			"z.disk",
-		]);
-		await client.open({ uri, content: "z.live() { : }\n" });
-		await client.edit({ uri: caller, content: "z.", version: 3 });
+		expect(
+			(await client.documents.items(caller, 3)).map((item) => item.label),
+		).toEqual(["z.disk"]);
+		await client.documents.open({ uri, content: "z.live() { : }\n" });
+		await client.documents.edit({ uri: caller, content: "z.", version: 3 });
 
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.live",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.live"]);
 		fs.writeFileSync(definition, "z.saved() { : }\n");
 		await client.connection.sendNotification(
 			DidSaveTextDocumentNotification.type,
@@ -65,9 +67,9 @@ async function checkWatcher() {
 			},
 		);
 
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.live",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.live"]);
 		fs.unlinkSync(definition);
 		await client.connection.sendNotification(
 			DidChangeWatchedFilesNotification.type,
@@ -79,9 +81,9 @@ async function checkWatcher() {
 			},
 		);
 
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.live",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.live"]);
 		await client.connection.sendNotification(
 			DidCloseTextDocumentNotification.type,
 			{
@@ -89,7 +91,7 @@ async function checkWatcher() {
 			},
 		);
 
-		expect(await client.items(caller)).toEqual([]);
+		expect(await client.documents.items(caller)).toEqual([]);
 	} finally {
 		await client.close();
 	}

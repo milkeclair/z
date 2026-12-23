@@ -42,7 +42,7 @@ async function checkDiagnostics() {
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
 		const source = "run_code code='fixture_embedded_missing'\n";
-		await client.open({ uri: caller, content: source });
+		await client.documents.open({ uri: caller, content: source });
 
 		expect(await request()).toMatchObject({
 			items: [
@@ -57,15 +57,15 @@ async function checkDiagnostics() {
 				},
 			],
 		});
-		await client.edit({
+		await client.documents.edit({
 			uri: caller,
 			content: "run_code code=call_original\n",
 			version: 2,
 		});
 
 		expect(await request()).toMatchObject({ items: [] });
-		await client.edit({ uri: caller, content: source, version: 3 });
-		await client.open({
+		await client.documents.edit({ uri: caller, content: source, version: 3 });
+		await client.documents.open({
 			uri: definitionUri,
 			content: '# $code?: ordinary text\nrun_code() { print "$code" }\n',
 		});

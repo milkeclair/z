@@ -41,9 +41,9 @@ async function checkProviders() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
-		await client.open({ uri, content: initial });
-		await client.open({ uri: caller, content: "gre" });
-		const completion = (await client.items(caller, 3)).find(
+		await client.documents.open({ uri, content: initial });
+		await client.documents.open({ uri: caller, content: "gre" });
+		const completion = (await client.documents.items(caller, 3)).find(
 			(item) => item.label === "greet",
 		);
 
@@ -52,7 +52,7 @@ async function checkProviders() {
 		}
 
 		const later = initial.replace("First", "Later");
-		await client.edit({ uri, content: later, version: 2 });
+		await client.documents.edit({ uri, content: later, version: 2 });
 
 		expect(
 			await withRequestTimeout(
@@ -64,8 +64,12 @@ async function checkProviders() {
 		).toMatchObject({
 			documentation: { value: expect.stringContaining("Later docs") },
 		});
-		await client.edit({ uri, content: "\n" + later, version: 3 });
-		await client.edit({ uri: caller, content: "greet one\n", version: 2 });
+		await client.documents.edit({ uri, content: "\n" + later, version: 3 });
+		await client.documents.edit({
+			uri: caller,
+			content: "greet one\n",
+			version: 2,
+		});
 		const params = {
 			textDocument: { uri: caller },
 			position: { line: 0, character: 2 },
@@ -77,7 +81,7 @@ async function checkProviders() {
 			),
 		).toMatchObject({ uri, range: { start: { line: 3 } } });
 		const fresh = "\n" + later.replace("Later", "Fresh");
-		await client.edit({ uri, content: fresh, version: 4 });
+		await client.documents.edit({ uri, content: fresh, version: 4 });
 
 		expect(
 			await withRequestTimeout(
@@ -86,7 +90,7 @@ async function checkProviders() {
 		).toMatchObject({
 			contents: { value: expect.stringContaining("Fresh docs") },
 		});
-		await client.edit({
+		await client.documents.edit({
 			uri,
 			content: fresh.replace("$1: first", "$2: second"),
 			version: 5,
@@ -107,8 +111,8 @@ async function checkProviders() {
 			],
 		});
 		const newest = fresh.replace("$1: first", "$1: newest");
-		await client.edit({ uri, content: newest, version: 6 });
-		await client.edit({ uri: caller, content: "greet ", version: 3 });
+		await client.documents.edit({ uri, content: newest, version: 6 });
+		await client.documents.edit({ uri: caller, content: "greet ", version: 3 });
 
 		expect(
 			await withRequestTimeout(
@@ -120,7 +124,7 @@ async function checkProviders() {
 		).toMatchObject({
 			signatures: [{ parameters: [{ documentation: { value: "newest" } }] }],
 		});
-		await client.edit({
+		await client.documents.edit({
 			uri,
 			content: newest + "fixture_debounce_never_defined\n",
 			version: 7,
@@ -149,19 +153,23 @@ async function checkProviders() {
 				],
 			},
 		);
-		await client.edit({ uri, content: "greet_live() { : }\n", version: 8 });
+		await client.documents.edit({
+			uri,
+			content: "greet_live() { : }\n",
+			version: 8,
+		});
 		await client.connection.sendNotification(
 			DidSaveTextDocumentNotification.type,
 			{
 				textDocument: { uri },
 			},
 		);
-		await client.edit({ uri: caller, content: "watch_", version: 4 });
+		await client.documents.edit({ uri: caller, content: "watch_", version: 4 });
 
-		expect((await client.items(caller, 6)).map((item) => item.label)).toEqual([
-			"watch_merged",
-		]);
-		await client.edit({
+		expect(
+			(await client.documents.items(caller, 6)).map((item) => item.label),
+		).toEqual(["watch_merged"]);
+		await client.documents.edit({
 			uri,
 			content: "greet_pending() { : }\n",
 			version: 9,
@@ -173,11 +181,11 @@ async function checkProviders() {
 				textDocument: { uri },
 			},
 		);
-		await client.edit({ uri: caller, content: "greet_", version: 5 });
+		await client.documents.edit({ uri: caller, content: "greet_", version: 5 });
 
-		expect((await client.items(caller, 6)).map((item) => item.label)).toEqual([
-			"greet_disk",
-		]);
+		expect(
+			(await client.documents.items(caller, 6)).map((item) => item.label),
+		).toEqual(["greet_disk"]);
 	} finally {
 		await client.close();
 	}

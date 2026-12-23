@@ -36,7 +36,10 @@ async function checkCommands() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({ uri: caller, content: 'greet "hello\nworld" ' });
+		await client.documents.open({
+			uri: caller,
+			content: 'greet "hello\nworld" ',
+		});
 		const signature = await withRequestTimeout(
 			client.connection.sendRequest(SignatureHelpRequest.type, {
 				textDocument: { uri: caller },
@@ -76,7 +79,7 @@ async function checkCommands() {
 			"print > greet",
 			"builtin greet",
 		].entries()) {
-			await client.edit({
+			await client.documents.edit({
 				uri: caller,
 				content: text,
 				version: version + 2,
@@ -101,7 +104,7 @@ async function checkCommands() {
 			).toBeNull();
 		}
 
-		await client.edit({
+		await client.documents.edit({
 			uri: caller,
 			content: 'print "$(greet x )"',
 			version: 7,

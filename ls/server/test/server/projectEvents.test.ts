@@ -48,17 +48,17 @@ async function checkEvents() {
 		expect(initialized.capabilities.textDocumentSync).toMatchObject({
 			save: true,
 		});
-		await client.open({ uri: callerUri, content: "z." });
+		await client.documents.open({ uri: callerUri, content: "z." });
 
-		expect((await client.items(callerUri)).map((item) => item.label)).toContain(
-			"z.disk",
-		);
+		expect(
+			(await client.documents.items(callerUri)).map((item) => item.label),
+		).toContain("z.disk");
 
-		await client.open({
+		await client.documents.open({
 			uri: definitionUri,
 			content: '# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n',
 		});
-		const items = await client.items(callerUri);
+		const items = await client.documents.items(callerUri);
 
 		expect(items.map((item) => item.label)).toContain("z.live");
 		expect(items.map((item) => item.label)).not.toContain("z.disk");
@@ -80,8 +80,12 @@ async function checkEvents() {
 			value: expect.stringContaining("Live docs"),
 		});
 
-		await client.edit({ uri: callerUri, content: "z.live", version: 2 });
-		await client.edit({
+		await client.documents.edit({
+			uri: callerUri,
+			content: "z.live",
+			version: 2,
+		});
+		await client.documents.edit({
 			uri: definitionUri,
 			content: '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
 			version: 2,
@@ -97,7 +101,11 @@ async function checkEvents() {
 			contents: { value: expect.stringContaining("Edited docs") },
 		});
 
-		await client.edit({ uri: callerUri, content: "z.live ", version: 3 });
+		await client.documents.edit({
+			uri: callerUri,
+			content: "z.live ",
+			version: 3,
+		});
 		const signature = await withRequestTimeout(
 			client.connection.sendRequest(SignatureHelpRequest.type, {
 				textDocument: { uri: callerUri },
@@ -126,12 +134,11 @@ async function checkEvents() {
 				],
 			},
 		);
-		await client.edit({ uri: callerUri, content: "z.", version: 4 });
+		await client.documents.edit({ uri: callerUri, content: "z.", version: 4 });
 
-		expect((await client.items(callerUri)).map((item) => item.label)).toEqual([
-			"z.extra",
-			"z.live",
-		]);
+		expect(
+			(await client.documents.items(callerUri)).map((item) => item.label),
+		).toEqual(["z.extra", "z.live"]);
 
 		await client.connection.sendNotification(
 			DidCloseTextDocumentNotification.type,
@@ -140,10 +147,9 @@ async function checkEvents() {
 			},
 		);
 
-		expect((await client.items(callerUri)).map((item) => item.label)).toEqual([
-			"z.extra",
-			"z.saved",
-		]);
+		expect(
+			(await client.documents.items(callerUri)).map((item) => item.label),
+		).toEqual(["z.extra", "z.saved"]);
 		const stale = await withRequestTimeout(
 			client.connection.sendRequest(CompletionResolveRequest.type, live),
 		);
@@ -166,10 +172,9 @@ async function checkEvents() {
 			},
 		);
 
-		expect((await client.items(callerUri)).map((item) => item.label)).toEqual([
-			"z.saved",
-			"z.watched",
-		]);
+		expect(
+			(await client.documents.items(callerUri)).map((item) => item.label),
+		).toEqual(["z.saved", "z.watched"]);
 		const diagnostic = await withRequestTimeout(
 			client.connection.sendRequest(DocumentDiagnosticRequest.type, {
 				textDocument: { uri: callerUri },
@@ -180,8 +185,12 @@ async function checkEvents() {
 			kind: "full",
 			items: expect.any(Array),
 		});
-		await expect.poll(() => client.refreshRequests.length).toBeGreaterThan(0);
-		expect(client.registrations).toEqual(["workspace/didChangeWatchedFiles"]);
+		await expect
+			.poll(() => client.trace().refreshRequests.length)
+			.toBeGreaterThan(0);
+		expect(client.trace().registrations).toEqual([
+			"workspace/didChangeWatchedFiles",
+		]);
 	} finally {
 		await client.close();
 	}

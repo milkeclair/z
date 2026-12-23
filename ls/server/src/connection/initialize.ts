@@ -1,5 +1,5 @@
 import type { InitializeParams } from "vscode-languageserver/node";
-import type { Func } from "../getFunctions/type";
+
 import {
 	type FunctionSnapshot,
 	refreshFunctionSnapshot,
@@ -20,7 +20,7 @@ export function zInitialize(params: InitializeParams): {
 	readonly projectRoot: string;
 	readonly workspaceRoot: string;
 	readonly snapshot: FunctionSnapshot;
-	readonly functions: readonly Func[];
+
 	readonly settings: ZLsSettings;
 	readonly serverCapabilities: ReturnType<typeof serverCapability>;
 } {
@@ -33,7 +33,7 @@ export function zInitialize(params: InitializeParams): {
 		projectRoot,
 		workspaceRoot,
 		snapshot,
-		functions: snapshot.functions,
+
 		settings: settings,
 		serverCapabilities: serverCapability(),
 	};

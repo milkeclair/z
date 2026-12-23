@@ -38,8 +38,8 @@ async function checkMissed() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
-		await client.open({ uri: caller, content: "z." });
-		await client.items(caller);
+		await client.documents.open({ uri: caller, content: "z." });
+		await client.documents.items(caller);
 
 		await expect.poll(ticks, { timeout: 1500 }).toBeGreaterThan(0);
 		fs.writeFileSync(first, "z.changed() { : }\n");
@@ -47,18 +47,17 @@ async function checkMissed() {
 		const before = ticks();
 
 		await expect.poll(ticks).toBeGreaterThan(before);
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.added",
-			"z.changed",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.added", "z.changed"]);
 		fs.renameSync(added, renamed);
 		fs.unlinkSync(first);
 		const moved = ticks();
 
 		await expect.poll(ticks).toBeGreaterThan(moved);
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.added",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.added"]);
 		const workspace = await withRequestTimeout(
 			client.connection.sendRequest(WorkspaceDiagnosticRequest.type, {
 				previousResultIds: [],
@@ -89,16 +88,19 @@ async function checkUnsaved() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
-		await client.open({ uri, content: "# Unsaved docs\nz.live() { : }\n" });
-		await client.open({ uri: caller, content: "z." });
-		await client.items(caller);
+		await client.documents.open({
+			uri,
+			content: "# Unsaved docs\nz.live() { : }\n",
+		});
+		await client.documents.open({ uri: caller, content: "z." });
+		await client.documents.items(caller);
 		fs.writeFileSync(filename, "z.saved() { : }\n");
 		const before = ticks();
 
 		await expect.poll(ticks).toBeGreaterThan(before);
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.live",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.live"]);
 		await client.connection.sendNotification(
 			DidCloseTextDocumentNotification.type,
 			{
@@ -106,9 +108,9 @@ async function checkUnsaved() {
 			},
 		);
 
-		expect((await client.items(caller)).map((item) => item.label)).toEqual([
-			"z.saved",
-		]);
+		expect(
+			(await client.documents.items(caller)).map((item) => item.label),
+		).toEqual(["z.saved"]);
 	} finally {
 		await client.close();
 	}

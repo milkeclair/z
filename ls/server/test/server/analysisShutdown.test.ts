@@ -26,10 +26,10 @@ async function checkShutdown() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({ uri, content: "old() { : }\n" });
-		await client.items(uri);
+		await client.documents.open({ uri, content: "old() { : }\n" });
+		await client.documents.items(uri);
 		const before = parsed();
-		await client.edit({
+		await client.documents.edit({
 			uri,
 			content: "discarded_on_shutdown() { : }\n",
 			version: 2,

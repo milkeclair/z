@@ -41,19 +41,23 @@ async function checkModule() {
 
 	try {
 		await client.initialize({ projectRoot: root, supportsRefresh: false });
-		await client.open({ uri: caller, content: "zpty\n" });
+		await client.documents.open({ uri: caller, content: "zpty\n" });
 
 		expect(await request()).toMatchObject({ items: [] });
-		await client.open({
+		await client.documents.open({
 			uri: declarationUri,
 			content: "zmodload zsh/zpty\n",
 		});
-		await client.edit({ uri: declarationUri, content: "", version: 2 });
+		await client.documents.edit({
+			uri: declarationUri,
+			content: "",
+			version: 2,
+		});
 
 		expect(await request()).toMatchObject({
 			items: [{ code: "undefined-command" }],
 		});
-		await client.edit({
+		await client.documents.edit({
 			uri: declarationUri,
 			content: "zmodload zsh/zpty\n",
 			version: 3,

@@ -38,19 +38,19 @@ async function checkFallback() {
 			supportsRefresh: false,
 			useWorkspace: true,
 		});
-		await client.open({ uri: caller, content: "gre" });
-		await client.items(caller, 3);
+		await client.documents.open({ uri: caller, content: "gre" });
+		await client.documents.items(caller, 3);
 		fs.writeFileSync(path.join(root, "added.zsh"), "greet() { : }\n");
-		await client.edit({ uri: caller, content: "gree", version: 2 });
+		await client.documents.edit({ uri: caller, content: "gree", version: 2 });
 
-		expect((await client.items(caller, 4)).map((item) => item.label)).toEqual([
-			"greet",
-		]);
+		expect(
+			(await client.documents.items(caller, 4)).map((item) => item.label),
+		).toEqual(["greet"]);
 		fs.unlinkSync(path.join(root, "added.zsh"));
-		await client.edit({ uri: caller, content: "gre", version: 3 });
+		await client.documents.edit({ uri: caller, content: "gre", version: 3 });
 
-		expect(await client.items(caller, 3)).toEqual([]);
-		expect(client.registrations).toEqual([]);
+		expect(await client.documents.items(caller, 3)).toEqual([]);
+		expect(client.trace().registrations).toEqual([]);
 	} finally {
 		await client.close();
 	}
@@ -67,19 +67,21 @@ async function checkRegistration() {
 			supportsRefresh: true,
 			useWorkspace: true,
 		});
-		await client.open({ uri: caller, content: "gre" });
-		await client.items(caller, 3);
+		await client.documents.open({ uri: caller, content: "gre" });
+		await client.documents.items(caller, 3);
 		fs.writeFileSync(path.join(root, "added.zsh"), "greet() { : }\n");
-		await client.edit({ uri: caller, content: "gree", version: 2 });
+		await client.documents.edit({ uri: caller, content: "gree", version: 2 });
 
-		expect((await client.items(caller, 4)).map((item) => item.label)).toEqual([
-			"greet",
-		]);
+		expect(
+			(await client.documents.items(caller, 4)).map((item) => item.label),
+		).toEqual(["greet"]);
 		fs.unlinkSync(path.join(root, "added.zsh"));
-		await client.edit({ uri: caller, content: "gre", version: 3 });
+		await client.documents.edit({ uri: caller, content: "gre", version: 3 });
 
-		expect(await client.items(caller, 3)).toEqual([]);
-		expect(client.registrations).toEqual(["workspace/didChangeWatchedFiles"]);
+		expect(await client.documents.items(caller, 3)).toEqual([]);
+		expect(client.trace().registrations).toEqual([
+			"workspace/didChangeWatchedFiles",
+		]);
 	} finally {
 		await client.close();
 	}
@@ -96,19 +98,21 @@ async function checkRoots() {
 			supportsRefresh: true,
 			useWorkspace: false,
 		});
-		await client.open({ uri: caller, content: "gre" });
-		await client.items(caller, 3);
+		await client.documents.open({ uri: caller, content: "gre" });
+		await client.documents.items(caller, 3);
 		fs.writeFileSync(path.join(root, "added.zsh"), "greet() { : }\n");
-		await client.edit({ uri: caller, content: "gree", version: 2 });
+		await client.documents.edit({ uri: caller, content: "gree", version: 2 });
 
-		expect((await client.items(caller, 4)).map((item) => item.label)).toEqual([
-			"greet",
-		]);
+		expect(
+			(await client.documents.items(caller, 4)).map((item) => item.label),
+		).toEqual(["greet"]);
 		fs.unlinkSync(path.join(root, "added.zsh"));
-		await client.edit({ uri: caller, content: "gre", version: 3 });
+		await client.documents.edit({ uri: caller, content: "gre", version: 3 });
 
-		expect(await client.items(caller, 3)).toEqual([]);
-		expect(client.registrations).toEqual(["workspace/didChangeWatchedFiles"]);
+		expect(await client.documents.items(caller, 3)).toEqual([]);
+		expect(client.trace().registrations).toEqual([
+			"workspace/didChangeWatchedFiles",
+		]);
 	} finally {
 		await client.close();
 	}
