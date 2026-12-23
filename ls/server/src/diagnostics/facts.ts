@@ -353,7 +353,9 @@ function collectNodeFacts({
 			: scoped;
 	const usage = current && declared.usages.get(current.definition);
 
-	if (!usage) return declared;
+	if (!usage) {
+		return declared;
+	}
 
 	return {
 		...declared,

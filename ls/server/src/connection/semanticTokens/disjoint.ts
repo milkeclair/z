@@ -95,7 +95,9 @@ export function disjoint(spans: readonly Span[]): readonly Span[] {
 		loop({ offset: 0, index: 0 }, (progress) => {
 			const event = events[progress.index];
 
-			if (!event) return done(undefined);
+			if (!event) {
+				return done(undefined);
+			}
 
 			appendSpan({
 				spans: draft.spans,

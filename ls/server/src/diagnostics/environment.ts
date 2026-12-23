@@ -100,7 +100,9 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
 			}
 
 			const name = words[index + 1];
-			if (!name) return done(undefined);
+			if (!name) {
+				return done(undefined);
+			}
 
 			if (kind === "option" && name === "command-builtins") {
 				draft.commandBuiltins = true;
@@ -111,7 +113,9 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
 			const table = Object.hasOwn(TABLE_NAMES, kind)
 				? TABLE_NAMES[kind]
 				: undefined;
-			if (!table) return done(undefined);
+			if (!table) {
+				return done(undefined);
+			}
 
 			draft.tables[table].add(name);
 

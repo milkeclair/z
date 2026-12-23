@@ -77,7 +77,9 @@ export function mapAst(
 
 	const result = produce({ mapped, active }, ({ mapped, active }) => {
 		loop<Stack<Frame> | null, void>(initial, (stack) => {
-			if (!stack) return done(undefined);
+			if (!stack) {
+				return done(undefined);
+			}
 
 			const frame = stack.value;
 			const child = frame.children;
@@ -88,13 +90,17 @@ export function mapAst(
 					stack.next,
 				);
 
-				if (shouldVisit && !shouldVisit(child.node)) return again(frames);
+				if (shouldVisit && !shouldVisit(child.node)) {
+					return again(frames);
+				}
 
 				if (active.has(castDraft(child.node))) {
 					throw new Error("Cyclic AST ownership");
 				}
 
-				if (mapped.has(castDraft(child.node))) return again(frames);
+				if (mapped.has(castDraft(child.node))) {
+					return again(frames);
+				}
 
 				active.set(castDraft(child.node), true);
 
@@ -157,7 +163,7 @@ function rebuildSemantic(
 	semantic: SimpleCommandSemantic,
 	mapped: NodeMap,
 ): SimpleCommandSemantic {
-	if (semantic.role === "source")
+	if (semantic.role === "source") {
 		return {
 			...semantic,
 			source: {
@@ -171,7 +177,8 @@ function rebuildSemantic(
 					: null,
 			},
 		};
-	if (semantic.role === "declaration")
+	}
+	if (semantic.role === "declaration") {
 		return {
 			...semantic,
 			declaration: {
@@ -187,6 +194,7 @@ function rebuildSemantic(
 				),
 			},
 		};
+	}
 	return semantic;
 }
 

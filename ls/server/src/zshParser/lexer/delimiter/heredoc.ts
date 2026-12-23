@@ -243,13 +243,15 @@ function readDelimiterCharacter({
 		};
 	}
 
-	if (quote === "ansi" && char === "\\")
+	if (quote === "ansi" && char === "\\") {
 		return readDelimiterEscape(raw, scanState);
+	}
 
 	const current = flushDelimiter(scanState);
 
-	if (char === "\\" && quote !== "'")
+	if (char === "\\" && quote !== "'") {
 		return readDelimiterBackslash(raw, current);
+	}
 
 	if (quote && char === (quote === "ansi" ? "'" : quote)) {
 		return {

@@ -45,7 +45,9 @@ function emit({
 		const span = { start, end };
 		stepState.spans.push(span);
 
-		if (char.length === 2) stepState.spans.push({ start, end });
+		if (char.length === 2) {
+			stepState.spans.push({ start, end });
+		}
 	}
 
 	return { ...stepState, text: stepState.text + text, contentEnd: end };
@@ -194,8 +196,9 @@ function readLiteralCharacter(
 			: null;
 	}
 
-	if (quote === "ansi" && char === "\\")
+	if (quote === "ansi" && char === "\\") {
 		return readLiteralEscape(raw, stepState);
+	}
 
 	const current = flushBytes(stepState);
 
@@ -203,7 +206,9 @@ function readLiteralCharacter(
 		return null;
 	}
 
-	if (char === "\\" && quote !== "'") return readLiteralBackslash(raw, current);
+	if (char === "\\" && quote !== "'") {
+		return readLiteralBackslash(raw, current);
+	}
 
 	if (quote && char === (quote === "ansi" ? "'" : quote)) {
 		return { ...current, index: index + 1, quote: "", contentEnd: index };
@@ -246,8 +251,9 @@ export function decodeLiteral(
 		draft.literal = loop<DecodeProgress, LiteralText | null>(
 			initial,
 			(stepState) => {
-				if (stepState.index >= raw.length)
+				if (stepState.index >= raw.length) {
 					return done(finishLiteral(stepState, allowUnterminated));
+				}
 
 				const next = readLiteralCharacter(raw, stepState);
 
