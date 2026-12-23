@@ -94,11 +94,7 @@ function updateProjectHydrator({
 				const document = open.get(filename);
 
 				if (document) {
-					if (isTrackedPath(filename) && isRegularFile(document.absolutePath)) {
-						draft.diskPaths.add(filename);
-					} else {
-						draft.diskPaths.delete(filename);
-					}
+					syncOpenPath({ filename, document, diskPaths: draft.diskPaths });
 
 					continue;
 				}
@@ -188,4 +184,20 @@ function mergeDocuments({
 			]),
 		),
 	};
+}
+
+function syncOpenPath({
+	filename,
+	document,
+	diskPaths,
+}: {
+	readonly filename: string;
+	readonly document: Pick<DocumentInput, "absolutePath">;
+	readonly diskPaths: Set<string>;
+}) {
+	if (isTrackedPath(filename) && isRegularFile(document.absolutePath)) {
+		diskPaths.add(filename);
+	} else {
+		diskPaths.delete(filename);
+	}
 }

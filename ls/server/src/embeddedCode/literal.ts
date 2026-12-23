@@ -122,18 +122,7 @@ function readLiteralCharacter(
 		return readLiteralBackslash(raw, current);
 	}
 
-	if (quote && char === (quote === "ansi" ? "'" : quote)) {
-		return { ...current, index: index + 1, quote: "", contentEnd: index };
-	}
-
-	if (!quote && (char === "'" || char === '"')) {
-		return { ...current, index: index + 1, quote: char, contentEnd: index + 1 };
-	}
-
-	return {
-		...emit({ stepState: current, text: char, start: index, end: index + 1 }),
-		index: index + 1,
-	};
+	return readText(current, char);
 }
 
 /** UTF-16の各単位に対応する物理的な範囲を保ち、静的なシェルの引用を取り除く。 */
@@ -174,4 +163,21 @@ export function decodeLiteral(
 	});
 
 	return buffers.literal && { ...buffers.literal, spans: buffers.spans };
+}
+
+function readText(current: DecodeProgress, char: string): DecodeProgress {
+	const { quote, index } = current;
+
+	if (quote && char === (quote === "ansi" ? "'" : quote)) {
+		return { ...current, index: index + 1, quote: "", contentEnd: index };
+	}
+
+	if (!quote && (char === "'" || char === '"')) {
+		return { ...current, index: index + 1, quote: char, contentEnd: index + 1 };
+	}
+
+	return {
+		...emit({ stepState: current, text: char, start: index, end: index + 1 }),
+		index: index + 1,
+	};
 }

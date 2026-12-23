@@ -32,18 +32,7 @@ function quoteAt(raw: string, end: number): Quote {
 			return again({ index: index + 2, quote });
 		}
 
-		const closed = quote && char === (quote === "ansi" ? "'" : quote);
-
-		if (closed) {
-			return again({ index: index + 1, quote: "" });
-		}
-
-		const opened = !quote && (char === "'" || char === '"');
-
-		return again({
-			index: index + 1,
-			quote: opened ? char : quote,
-		});
+		return again({ index: index + 1, quote: nextQuote(quote, char) });
 	});
 }
 
@@ -142,4 +131,12 @@ export function codeEdit({
 			});
 		},
 	);
+}
+
+function nextQuote(quote: Quote, char: string): Quote {
+	if (quote) {
+		return char === (quote === "ansi" ? "'" : quote) ? "" : quote;
+	}
+
+	return char === "'" || char === '"' ? char : "";
 }

@@ -135,19 +135,21 @@ export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 	};
 }
 
+type SubstitutionSource = {
+	readonly content: string;
+	readonly parserState: Pick<ParseState, "input" | "control">;
+	readonly range: SourceRange;
+	readonly raw: string;
+	readonly prefix: 2 | 1;
+};
+
 function substitutionTokens({
 	content,
 	parserState,
 	range,
 	raw,
 	prefix,
-}: {
-	readonly content: string;
-	readonly parserState: Pick<ParseState, "input" | "control">;
-	readonly range: SourceRange;
-	readonly raw: string;
-	readonly prefix: 2 | 1;
-}) {
+}: SubstitutionSource) {
 	const lexed = Lexer.tokenize(content, {
 		sourceFile: parserState.input.sourceFile,
 	});
@@ -176,19 +178,21 @@ function substitutionTokens({
 	return { tokens, lexed };
 }
 
+type SubstitutionDiagnostics = {
+	readonly lexed: import("../../../lexer").TokenizeResult;
+	readonly parserState: Pick<ParseState, "input" | "control">;
+	readonly range: SourceRange;
+	readonly raw: string;
+	readonly prefix: 2 | 1;
+};
+
 function substitutionDiagnostics({
 	lexed,
 	parserState,
 	range,
 	raw,
 	prefix,
-}: {
-	readonly lexed: import("../../../lexer").TokenizeResult;
-	readonly parserState: Pick<ParseState, "input" | "control">;
-	readonly range: SourceRange;
-	readonly raw: string;
-	readonly prefix: 2 | 1;
-}) {
+}: SubstitutionDiagnostics) {
 	const lexical = lexed.diagnostics.map(
 		(diagnostic): ParserDiagnostic => ({
 			kind: "unexpectedToken",

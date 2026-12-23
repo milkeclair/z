@@ -26,14 +26,7 @@ export function readNestedRegion({
 		);
 	}
 
-	if (
-		next === "(" &&
-		frame.kind !== "arithmetic" &&
-		frame.kind !== "patternParen" &&
-		(char === "<" ||
-			char === ">" ||
-			(char === "=" && (index === 0 || " =\t\r\n(".includes(text[index - 1]))))
-	) {
+	if (startsSubstitution({ text, index, kind: frame.kind })) {
 		return again(open({ progress, kind: "paren", width: 2 }));
 	}
 
@@ -62,4 +55,26 @@ export function readNestedRegion({
 	}
 
 	return null;
+}
+
+function startsSubstitution({
+	text,
+	index,
+	kind,
+}: {
+	readonly text: string;
+	readonly index: number;
+	readonly kind: Frame["kind"];
+}) {
+	const char = text[index];
+	const next = text[index + 1];
+
+	return (
+		next === "(" &&
+		kind !== "arithmetic" &&
+		kind !== "patternParen" &&
+		(char === "<" ||
+			char === ">" ||
+			(char === "=" && (index === 0 || " =\t\r\n(".includes(text[index - 1]))))
+	);
 }

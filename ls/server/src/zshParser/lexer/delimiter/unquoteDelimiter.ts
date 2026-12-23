@@ -161,19 +161,21 @@ export function unquoteDelimiter({
 	};
 }
 
+type QuotedCharacter = {
+	readonly scanState: DelimiterProgress;
+	readonly char: string;
+	readonly quote: string;
+	readonly raw: string;
+	readonly index: number;
+};
+
 function readQuotedCharacter({
 	scanState,
 	char,
 	quote,
 	raw,
 	index,
-}: {
-	readonly scanState: DelimiterProgress;
-	readonly char: string;
-	readonly quote: string;
-	readonly raw: string;
-	readonly index: number;
-}): DelimiterProgress {
+}: QuotedCharacter): DelimiterProgress {
 	const current = flushDelimiter(scanState);
 
 	if (char === "\\" && quote !== "'") {

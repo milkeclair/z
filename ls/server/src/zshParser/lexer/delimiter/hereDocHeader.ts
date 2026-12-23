@@ -47,12 +47,7 @@ function headerWordEnd({ text, start, scan }: HeaderInput): number | null {
 
 		const char = text[index];
 
-		if (
-			quote !== "'" &&
-			quote !== "ansi" &&
-			char === "$" &&
-			(text[index + 1] === "(" || text[index + 1] === "{")
-		) {
+		if (startsExpansion(text, scanState)) {
 			const end = scan({
 				text,
 				start: index + 1,
@@ -76,20 +71,7 @@ function headerWordEnd({ text, start, scan }: HeaderInput): number | null {
 			return again({ quote: "ansi", index: index + 2 });
 		}
 
-		if (quote) {
-			return again({
-				index: index + 1,
-				quote: char === (quote === "ansi" ? "'" : quote) ? "" : quote,
-			});
-		}
-
-		if (char === "'" || char === '"' || char[0] === "`") {
-			return again({ quote: char, index: index + 1 });
-		}
-
-		return " \t\r\n;|&()<>".includes(char)
-			? done(index)
-			: again({ ...scanState, index: index + 1 });
+		return headerCharacter(scanState, char);
 	});
 }
 
@@ -139,4 +121,39 @@ export function hereDocHeader({ text, start, scan }: HeaderInput): {
 		stripTabs,
 		end,
 	};
+}
+
+function headerCharacter(
+	scanState: { readonly index: number; readonly quote: string },
+	char: string,
+) {
+	const { quote, index } = scanState;
+
+	if (quote) {
+		return again({
+			index: index + 1,
+			quote: char === (quote === "ansi" ? "'" : quote) ? "" : quote,
+		});
+	}
+
+	if (char === "'" || char === '"' || char[0] === "`") {
+		return again({ quote: char, index: index + 1 });
+	}
+
+	return " \t\r\n;|&()<>".includes(char)
+		? done(index)
+		: again({ ...scanState, index: index + 1 });
+}
+
+function startsExpansion(
+	text: string,
+	{ quote, index }: { readonly quote: string; readonly index: number },
+) {
+	if (quote === "'" || quote === "ansi") {
+		return false;
+	}
+
+	const next = text[index + 1];
+
+	return text[index] === "$" && (next === "(" || next === "{");
 }

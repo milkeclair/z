@@ -64,40 +64,57 @@ export function zCompletion({
 				return [];
 			}
 
-			const edit = cursor.program
-				? codeEdit({
-						program: cursor.program,
-						range,
-						newText: commandInsertion(name),
-					})
-				: { range, newText: commandInsertion(name) };
-
-			if (
-				edit.range.start.line !== edit.range.end.line ||
-				edit.range.start.offset > requestOffset ||
-				edit.range.end.offset < requestOffset
-			) {
-				return [];
-			}
-
-			const item: CompletionItem = {
-				label: name,
-				kind: CompletionItemKind.Function,
-				textEdit: { range: protocolRange(edit.range), newText: edit.newText },
-			};
-			item.data = {
-				file: target.info.file,
-				line: target.info.line,
-				args: target.info.args,
-				uri: target.location.uri,
-				name,
-				offset: targetRange(target).start.offset,
-				...(target.source || cursor.targets?.get(name)?.includes(target)
-					? { local: true }
-					: {}),
-			};
-
-			return [item];
+			return completionItem({ cursor, range, name, requestOffset, target });
 		},
 	);
+}
+
+type CompletionInput = {
+	readonly cursor: import("./ast/cursor").Cursor;
+	readonly range: import("../zshParser/lexer").SourceRange;
+	readonly name: string;
+	readonly requestOffset: number;
+	readonly target: import("../refreshFunctions/target").FunctionTarget;
+};
+function completionItem({
+	cursor,
+	range,
+	name,
+	requestOffset,
+	target,
+}: CompletionInput): CompletionItem[] {
+	const edit = cursor.program
+		? codeEdit({
+				program: cursor.program,
+				range,
+				newText: commandInsertion(name),
+			})
+		: { range, newText: commandInsertion(name) };
+
+	if (
+		edit.range.start.line !== edit.range.end.line ||
+		edit.range.start.offset > requestOffset ||
+		edit.range.end.offset < requestOffset
+	) {
+		return [];
+	}
+
+	const item: CompletionItem = {
+		label: name,
+		kind: CompletionItemKind.Function,
+		textEdit: { range: protocolRange(edit.range), newText: edit.newText },
+	};
+	item.data = {
+		file: target.info.file,
+		line: target.info.line,
+		args: target.info.args,
+		uri: target.location.uri,
+		name,
+		offset: targetRange(target).start.offset,
+		...(target.source || cursor.targets?.get(name)?.includes(target)
+			? { local: true }
+			: {}),
+	};
+
+	return [item];
 }

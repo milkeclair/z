@@ -15,7 +15,7 @@ import { programTargets } from "./programTargets";
 import { type CodeSourceMap, createSourceMap } from "./sourceMap";
 import { textLineStarts } from "./textLineStarts";
 
-type ExpansionContext = {
+export type ExpansionContext = {
 	readonly parentScope: {
 		readonly root: ZshFileHydration;
 		readonly current: Pending;
@@ -36,38 +36,14 @@ export function expandArgument({
 	readonly context: ExpansionContext;
 }): AnalysisProgress {
 	const {
-		parentScope: { current, root, ignores },
+		parentScope: { current, root },
 		maxDepth,
 		complete,
 		sourceMap,
 	} = context;
 
 	if (argument.kind === "limit" || current.depth >= maxDepth) {
-		const report =
-			complete &&
-			(!ignores ||
-				!ignored({
-					controls: ignores,
-					line: argument.word.range.start.line,
-					code: "embedded-analysis-limit",
-				}));
-
-		return report
-			? {
-					...progress,
-					diagnostics: appendItems(progress.diagnostics, {
-						severity: DiagnosticSeverity.Warning,
-						code: "embedded-analysis-limit",
-						source: "z-ls",
-						range: protocolRange(
-							sourceMap
-								? codeRange(sourceMap, argument.word.range)
-								: argument.word.range,
-						),
-						message: "Embedded code exceeds the analysis budget.",
-					}),
-				}
-			: progress;
+		return reportLimit({ progress, argument, context });
 	}
 
 	const { child, program } = childProgram({
@@ -101,19 +77,21 @@ export function expandArgument({
 	};
 }
 
+type ChildInput = {
+	readonly argument: Extract<CodeArgument, { kind: "code" }>;
+	readonly sourceMap: CodeSourceMap | undefined;
+	readonly root: ZshFileHydration;
+	readonly current: Pending;
+	readonly complete: boolean;
+};
+
 function childProgram({
 	argument,
 	sourceMap,
 	root,
 	current,
 	complete,
-}: {
-	readonly argument: Extract<CodeArgument, { kind: "code" }>;
-	readonly sourceMap: CodeSourceMap | undefined;
-	readonly root: ZshFileHydration;
-	readonly current: Pending;
-	readonly complete: boolean;
-}) {
+}: ChildInput) {
 	const source = createSourceMap({
 		word: argument.word,
 		literal: argument.source,
@@ -150,4 +128,45 @@ function childProgram({
 	};
 
 	return { child, program };
+}
+
+function reportLimit({
+	progress,
+	argument,
+	context,
+}: {
+	readonly progress: AnalysisProgress;
+	readonly argument: CodeArgument;
+	readonly context: ExpansionContext;
+}): AnalysisProgress {
+	const {
+		sourceMap,
+		complete,
+		parentScope: { ignores },
+	} = context;
+	const report =
+		complete &&
+		(!ignores ||
+			!ignored({
+				controls: ignores,
+				line: argument.word.range.start.line,
+				code: "embedded-analysis-limit",
+			}));
+
+	return report
+		? {
+				...progress,
+				diagnostics: appendItems(progress.diagnostics, {
+					severity: DiagnosticSeverity.Warning,
+					code: "embedded-analysis-limit",
+					source: "z-ls",
+					range: protocolRange(
+						sourceMap
+							? codeRange(sourceMap, argument.word.range)
+							: argument.word.range,
+					),
+					message: "Embedded code exceeds the analysis budget.",
+				}),
+			}
+		: progress;
 }

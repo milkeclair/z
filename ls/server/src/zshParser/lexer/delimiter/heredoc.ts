@@ -63,17 +63,10 @@ function logicalLine({
 			const current = { ...scanState, physicalStart: false };
 
 			if (!request.quoted && char === "\\") {
-				const next = text[index + 1];
+				const continuation = continueLine(text, current);
 
-				if (next === "\n" || (next === "\r" && text[index + 2] === "\n")) {
-					return again({
-						...current,
-						index: index + (next === "\n" ? "\\\n".length : "\\\r\n".length),
-					});
-				}
-
-				if (next === "\\") {
-					return again({ ...current, index: index + 2, line: line + "\\\\" });
+				if (continuation) {
+					return again(continuation);
 				}
 			}
 
@@ -118,4 +111,21 @@ export function hereDocEnd({
 			? done({ start: index, end: next })
 			: again(next);
 	});
+}
+
+function continueLine(text: string, current: LogicalLine): LogicalLine | null {
+	const { index, line } = current;
+	const next = text[index + 1];
+
+	if (next === "\n") {
+		return { ...current, index: index + 2 };
+	}
+
+	if (next === "\r" && text[index + 2] === "\n") {
+		return { ...current, index: index + "\\\r\n".length };
+	}
+
+	return next === "\\"
+		? { ...current, index: index + 2, line: line + "\\\\" }
+		: null;
 }

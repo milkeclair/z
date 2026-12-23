@@ -105,11 +105,6 @@ export function aliasArgument({
 }): FuncArg | null {
 	const allowed = new Set(cursor.position.path);
 
-	type AliasState = {
-		readonly result: FuncArg | null;
-		readonly ancestors: ReadonlyArray<AstNode>;
-	};
-
 	return foldAst<AliasState>({
 		root: target.definition.body,
 		initial: { result: null, ancestors: collectArray() },
@@ -138,48 +133,69 @@ export function aliasArgument({
 				return { traversal: progress };
 			}
 
-			const declaration =
-				node.semantic.role === "declaration" ? node.semantic.declaration : null;
-			const assignments =
-				declaration?.assignments ??
-				(node.invocation.commandName ? [] : node.prefix.prefixAssignments);
-			const result = assignments.reduce((current, assignment) => {
-				if (
-					assignment.target.name.value !== name ||
-					assignment.range.start.offset >= cursor.position.offset
-				) {
-					return current;
-				}
-
-				const raw = assignment.value
-					? initializer(assignment.value.value)
-					: null;
-
-				if (!raw) {
-					return null;
-				}
-
-				const key =
-					raw === "$REPLY"
-						? namedReply(node, {
-								...cursor,
-								position: { ...cursor.position, path: ancestors },
-							})
-						: parameterName(raw);
-
-				return assignment.operator === "=" && !assignment.target.subscript
-					? argumentByName(target, key)
-					: null;
-			}, progress.result);
-
-			return {
-				traversal: {
-					ancestors,
-					result: declaration?.names.some((variable) => variable.value === name)
-						? null
-						: result,
+			const result = resolveAssignment({
+				node,
+				name,
+				target,
+				cursor: {
+					...cursor,
+					position: { ...cursor.position, path: ancestors },
 				},
-			};
+				previous: previous.result,
+			});
+
+			return { traversal: { ancestors, result } };
 		},
 	}).result;
 }
+
+type AssignmentLookup = {
+	readonly node: SimpleCommandNode;
+	readonly name: string;
+	readonly target: FunctionTarget;
+	readonly cursor: Cursor;
+	readonly previous: FuncArg | null;
+};
+
+function resolveAssignment({
+	node,
+	name,
+	target,
+	cursor,
+	previous,
+}: AssignmentLookup): FuncArg | null {
+	const declaration =
+		node.semantic.role === "declaration" ? node.semantic.declaration : null;
+	const assignments =
+		declaration?.assignments ??
+		(node.invocation.commandName ? [] : node.prefix.prefixAssignments);
+	const result = assignments.reduce((current, assignment) => {
+		if (
+			assignment.target.name.value !== name ||
+			assignment.range.start.offset >= cursor.position.offset
+		) {
+			return current;
+		}
+
+		const raw = assignment.value ? initializer(assignment.value.value) : null;
+
+		if (!raw) {
+			return null;
+		}
+
+		const key =
+			raw === "$REPLY" ? namedReply(node, cursor) : parameterName(raw);
+
+		return assignment.operator === "=" && !assignment.target.subscript
+			? argumentByName(target, key)
+			: null;
+	}, previous);
+
+	return declaration?.names.some((variable) => variable.value === name)
+		? null
+		: result;
+}
+type AliasState = {
+	readonly result: FuncArg | null;
+	readonly ancestors: ReadonlyArray<AstNode>;
+};

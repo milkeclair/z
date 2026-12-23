@@ -16,19 +16,7 @@ export function parameterArgument(
 		}
 
 		if (node.kind === "parameterExpansion") {
-			const direct = argumentByName(target, parameterName(node.raw));
-
-			if (direct) {
-				return direct;
-			}
-
-			const name =
-				node.raw[1] === "{" && node.raw.endsWith("}")
-					? node.raw.slice(2, -1)
-					: "";
-			const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
-
-			return identifier ? aliasArgument({ target, cursor, name }) : null;
+			return expandedParameter({ target, cursor, raw: node.raw });
 		}
 
 		if (node.kind === "variableReference") {
@@ -37,4 +25,25 @@ export function parameterArgument(
 	}
 
 	return null;
+}
+
+function expandedParameter({
+	target,
+	cursor,
+	raw,
+}: {
+	readonly target: FunctionTarget;
+	readonly cursor: Cursor;
+	readonly raw: string;
+}): FuncArg | null {
+	const direct = argumentByName(target, parameterName(raw));
+
+	if (direct) {
+		return direct;
+	}
+
+	const name = raw[1] === "{" && raw.endsWith("}") ? raw.slice(2, -1) : "";
+	const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+
+	return identifier ? aliasArgument({ target, cursor, name }) : null;
 }

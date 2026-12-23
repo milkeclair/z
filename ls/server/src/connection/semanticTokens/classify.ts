@@ -52,10 +52,12 @@ export function classify({
 	}
 
 	const style = tokenStyle(node.kind);
+
 	return style
 		? add({ progress, range: node.range, style, program, maxSpans })
 		: progress;
 }
+
 function tokenStyle(kind: AstNode["kind"]) {
 	switch (kind) {
 		case "commandName":

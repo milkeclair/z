@@ -49,13 +49,7 @@ function checkRename() {
 	expect(renamed.targets.get("first")?.[0].location.uri).toBe(
 		pathToFileURL(path.join(root, "c.zsh")).href,
 	);
-	const fresh = refreshFunctionSnapshot({
-		projectRoot: root,
-		documents: [],
-	});
-
-	expect(renamed.functions).toEqual(fresh.functions);
-	expect(renamed.targets).toEqual(fresh.targets);
+	compareFresh(root, renamed);
 	fs.unlinkSync(path.join(root, "c.zsh"));
 	fs.writeFileSync(path.join(root, "b.zsh"), "print done\n");
 	const removed = refreshFunctionSnapshot({
@@ -103,4 +97,20 @@ function checkLatest() {
 
 		return next;
 	}, initial);
+}
+
+function compareFresh(
+	root: string,
+	renamed: Pick<
+		ReturnType<typeof refreshFunctionSnapshot>,
+		"functions" | "targets"
+	>,
+) {
+	const fresh = refreshFunctionSnapshot({
+		projectRoot: root,
+		documents: [],
+	});
+
+	expect(renamed.functions).toEqual(fresh.functions);
+	expect(renamed.targets).toEqual(fresh.targets);
 }

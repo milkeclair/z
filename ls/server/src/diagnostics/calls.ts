@@ -76,12 +76,11 @@ export function analyzeCalls({
 	context,
 	options = {},
 }: AnalyzeCallsInput): CallAnalysis {
-	const local = localDefinitions(snapshot, file);
-	const scopes = (options.scopes ?? []).map((scope) => ({
-		...scope,
-		definitions: localDefinitions(snapshot, scope.file),
-	}));
-	const origin = scopes.at(-1);
+	const resolve = callResolver({
+		snapshot,
+		file,
+		scopes: options.scopes ?? [],
+	});
 	const mapRange = options.mapRange ?? ((range) => range);
 	const incomplete =
 		file.diagnostics.lexerDiagnostics.length > 0 ||
@@ -91,31 +90,32 @@ export function analyzeCalls({
 		diagnostics: collectArray<Diagnostics>(),
 		targets: makeMap<SimpleCommandNode, FunctionDefinitionNode>(),
 	};
-	const result = commands.reduce((previous, command) => {
-		const word = command.invocation.commandName?.word;
-		const name = word && literalWord(word);
+	const analysis = { resolve, context, options, mapRange, incomplete };
+	const result = commands.reduce<CallAnalysis>(
+		(previous, command) => analyzeCommand({ previous, command, analysis }),
+		initial,
+	);
 
-		if (
-			!word ||
-			!name ||
-			(!word.quoting.quoted && word.raw.startsWith("=")) ||
-			uncertainWord(word, context)
-		) {
-			return previous;
-		}
+	return { diagnostics: result.diagnostics, targets: new Map(result.targets) };
+}
 
-		const inspect = command.prefix.precommandModifiers.some(
-			(modifier) =>
-				modifier.type === "command" &&
-				modifier.options.some(
-					(option) => option.name.includes("v") || option.name.includes("V"),
-				),
-		);
+function callResolver({
+	snapshot,
+	file,
+	scopes: parents,
+}: {
+	readonly snapshot: FunctionSnapshot;
+	readonly file: ZshFileHydration;
+	readonly scopes: readonly CallScope[];
+}) {
+	const local = localDefinitions(snapshot, file);
+	const scopes = parents.map((scope) => ({
+		...scope,
+		definitions: localDefinitions(snapshot, scope.file),
+	}));
+	const origin = scopes.at(-1);
 
-		if (inspect || isAliasReference({ name, word, context })) {
-			return previous;
-		}
-
+	return (name: string, offset: number) => {
 		const inherited = scopes
 			.map((scope) =>
 				localDefinition({
@@ -125,80 +125,172 @@ export function analyzeCalls({
 				}),
 			)
 			.find((target) => target !== undefined);
-		const target = functionCommand(command)
-			? (localDefinition({
-					definitions: local,
-					name,
-					offset: word.range.start.offset,
-				}) ??
-				inherited ??
-				resolveFunction({
-					snapshot,
-					name,
-					cursor: {
-						file: origin?.file ?? file,
-						position: { offset: origin?.offset ?? word.range.start.offset },
-					},
-				})?.definition)
-			: null;
 
-		if (target) {
-			const diagnostics = incomplete
-				? previous.diagnostics
-				: previous.diagnostics.concat(
-						argumentDiagnostics({
-							command,
-							definition: target,
-							context,
-							mapRange,
-						}).filter(
-							(diagnostic) =>
-								!options.ignores ||
-								!ignored({
-									controls: options.ignores,
-									line: word.range.start.line,
-									code: diagnostic.code,
-								}),
-						),
-					);
+		return (
+			localDefinition({
+				definitions: local,
+				name,
+				offset: offset,
+			}) ??
+			inherited ??
+			resolveFunction({
+				snapshot,
+				name,
+				cursor: {
+					file: origin?.file ?? file,
+					position: { offset: origin?.offset ?? offset },
+				},
+			})?.definition
+		);
+	};
+}
 
-			return {
-				diagnostics,
-				targets: setEntry({
-					map: previous.targets,
-					key: command,
-					value: target,
-				}),
-			};
-		}
+type AnalysisContext = {
+	readonly resolve: ReturnType<typeof callResolver>;
+	readonly context: ResolutionContext;
+	readonly options: CallAnalysisOptions;
+	readonly mapRange: (range: SourceRange) => SourceRange;
+	readonly incomplete: boolean;
+};
 
-		if (context.autoloads.has(name) && functionCommand(command)) {
-			return previous;
-		}
+type CommandInput = {
+	readonly previous: CallAnalysis;
+	readonly command: SimpleCommandNode;
+	readonly analysis: AnalysisContext;
+};
 
-		const unknown =
-			isKnownCommand({ name, command, context }) === false &&
-			(!options.ignores ||
-				!ignored({
-					controls: options.ignores,
-					line: word.range.start.line,
+function analyzeCommand({
+	previous,
+	command,
+	analysis,
+}: CommandInput): CallAnalysis {
+	const { context, resolve } = analysis;
+	const word = command.invocation.commandName?.word;
+	const name = word && literalWord(word);
+
+	if (
+		!word ||
+		!name ||
+		(!word.quoting.quoted && word.raw.startsWith("=")) ||
+		uncertainWord(word, context)
+	) {
+		return previous;
+	}
+
+	if (isInspection(command) || isAliasReference({ name, word, context })) {
+		return previous;
+	}
+
+	const target = functionCommand(command)
+		? resolve(name, word.range.start.offset)
+		: null;
+
+	if (target) {
+		return resolvedCall({
+			previous,
+			command,
+			analysis,
+			target,
+			line: word.range.start.line,
+		});
+	}
+
+	return unresolvedCall({
+		previous,
+		command,
+		analysis,
+		name,
+		range: word.range,
+	});
+}
+
+function isInspection(command: Pick<SimpleCommandNode, "prefix">) {
+	return command.prefix.precommandModifiers.some(
+		(modifier) =>
+			modifier.type === "command" &&
+			modifier.options.some(
+				(option) => option.name.includes("v") || option.name.includes("V"),
+			),
+	);
+}
+
+function resolvedCall({
+	previous,
+	command,
+	analysis,
+	target,
+	line,
+}: CommandInput & {
+	readonly target: FunctionDefinitionNode;
+	readonly line: number;
+}): CallAnalysis {
+	const { context, options, incomplete, mapRange } = analysis;
+
+	const diagnostics = incomplete
+		? previous.diagnostics
+		: previous.diagnostics.concat(
+				argumentDiagnostics({
+					command,
+					definition: target,
+					context,
+					mapRange,
+				}).filter(
+					(diagnostic) =>
+						!options.ignores ||
+						!ignored({
+							controls: options.ignores,
+							line: line,
+							code: diagnostic.code,
+						}),
+				),
+			);
+
+	return {
+		diagnostics,
+		targets: setEntry({
+			map: previous.targets,
+			key: command,
+			value: target,
+		}),
+	};
+}
+
+function unresolvedCall({
+	previous,
+	command,
+	analysis,
+	name,
+	range,
+}: CommandInput & {
+	readonly name: string;
+	readonly range: SourceRange;
+}): CallAnalysis {
+	const { context, options, mapRange } = analysis;
+
+	if (context.autoloads.has(name) && functionCommand(command)) {
+		return previous;
+	}
+
+	const unknown =
+		isKnownCommand({ name, command, context }) === false &&
+		(!options.ignores ||
+			!ignored({
+				controls: options.ignores,
+				line: range.start.line,
+				code: "undefined-command",
+			}));
+
+	return unknown
+		? {
+				targets: previous.targets,
+				diagnostics: appendItems(previous.diagnostics, {
+					severity: DiagnosticSeverity.Error,
 					code: "undefined-command",
-				}));
-
-		return unknown
-			? {
-					targets: previous.targets,
-					diagnostics: appendItems(previous.diagnostics, {
-						severity: DiagnosticSeverity.Error,
-						code: "undefined-command",
-						range: protocolRange(mapRange(word.range)),
-						source: "z-ls",
-						message:
-							name + " is not defined in the project or shell environment.",
-					}),
-				}
-			: previous;
-	}, initial);
-
-	return { diagnostics: result.diagnostics, targets: new Map(result.targets) };
+					range: protocolRange(mapRange(range)),
+					source: "z-ls",
+					message:
+						name + " is not defined in the project or shell environment.",
+				}),
+			}
+		: previous;
 }

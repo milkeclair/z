@@ -27,37 +27,7 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
 	const initial = emptyTables();
 	const parsed = produce(initial, (draft) => {
 		loop<number, void>(0, (index) => {
-			const kind = words[index];
-
-			if (kind === "__ZLS_ENV_END__") {
-				draft.valid = true;
-
-				return done(undefined);
-			}
-
-			const name = words[index + 1];
-
-			if (!name) {
-				return done(undefined);
-			}
-
-			if (kind === "option" && name === "command-builtins") {
-				draft.commandBuiltins = true;
-
-				return again(index + 2);
-			}
-
-			const table = Object.hasOwn(TABLE_NAMES, kind)
-				? TABLE_NAMES[kind]
-				: undefined;
-
-			if (!table) {
-				return done(undefined);
-			}
-
-			draft.tables[table].add(name);
-
-			return again(index + 2);
+			return readSymbol({ words, index, draft });
 		});
 	});
 
@@ -89,4 +59,48 @@ function emptyTables() {
 	};
 
 	return initial;
+}
+
+type TableDraft = import("immer").Draft<ReturnType<typeof emptyTables>>;
+
+function readSymbol({
+	words,
+	index,
+	draft,
+}: {
+	readonly words: readonly string[];
+	readonly index: number;
+	readonly draft: TableDraft;
+}) {
+	const kind = words[index];
+
+	if (kind === "__ZLS_ENV_END__") {
+		draft.valid = true;
+
+		return done(undefined);
+	}
+
+	const name = words[index + 1];
+
+	if (!name) {
+		return done(undefined);
+	}
+
+	if (kind === "option" && name === "command-builtins") {
+		draft.commandBuiltins = true;
+
+		return again(index + 2);
+	}
+
+	const table = Object.hasOwn(TABLE_NAMES, kind)
+		? TABLE_NAMES[kind]
+		: undefined;
+
+	if (!table) {
+		return done(undefined);
+	}
+
+	draft.tables[table].add(name);
+
+	return again(index + 2);
 }

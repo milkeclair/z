@@ -57,10 +57,18 @@ export function readIterationBody({
 	readonly closeWord: string;
 }): NodeResult<CompoundContents> {
 	const current = skipTrivia(parserState);
-	const header = readHeader(current, syntax);
+	const parseLoop =
+		currentToken(current).metadata.operatorKind === "arithmeticStart"
+			? readArithmeticHeader
+			: readVariableHeader;
+	const header =
+		syntax === "repeat"
+			? readRepeatHeader(current)
+			: parseLoop(current, syntax);
 	const terms = skipCommandTerm(header.parserState);
 	const ready =
 		syntax === "foreach" ? terms : takeKeyword(terms, "do").parserState;
+
 	const body = context.parseNestedList(ready, endAt(closeWord));
 
 	if (syntax !== "for" && syntax !== "select" && syntax !== "foreach") {
@@ -84,16 +92,4 @@ export function readIterationBody({
 		},
 		parserState: body.parserState,
 	};
-}
-
-function readHeader(current: ParseState, syntax: string) {
-	if (
-		currentToken(current).metadata.operatorKind === "arithmeticStart" &&
-		syntax !== "repeat"
-	) {
-		return readArithmeticHeader(current);
-	}
-	return syntax === "repeat"
-		? readRepeatHeader(current)
-		: readVariableHeader(current, syntax);
 }

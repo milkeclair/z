@@ -114,22 +114,10 @@ export function analyzeEmbeddedCode({
 			});
 		}
 
-		const sourceMap = current.program?.mapping.source;
-		const complete = current.program?.nesting.complete ?? true;
-		const ignores = sourceMap ? collectIgnoreControls(current.file) : undefined;
-		const analysis = analyzeCalls({
+		const { sourceMap, complete, ignores, analysis } = analyzeProgram(
+			current,
 			snapshot,
-			file: current.file,
-			commands: current.scope.calls,
-			context: current.scope.context,
-			options: {
-				scopes: current.scope.scopes,
-				mapRange: sourceMap
-					? (range) => codeRange(sourceMap, range)
-					: undefined,
-				ignores,
-			},
-		});
+		);
 		const reported: AnalysisProgress = {
 			...stepState,
 			pending: stepState.pending.slice(0, -1),
@@ -138,37 +126,77 @@ export function analyzeEmbeddedCode({
 				: stepState.diagnostics,
 		};
 
-		const next = [...analysis.targets].reduce((progress, [command, target]) => {
-			const batch = codeArguments({
-				command,
-				target,
-				context: current.scope.context,
-				maxText: progress.textBudget,
-				allowUnterminated: true,
-			});
-			const bounded = {
-				programs: progress.programs,
-				pending: progress.pending,
-				diagnostics: progress.diagnostics,
-				textBudget: progress.textBudget - batch.inspected,
-			};
-
-			return batch.arguments.reduce(
-				(previous, argument) =>
-					expandArgument({
-						progress: previous,
-						argument,
-						context: {
-							parentScope: { root: file, current, ignores },
-							maxDepth,
-							sourceMap,
-							complete,
-						},
-					}),
-				bounded,
-			);
-		}, reported);
-
-		return again(next);
+		return again(
+			expandTargets({
+				targets: analysis.targets,
+				reported,
+				context: {
+					parentScope: { root: file, current, ignores },
+					maxDepth,
+					sourceMap,
+					complete,
+				},
+			}),
+		);
 	});
+}
+
+function expandTargets({
+	targets,
+	reported,
+	context,
+}: {
+	readonly targets: ReadonlyMap<
+		SimpleCommandNode,
+		import("../zshParser/ast").FunctionDefinitionNode
+	>;
+	readonly reported: AnalysisProgress;
+	readonly context: import("./expandArgument").ExpansionContext;
+}) {
+	const current = context.parentScope.current;
+
+	return [...targets].reduce((progress, [command, target]) => {
+		const batch = codeArguments({
+			command,
+			target,
+			context: current.scope.context,
+			maxText: progress.textBudget,
+			allowUnterminated: true,
+		});
+		const bounded = {
+			programs: progress.programs,
+			pending: progress.pending,
+			diagnostics: progress.diagnostics,
+			textBudget: progress.textBudget - batch.inspected,
+		};
+
+		return batch.arguments.reduce(
+			(previous, argument) =>
+				expandArgument({
+					progress: previous,
+					argument,
+					context,
+				}),
+			bounded,
+		);
+	}, reported);
+}
+
+function analyzeProgram(current: Pending, snapshot: FunctionSnapshot) {
+	const sourceMap = current.program?.mapping.source;
+	const complete = current.program?.nesting.complete ?? true;
+	const ignores = sourceMap ? collectIgnoreControls(current.file) : undefined;
+	const analysis = analyzeCalls({
+		snapshot,
+		file: current.file,
+		commands: current.scope.calls,
+		context: current.scope.context,
+		options: {
+			scopes: current.scope.scopes,
+			mapRange: sourceMap ? (range) => codeRange(sourceMap, range) : undefined,
+			ignores,
+		},
+	});
+
+	return { sourceMap, complete, ignores, analysis };
 }

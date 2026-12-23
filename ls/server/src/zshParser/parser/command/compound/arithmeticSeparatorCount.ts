@@ -27,8 +27,7 @@ export function arithmeticSeparatorCount(text: string): number {
 		}
 
 		if (char === "$" && (text[index + 1] === "(" || text[index + 1] === "{")) {
-			const nested = text[index + 2] === "(" ? "arithmetic" : "paren";
-			const kind = text[index + 1] === "{" ? "brace" : nested;
+			const kind = substitutionKind(text, index);
 
 			return again({
 				index: delimitedEnd({ text, start: index + 1, kind }) ?? text.length,
@@ -47,4 +46,12 @@ export function arithmeticSeparatorCount(text: string): number {
 
 		return again({ index: index + 1, count: count + (char === ";" ? 1 : 0) });
 	});
+}
+
+function substitutionKind(text: string, index: number) {
+	if (text[index + 1] === "{") {
+		return "brace";
+	}
+
+	return text[index + 2] === "(" ? "arithmetic" : "paren";
 }

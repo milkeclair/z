@@ -45,6 +45,10 @@ function checkEmpty() {
 		).toBe(point);
 	}
 
+	checkEscapedOffset();
+}
+
+function checkEscapedOffset() {
 	const content = "run code=$'\\x67reet'";
 	const file = hydrateFile({
 		sourceFile: "x",

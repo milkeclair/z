@@ -56,38 +56,8 @@ export function hydrateAst({
 
 	return mapAst({
 		file: ast,
-		transform: (node: AstNode): AstNode => {
-			if (node.kind === "docBlock") {
-				const original = documents.get(node.range.start.offset);
-
-				if (original) {
-					const hydrated: HydratedDocBlock = { ...node, hydration: original };
-
-					return hydrated;
-				}
-			} else if (node.kind === "comment") {
-				const directive = exampleComments.has(node.range.start.offset)
-					? null
-					: parseDirective(node, options);
-
-				if (directive) {
-					const hydrated: HydratedComment = {
-						...node,
-						hydration: { kind: "controlComment", directives: [directive] },
-					};
-
-					return hydrated;
-				}
-
-				if (isHydratedComment(node)) {
-					const { hydration: _hydration, ...syntax } = node;
-
-					return syntax;
-				}
-			}
-
-			return node;
-		},
+		transform: (node) =>
+			hydrateNode({ node, documents, exampleComments, options }),
 		shouldVisit: (node) => {
 			if (node.kind !== "listItem") {
 				return true;
@@ -130,4 +100,51 @@ function documentationIndex({
 	);
 
 	return { documents, documentedFunctions, exampleComments };
+}
+
+function hydrateNode({
+	node,
+	documents,
+	exampleComments,
+	options,
+}: {
+	readonly node: AstNode;
+	readonly documents: ReadonlyMap<number, FunctionDocumentation>;
+	readonly exampleComments: ReadonlySet<number>;
+	readonly options: HydrationOptions;
+}): AstNode {
+	if (node.kind === "docBlock") {
+		const original = documents.get(node.range.start.offset);
+
+		if (original) {
+			const hydrated: HydratedDocBlock = { ...node, hydration: original };
+
+			return hydrated;
+		}
+	}
+
+	if (node.kind !== "comment") {
+		return node;
+	}
+
+	const directive = exampleComments.has(node.range.start.offset)
+		? null
+		: parseDirective(node, options);
+
+	if (directive) {
+		const hydrated: HydratedComment = {
+			...node,
+			hydration: { kind: "controlComment", directives: [directive] },
+		};
+
+		return hydrated;
+	}
+
+	if (isHydratedComment(node)) {
+		const { hydration: _hydration, ...syntax } = node;
+
+		return syntax;
+	}
+
+	return node;
 }

@@ -47,68 +47,21 @@ export function readComment({
 			info.start > docState.section.indent
 		)
 	) {
-		const finished = finishSection(docState, source);
+		return beginSection({ docState, source, comment, header, info });
+	}
 
-		return {
-			...finished,
-			section: {
-				kind: header.kind,
-				indent: info.start,
-				first: comment,
-				last: comment,
-				text: collectArray([payload.slice(header.length).trimStart()]),
-			},
-			exampleComments:
-				header.kind === "example"
-					? addValue(finished.exampleComments, comment.range.start.offset)
-					: finished.exampleComments,
-		};
+	if (docState.section?.kind === "example") {
+		return appendExample(docState, comment);
 	}
 
 	const section = docState.section;
-
-	if (section?.kind === "example") {
-		const content = comment.text.replace(/^# ?/, "");
-
-		return {
-			...docState,
-			section: {
-				...section,
-				last: comment,
-				text: appendItems(section.text, content),
-			},
-			exampleComments: addValue(
-				docState.exampleComments,
-				comment.range.start.offset,
-			),
-		};
-	}
 
 	if (parseDirective(comment, options)) {
 		return docState;
 	}
 
 	if (payload.startsWith("$")) {
-		const finished = finishSection(docState, source);
-		const parameter = parseParameter(comment);
-
-		return parameter
-			? {
-					...finished,
-					sections: {
-						...finished.sections,
-						parameters: appendItems(finished.sections.parameters, parameter),
-					},
-				}
-			: {
-					...finished,
-					diagnostics: appendItems(finished.diagnostics, {
-						kind: "invalidParameterDoc",
-						range: comment.range,
-						message:
-							"Expected $parameter[?]: description, optionally with [code] before the colon",
-					}),
-				};
+		return appendParameter({ comment, docState, source });
 	}
 
 	if (section) {
@@ -134,4 +87,94 @@ export function readComment({
 			}),
 		},
 	};
+}
+
+type SectionInput = {
+	readonly docState: DocumentationProgress;
+	readonly source: string;
+	readonly comment: CommentNode;
+	readonly header: NonNullable<ReturnType<typeof sectionHeader>>;
+	readonly info: ReturnType<typeof commentPayload>;
+};
+
+function beginSection({
+	docState,
+	source,
+	comment,
+	header,
+	info,
+}: SectionInput): DocumentationProgress {
+	const payload = info.text;
+	const finished = finishSection(docState, source);
+
+	return {
+		...finished,
+		section: {
+			kind: header.kind,
+			indent: info.start,
+			first: comment,
+			last: comment,
+			text: collectArray([payload.slice(header.length).trimStart()]),
+		},
+		exampleComments:
+			header.kind === "example"
+				? addValue(finished.exampleComments, comment.range.start.offset)
+				: finished.exampleComments,
+	};
+}
+
+function appendExample(
+	docState: DocumentationProgress,
+	comment: CommentNode,
+): DocumentationProgress {
+	const section = docState.section;
+
+	if (!section) {
+		return docState;
+	}
+
+	const content = comment.text.replace(/^# ?/, "");
+
+	return {
+		...docState,
+		section: {
+			...section,
+			last: comment,
+			text: appendItems(section.text, content),
+		},
+		exampleComments: addValue(
+			docState.exampleComments,
+			comment.range.start.offset,
+		),
+	};
+}
+
+function appendParameter({
+	comment,
+	docState,
+	source,
+}: Pick<
+	SectionInput,
+	"comment" | "docState" | "source"
+>): DocumentationProgress {
+	const finished = finishSection(docState, source);
+	const parameter = parseParameter(comment);
+
+	return parameter
+		? {
+				...finished,
+				sections: {
+					...finished.sections,
+					parameters: appendItems(finished.sections.parameters, parameter),
+				},
+			}
+		: {
+				...finished,
+				diagnostics: appendItems(finished.diagnostics, {
+					kind: "invalidParameterDoc",
+					range: comment.range,
+					message:
+						"Expected $parameter[?]: description, optionally with [code] before the colon",
+				}),
+			};
 }

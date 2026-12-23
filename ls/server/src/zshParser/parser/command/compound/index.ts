@@ -73,19 +73,21 @@ export function parseCompoundCommand({
 	});
 }
 
+type CompoundRecovery = {
+	readonly parserState: ParseState;
+	readonly result: NodeResult<CompoundCommandNode>;
+	readonly context: ParserContext;
+	readonly readBodyRedirects: boolean;
+	readonly closeWord: string;
+};
+
 function recoverCompound({
 	parserState,
 	result,
 	context,
 	readBodyRedirects,
 	closeWord,
-}: {
-	readonly parserState: ParseState;
-	readonly result: NodeResult<CompoundCommandNode>;
-	readonly context: ParserContext;
-	readonly readBodyRedirects: boolean;
-	readonly closeWord: string;
-}): NodeResult<CompoundCommandNode> {
+}: CompoundRecovery): NodeResult<CompoundCommandNode> {
 	const boundary = findLineBoundary(
 		parserState.input.tokens,
 		parserState.index,

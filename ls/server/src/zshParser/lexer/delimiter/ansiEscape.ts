@@ -68,33 +68,7 @@ function escapeValue(raw: string, prefix: EscapePrefix): Escape {
 		escapedCharacter &&
 		(octal || char === "x" || char === "u" || char === "U")
 	) {
-		const digits = octal ? "01234567" : "0123456789abcdef";
-		const first = octal ? index : index + 1;
-		const limit = octal ? OCTAL_WIDTH : ESCAPE_DIGITS[char];
-		const boundary = Math.min(raw.length, first + limit);
-		const end =
-			numberRange({ start: first, end: boundary }).find(
-				(cursor) => !digits.includes(raw[cursor].toLowerCase()),
-			) ?? boundary;
-
-		if (end > first) {
-			const code = Number.parseInt(
-				raw.slice(first, end),
-				octal ? OCTAL_RADIX : HEX_RADIX,
-			);
-			const byte = octal || char === "x";
-
-			return {
-				end,
-				byte,
-				valid: byte || validScalar(code),
-				value: String.fromCodePoint(
-					byte ? code & 255 : Math.min(code, MAX_CODE_POINT),
-				),
-			};
-		}
-
-		return { value: "\0", byte: true, valid: true, end: index + 1 };
+		return numericEscape({ raw, index, char, octal });
 	}
 
 	return {
@@ -126,4 +100,44 @@ export function ansiEscape(raw: string, start: number): Escape {
 		),
 		byte: true,
 	};
+}
+
+function numericEscape({
+	raw,
+	index,
+	char,
+	octal,
+}: {
+	readonly raw: string;
+	readonly index: number;
+	readonly char: string;
+	readonly octal: boolean;
+}): Escape {
+	const digits = octal ? "01234567" : "0123456789abcdef";
+	const first = octal ? index : index + 1;
+	const limit = octal ? OCTAL_WIDTH : ESCAPE_DIGITS[char];
+	const boundary = Math.min(raw.length, first + limit);
+	const end =
+		numberRange({ start: first, end: boundary }).find(
+			(cursor) => !digits.includes(raw[cursor].toLowerCase()),
+		) ?? boundary;
+
+	if (end > first) {
+		const code = Number.parseInt(
+			raw.slice(first, end),
+			octal ? OCTAL_RADIX : HEX_RADIX,
+		);
+		const byte = octal || char === "x";
+
+		return {
+			end,
+			byte,
+			valid: byte || validScalar(code),
+			value: String.fromCodePoint(
+				byte ? code & 255 : Math.min(code, MAX_CODE_POINT),
+			),
+		};
+	}
+
+	return { value: "\0", byte: true, valid: true, end: index + 1 };
 }

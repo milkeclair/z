@@ -58,29 +58,12 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
 		return null;
 	}
 
-	const valueType: "code" | undefined = annotation ? "code" : undefined;
-	const base = {
-		range: comment.range,
-		raw: comment.text,
-		annotation: {
-			...(valueType
-				? {
-						valueType,
-						...(annotation?.literalValues.length
-							? { literalValues: annotation.literalValues }
-							: {}),
-					}
-				: {}),
-			optional,
-			description: text.slice(cursor + 1).trim(),
-			markerRange: rangeWithinText({
-				range: comment.range,
-				text: comment.text,
-				startOffset: payload.start,
-				endOffset: payload.start + markerEnd,
-			}),
-		},
-	};
+	const base = parameterBase({
+		comment,
+		payload,
+		markerEnd,
+		syntax: { cursor, annotation, optional, name },
+	});
 
 	if (isDigit(first)) {
 		const position = Number(name);
@@ -113,4 +96,43 @@ function parameterSyntax(text: string, markerEnd: number) {
 		: beforeType;
 
 	return { cursor, annotation, optional, name };
+}
+
+function parameterBase({
+	comment,
+	payload,
+	markerEnd,
+	syntax,
+}: {
+	readonly comment: CommentNode;
+	readonly payload: ReturnType<typeof commentPayload>;
+	readonly markerEnd: number;
+	readonly syntax: ReturnType<typeof parameterSyntax>;
+}) {
+	const { cursor, annotation, optional } = syntax;
+	const text = payload.text;
+	const valueType: "code" | undefined = annotation ? "code" : undefined;
+
+	return {
+		range: comment.range,
+		raw: comment.text,
+		annotation: {
+			...(valueType
+				? {
+						valueType,
+						...(annotation?.literalValues.length
+							? { literalValues: annotation.literalValues }
+							: {}),
+					}
+				: {}),
+			optional,
+			description: text.slice(cursor + 1).trim(),
+			markerRange: rangeWithinText({
+				range: comment.range,
+				text: comment.text,
+				startOffset: payload.start,
+				endOffset: payload.start + markerEnd,
+			}),
+		},
+	};
 }
