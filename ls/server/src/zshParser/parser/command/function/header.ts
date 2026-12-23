@@ -1,11 +1,7 @@
 import { appendItems, collectArray } from "../../../../util/collections";
 import { again, done, loop } from "../../../../util/loop";
-import type {
-	FunctionDefinitionForm,
-	OptionNode,
-	WordNode,
-} from "../../../ast";
-import type { SourceRange, Token } from "../../../lexer";
+import type { FunctionHeader, OptionNode, WordNode } from "../../../ast";
+import type { Token } from "../../../lexer";
 import { optionFromToken } from "../../option";
 import type { ParseState } from "../../state";
 import {
@@ -18,41 +14,38 @@ import { createWordNode } from "../../word";
 import { isFunctionKeyword } from "./detect";
 
 type HeaderResult = {
-	readonly form: FunctionDefinitionForm;
-	readonly options: readonly OptionNode[];
-	readonly names: readonly WordNode[];
-	readonly openParen: SourceRange | null;
-	readonly closeParen: SourceRange | null;
+	readonly header: Omit<FunctionHeader, "leadingDoc">;
+	readonly parserState: ParseState;
+};
+
+type ParenthesisResult = {
+	readonly parentheses: FunctionHeader["parentheses"];
 	readonly parserState: ParseState;
 };
 
 export function readFunctionHeader(parserState: ParseState): HeaderResult {
-	if (isFunctionKeyword(currentToken(parserState))) {
-		return readKeywordHeader(parserState);
-	} else {
-		return readShellHeader(parserState);
-	}
-}
-
-function readKeywordHeader(parserState: ParseState): HeaderResult {
-	const afterKeyword = skipTrivia(advanceState(parserState));
-	const options = readFunctionOptions({
-		parserState: afterKeyword,
-		options: [],
-	});
-	const names = readFunctionNames({
-		parserState: options.parserState,
+	const hasKeyword = isFunctionKeyword(currentToken(parserState));
+	const { options, parserState: beforeNames } = hasKeyword
+		? readFunctionOptions({
+				parserState: advanceState(parserState),
+				options: [],
+			})
+		: { options: [], parserState };
+	const { names, parserState: afterNames } = readFunctionNames({
+		parserState: beforeNames,
 		names: [],
 	});
-	const parens = readOptionalParens(names.parserState);
+	const { parentheses, parserState: afterHeader } =
+		readOptionalParens(afterNames);
 
 	return {
-		form: "functionKeyword",
-		options: options.options,
-		names: names.names,
-		openParen: parens.openParen,
-		closeParen: parens.closeParen,
-		parserState: parens.parserState,
+		header: {
+			form: hasKeyword ? "functionKeyword" : "shCompatible",
+			options,
+			names,
+			parentheses,
+		},
+		parserState: afterHeader,
 	};
 }
 
@@ -125,18 +118,13 @@ function readFunctionNames({
 	});
 }
 
-function readOptionalParens(parserState: ParseState): {
-	readonly openParen: SourceRange | null;
-	readonly closeParen: SourceRange | null;
-	readonly parserState: ParseState;
-} {
+function readOptionalParens(parserState: ParseState): ParenthesisResult {
 	const current = skipTrivia(parserState);
 	const openParen = currentToken(current);
 
 	if (openParen.operatorKind !== "leftParen") {
 		return {
-			openParen: null,
-			closeParen: null,
+			parentheses: { open: null, close: null },
 			parserState: current,
 		};
 	} else {
@@ -147,18 +135,13 @@ function readOptionalParens(parserState: ParseState): {
 function readCloseParen(
 	parserState: ParseState,
 	openParen: Token,
-): {
-	readonly openParen: SourceRange;
-	readonly closeParen: SourceRange | null;
-	readonly parserState: ParseState;
-} {
+): ParenthesisResult {
 	const closeState = skipTrivia(advanceState(parserState));
 	const closeParen = currentToken(closeState);
 
 	if (closeParen.operatorKind === "rightParen") {
 		return {
-			openParen: openParen.range,
-			closeParen: closeParen.range,
+			parentheses: { open: openParen.range, close: closeParen.range },
 			parserState: advanceState(closeState),
 		};
 	} else {
@@ -170,26 +153,8 @@ function readCloseParen(
 		});
 
 		return {
-			openParen: openParen.range,
-			closeParen: null,
+			parentheses: { open: openParen.range, close: null },
 			parserState: diagnosed,
 		};
 	}
-}
-
-function readShellHeader(parserState: ParseState): HeaderResult {
-	const names = readFunctionNames({
-		parserState,
-		names: [],
-	});
-	const parens = readOptionalParens(names.parserState);
-
-	return {
-		form: "shCompatible",
-		options: [],
-		names: names.names,
-		openParen: parens.openParen,
-		closeParen: parens.closeParen,
-		parserState: parens.parserState,
-	};
 }

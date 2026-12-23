@@ -1,86 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { commandFromItem, parse } from "./helper";
+import { commandFromItem, itemCommand, parse } from "./helper";
 
 describe("Parser.parse", () => {
-	describe("関数定義を解析する場合", functionCases);
+	describe("関数の本体を解析する場合", bodyCases);
+	describe("関数の直後にリダイレクトがある場合", redirectCases);
+	describe("関数定義と同じ行にコメントがある場合", inlineCases);
+	describe("関数定義の前にコメントがある場合", leadingCases);
 });
 
-function functionCases() {
-	test("sh互換の関数定義はFunctionDefinitionNodeになる", () => {
-		const command = commandFromItem(
-			parse("foo() { echo hi }\n").ast.body.items[0],
-		);
-
-		expect(command).toMatchObject({
-			kind: "functionDefinition",
-			form: "shCompatible",
-			names: [
-				{
-					raw: "foo",
-				},
-			],
-			openParen: {
-				start: {
-					offset: 3,
-				},
-				end: {
-					offset: 4,
-				},
-			},
-			closeParen: {
-				start: {
-					offset: 4,
-				},
-				end: {
-					offset: 5,
-				},
-			},
-			body: {
-				kind: "groupCommand",
-				body: {
-					items: [
-						{
-							sublist: {
-								first: {
-									first: {
-										kind: "simpleCommand",
-										commandName: {
-											value: "echo",
-										},
-									},
-								},
-							},
-						},
-					],
-				},
-			},
-		});
-	});
-
-	test("function形式はoptionと複数nameを保持する", () => {
-		const command = commandFromItem(
-			parse("function -T foo bar () { echo hi }\n").ast.body.items[0],
-		);
-
-		expect(command).toMatchObject({
-			kind: "functionDefinition",
-			form: "functionKeyword",
-			options: [
-				{
-					name: "-T",
-				},
-			],
-			names: [
-				{
-					raw: "foo",
-				},
-				{
-					raw: "bar",
-				},
-			],
-		});
-	});
-
+function bodyCases() {
 	test("関数定義のbodyはcommandも持てる", () => {
 		const command = commandFromItem(parse("foo() echo hi\n").ast.body.items[0]);
 
@@ -95,43 +23,46 @@ function functionCases() {
 		});
 	});
 
-	test("関数body内の空配列代入は関数定義として誤検出しない", () => {
+	test("関数内の空配列代入を関数定義と誤認しない", () => {
 		const result = parse("foo() {\n  values=()\n}\n");
 		const command = commandFromItem(result.ast.body.items[0]);
-
 		expect(result.diagnostics).toEqual([]);
-		expect(command).toMatchObject({
-			kind: "functionDefinition",
-			body: {
-				kind: "groupCommand",
-				body: {
-					items: [
-						{
-							sublist: {
-								first: {
-									first: {
-										kind: "simpleCommand",
-										prefixAssignments: [
-											{
-												name: { value: "values" },
-												value: {
-													value: {
-														raw: "()",
-													},
-												},
-											},
-										],
-										commandName: null,
-									},
-								},
-							},
-						},
-					],
-				},
-			},
+
+		if (
+			command.kind !== "functionDefinition" ||
+			command.body.kind !== "groupCommand"
+		) {
+			throw new Error("関数の本体がグループではありません");
+		}
+
+		expect(itemCommand(command.body.body.items[0])).toMatchObject({
+			prefixAssignments: [
+				{ name: { value: "values" }, value: { value: { raw: "()" } } },
+			],
+			commandName: null,
 		});
 	});
 
+	test("bodyがない関数定義はdiagnosticsを返す", () => {
+		const result = parse("foo()\n");
+		const command = commandFromItem(result.ast.body.items[0]);
+
+		expect(command).toMatchObject({
+			kind: "functionDefinition",
+			body: {
+				kind: "unknown",
+				reason: "missingFunctionBody",
+			},
+		});
+		expect(result.diagnostics).toMatchObject([
+			{
+				kind: "missingFunctionBody",
+			},
+		]);
+	});
+}
+
+function redirectCases() {
 	test("関数定義後のredirectはpostBodyRedirectsに入る", () => {
 		const command = commandFromItem(
 			parse("foo() { echo hi } > out\n").ast.body.items[0],
@@ -160,7 +91,9 @@ function functionCases() {
 		});
 		expect(result.ast.body.items).toHaveLength(2);
 	});
+}
 
+function inlineCases() {
 	test("関数定義後のinline commentはfunctionDefinitionのrangeに含めない", () => {
 		const source = "foo() { echo hi } # zls: ignore\n";
 		const result = parse(source);
@@ -172,15 +105,17 @@ function functionCases() {
 		]);
 		expect(command).toMatchObject({
 			kind: "functionDefinition",
+			header: { leadingDoc: null },
 			range: {
 				end: {
 					offset: "foo() { echo hi }".length,
 				},
 			},
-			leadingDoc: null,
 		});
 	});
+}
 
+function leadingCases() {
 	test("関数直前の連続commentはDocBlockとして接続する", () => {
 		const command = commandFromItem(
 			parse("# one\n# two\nfoo() { echo hi }\n").ast.body.items[0],
@@ -188,16 +123,18 @@ function functionCases() {
 
 		expect(command).toMatchObject({
 			kind: "functionDefinition",
-			leadingDoc: {
-				kind: "docBlock",
-				comments: [
-					{
-						text: "# one",
-					},
-					{
-						text: "# two",
-					},
-				],
+			header: {
+				leadingDoc: {
+					kind: "docBlock",
+					comments: [
+						{
+							text: "# one",
+						},
+						{
+							text: "# two",
+						},
+					],
+				},
 			},
 		});
 	});
@@ -209,25 +146,7 @@ function functionCases() {
 
 		expect(command).toMatchObject({
 			kind: "functionDefinition",
-			leadingDoc: null,
+			header: { leadingDoc: null },
 		});
-	});
-
-	test("bodyがない関数定義はdiagnosticsを返す", () => {
-		const result = parse("foo()\n");
-		const command = commandFromItem(result.ast.body.items[0]);
-
-		expect(command).toMatchObject({
-			kind: "functionDefinition",
-			body: {
-				kind: "unknown",
-				reason: "missingFunctionBody",
-			},
-		});
-		expect(result.diagnostics).toMatchObject([
-			{
-				kind: "missingFunctionBody",
-			},
-		]);
 	});
 }

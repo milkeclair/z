@@ -63,7 +63,7 @@ function traversalCases() {
 		).toHaveLength(1);
 		const definition = findAll(file, "functionDefinition")[0];
 
-		expect(definition.leadingDoc?.comments[0]).toBe(file.comments[0]);
+		expect(definition.header.leadingDoc?.comments[0]).toBe(file.comments[0]);
 		expect(related.filter((node) => node === file.comments[0])).toHaveLength(1);
 	});
 

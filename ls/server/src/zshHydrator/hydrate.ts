@@ -47,7 +47,8 @@ export function isHydratedComment(node: CommentNode): node is HydratedComment {
 export function documentationOf(
 	node: FunctionDefinitionNode | DocBlockNode,
 ): FunctionDocumentation | null {
-	const block = node.kind === "functionDefinition" ? node.leadingDoc : node;
+	const block =
+		node.kind === "functionDefinition" ? node.header.leadingDoc : node;
 
 	return block && isHydratedDocBlock(block) ? block.hydration : null;
 }
@@ -64,8 +65,8 @@ export function hydrateAst(
 	definitions = findAll(ast, "functionDefinition"),
 ): FileNode {
 	const documentedFunctions = definitions.flatMap((definition) =>
-		definition.leadingDoc
-			? [{ definition, leadingDoc: definition.leadingDoc }]
+		definition.header.leadingDoc
+			? [{ definition, leadingDoc: definition.header.leadingDoc }]
 			: [],
 	);
 	const parsed = documentedFunctions.map(({ leadingDoc }) => ({

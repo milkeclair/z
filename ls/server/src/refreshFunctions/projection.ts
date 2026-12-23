@@ -73,7 +73,7 @@ export function projectFileFunctions(
 			});
 		const view = legacyDocumentation(documentation);
 
-		return definition.names.map((word) => {
+		return definition.header.names.map((word) => {
 			const info = {
 				name: word.raw,
 				file: entry.file,

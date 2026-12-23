@@ -22,7 +22,7 @@ const location = locate(result.query, 3);
 ## 付加するドキュメント
 
 ```text
-FunctionDefinition.leadingDoc
+FunctionDefinition.header.leadingDoc
   comments -> original CommentNodes
   hydration: FunctionDocumentation
     description: DocDescription[]

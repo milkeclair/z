@@ -133,7 +133,7 @@ function classify({
 	}
 
 	if (node.kind === "functionDefinition") {
-		return node.names.reduce(
+		return node.header.names.reduce(
 			(current, name) =>
 				add({
 					progress: current,

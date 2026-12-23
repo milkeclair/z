@@ -149,8 +149,8 @@ export function astContractViolations({
 					]
 				: [];
 		const docs =
-			node.kind === "functionDefinition" && node.leadingDoc
-				? node.leadingDoc.comments
+			node.kind === "functionDefinition" && node.header.leadingDoc
+				? node.header.leadingDoc.comments
 						.filter(
 							(comment) => comments.get(comment.range.start.offset) !== comment,
 						)

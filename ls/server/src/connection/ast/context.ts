@@ -116,7 +116,9 @@ function declarationAt(
 			continue;
 		}
 
-		const word = node.names.find((name) => inside(name.range, cursor.offset));
+		const word = node.header.names.find((name) =>
+			inside(name.range, cursor.offset),
+		);
 
 		if (!word) {
 			return null;
@@ -149,7 +151,7 @@ export function ownerFunction(
 		return null;
 	}
 
-	for (const word of definition.names) {
+	for (const word of definition.header.names) {
 		const name = literalWord(word);
 		const target = name
 			? (cursor.program?.targets ?? cursor.targets ?? snapshot.targets)

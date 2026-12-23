@@ -199,7 +199,7 @@ function compoundCommandCases() {
 		expect(command.postBodyRedirects[0].target?.raw).toBe("out");
 		expect(
 			findAll(result.ast, "functionDefinition").map(
-				(node) => node.names[0].raw,
+				(node) => node.header.names[0].raw,
 			),
 		).toEqual(["first", "second", "third"]);
 	});
@@ -456,11 +456,13 @@ function compoundCommandCases() {
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "functionDefinition",
-			names: [
-				{
-					raw: "foo",
-				},
-			],
+			header: {
+				names: [
+					{
+						raw: "foo",
+					},
+				],
+			},
 		});
 	});
 

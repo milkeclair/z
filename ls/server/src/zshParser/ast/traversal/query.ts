@@ -33,7 +33,7 @@ export function createQueryContext(
 			? []
 			: (definitions ?? findAll(file, "functionDefinition")).flatMap(
 					(target) => {
-						const docBlock = target.leadingDoc;
+						const docBlock = target.header.leadingDoc;
 
 						if (!docBlock) {
 							return [];
@@ -197,8 +197,8 @@ function positionScore(node: AstNode, offset: number): PositionScore {
 			return fallback;
 		case "functionDefinition":
 			return (
-				mark(node.openParen, offset) ??
-				mark(node.closeParen, offset) ??
+				mark(node.header.parentheses.open, offset) ??
+				mark(node.header.parentheses.close, offset) ??
 				fallback
 			);
 		case "groupCommand":

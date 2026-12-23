@@ -87,8 +87,8 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 			);
 		case "functionDefinition":
 			return many(
-				fromArray(node.options),
-				fromArray(node.names),
+				fromArray(node.header.options),
+				fromArray(node.header.names),
 				one(node.body),
 				fromArray(node.postBodyRedirects),
 			);
@@ -189,7 +189,7 @@ function relatedOnly(node: AstNode): ChildCursor | null {
 		case "file":
 			return fromArray(node.comments);
 		case "functionDefinition":
-			return one(node.leadingDoc);
+			return one(node.header.leadingDoc);
 		case "docBlock":
 			return fromArray(node.comments);
 		case "simpleCommand":

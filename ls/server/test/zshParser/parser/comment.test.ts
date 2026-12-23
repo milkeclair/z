@@ -37,7 +37,7 @@ function commentCases() {
 
 		expect(command).toMatchObject({
 			kind: "functionDefinition",
-			leadingDoc: null,
+			header: { leadingDoc: null },
 		});
 	});
 }

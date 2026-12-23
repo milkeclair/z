@@ -205,7 +205,7 @@ function fileHydrationCases() {
 		expect(real && directivesOf(real)).toMatchObject([
 			{ namespace: "zls", command: "ignore", arguments: [{ value: "real" }] },
 		]);
-		const first = definitions[0].leadingDoc?.comments[0];
+		const first = definitions[0].header.leadingDoc?.comments[0];
 
 		expect(first).toBe(comments[0]);
 		const location = locate(result.query, comments[0].range.start.offset + 2);

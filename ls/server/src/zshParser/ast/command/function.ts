@@ -8,15 +8,21 @@ import type { CommandNode } from "./index";
 
 export type FunctionDefinitionForm = "functionKeyword" | "shCompatible";
 
-export type FunctionDefinitionNode = BaseNode<"functionDefinition"> & {
+export type FunctionHeader = {
 	readonly form: FunctionDefinitionForm;
 	readonly options: readonly OptionNode[];
 	readonly names: readonly WordNode[];
-	readonly openParen: SourceRange | null;
-	readonly closeParen: SourceRange | null;
+	readonly parentheses: {
+		readonly open: SourceRange | null;
+		readonly close: SourceRange | null;
+	};
+	readonly leadingDoc: DocBlockNode | null;
+};
+
+export type FunctionDefinitionNode = BaseNode<"functionDefinition"> & {
+	readonly header: FunctionHeader;
 	readonly body: FunctionBodyNode;
 	readonly postBodyRedirects: readonly RedirectNode[];
-	readonly leadingDoc: DocBlockNode | null;
 };
 
 export type FunctionBodyNode = CommandNode;
