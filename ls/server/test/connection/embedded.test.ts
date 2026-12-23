@@ -438,7 +438,8 @@ function editingCases() {
 			});
 
 			expect(outer.lexerDiagnostics).toEqual([]);
-			const word = findAll(outer.ast, "simpleCommand")[0].arguments[0];
+			const word = findAll(outer.ast, "simpleCommand")[0].invocation
+				.arguments[0];
 			const decoded = decodeLiteral(word);
 
 			if (!decoded) {
@@ -452,11 +453,13 @@ function editingCases() {
 			});
 			const command = findAll(inner.ast, "simpleCommand")[0];
 
-			if (!command.commandName) {
+			if (!command.invocation.commandName) {
 				throw new Error("command expected");
 			}
 
-			expect(literalWord(command.commandName.word)).toBe("hello world");
+			expect(literalWord(command.invocation.commandName.word)).toBe(
+				"hello world",
+			);
 		}
 	});
 
@@ -571,7 +574,8 @@ function nestedCases() {
 				});
 
 				expect(file.lexerDiagnostics).toEqual([]);
-				const argument = findAll(file.ast, "simpleCommand")[0].arguments[0];
+				const argument = findAll(file.ast, "simpleCommand")[0].invocation
+					.arguments[0];
 				const decoded = decodeLiteral(argument);
 
 				if (!decoded) {
@@ -585,7 +589,8 @@ function nestedCases() {
 				file: "x",
 				content: text,
 			});
-			const word = findAll(file.ast, "simpleCommand")[0].commandName?.word;
+			const word = findAll(file.ast, "simpleCommand")[0].invocation.commandName
+				?.word;
 
 			if (!word) {
 				throw new Error("command expected");

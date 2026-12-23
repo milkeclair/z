@@ -181,7 +181,7 @@ export function callAt(cursor: Cursor): SimpleCommandNode | null {
 }
 
 export function functionCommand(command: SimpleCommandNode): boolean {
-	return !command.precommandModifiers.some(
+	return !command.prefix.precommandModifiers.some(
 		(modifier) => modifier.type === "builtin" || modifier.type === "command",
 	);
 }

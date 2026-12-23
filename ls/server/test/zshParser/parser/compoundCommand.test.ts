@@ -20,7 +20,9 @@ function compoundCommandCases() {
 			throw new Error("for required");
 		}
 
-		expect(command.arithmetic?.raw).toBe("((i=" + expression + "; i<4; i++))");
+		expect(command.header.arithmetic?.raw).toBe(
+			"((i=" + expression + "; i<4; i++))",
+		);
 	});
 
 	test("三段の算術括弧をforヘッダの終端と区別する", () => {
@@ -36,7 +38,9 @@ function compoundCommandCases() {
 			throw new Error("for required");
 		}
 
-		expect(command.arithmetic?.raw).toBe("((i=" + expression + "; i<4; i++))");
+		expect(command.header.arithmetic?.raw).toBe(
+			"((i=" + expression + "; i<4; i++))",
+		);
 	});
 
 	test("repeatの回数不足を診断する", () => {
@@ -96,10 +100,10 @@ function compoundCommandCases() {
 			throw new Error("for required");
 		}
 
-		expect(command.arithmetic?.raw).toBe("((i=(1+(2)); i<4; i++))");
-		expect(findAll(command.body, "simpleCommand")[0].commandName?.value).toBe(
-			"print",
-		);
+		expect(command.header.arithmetic?.raw).toBe("((i=(1+(2)); i<4; i++))");
+		expect(
+			findAll(command.body, "simpleCommand")[0].invocation.commandName?.value,
+		).toBe("print");
 	});
 
 	test("forの変数不足を診断する", () => {
@@ -138,8 +142,8 @@ function compoundCommandCases() {
 			throw new Error("for command required");
 		}
 
-		expect(command.variables).toHaveLength(1);
-		expect(command.words?.length).toBeGreaterThan(0);
+		expect(command.header.variables).toHaveLength(1);
+		expect(command.header.words?.length).toBeGreaterThan(0);
 	});
 
 	test("inという名前のループ変数を保持する", () => {
@@ -154,8 +158,8 @@ function compoundCommandCases() {
 			throw new Error("for command required");
 		}
 
-		expect(command.variables).toHaveLength(1);
-		expect(command.words?.length).toBeGreaterThan(0);
+		expect(command.header.variables).toHaveLength(1);
+		expect(command.header.words?.length).toBeGreaterThan(0);
 	});
 
 	test("括弧で囲んだ列挙値を保持する", () => {
@@ -170,8 +174,8 @@ function compoundCommandCases() {
 			throw new Error("for command required");
 		}
 
-		expect(command.variables).toHaveLength(1);
-		expect(command.words?.length).toBeGreaterThan(0);
+		expect(command.header.variables).toHaveLength(1);
+		expect(command.header.words?.length).toBeGreaterThan(0);
 	});
 
 	test("repeatのdo形式が未終端なら構文診断を返す", () => {
@@ -196,7 +200,7 @@ function compoundCommandCases() {
 		expect(command.branches[0].condition.items).toHaveLength(1);
 		expect(command.branches[1].body.items).toHaveLength(1);
 		expect(command.elseBody?.items).toHaveLength(1);
-		expect(command.postBodyRedirects[0].target?.raw).toBe("out");
+		expect(command.syntax.postBodyRedirects[0].target?.raw).toBe("out");
 		expect(
 			findAll(result.ast, "functionDefinition").map(
 				(node) => node.header.names[0].raw,
@@ -217,7 +221,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -235,7 +239,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -253,7 +257,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -271,7 +275,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -289,7 +293,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -307,7 +311,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -325,7 +329,7 @@ function compoundCommandCases() {
 		});
 		expect(
 			findAll(result.ast, "simpleCommand").some(
-				(node) => node.commandName?.value === "print",
+				(node) => node.invocation.commandName?.value === "print",
 			),
 		).toBe(true);
 	});
@@ -346,7 +350,7 @@ function compoundCommandCases() {
 		expect(
 			command.arms.map((arm) => arm.patterns.map((word) => word.raw)),
 		).toEqual([["a", "b"], ["c"], ["*"]]);
-		expect(command.arms.map((arm) => arm.termination)).toEqual([
+		expect(command.arms.map((arm) => arm.ending.termination)).toEqual([
 			";&",
 			";|",
 			";;",
@@ -361,10 +365,12 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(command).toMatchObject({
 			kind: "ifCommand",
-			raw: "if [[ $x = y ]]; then echo ok; fi",
-			close: {
-				start: {
-					offset: 31,
+			syntax: {
+				raw: "if [[ $x = y ]]; then echo ok; fi",
+				close: {
+					start: {
+						offset: 31,
+					},
 				},
 			},
 		});
@@ -378,15 +384,17 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(command).toMatchObject({
 			kind: "whileCommand",
-			raw: 'while read line; do echo $line; done <<< "$names"',
-			postBodyRedirects: [
-				{
-					operator: "<<<",
-					target: {
-						raw: '"$names"',
+			syntax: {
+				raw: 'while read line; do echo $line; done <<< "$names"',
+				postBodyRedirects: [
+					{
+						operator: "<<<",
+						target: {
+							raw: '"$names"',
+						},
 					},
-				},
-			],
+				],
+			},
 		});
 		expect(result.ast.body.items[0]?.terminator?.type).toBe("newline");
 	});
@@ -401,7 +409,7 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(command).toMatchObject({
 			kind: "whileCommand",
-			postBodyRedirects: [],
+			syntax: { postBodyRedirects: [] },
 		});
 	});
 
@@ -414,15 +422,15 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(3);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: "ifCommand",
-			raw: "if true; then echo fi; fi",
+			syntax: { raw: "if true; then echo fi; fi" },
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "whileCommand",
-			raw: "while true; do echo done; done",
+			syntax: { raw: "while true; do echo done; done" },
 		});
 		expect(commandFromItem(result.ast.body.items[2])).toMatchObject({
 			kind: "caseCommand",
-			raw: "case x in x) echo esac;; esac",
+			syntax: { raw: "case x in x) echo esac;; esac" },
 		});
 	});
 
@@ -435,9 +443,11 @@ function compoundCommandCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(command).toMatchObject({
 			kind: "forCommand",
-			close: {
-				start: {
-					offset: 45,
+			syntax: {
+				close: {
+					start: {
+						offset: 45,
+					},
 				},
 			},
 		});
@@ -452,7 +462,7 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: "ifCommand",
-			close: null,
+			syntax: { close: null },
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "functionDefinition",
@@ -477,14 +487,18 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: syntax + "Command",
-			raw: `${source} >output`,
-			close: { start: { offset: source.length - end.length } },
-			postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			syntax: {
+				raw: `${source} >output`,
+				close: { start: { offset: source.length - end.length } },
+				postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			},
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "simpleCommand",
-			commandName: { value: "echo" },
-			arguments: [{ raw: "after" }],
+			invocation: {
+				commandName: { value: "echo" },
+				arguments: [{ raw: "after" }],
+			},
 		});
 	});
 
@@ -499,14 +513,18 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: syntax + "Command",
-			raw: `${source} >output`,
-			close: { start: { offset: source.length - end.length } },
-			postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			syntax: {
+				raw: `${source} >output`,
+				close: { start: { offset: source.length - end.length } },
+				postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			},
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "simpleCommand",
-			commandName: { value: "echo" },
-			arguments: [{ raw: "after" }],
+			invocation: {
+				commandName: { value: "echo" },
+				arguments: [{ raw: "after" }],
+			},
 		});
 	});
 
@@ -521,14 +539,18 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: syntax + "Command",
-			raw: `${source} >output`,
-			close: { start: { offset: source.length - end.length } },
-			postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			syntax: {
+				raw: `${source} >output`,
+				close: { start: { offset: source.length - end.length } },
+				postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			},
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "simpleCommand",
-			commandName: { value: "echo" },
-			arguments: [{ raw: "after" }],
+			invocation: {
+				commandName: { value: "echo" },
+				arguments: [{ raw: "after" }],
+			},
 		});
 	});
 
@@ -543,14 +565,18 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: syntax + "Command",
-			raw: `${source} >output`,
-			close: { start: { offset: source.length - end.length } },
-			postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			syntax: {
+				raw: `${source} >output`,
+				close: { start: { offset: source.length - end.length } },
+				postBodyRedirects: [{ operator: ">", target: { raw: "output" } }],
+			},
 		});
 		expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
 			kind: "simpleCommand",
-			commandName: { value: "echo" },
-			arguments: [{ raw: "after" }],
+			invocation: {
+				commandName: { value: "echo" },
+				arguments: [{ raw: "after" }],
+			},
 		});
 	});
 
@@ -563,7 +589,7 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: source.split(" ")[0] + "Command",
-			raw: source,
+			syntax: { raw: source },
 		});
 	});
 
@@ -576,7 +602,7 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: source.split(" ")[0] + "Command",
-			raw: source,
+			syntax: { raw: source },
 		});
 	});
 
@@ -589,7 +615,7 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: source.split(" ")[0] + "Command",
-			raw: source,
+			syntax: { raw: source },
 		});
 	});
 
@@ -602,7 +628,7 @@ function compoundCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: source.split(" ")[0] + "Command",
-			raw: source,
+			syntax: { raw: source },
 		});
 	});
 }

@@ -54,7 +54,7 @@ function pairs<T>({
 export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 	switch (node.kind) {
 		case "file":
-			return many(one(node.body), one(node.eof));
+			return many(one(node.body), one(node.source.eof));
 		case "list":
 			return fromArray(node.items);
 		case "listItem":
@@ -69,8 +69,8 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 			);
 		case "pipeline":
 			return many(
-				one(node.timing),
-				one(node.modifier),
+				one(node.prefix.timing),
+				one(node.prefix.modifier),
 				one(node.first),
 				pairs({
 					items: node.rest,
@@ -79,11 +79,11 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 			);
 		case "simpleCommand":
 			return many(
-				fromArray(node.precommandModifiers),
-				fromArray(node.prefixAssignments),
-				one(node.commandName),
-				fromArray(node.arguments),
-				fromArray(node.redirects),
+				fromArray(node.prefix.precommandModifiers),
+				fromArray(node.prefix.prefixAssignments),
+				one(node.invocation.commandName),
+				fromArray(node.invocation.arguments),
+				fromArray(node.invocation.redirects),
 			);
 		case "functionDefinition":
 			return many(
@@ -95,7 +95,7 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 		case "groupCommand":
 			return many(
 				one(node.body),
-				one(node.always),
+				one(node.block.always),
 				fromArray(node.postBodyRedirects),
 			);
 		case "alwaysClause":
@@ -106,7 +106,7 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 			return many(
 				fromArray(node.branches),
 				one(node.elseBody),
-				fromArray(node.postBodyRedirects),
+				fromArray(node.syntax.postBodyRedirects),
 			);
 		case "ifBranch":
 			return many(one(node.condition), one(node.body));
@@ -115,29 +115,29 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 			return many(
 				one(node.condition),
 				one(node.body),
-				fromArray(node.postBodyRedirects),
+				fromArray(node.syntax.postBodyRedirects),
 			);
 		case "forCommand":
 		case "selectCommand":
 		case "foreachCommand":
 			return many(
-				fromArray(node.variables),
-				fromArray(node.words ?? []),
-				one(node.arithmetic),
+				fromArray(node.header.variables),
+				fromArray(node.header.words ?? []),
+				one(node.header.arithmetic),
 				one(node.body),
-				fromArray(node.postBodyRedirects),
+				fromArray(node.syntax.postBodyRedirects),
 			);
 		case "repeatCommand":
 			return many(
 				one(node.count),
 				one(node.body),
-				fromArray(node.postBodyRedirects),
+				fromArray(node.syntax.postBodyRedirects),
 			);
 		case "caseCommand":
 			return many(
 				one(node.subject),
 				fromArray(node.arms),
-				fromArray(node.postBodyRedirects),
+				fromArray(node.syntax.postBodyRedirects),
 			);
 		case "caseArm":
 			return many(fromArray(node.patterns), one(node.body));
@@ -150,7 +150,11 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 		case "option":
 			return one(node.value);
 		case "assign":
-			return many(one(node.name), one(node.subscript), one(node.value));
+			return many(
+				one(node.target.name),
+				one(node.target.subscript),
+				one(node.value),
+			);
 		case "variableValue":
 			return one(node.value);
 		case "word":

@@ -118,7 +118,8 @@ function processSubstitutionCases() {
 		const result = parse("cat " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(argument).toMatchObject({
 			raw,
@@ -134,7 +135,7 @@ function processSubstitutionCases() {
 									first: {
 										first: {
 											kind: "simpleCommand",
-											commandName: { value: "print" },
+											invocation: { commandName: { value: "print" } },
 										},
 									},
 								},
@@ -153,7 +154,8 @@ function processSubstitutionCases() {
 		const result = parse("cat " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(argument).toMatchObject({
 			raw,
@@ -169,7 +171,7 @@ function processSubstitutionCases() {
 									first: {
 										first: {
 											kind: "simpleCommand",
-											commandName: { value: "print" },
+											invocation: { commandName: { value: "print" } },
 										},
 									},
 								},
@@ -188,7 +190,8 @@ function processSubstitutionCases() {
 		const result = parse("cat " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(argument).toMatchObject({
 			raw,
@@ -204,7 +207,7 @@ function processSubstitutionCases() {
 									first: {
 										first: {
 											kind: "simpleCommand",
-											commandName: { value: "print" },
+											invocation: { commandName: { value: "print" } },
 										},
 									},
 								},

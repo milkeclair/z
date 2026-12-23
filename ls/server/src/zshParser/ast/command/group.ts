@@ -5,10 +5,12 @@ import type { RedirectNode } from "../redirect";
 import type { UnknownNode } from "../unknown";
 
 export type GroupCommandNode = BaseNode<"groupCommand"> & {
-	readonly openBrace: SourceRange;
+	readonly block: {
+		readonly openBrace: SourceRange;
+		readonly closeBrace: SourceRange | null;
+		readonly always: AlwaysClauseNode | null;
+	};
 	readonly body: ListNode;
-	readonly closeBrace: SourceRange | null;
-	readonly always: AlwaysClauseNode | null;
 	readonly postBodyRedirects: readonly RedirectNode[];
 };
 

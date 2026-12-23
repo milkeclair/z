@@ -10,7 +10,7 @@ describe("Parser.parse", () => {
 
 			expect(result.diagnostics).toEqual([]);
 			expect(
-				itemCommand(result.ast.body.items[0]).precommandModifiers,
+				itemCommand(result.ast.body.items[0]).prefix.precommandModifiers,
 			).toMatchObject([
 				{
 					type: "exec",
@@ -40,7 +40,7 @@ function modifierCases() {
 			parse("command -p typeset foo=bar\n").ast.body.items[0],
 		);
 
-		expect(command.precommandModifiers).toMatchObject([
+		expect(command.prefix.precommandModifiers).toMatchObject([
 			{
 				type: "command",
 				options: [
@@ -51,10 +51,10 @@ function modifierCases() {
 				],
 			},
 		]);
-		expect(command.commandName?.value).toBe("typeset");
-		expect(command.arguments.map((argument) => argument.raw)).toEqual([
-			"foo=bar",
-		]);
+		expect(command.invocation.commandName?.value).toBe("typeset");
+		expect(
+			command.invocation.arguments.map((argument) => argument.raw),
+		).toEqual(["foo=bar"]);
 		expect(command.semantic).toEqual({ role: "normal" });
 	});
 
@@ -63,7 +63,7 @@ function modifierCases() {
 			parse("exec -cl -a shell zsh\n").ast.body.items[0],
 		);
 
-		expect(command.precommandModifiers).toMatchObject([
+		expect(command.prefix.precommandModifiers).toMatchObject([
 			{
 				type: "exec",
 				options: [
@@ -80,7 +80,7 @@ function modifierCases() {
 				],
 			},
 		]);
-		expect(command.commandName?.value).toBe("zsh");
+		expect(command.invocation.commandName?.value).toBe("zsh");
 	});
 
 	test("nocorrectは他のprecommand modifierの後ではcommandNameとして読む", () => {
@@ -89,12 +89,11 @@ function modifierCases() {
 		);
 
 		expect(
-			command.precommandModifiers.map((modifier) => modifier.type),
+			command.prefix.precommandModifiers.map((modifier) => modifier.type),
 		).toEqual(["command"]);
-		expect(command.commandName?.value).toBe("nocorrect");
-		expect(command.arguments.map((argument) => argument.raw)).toEqual([
-			"echo",
-			"ok",
-		]);
+		expect(command.invocation.commandName?.value).toBe("nocorrect");
+		expect(
+			command.invocation.arguments.map((argument) => argument.raw),
+		).toEqual(["echo", "ok"]);
 	});
 }

@@ -10,7 +10,9 @@ function expansionContextCases() {
 		const result = parse("echo $(( ((1)+2) ))");
 
 		expect(result.diagnostics).toEqual([]);
-		expect(itemCommand(result.ast.body.items[0]).arguments[0]).toMatchObject({
+		expect(
+			itemCommand(result.ast.body.items[0]).invocation.arguments[0],
+		).toMatchObject({
 			raw: "$(( ((1)+2) ))",
 			parts: [{ kind: "arithmeticExpansion", raw: "$(( ((1)+2) ))" }],
 		});
@@ -44,7 +46,11 @@ function expansionContextCases() {
 						items: [
 							{
 								sublist: {
-									first: { first: { arguments: [{ raw: "$(print x)" }] } },
+									first: {
+										first: {
+											invocation: { arguments: [{ raw: "$(print x)" }] },
+										},
+									},
 								},
 							},
 						],
@@ -59,7 +65,9 @@ function expansionContextCases() {
 		const result = parse("echo " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(itemCommand(result.ast.body.items[0]).arguments[0]).toMatchObject({
+		expect(
+			itemCommand(result.ast.body.items[0]).invocation.arguments[0],
+		).toMatchObject({
 			raw,
 			parts: [
 				{
@@ -79,8 +87,8 @@ function expansionContextCases() {
 		expect(result.diagnostics).toEqual([]);
 		const command = itemCommand(result.ast.body.items[0]);
 
-		expect(command.arguments).toHaveLength(1);
-		const argument = command.arguments[0];
+		expect(command.invocation.arguments).toHaveLength(1);
+		const argument = command.invocation.arguments[0];
 
 		expect(argument.raw).toBe(source.slice("echo ".length));
 		const raw = argument.raw.startsWith('"')
@@ -102,8 +110,8 @@ function expansionContextCases() {
 		expect(result.diagnostics).toEqual([]);
 		const command = itemCommand(result.ast.body.items[0]);
 
-		expect(command.arguments).toHaveLength(1);
-		const argument = command.arguments[0];
+		expect(command.invocation.arguments).toHaveLength(1);
+		const argument = command.invocation.arguments[0];
 
 		expect(argument.raw).toBe(source.slice("echo ".length));
 		const raw = argument.raw.startsWith('"')
@@ -125,8 +133,8 @@ function expansionContextCases() {
 		expect(result.diagnostics).toEqual([]);
 		const command = itemCommand(result.ast.body.items[0]);
 
-		expect(command.arguments).toHaveLength(1);
-		const argument = command.arguments[0];
+		expect(command.invocation.arguments).toHaveLength(1);
+		const argument = command.invocation.arguments[0];
 
 		expect(argument.raw).toBe(source.slice("echo ".length));
 		const raw = argument.raw.startsWith('"')

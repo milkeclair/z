@@ -114,7 +114,7 @@ function classify({
 		return add({
 			progress: { ...progress, words: appendItems(progress.words, node.range) },
 			range: node.range,
-			type: node.quoted ? "string" : number ? "number" : "parameter",
+			type: node.quoting.quoted ? "string" : number ? "number" : "parameter",
 			priority: 10,
 			program,
 			maxSpans,
@@ -176,53 +176,40 @@ function classify({
 		: progress;
 }
 
+function keywordRanges(node: AstNode): readonly (SourceRange | null)[] {
+	if ("syntax" in node) {
+		return [node.syntax.keyword, node.syntax.close];
+	}
+	if (node.kind === "ifBranch") {
+		return [node.keywords.keyword, node.keywords.thenKeyword];
+	}
+	return node.kind === "alwaysClause" ? [node.keyword] : [];
+}
+
 function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
-	const initial: Progress = {
-		spans: collectArray(),
-		words: collectArray(),
+	const initial = {
+		spans: collectArray<Span>(),
+		words: collectArray<SourceRange>(),
 		remaining: program.content.length * SCAN_MULTIPLIER,
 	};
-	const syntax = foldAst(program.file.ast, initial, (progress, node) => {
+	return foldAst<Progress>(program.file.ast, initial, (progress, node) => {
 		const classified = classify({ progress, node, program, maxSpans });
-		const keyword =
-			"keyword" in node
-				? add({
-						progress: classified,
-						range: node.keyword,
-						type: "keyword",
-						priority: 20,
-						program,
-						maxSpans,
-					})
-				: classified;
-		const closed =
-			"keyword" in node && "close" in node && node.close
-				? add({
-						progress: keyword,
-						range: node.close,
-						type: "keyword",
-						priority: 20,
-						program,
-						maxSpans,
-					})
-				: keyword;
-
-		return {
-			traversal:
-				"thenKeyword" in node && node.thenKeyword
+		const traversal = keywordRanges(node).reduce<Progress>(
+			(current, range) =>
+				range
 					? add({
-							progress: closed,
-							range: node.thenKeyword,
+							progress: current,
+							range,
 							type: "keyword",
-							priority: 20,
+							priority: KEYWORD_PRIORITY,
 							program,
 							maxSpans,
 						})
-					: closed,
-		};
+					: current,
+			classified,
+		);
+		return { traversal };
 	});
-
-	return syntax;
 }
 
 function tokenSpans({

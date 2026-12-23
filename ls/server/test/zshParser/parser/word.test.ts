@@ -55,7 +55,7 @@ function wordCases() {
 		const command = itemCommand(
 			parse("echo somevar=$other\n").ast.body.items[0],
 		);
-		const word = command.arguments[0];
+		const word = command.invocation.arguments[0];
 
 		expect(word).toMatchObject({
 			kind: "word",
@@ -95,11 +95,13 @@ function wordCases() {
 			declaration: {
 				assignments: [
 					{
-						name: {
-							value: "somevar",
-							range: {
-								start: { offset: 6, line: 0, character: 6 },
-								end: { offset: 13, line: 0, character: 13 },
+						target: {
+							name: {
+								value: "somevar",
+								range: {
+									start: { offset: 6, line: 0, character: 6 },
+									end: { offset: 13, line: 0, character: 13 },
+								},
 							},
 						},
 						value: {
@@ -136,7 +138,7 @@ function wordCases() {
 		const assignment = command.semantic.declaration.assignments[0];
 
 		expect(
-			tokensInRange(result.tokens, assignment.name.range).map(
+			tokensInRange(result.tokens, assignment.target.name.range).map(
 				(token) => token.value,
 			),
 		).toEqual(["somevar=$other"]);
@@ -154,7 +156,7 @@ function wordCases() {
 		);
 
 		expect(
-			command.arguments.map((argument) => ({
+			command.invocation.arguments.map((argument) => ({
 				raw: argument.raw,
 				parts: argument.parts.map((part) => part.kind),
 			})),
@@ -184,7 +186,7 @@ function wordCases() {
 		);
 
 		expect(
-			command.arguments.map((argument) => ({
+			command.invocation.arguments.map((argument) => ({
 				raw: argument.raw,
 				parts: argument.parts.map((part) => part.kind),
 			})),
@@ -211,7 +213,7 @@ function wordCases() {
 		);
 
 		expect(
-			command.arguments.map((argument) => ({
+			command.invocation.arguments.map((argument) => ({
 				raw: argument.raw,
 				parts: argument.parts.map((part) => part.kind),
 			})),
@@ -253,7 +255,7 @@ function wordCases() {
 		);
 
 		expect(
-			command.arguments.map((argument) => ({
+			command.invocation.arguments.map((argument) => ({
 				raw: argument.raw,
 				partsRaw: partsRaw(argument.parts),
 			})),
@@ -279,7 +281,7 @@ function wordCases() {
 			declaration: {
 				assignments: [
 					{
-						name: { value: "arr" },
+						target: { name: { value: "arr" } },
 						operator: "=",
 						value: {
 							value: {
@@ -288,7 +290,7 @@ function wordCases() {
 						},
 					},
 					{
-						name: { value: "empty" },
+						target: { name: { value: "empty" } },
 						operator: "=",
 						value: {
 							value: {
@@ -297,7 +299,7 @@ function wordCases() {
 						},
 					},
 					{
-						name: { value: "name" },
+						target: { name: { value: "name" } },
 						operator: "+=",
 						value: {
 							value: {
@@ -322,10 +324,14 @@ function wordCases() {
 
 		const [words, resultAssignment] = command.semantic.declaration.assignments;
 
-		expect(command.arguments[0].raw).toBe(`words=( \${=str} )`);
-		expect(partsRaw(command.arguments[0].parts)).toBe(`words=( \${=str} )`);
-		expect(command.arguments[1].raw).toBe("result=($log $failed $compact)");
-		expect(partsRaw(command.arguments[1].parts)).toBe(
+		expect(command.invocation.arguments[0].raw).toBe(`words=( \${=str} )`);
+		expect(partsRaw(command.invocation.arguments[0].parts)).toBe(
+			`words=( \${=str} )`,
+		);
+		expect(command.invocation.arguments[1].raw).toBe(
+			"result=($log $failed $compact)",
+		);
+		expect(partsRaw(command.invocation.arguments[1].parts)).toBe(
 			"result=($log $failed $compact)",
 		);
 		expect(words.value?.value.raw).toBe(`( \${=str} )`);
@@ -341,9 +347,9 @@ function wordCases() {
 		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(command.prefixAssignments).toMatchObject([
+		expect(command.prefix.prefixAssignments).toMatchObject([
 			{
-				name: { value: "args" },
+				target: { name: { value: "args" } },
 				value: {
 					value: {
 						raw: "($@)",
@@ -351,7 +357,7 @@ function wordCases() {
 				},
 			},
 		]);
-		expect(command.commandName?.value).toBe("echo");
+		expect(command.invocation.commandName?.value).toBe("echo");
 	});
 
 	test("添字付き代入はprefixAssignmentとして読む", () => {
@@ -362,11 +368,10 @@ function wordCases() {
 		const second = itemCommand(result.ast.body.items[1]);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(first.commandName).toBeNull();
-		expect(first.prefixAssignments).toMatchObject([
+		expect(first.invocation.commandName).toBeNull();
+		expect(first.prefix.prefixAssignments).toMatchObject([
 			{
-				name: { value: "hash" },
-				subscript: { raw: "name" },
+				target: { name: { value: "hash" }, subscript: { raw: "name" } },
 				operator: "=",
 				value: {
 					value: {
@@ -375,11 +380,13 @@ function wordCases() {
 				},
 			},
 		]);
-		expect(second.commandName).toBeNull();
-		expect(second.prefixAssignments).toMatchObject([
+		expect(second.invocation.commandName).toBeNull();
+		expect(second.prefix.prefixAssignments).toMatchObject([
 			{
-				name: { value: "z_completion_docs" },
-				subscript: { raw: "z.example" },
+				target: {
+					name: { value: "z_completion_docs" },
+					subscript: { raw: "z.example" },
+				},
 				operator: "=",
 				value: {
 					value: {
@@ -393,8 +400,10 @@ function wordCases() {
 	test("fd付きredirectはargumentにしない", () => {
 		const command = itemCommand(parse("echo ok 2>&1\n").ast.body.items[0]);
 
-		expect(command.arguments.map((argument) => argument.raw)).toEqual(["ok"]);
-		expect(command.redirects).toMatchObject([
+		expect(
+			command.invocation.arguments.map((argument) => argument.raw),
+		).toEqual(["ok"]);
+		expect(command.invocation.redirects).toMatchObject([
 			{
 				operator: "2>&",
 				target: {
@@ -417,10 +426,10 @@ function wordCases() {
 		expect(result.ast.comments.map((comment) => comment.text)).toEqual([
 			"# var are used in fn",
 		]);
-		expect(command.arguments[0].raw).toBe(
+		expect(command.invocation.arguments[0].raw).toBe(
 			"order=(\n  var # var are used in fn\n  fn\n)",
 		);
-		expect(partsRaw(command.arguments[0].parts)).toBe(
+		expect(partsRaw(command.invocation.arguments[0].parts)).toBe(
 			"order=(\n  var # var are used in fn\n  fn\n)",
 		);
 		expect(assignment?.value?.value.raw).toBe(
@@ -441,7 +450,7 @@ function wordCases() {
 			declaration: {
 				assignments: [
 					{
-						name: { value: "z_root" },
+						target: { name: { value: "z_root" } },
 						value: {
 							value: {
 								raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
@@ -472,7 +481,7 @@ function wordCases() {
 			declaration: {
 				assignments: [
 					{
-						name: { value: "line_count" },
+						target: { name: { value: "line_count" } },
 						value: {
 							value: {
 								raw: `\${#lines[@]}`,
@@ -482,9 +491,9 @@ function wordCases() {
 				],
 			},
 		});
-		expect(secondCommand.prefixAssignments).toMatchObject([
+		expect(secondCommand.prefix.prefixAssignments).toMatchObject([
 			{
-				name: { value: "str" },
+				target: { name: { value: "str" } },
 				value: {
 					value: {
 						raw: `\${str##[[:space:]]##}`,
@@ -501,7 +510,9 @@ function wordCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(sublist.rest).toHaveLength(1);
-		expect(itemCommand(result.ast.body.items[0]).arguments).toMatchObject([
+		expect(
+			itemCommand(result.ast.body.items[0]).invocation.arguments,
+		).toMatchObject([
 			{
 				raw: `\${#function_names[@]}`,
 				parts: [
@@ -515,14 +526,16 @@ function wordCases() {
 		expect(sublist.rest[0]?.operator.type).toBe("andIf");
 		expect(sublist.rest[0]?.pipeline.first).toMatchObject({
 			kind: "simpleCommand",
-			commandName: {
-				value: "return",
-			},
-			arguments: [
-				{
-					raw: "1",
+			invocation: {
+				commandName: {
+					value: "return",
 				},
-			],
+				arguments: [
+					{
+						raw: "1",
+					},
+				],
+			},
 		});
 	});
 
@@ -531,7 +544,7 @@ function wordCases() {
 		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(command.arguments).toMatchObject([
+		expect(command.invocation.arguments).toMatchObject([
 			{
 				raw: "$(dirname $(pwd))",
 				parts: [
@@ -549,7 +562,8 @@ function wordCases() {
 		const names = ["b"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -576,7 +590,8 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -603,7 +618,8 @@ function wordCases() {
 		const names = ["var"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -630,7 +646,8 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -657,7 +674,8 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -684,7 +702,8 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -711,7 +730,8 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).invocation
+			.arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);

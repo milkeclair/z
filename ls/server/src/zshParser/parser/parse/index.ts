@@ -35,10 +35,9 @@ export function parseWithContext(
 		ast: {
 			kind: "file",
 			range: fileRange,
-			path: options.path ?? parserState.sourceFile,
+			source: { path: options.path ?? parserState.sourceFile, eof },
 			body: bodyResult.node,
 			comments: bodyResult.parserState.comments.comments,
-			eof,
 		},
 		tokens: allTokens,
 		diagnostics: bodyResult.parserState.diagnostics,

@@ -173,11 +173,11 @@ export function calledFunction(
 ): FunctionTarget | null {
 	const command = callAt(cursor);
 
-	if (!command?.commandName || !functionCommand(command)) {
+	if (!command?.invocation.commandName || !functionCommand(command)) {
 		return null;
 	}
 
-	const name = literalWord(command.commandName.word);
+	const name = literalWord(command.invocation.commandName.word);
 
 	return name ? resolveFunction({ snapshot, name, cursor }) : null;
 }
@@ -196,7 +196,7 @@ export function targetAtName(
 	}
 
 	const command = callAt(cursor);
-	const word = command?.commandName?.word;
+	const word = command?.invocation.commandName?.word;
 
 	if (!word || !inside(word.range, cursor.offset)) {
 		return null;
@@ -209,7 +209,7 @@ export function targetAtName(
 
 export function argumentAt(cursor: Cursor): WordNode | null {
 	return (
-		callAt(cursor)?.arguments.find((word) =>
+		callAt(cursor)?.invocation.arguments.find((word) =>
 			inside(word.range, cursor.offset),
 		) ?? null
 	);
@@ -225,8 +225,8 @@ export function activeArgument(
 	const command = callAt(cursor);
 
 	if (
-		!command?.commandName ||
-		cursor.offset <= command.commandName.range.end.offset
+		!command?.invocation.commandName ||
+		cursor.offset <= command.invocation.commandName.range.end.offset
 	) {
 		return null;
 	}
@@ -234,7 +234,8 @@ export function activeArgument(
 	const current = argumentAt(cursor);
 	const args = target.info.args;
 	const key = current
-		? (namedKey(current) ?? (!current.quoted ? literalWord(current) : null))
+		? (namedKey(current) ??
+			(!current.quoting.quoted ? literalWord(current) : null))
 		: null;
 	const named = args.findIndex((arg) => arg.isNamed && arg.name === key);
 
@@ -243,7 +244,7 @@ export function activeArgument(
 	}
 
 	const supplied = takeWhile(
-		Iterator.from(command.arguments),
+		Iterator.from(command.invocation.arguments),
 		(word) => word !== current && word.range.start.offset < cursor.offset,
 	).reduce(
 		(previous, word) => {

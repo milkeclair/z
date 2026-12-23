@@ -5,9 +5,11 @@ import type { RedirectNode } from "../redirect";
 export type OpaqueCommandSyntax = "condition" | "arithmetic";
 
 export type OpaqueCommandNode = BaseNode<"opaqueCommand"> & {
-	readonly syntax: OpaqueCommandSyntax;
+	readonly expression: {
+		readonly syntax: OpaqueCommandSyntax;
+		readonly open: SourceRange;
+		readonly close: SourceRange | null;
+	};
 	readonly raw: string;
-	readonly open: SourceRange;
-	readonly close: SourceRange | null;
 	readonly postBodyRedirects: readonly RedirectNode[];
 };

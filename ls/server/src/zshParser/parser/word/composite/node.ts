@@ -50,8 +50,10 @@ export function createCompositeWord(
 		kind: "word",
 		range: rangeFromTokens(tokens),
 		raw,
-		quoted: tokens.some((token) => token.quoted),
-		quoteKind: compositeQuoteKind(tokens),
+		quoting: {
+			quoted: tokens.some((token) => token.quoted),
+			quoteKind: compositeQuoteKind(tokens),
+		},
 		parts: createWordParts({
 			literalEnds,
 			processStarts,

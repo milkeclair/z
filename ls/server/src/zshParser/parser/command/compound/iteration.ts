@@ -255,9 +255,11 @@ export function readIterationBody({
 	return {
 		node: {
 			kind,
-			variables: header.variables,
-			words: header.words,
-			arithmetic: header.arithmetic,
+			header: {
+				variables: header.variables,
+				words: header.words,
+				arithmetic: header.arithmetic,
+			},
 			body: body.node,
 		},
 		parserState: body.parserState,

@@ -12,7 +12,7 @@ function createArgumentInput(documentation: string, call: string) {
 	});
 	const target = file.functions[0]?.definition;
 	const command = findAll(file.ast, "simpleCommand").find(
-		(node) => node.commandName?.word.raw === "run_code",
+		(node) => node.invocation.commandName?.word.raw === "run_code",
 	);
 
 	if (!target || !command) {

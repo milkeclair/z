@@ -100,9 +100,11 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 					kind: "hereDocument",
 					range: bodyToken.range,
 					raw: bodyToken.value,
-					delimiter: bodyToken.hereDoc.delimiter,
-					quoted: bodyToken.hereDoc.quoted,
-					stripTabs: bodyToken.hereDoc.stripTabs,
+					marker: {
+						delimiter: bodyToken.hereDoc.delimiter,
+						quoted: bodyToken.hereDoc.quoted,
+						stripTabs: bodyToken.hereDoc.stripTabs,
+					},
 					close: closingToken?.range ?? null,
 				}
 			: null;
@@ -189,8 +191,7 @@ function readHeredocDelimiter(parserState: ParseState): NodeResult<WordNode> {
 			kind: "word",
 			range: token.range,
 			raw: token.value,
-			quoted: token.quoted,
-			quoteKind: token.quoteKind,
+			quoting: { quoted: token.quoted, quoteKind: token.quoteKind },
 			parts: [
 				{ kind: "stringLiteral", range: token.range, value: token.value },
 			],

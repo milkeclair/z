@@ -94,19 +94,21 @@ export function astContractViolations({
 		...(ast.range.start.offset !== 0 || ast.range.end.offset !== source.length
 			? ["fileRange"]
 			: []),
-		...(ast.eof.range.start.offset !== source.length ||
-		ast.eof.range.end.offset !== source.length
+		...(ast.source.eof.range.start.offset !== source.length ||
+		ast.source.eof.range.end.offset !== source.length
 			? ["eofRange"]
 			: []),
 		...(comments.size !== ast.comments.length ? ["duplicateComment"] : []),
 	]);
 
 	function nodeIssues(node: AstNode): readonly string[] {
+		const syntax = "syntax" in node ? node.syntax : node;
 		const basic = [
 			...(!validRange(node.range) ? ["nodeRange:" + node.kind] : []),
 			...(node.kind === "unknown" ? ["unknown"] : []),
-			...("raw" in node &&
-			node.raw !== source.slice(node.range.start.offset, node.range.end.offset)
+			...("raw" in syntax &&
+			syntax.raw !==
+				source.slice(node.range.start.offset, node.range.end.offset)
 				? ["rawRange:" + node.kind]
 				: []),
 			...(node.kind === "stringLiteral" &&
@@ -159,7 +161,7 @@ export function astContractViolations({
 		const semantic =
 			node.kind === "simpleCommand" &&
 			node.semantic.role === "source" &&
-			node.semantic.source.target !== (node.arguments[0] ?? null)
+			node.semantic.source.target !== (node.invocation.arguments[0] ?? null)
 				? ["sourceIdentity"]
 				: [];
 

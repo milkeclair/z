@@ -30,9 +30,9 @@ function declarationCases() {
 			throw new Error("関数の本体がグループではありません");
 		}
 
-		expect(itemCommand(command.body.body.items[0]).commandName?.value).toBe(
-			"echo",
-		);
+		expect(
+			itemCommand(command.body.body.items[0]).invocation.commandName?.value,
+		).toBe("echo");
 	});
 
 	test("function形式ではオプションと複数の関数名を保持する", () => {

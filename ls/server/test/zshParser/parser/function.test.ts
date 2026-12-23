@@ -16,8 +16,10 @@ function bodyCases() {
 			kind: "functionDefinition",
 			body: {
 				kind: "simpleCommand",
-				commandName: {
-					value: "echo",
+				invocation: {
+					commandName: {
+						value: "echo",
+					},
 				},
 			},
 		});
@@ -36,10 +38,15 @@ function bodyCases() {
 		}
 
 		expect(itemCommand(command.body.body.items[0])).toMatchObject({
-			prefixAssignments: [
-				{ name: { value: "values" }, value: { value: { raw: "()" } } },
-			],
-			commandName: null,
+			prefix: {
+				prefixAssignments: [
+					{
+						target: { name: { value: "values" } },
+						value: { value: { raw: "()" } },
+					},
+				],
+			},
+			invocation: { commandName: null },
 		});
 	});
 

@@ -5,16 +5,20 @@ import type { RedirectNode } from "../redirect";
 import type { ArithmeticExpansionNode, WordNode } from "../word";
 
 type CompoundNode<Kind extends string> = BaseNode<Kind> & {
-	readonly raw: string;
-	readonly keyword: SourceRange;
-	readonly close: SourceRange | null;
-	readonly postBodyRedirects: readonly RedirectNode[];
+	readonly syntax: {
+		readonly raw: string;
+		readonly keyword: SourceRange;
+		readonly close: SourceRange | null;
+		readonly postBodyRedirects: readonly RedirectNode[];
+	};
 };
 
 export type IfBranchNode = BaseNode<"ifBranch"> & {
-	readonly keyword: SourceRange;
+	readonly keywords: {
+		readonly keyword: SourceRange;
+		readonly thenKeyword: SourceRange | null;
+	};
 	readonly condition: ListNode;
-	readonly thenKeyword: SourceRange | null;
 	readonly body: ListNode;
 };
 
@@ -33,9 +37,11 @@ export type WhileCommandNode = ConditionLoop<"whileCommand">;
 export type UntilCommandNode = ConditionLoop<"untilCommand">;
 
 type Iteration<Kind extends string> = CompoundNode<Kind> & {
-	readonly variables: readonly WordNode[];
-	readonly words: readonly WordNode[] | null;
-	readonly arithmetic: ArithmeticExpansionNode | null;
+	readonly header: {
+		readonly variables: readonly WordNode[];
+		readonly words: readonly WordNode[] | null;
+		readonly arithmetic: ArithmeticExpansionNode | null;
+	};
 	readonly body: ListNode;
 };
 
@@ -53,8 +59,10 @@ export type RepeatCommandNode = CompoundNode<"repeatCommand"> & {
 export type CaseArmNode = BaseNode<"caseArm"> & {
 	readonly patterns: readonly WordNode[];
 	readonly body: ListNode;
-	readonly terminator: SourceRange | null;
-	readonly termination: ";;" | ";&" | ";|" | null;
+	readonly ending: {
+		readonly terminator: SourceRange | null;
+		readonly termination: ";;" | ";&" | ";|" | null;
+	};
 };
 
 export type CaseCommandNode = CompoundNode<"caseCommand"> & {

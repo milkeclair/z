@@ -49,8 +49,7 @@ function wordFromText(segment: WordSegment): WordNode {
 			endOffset: segment.end,
 		}),
 		raw,
-		quoted: segment.quoted,
-		quoteKind: segment.quoteKind,
+		quoting: { quoted: segment.quoted, quoteKind: segment.quoteKind },
 		parts: createWordParts(segment),
 	};
 }

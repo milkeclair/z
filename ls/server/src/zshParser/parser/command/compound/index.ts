@@ -77,7 +77,7 @@ export function parseCompoundCommand({
 		closeWord,
 	});
 
-	if (result.node.close !== null || result.parserState.stopped) {
+	if (result.node.syntax.close !== null || result.parserState.stopped) {
 		return result;
 	}
 
@@ -133,8 +133,7 @@ function listFromCommand(command: CommandNode): ListNode {
 					first: {
 						kind: "pipeline",
 						range,
-						timing: null,
-						modifier: null,
+						prefix: { timing: null, modifier: null },
 						first: command,
 						rest: [],
 					},
@@ -176,13 +175,15 @@ function parseShortRepeat({
 		node: {
 			kind: "repeatCommand",
 			range,
-			raw:
-				range.end.offset === headerRange.end.offset
-					? tokens.map((token) => token.value).join("")
-					: textForRange(parserState.tokens, range),
-			keyword: keyword.range,
-			close: null,
-			postBodyRedirects: post.redirects,
+			syntax: {
+				raw:
+					range.end.offset === headerRange.end.offset
+						? tokens.map((token) => token.value).join("")
+						: textForRange(parserState.tokens, range),
+				keyword: keyword.range,
+				close: null,
+				postBodyRedirects: post.redirects,
+			},
 			count: count.node,
 			body: listFromCommand(result.node),
 		},
@@ -252,13 +253,15 @@ function parseCompoundWithin({
 	const range = enclosingRange(headerRange, post.redirects);
 	const base = {
 		range,
-		raw:
-			range.end.offset === headerRange.end.offset
-				? tokens.map((token) => token.value).join("")
-				: textForRange(parserState.tokens, range),
-		keyword: open.range,
-		close: close.token?.range ?? null,
-		postBodyRedirects: post.redirects,
+		syntax: {
+			raw:
+				range.end.offset === headerRange.end.offset
+					? tokens.map((token) => token.value).join("")
+					: textForRange(parserState.tokens, range),
+			keyword: open.range,
+			close: close.token?.range ?? null,
+			postBodyRedirects: post.redirects,
+		},
 	};
 
 	return { node: { ...base, ...contents.node }, parserState: post.parserState };

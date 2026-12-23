@@ -42,7 +42,7 @@ export function uncertainWord(
 
 	if (literal !== null) {
 		if (
-			!word.quoted &&
+			!word.quoting.quoted &&
 			(context.globalAliases.has(literal) ||
 				(environment.kind === "available" &&
 					environment.globalAliases.has(literal)))
@@ -51,11 +51,12 @@ export function uncertainWord(
 		}
 
 		return (
-			!word.quoted && [...word.raw].some((char) => "*?[{~(".includes(char))
+			!word.quoting.quoted &&
+			[...word.raw].some((char) => "*?[{~(".includes(char))
 		);
 	}
 
-	if (word.quoteKind !== "double") {
+	if (word.quoting.quoteKind !== "double") {
 		return true;
 	}
 
@@ -81,7 +82,7 @@ function argumentDiagnostics({
 
 	if (
 		!parameters.length ||
-		command.arguments.some((word) => uncertainWord(word, context))
+		command.invocation.arguments.some((word) => uncertainWord(word, context))
 	) {
 		return [];
 	}
@@ -91,7 +92,7 @@ function argumentDiagnostics({
 			.filter((parameter) => parameter.kind === "namedParameterDoc")
 			.map((parameter) => parameter.name),
 	);
-	const supplied = command.arguments.reduce(
+	const supplied = command.invocation.arguments.reduce(
 		(current, word) => {
 			const key = namedKey(word);
 
@@ -103,7 +104,7 @@ function argumentDiagnostics({
 	);
 	const { present, positional } = supplied;
 	const range = protocolRange(
-		mapRange(command.commandName?.range ?? command.range),
+		mapRange(command.invocation.commandName?.range ?? command.range),
 	);
 	const missing = parameters.filter(
 		(parameter) =>
@@ -250,19 +251,19 @@ export function analyzeCalls({
 		targets: makeMap<SimpleCommandNode, FunctionDefinitionNode>(),
 	};
 	const result = commands.reduce((previous, command) => {
-		const word = command.commandName?.word;
+		const word = command.invocation.commandName?.word;
 		const name = word && literalWord(word);
 
 		if (
 			!word ||
 			!name ||
-			(!word.quoted && word.raw.startsWith("=")) ||
+			(!word.quoting.quoted && word.raw.startsWith("=")) ||
 			uncertainWord(word, context)
 		) {
 			return previous;
 		}
 
-		const inspect = command.precommandModifiers.some(
+		const inspect = command.prefix.precommandModifiers.some(
 			(modifier) =>
 				modifier.type === "command" &&
 				modifier.options.some(

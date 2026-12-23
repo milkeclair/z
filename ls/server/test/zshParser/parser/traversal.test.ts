@@ -92,7 +92,7 @@ function traversalCases() {
 		expect(location.path.at(-1)).toBe(location.node);
 		expect(locate(query, source.length)).toMatchObject({
 			kind: "syntax",
-			node: file.eof,
+			node: file.source.eof,
 		});
 		expect(locate(query, -1)).toBeNull();
 		expect(locate(query, source.length + 1)).toBeNull();
@@ -143,9 +143,13 @@ function traversalCases() {
 			throw new Error("source command required");
 		}
 
-		expect(command.arguments[0]).toBe(command.semantic.source.target);
-		expect(command.arguments[0]).not.toBe(before.arguments[0]);
-		expect("testFlag" in before.arguments[0]).toBe(false);
+		expect(command.invocation.arguments[0]).toBe(
+			command.semantic.source.target,
+		);
+		expect(command.invocation.arguments[0]).not.toBe(
+			before.invocation.arguments[0],
+		);
+		expect("testFlag" in before.invocation.arguments[0]).toBe(false);
 		expect(mapAst(original, (node) => node)).toBe(original);
 	});
 
@@ -166,9 +170,7 @@ function traversalCases() {
 			const group: GroupCommandNode = {
 				kind: "groupCommand",
 				range,
-				openBrace: range,
-				closeBrace: range,
-				always: null,
+				block: { openBrace: range, closeBrace: range, always: null },
 				postBodyRedirects: [],
 				body: {
 					kind: "list",
@@ -185,8 +187,7 @@ function traversalCases() {
 								first: {
 									kind: "pipeline",
 									range,
-									timing: null,
-									modifier: null,
+									prefix: { timing: null, modifier: null },
 									rest: [],
 									first: previous,
 								},

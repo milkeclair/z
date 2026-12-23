@@ -62,8 +62,8 @@ export function formatDiagnostics(
 	}
 
 	const position = {
-		line: file.ast.eof.range.start.line,
-		character: file.ast.eof.range.start.character,
+		line: file.ast.source.eof.range.start.line,
+		character: file.ast.source.eof.range.start.character,
 	};
 
 	return appendItems(scanned.diagnostics, {

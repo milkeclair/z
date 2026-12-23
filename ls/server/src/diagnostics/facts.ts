@@ -151,10 +151,12 @@ function collectDeclarations(
 	command: SimpleCommandNode,
 	sets: DeclarationSets,
 ): DeclarationSets {
-	const name = command.commandName && literalWord(command.commandName.word);
+	const name =
+		command.invocation.commandName &&
+		literalWord(command.invocation.commandName.word);
 
 	if (name === "autoload") {
-		const names = command.arguments.flatMap((word) => {
+		const names = command.invocation.arguments.flatMap((word) => {
 			const value = literalWord(word);
 
 			return value && !value.startsWith("-") && !value.startsWith("+")
@@ -178,7 +180,7 @@ function collectDeclarations(
 
 	type Target = "aliases" | "globalAliases" | "suffixAliases";
 
-	return command.arguments.reduce<{
+	return command.invocation.arguments.reduce<{
 		readonly target: Target;
 		readonly sets: DeclarationSets;
 	}>(
@@ -313,16 +315,17 @@ function enterFunctionScope({
 function argumentUsage(usage: Usage, node: AstNode): Usage {
 	const named =
 		node.kind === "simpleCommand" &&
-		node.commandName &&
-		literalWord(node.commandName.word) === "z.arg.named"
-			? node.arguments[0] && literalWord(node.arguments[0])
+		node.invocation.commandName &&
+		literalWord(node.invocation.commandName.word) === "z.arg.named"
+			? node.invocation.arguments[0] &&
+				literalWord(node.invocation.arguments[0])
 			: null;
 	const read = named ? use(usage, named) : usage;
 	const words = node.kind === "word" ? wordUsage(node, read) : read;
 	const uncertain =
 		node.kind === "opaqueCommand" ||
 		node.kind === "unknown" ||
-		(node.kind === "hereDocument" && !node.quoted);
+		(node.kind === "hereDocument" && !node.marker.quoted);
 
 	return uncertain ? { ...words, uncertain: true } : words;
 }
@@ -345,7 +348,7 @@ function collectNodeFacts({
 		node.kind === "simpleCommand"
 			? {
 					...scoped,
-					calls: node.commandName
+					calls: node.invocation.commandName
 						? appendItems(scoped.calls, node)
 						: scoped.calls,
 					declarations: collectDeclarations(node, scoped.declarations),

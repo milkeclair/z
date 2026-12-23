@@ -62,14 +62,16 @@ export function parseOpaqueCommand({
 	return {
 		node: {
 			kind: "opaqueCommand",
-			syntax: condition ? "condition" : "arithmetic",
+			expression: {
+				syntax: condition ? "condition" : "arithmetic",
+				open: open.range,
+				close: endIndex === null ? null : parserState.tokens[endIndex].range,
+			},
 			range,
 			raw:
 				range.end.offset === headerRange.end.offset
 					? tokens.map((token) => token.value).join("")
 					: textForRange(parserState.tokens, range),
-			open: open.range,
-			close: endIndex === null ? null : parserState.tokens[endIndex].range,
 			postBodyRedirects: post.redirects,
 		},
 		parserState: post.parserState,

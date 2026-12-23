@@ -109,8 +109,7 @@ function readCaseArm(
 			},
 			patterns: patterns.patterns,
 			body: body.node,
-			terminator: termination ? close.range : null,
-			termination,
+			ending: { terminator: termination ? close.range : null, termination },
 		},
 		parserState: body.parserState,
 	};
@@ -133,7 +132,7 @@ export function readCaseBody(
 		const arm = readCaseArm(progress.current, context);
 		const arms = appendItems(progress.arms, arm.node);
 
-		return arm.node.termination
+		return arm.node.ending.termination
 			? again({ current: skipCommandTerm(advanceState(arm.parserState)), arms })
 			: done({ current: arm.parserState, arms });
 	});

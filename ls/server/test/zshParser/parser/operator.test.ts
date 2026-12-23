@@ -18,7 +18,7 @@ function operatorCases() {
 		expect(
 			sublist.first.rest.map((continuation) =>
 				continuation.command.kind === "simpleCommand"
-					? continuation.command.commandName?.value
+					? continuation.command.invocation.commandName?.value
 					: continuation.command.kind,
 			),
 		).toEqual(["bar", "baz"]);
@@ -35,7 +35,7 @@ function operatorCases() {
 		expect(
 			sublist.rest.map((continuation) =>
 				continuation.pipeline.first.kind === "simpleCommand"
-					? continuation.pipeline.first.commandName?.value
+					? continuation.pipeline.first.invocation.commandName?.value
 					: continuation.pipeline.first.kind,
 			),
 		).toEqual(["bar", "baz"]);
@@ -52,7 +52,7 @@ function operatorCases() {
 		expect(
 			sublist.rest.map((continuation) =>
 				continuation.pipeline.first.kind === "simpleCommand"
-					? continuation.pipeline.first.commandName?.value
+					? continuation.pipeline.first.invocation.commandName?.value
 					: continuation.pipeline.first.kind,
 			),
 		).toEqual(["bar", "baz"]);
@@ -69,7 +69,7 @@ function operatorCases() {
 		expect(
 			sublist.first.rest.map((continuation) =>
 				continuation.command.kind === "simpleCommand"
-					? continuation.command.commandName?.value
+					? continuation.command.invocation.commandName?.value
 					: continuation.command.kind,
 			),
 		).toEqual(["bar", "baz"]);
@@ -79,7 +79,7 @@ function operatorCases() {
 		const result = parse("! coproc foo\n");
 		const sublist = sublistFromItem(result.ast.body.items[0]);
 
-		expect(sublist.first.modifier?.type).toBe("bang");
+		expect(sublist.first.prefix.modifier?.type).toBe("bang");
 		expect(result.diagnostics).toMatchObject([
 			{
 				kind: "unexpectedToken",
@@ -87,7 +87,7 @@ function operatorCases() {
 		]);
 		expect(
 			sublist.first.first.kind === "simpleCommand"
-				? sublist.first.first.commandName?.value
+				? sublist.first.first.invocation.commandName?.value
 				: null,
 		).toBe("foo");
 	});
@@ -97,19 +97,19 @@ function operatorCases() {
 		const sublist = sublistFromItem(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(sublist.first.timing).toMatchObject({
+		expect(sublist.first.prefix.timing).toMatchObject({
 			kind: "pipelineTiming",
 		});
-		expect(sublist.first.modifier?.type).toBe("bang");
+		expect(sublist.first.prefix.modifier?.type).toBe("bang");
 		expect(
 			sublist.first.first.kind === "simpleCommand"
-				? sublist.first.first.commandName?.value
+				? sublist.first.first.invocation.commandName?.value
 				: null,
 		).toBe("echo");
 		expect(
 			sublist.first.rest.map((continuation) =>
 				continuation.command.kind === "simpleCommand"
-					? continuation.command.commandName?.value
+					? continuation.command.invocation.commandName?.value
 					: continuation.command.kind,
 			),
 		).toEqual(["cat"]);

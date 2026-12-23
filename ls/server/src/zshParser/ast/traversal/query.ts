@@ -203,21 +203,23 @@ function positionScore(node: AstNode, offset: number): PositionScore {
 			);
 		case "groupCommand":
 			return (
-				mark(node.openBrace, offset) ??
-				mark(node.closeBrace, offset) ??
+				mark(node.block.openBrace, offset) ??
+				mark(node.block.closeBrace, offset) ??
 				fallback
 			);
 		case "subshellCommand":
 			return (
-				mark(node.openParen, offset) ??
-				mark(node.closeParen, offset) ??
+				mark(node.parentheses.openParen, offset) ??
+				mark(node.parentheses.closeParen, offset) ??
 				fallback
 			);
 		case "alwaysClause":
 			return mark(node.keyword, offset) ?? fallback;
 		case "ifBranch":
 			return (
-				mark(node.keyword, offset) ?? mark(node.thenKeyword, offset) ?? fallback
+				mark(node.keywords.keyword, offset) ??
+				mark(node.keywords.thenKeyword, offset) ??
+				fallback
 			);
 		case "ifCommand":
 		case "whileCommand":
@@ -227,14 +229,18 @@ function positionScore(node: AstNode, offset: number): PositionScore {
 		case "foreachCommand":
 		case "repeatCommand":
 		case "caseCommand":
-			return mark(node.keyword, offset) ?? mark(node.close, offset) ?? fallback;
+			return (
+				mark(node.syntax.keyword, offset) ??
+				mark(node.syntax.close, offset) ??
+				fallback
+			);
 		case "caseArm":
-			return mark(node.terminator, offset) ?? fallback;
+			return mark(node.ending.terminator, offset) ?? fallback;
 		case "opaqueCommand":
 			return (
 				ownedSpan({
-					start: node.open.start.offset,
-					end: node.close?.end.offset ?? node.range.end.offset,
+					start: node.expression.open.start.offset,
+					end: node.expression.close?.end.offset ?? node.range.end.offset,
 					offset,
 				}) ?? fallback
 			);
@@ -387,8 +393,12 @@ export function locate(
 		return null;
 	}
 
-	if (offset === file.eof.range.start.offset) {
-		return { kind: "syntax", node: file.eof, path: [file, file.eof] };
+	if (offset === file.source.eof.range.start.offset) {
+		return {
+			kind: "syntax",
+			node: file.source.eof,
+			path: [file, file.source.eof],
+		};
 	}
 
 	const comment = commentAt(file, offset);

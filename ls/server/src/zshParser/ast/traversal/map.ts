@@ -137,12 +137,22 @@ export function mapAst(
 function rebuildPipeline(node: PipelineNode, mapped: NodeMap): AstNode {
 	return {
 		...node,
-		timing: node.timing
-			? getMappedNode({ mapped, node: node.timing, kind: "pipelineTiming" })
-			: null,
-		modifier: node.modifier
-			? getMappedNode({ mapped, node: node.modifier, kind: "pipelineModifier" })
-			: null,
+		prefix: {
+			timing: node.prefix.timing
+				? getMappedNode({
+						mapped,
+						node: node.prefix.timing,
+						kind: "pipelineTiming",
+					})
+				: null,
+			modifier: node.prefix.modifier
+				? getMappedNode({
+						mapped,
+						node: node.prefix.modifier,
+						kind: "pipelineModifier",
+					})
+				: null,
+		},
 		first: getMappedNode({ mapped, node: node.first, kind: node.first.kind }),
 		rest: node.rest.map((continuation) => ({
 			operator: getMappedNode({
@@ -205,21 +215,29 @@ function rebuildSimpleCommand(
 	return {
 		...node,
 		semantic: rebuildSemantic(node.semantic, mapped),
-		precommandModifiers: node.precommandModifiers.map((modifier) =>
-			getMappedNode({ mapped, node: modifier, kind: "precommandModifier" }),
-		),
-		prefixAssignments: node.prefixAssignments.map((assignment) =>
-			getMappedNode({ mapped, node: assignment, kind: "assign" }),
-		),
-		commandName: node.commandName
-			? getMappedNode({ mapped, node: node.commandName, kind: "commandName" })
-			: null,
-		arguments: node.arguments.map((word) =>
-			getMappedNode({ mapped, node: word, kind: "word" }),
-		),
-		redirects: node.redirects.map((redirect) =>
-			getMappedNode({ mapped, node: redirect, kind: "redirect" }),
-		),
+		prefix: {
+			precommandModifiers: node.prefix.precommandModifiers.map((modifier) =>
+				getMappedNode({ mapped, node: modifier, kind: "precommandModifier" }),
+			),
+			prefixAssignments: node.prefix.prefixAssignments.map((assignment) =>
+				getMappedNode({ mapped, node: assignment, kind: "assign" }),
+			),
+		},
+		invocation: {
+			commandName: node.invocation.commandName
+				? getMappedNode({
+						mapped,
+						node: node.invocation.commandName,
+						kind: "commandName",
+					})
+				: null,
+			arguments: node.invocation.arguments.map((word) =>
+				getMappedNode({ mapped, node: word, kind: "word" }),
+			),
+			redirects: node.invocation.redirects.map((redirect) =>
+				getMappedNode({ mapped, node: redirect, kind: "redirect" }),
+			),
+		},
 	};
 }
 
@@ -254,9 +272,16 @@ function rebuildGroupCommand(node: GroupCommandNode, mapped: NodeMap): AstNode {
 	return {
 		...node,
 		body: getMappedNode({ mapped, node: node.body, kind: "list" }),
-		always: node.always
-			? getMappedNode({ mapped, node: node.always, kind: "alwaysClause" })
-			: null,
+		block: {
+			...node.block,
+			always: node.block.always
+				? getMappedNode({
+						mapped,
+						node: node.block.always,
+						kind: "alwaysClause",
+					})
+				: null,
+		},
 		postBodyRedirects: node.postBodyRedirects.map((redirect) =>
 			getMappedNode({ mapped, node: redirect, kind: "redirect" }),
 		),
@@ -272,9 +297,12 @@ function rebuildIfCommand(node: IfCommandNode, mapped: NodeMap): AstNode {
 		elseBody: node.elseBody
 			? getMappedNode({ mapped, node: node.elseBody, kind: "list" })
 			: null,
-		postBodyRedirects: node.postBodyRedirects.map((redirect) =>
-			getMappedNode({ mapped, node: redirect, kind: "redirect" }),
-		),
+		syntax: {
+			...node.syntax,
+			postBodyRedirects: node.syntax.postBodyRedirects.map((redirect) =>
+				getMappedNode({ mapped, node: redirect, kind: "redirect" }),
+			),
+		},
 	};
 }
 
@@ -284,24 +312,29 @@ function rebuildIteration(
 ): AstNode {
 	return {
 		...node,
-		variables: node.variables.map((word) =>
-			getMappedNode({ mapped, node: word, kind: "word" }),
-		),
-		words:
-			node.words?.map((word) =>
+		header: {
+			variables: node.header.variables.map((word) =>
 				getMappedNode({ mapped, node: word, kind: "word" }),
-			) ?? null,
-		arithmetic: node.arithmetic
-			? getMappedNode({
-					mapped,
-					node: node.arithmetic,
-					kind: "arithmeticExpansion",
-				})
-			: null,
+			),
+			words:
+				node.header.words?.map((word) =>
+					getMappedNode({ mapped, node: word, kind: "word" }),
+				) ?? null,
+			arithmetic: node.header.arithmetic
+				? getMappedNode({
+						mapped,
+						node: node.header.arithmetic,
+						kind: "arithmeticExpansion",
+					})
+				: null,
+		},
 		body: getMappedNode({ mapped, node: node.body, kind: "list" }),
-		postBodyRedirects: node.postBodyRedirects.map((redirect) =>
-			getMappedNode({ mapped, node: redirect, kind: "redirect" }),
-		),
+		syntax: {
+			...node.syntax,
+			postBodyRedirects: node.syntax.postBodyRedirects.map((redirect) =>
+				getMappedNode({ mapped, node: redirect, kind: "redirect" }),
+			),
+		},
 	};
 }
 
@@ -314,19 +347,28 @@ function rebuildCaseCommand(node: CaseCommandNode, mapped: NodeMap): AstNode {
 		arms: node.arms.map((arm) =>
 			getMappedNode({ mapped, node: arm, kind: "caseArm" }),
 		),
-		postBodyRedirects: node.postBodyRedirects.map((redirect) =>
-			getMappedNode({ mapped, node: redirect, kind: "redirect" }),
-		),
+		syntax: {
+			...node.syntax,
+			postBodyRedirects: node.syntax.postBodyRedirects.map((redirect) =>
+				getMappedNode({ mapped, node: redirect, kind: "redirect" }),
+			),
+		},
 	};
 }
 
 function rebuildAssignment(node: AssignNode, mapped: NodeMap): AstNode {
 	return {
 		...node,
-		name: getMappedNode({ mapped, node: node.name, kind: "variableName" }),
-		subscript: node.subscript
-			? getMappedNode({ mapped, node: node.subscript, kind: "word" })
-			: null,
+		target: {
+			name: getMappedNode({
+				mapped,
+				node: node.target.name,
+				kind: "variableName",
+			}),
+			subscript: node.target.subscript
+				? getMappedNode({ mapped, node: node.target.subscript, kind: "word" })
+				: null,
+		},
 		value: node.value
 			? getMappedNode({ mapped, node: node.value, kind: "variableValue" })
 			: null,
@@ -351,7 +393,10 @@ function rebuildNode(node: AstNode, mapped: NodeMap): AstNode {
 			return {
 				...node,
 				body: getMappedNode({ mapped, node: node.body, kind: "list" }),
-				eof: getMappedNode({ mapped, node: node.eof, kind: "eof" }),
+				source: {
+					...node.source,
+					eof: getMappedNode({ mapped, node: node.source.eof, kind: "eof" }),
+				},
 				comments: node.comments.map((comment) =>
 					getMappedNode({ mapped, node: comment, kind: "comment" }),
 				),
@@ -435,9 +480,12 @@ function rebuildNode(node: AstNode, mapped: NodeMap): AstNode {
 					kind: "list",
 				}),
 				body: getMappedNode({ mapped, node: node.body, kind: "list" }),
-				postBodyRedirects: node.postBodyRedirects.map((redirect) =>
-					getMappedNode({ mapped, node: redirect, kind: "redirect" }),
-				),
+				syntax: {
+					...node.syntax,
+					postBodyRedirects: node.syntax.postBodyRedirects.map((redirect) =>
+						getMappedNode({ mapped, node: redirect, kind: "redirect" }),
+					),
+				},
 			};
 		case "forCommand":
 		case "selectCommand":
@@ -450,9 +498,12 @@ function rebuildNode(node: AstNode, mapped: NodeMap): AstNode {
 					? getMappedNode({ mapped, node: node.count, kind: "word" })
 					: null,
 				body: getMappedNode({ mapped, node: node.body, kind: "list" }),
-				postBodyRedirects: node.postBodyRedirects.map((redirect) =>
-					getMappedNode({ mapped, node: redirect, kind: "redirect" }),
-				),
+				syntax: {
+					...node.syntax,
+					postBodyRedirects: node.syntax.postBodyRedirects.map((redirect) =>
+						getMappedNode({ mapped, node: redirect, kind: "redirect" }),
+					),
+				},
 			};
 		case "caseCommand":
 			return rebuildCaseCommand(node, mapped);

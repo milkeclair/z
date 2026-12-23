@@ -13,7 +13,7 @@ function opaqueCommandCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "condition",
+			expression: { syntax: "condition" },
 			raw: source,
 		});
 	});
@@ -26,7 +26,7 @@ function opaqueCommandCases() {
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "condition",
+			expression: { syntax: "condition" },
 			raw: source,
 		});
 	});
@@ -38,13 +38,15 @@ function opaqueCommandCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(command).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "condition",
-			raw: "[[ -n $value ]]",
-			close: {
-				start: {
-					offset: 13,
+			expression: {
+				syntax: "condition",
+				close: {
+					start: {
+						offset: 13,
+					},
 				},
 			},
+			raw: "[[ -n $value ]]",
 		});
 	});
 
@@ -55,13 +57,15 @@ function opaqueCommandCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(command).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "arithmetic",
-			raw: "(( count++ ))",
-			close: {
-				start: {
-					offset: 11,
+			expression: {
+				syntax: "arithmetic",
+				close: {
+					start: {
+						offset: 11,
+					},
 				},
 			},
+			raw: "(( count++ ))",
 		});
 	});
 
@@ -73,13 +77,15 @@ function opaqueCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(command).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "condition",
-			raw: "[[ -n $value &&\n  -n $other ]]",
-			close: {
-				start: {
-					offset: 28,
+			expression: {
+				syntax: "condition",
+				close: {
+					start: {
+						offset: 28,
+					},
 				},
 			},
+			raw: "[[ -n $value &&\n  -n $other ]]",
 		});
 	});
 
@@ -91,13 +97,15 @@ function opaqueCommandCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(command).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "arithmetic",
-			raw: "(( 1 +\n  2 ))",
-			close: {
-				start: {
-					offset: 11,
+			expression: {
+				syntax: "arithmetic",
+				close: {
+					start: {
+						offset: 11,
+					},
 				},
 			},
+			raw: "(( 1 +\n  2 ))",
 		});
 	});
 
@@ -110,8 +118,7 @@ function opaqueCommandCases() {
 		]);
 		expect(command).toMatchObject({
 			kind: "opaqueCommand",
-			syntax: "condition",
-			close: null,
+			expression: { syntax: "condition", close: null },
 		});
 	});
 }

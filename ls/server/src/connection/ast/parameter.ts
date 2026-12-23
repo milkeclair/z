@@ -145,13 +145,15 @@ function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {
 	const previous = preceding.first;
 
 	if (
-		!previous.commandName ||
-		literalWord(previous.commandName.word) !== "z.arg.named"
+		!previous.invocation.commandName ||
+		literalWord(previous.invocation.commandName.word) !== "z.arg.named"
 	) {
 		return null;
 	}
 
-	return previous.arguments[0] ? literalWord(previous.arguments[0]) : null;
+	return previous.invocation.arguments[0]
+		? literalWord(previous.invocation.arguments[0])
+		: null;
 }
 
 function aliasArgument({
@@ -202,10 +204,10 @@ function aliasArgument({
 				node.semantic.role === "declaration" ? node.semantic.declaration : null;
 			const assignments =
 				declaration?.assignments ??
-				(node.commandName ? [] : node.prefixAssignments);
+				(node.invocation.commandName ? [] : node.prefix.prefixAssignments);
 			const result = assignments.reduce((current, assignment) => {
 				if (
-					assignment.name.value !== name ||
+					assignment.target.name.value !== name ||
 					assignment.range.start.offset >= cursor.offset
 				) {
 					return current;
@@ -221,7 +223,7 @@ function aliasArgument({
 							? parameterName(raw)
 							: null;
 
-				return assignment.operator === "=" && !assignment.subscript
+				return assignment.operator === "=" && !assignment.target.subscript
 					? argumentByName(target, key)
 					: null;
 			}, progress.result);

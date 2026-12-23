@@ -12,13 +12,15 @@ function structureCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast).toMatchObject({
 			kind: "file",
-			path: TestSourceFile,
+			source: {
+				path: TestSourceFile,
+				eof: {
+					kind: "eof",
+				},
+			},
 			body: {
 				kind: "list",
 				items: [],
-			},
-			eof: {
-				kind: "eof",
 			},
 		});
 		expect(result.tokens.map((token) => token.kind)).toEqual(["eof"]);
@@ -32,12 +34,12 @@ function structureCases() {
 		expect(
 			result.ast.body.items.map((item) => item.terminator?.type ?? null),
 		).toEqual(["newline", "newline"]);
-		expect(itemCommand(result.ast.body.items[0]).commandName?.value).toBe(
-			"source",
-		);
-		expect(itemCommand(result.ast.body.items[1]).commandName?.value).toBe(
-			"local",
-		);
+		expect(
+			itemCommand(result.ast.body.items[0]).invocation.commandName?.value,
+		).toBe("source");
+		expect(
+			itemCommand(result.ast.body.items[1]).invocation.commandName?.value,
+		).toBe("local");
 	});
 
 	test("groupとsubshellはcommandとして読む", () => {
@@ -121,25 +123,29 @@ function structureCases() {
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(command).toMatchObject({
 			kind: "groupCommand",
-			always: {
-				kind: "alwaysClause",
-				body: {
-					kind: "groupCommand",
+			block: {
+				always: {
+					kind: "alwaysClause",
 					body: {
-						items: [
-							{
-								sublist: {
-									first: {
+						kind: "groupCommand",
+						body: {
+							items: [
+								{
+									sublist: {
 										first: {
-											kind: "simpleCommand",
-											commandName: {
-												value: "echo",
+											first: {
+												kind: "simpleCommand",
+												invocation: {
+													commandName: {
+														value: "echo",
+													},
+												},
 											},
 										},
 									},
 								},
-							},
-						],
+							],
+						},
 					},
 				},
 			},
@@ -155,9 +161,11 @@ function structureCases() {
 		]);
 		expect(command).toMatchObject({
 			kind: "groupCommand",
-			closeBrace: {
-				start: {
-					offset: 9,
+			block: {
+				closeBrace: {
+					start: {
+						offset: 9,
+					},
 				},
 			},
 		});

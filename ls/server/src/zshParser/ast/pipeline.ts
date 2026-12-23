@@ -3,8 +3,10 @@ import type { BaseNode } from "./base";
 import type { CommandNode } from "./command";
 
 export type PipelineNode = BaseNode<"pipeline"> & {
-	readonly timing: PipelineTimingNode | null;
-	readonly modifier: PipelineModifierNode | null;
+	readonly prefix: {
+		readonly timing: PipelineTimingNode | null;
+		readonly modifier: PipelineModifierNode | null;
+	};
 	readonly first: CommandNode;
 	readonly rest: readonly PipelineContinuation[];
 };

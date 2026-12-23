@@ -18,7 +18,7 @@ export function isAliasReference({
 	readonly word: WordNode;
 	readonly context: ResolutionContext;
 }): boolean {
-	if (word.quoted || word.raw !== name) {
+	if (word.quoting.quoted || word.raw !== name) {
 		return false;
 	}
 
@@ -82,7 +82,7 @@ export function isKnownCommand({
 		return null;
 	}
 
-	const builtin = command.precommandModifiers.some(
+	const builtin = command.prefix.precommandModifiers.some(
 		(modifier) => modifier.type === "builtin",
 	);
 	const knownBuiltin =
@@ -92,12 +92,12 @@ export function isKnownCommand({
 		return knownBuiltin;
 	}
 
-	const commandOnly = command.precommandModifiers.some(
+	const commandOnly = command.prefix.precommandModifiers.some(
 		(modifier) => modifier.type === "command",
 	);
 
 	if (
-		command.precommandModifiers.some(
+		command.prefix.precommandModifiers.some(
 			(modifier) =>
 				modifier.type === "command" &&
 				modifier.options.some((option) => option.name.includes("p")),

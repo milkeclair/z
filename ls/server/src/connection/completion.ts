@@ -223,7 +223,7 @@ function completionAtCursor(
 	readonly range: SourceRange;
 } | null {
 	const call = callAt(cursor);
-	const word = call?.commandName?.word;
+	const word = call?.invocation.commandName?.word;
 
 	if (word && inside(word.range, cursor.offset)) {
 		if (

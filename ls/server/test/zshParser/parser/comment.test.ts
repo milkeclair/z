@@ -15,12 +15,16 @@ function commentCases() {
 			"# doc",
 			"# inline",
 		]);
-		expect(command.commandName?.value).toBe("echo");
-		expect(command.arguments.map((argument) => argument.raw)).toEqual(["foo"]);
+		expect(command.invocation.commandName?.value).toBe("echo");
+		expect(
+			command.invocation.arguments.map((argument) => argument.raw),
+		).toEqual(["foo"]);
 		expect(
 			tokensInRange(result.tokens, command.range).map((token) => token.value),
 		).toEqual(["echo", " ", "foo"]);
-		expect(command.range.end).toEqual(command.arguments[0]?.range.end);
+		expect(command.range.end).toEqual(
+			command.invocation.arguments[0]?.range.end,
+		);
 	});
 
 	test("parameter expansion内の#はfileのcommentにしない", () => {

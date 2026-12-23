@@ -12,7 +12,10 @@ function word(argument: string, prefix = "run ") {
 		content,
 	});
 
-	return { content, word: findAll(file.ast, "simpleCommand")[0].arguments[0] };
+	return {
+		content,
+		word: findAll(file.ast, "simpleCommand")[0].invocation.arguments[0],
+	};
 }
 
 describe("decodeLiteral", () => {

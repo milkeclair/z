@@ -32,7 +32,7 @@ function inputSizeCases() {
 		expect(result.diagnostics.map((item) => item.kind)).toEqual([
 			"nestingLimitExceeded",
 		]);
-		expect(result.ast.eof.range.end.offset).toBe(source.length);
+		expect(result.ast.source.eof.range.end.offset).toBe(source.length);
 	});
 
 	test("既定の入れ子上限より下では全体を解析し、上限で一件の診断へ切り替える", () => {
@@ -56,9 +56,9 @@ function inputSizeCases() {
 		);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(itemCommand(result.ast.body.items[0]).arguments).toHaveLength(
-			ARGUMENT_COUNT,
-		);
+		expect(
+			itemCommand(result.ast.body.items[0]).invocation.arguments,
+		).toHaveLength(ARGUMENT_COUNT);
 	});
 
 	test("過度な文法の入れ子を処理上限診断と部分ASTへ変換する", () => {
@@ -69,7 +69,7 @@ function inputSizeCases() {
 		expect(result.diagnostics.map((item) => item.kind)).toEqual([
 			"nestingLimitExceeded",
 		]);
-		expect(result.ast.eof.range.end.offset).toBe(source.length);
+		expect(result.ast.source.eof.range.end.offset).toBe(source.length);
 	});
 
 	test("長い論理式とpipelineを水平方向の再帰なしで解析する", () => {
@@ -103,10 +103,10 @@ function inputSizeCases() {
 
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(count);
-		expect(result.ast.eof.range.start.offset).toBe(source.length);
-		expect(itemCommand(result.ast.body.items[count - 1]).arguments[0].raw).toBe(
-			"ok",
-		);
+		expect(result.ast.source.eof.range.start.offset).toBe(source.length);
+		expect(
+			itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0].raw,
+		).toBe("ok");
 	}, 20000);
 
 	test("10000行の入力をスタック上限に達せず解析する", () => {
@@ -117,10 +117,10 @@ function inputSizeCases() {
 
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(count);
-		expect(result.ast.eof.range.start.offset).toBe(source.length);
-		expect(itemCommand(result.ast.body.items[count - 1]).arguments[0].raw).toBe(
-			"ok",
-		);
+		expect(result.ast.source.eof.range.start.offset).toBe(source.length);
+		expect(
+			itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0].raw,
+		).toBe("ok");
 	}, 20000);
 
 	test("長い単語をスタック上限に達せず解析する", () => {
@@ -128,6 +128,8 @@ function inputSizeCases() {
 		const result = parse(`echo ${word}\n`);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(itemCommand(result.ast.body.items[0]).arguments[0].raw).toBe(word);
+		expect(
+			itemCommand(result.ast.body.items[0]).invocation.arguments[0].raw,
+		).toBe(word);
 	});
 }

@@ -51,7 +51,8 @@ describe("codeOffset", () => {
 					file: "x",
 					content,
 				});
-				const word = findAll(file.ast, "simpleCommand")[0].arguments[0];
+				const word = findAll(file.ast, "simpleCommand")[0].invocation
+					.arguments[0];
 				const decoded = decodeLiteral(word, true);
 
 				if (!decoded) {
@@ -79,7 +80,8 @@ describe("codeOffset", () => {
 				file: "x",
 				content,
 			});
-			const word = findAll(file.ast, "simpleCommand")[0].arguments[0];
+			const word = findAll(file.ast, "simpleCommand")[0].invocation
+				.arguments[0];
 			const decoded = decodeLiteral(word);
 
 			if (!decoded) {
@@ -124,14 +126,14 @@ function mappingCases() {
 		const { file, source } = numberRange({ start: 0, end: 4 }).reduce<Layer>(
 			(previous) => {
 				const call = findAll(previous.file.ast, "simpleCommand").find(
-					(command) => command.commandName?.word.raw === "run",
+					(command) => command.invocation.commandName?.word.raw === "run",
 				);
 
 				if (!call) {
 					throw new Error("run expected");
 				}
 
-				const word = call.arguments[0];
+				const word = call.invocation.arguments[0];
 				const decoded = decodeLiteral(word);
 
 				if (!decoded) {
@@ -179,7 +181,7 @@ function quoteCases() {
 			file: "x",
 			content,
 		});
-		const word = findAll(file.ast, "simpleCommand")[0].arguments[0];
+		const word = findAll(file.ast, "simpleCommand")[0].invocation.arguments[0];
 		const decoded = decodeLiteral(word);
 
 		if (!decoded) {

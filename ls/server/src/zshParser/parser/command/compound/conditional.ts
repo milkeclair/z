@@ -35,9 +35,11 @@ export function readIfBody({
 		const branches = appendItems<IfBranchNode>(progress.branches, {
 			kind: "ifBranch",
 			range: { start: progress.keyword.range.start, end: body.node.range.end },
-			keyword: progress.keyword.range,
+			keywords: {
+				keyword: progress.keyword.range,
+				thenKeyword: then.token?.range ?? null,
+			},
 			condition: condition.node,
-			thenKeyword: then.token?.range ?? null,
 			body: body.node,
 		});
 		const keyword = currentToken(body.parserState);

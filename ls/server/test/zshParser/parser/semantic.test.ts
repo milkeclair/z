@@ -40,10 +40,9 @@ function semanticCases() {
 			parse("local somevar=$other name\n").ast.body.items[0],
 		);
 
-		expect(command.arguments.map((argument) => argument.raw)).toEqual([
-			"somevar=$other",
-			"name",
-		]);
+		expect(
+			command.invocation.arguments.map((argument) => argument.raw),
+		).toEqual(["somevar=$other", "name"]);
 		expect(command.semantic).toMatchObject({
 			role: "declaration",
 			declaration: {
@@ -52,8 +51,10 @@ function semanticCases() {
 				assignments: [
 					{
 						kind: "assign",
-						name: {
-							value: "somevar",
+						target: {
+							name: {
+								value: "somevar",
+							},
 						},
 						value: {
 							value: {
@@ -77,7 +78,7 @@ function semanticCases() {
 		);
 
 		expect(
-			command.precommandModifiers.map((modifier) => modifier.type),
+			command.prefix.precommandModifiers.map((modifier) => modifier.type),
 		).toEqual(["builtin"]);
 		expect(command.semantic).toMatchObject({
 			role: "declaration",
@@ -94,7 +95,7 @@ function semanticCases() {
 		);
 
 		expect(
-			command.precommandModifiers.map((modifier) => modifier.type),
+			command.prefix.precommandModifiers.map((modifier) => modifier.type),
 		).toEqual(["command"]);
 		expect(command.semantic).toEqual({ role: "normal" });
 	});

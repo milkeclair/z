@@ -7,11 +7,15 @@ import type { CommandNameNode } from "./name";
 import type { SimpleCommandSemantic } from "./semantic";
 
 export type SimpleCommandNode = BaseNode<"simpleCommand"> & {
-	readonly precommandModifiers: readonly PrecommandModifierNode[];
-	readonly prefixAssignments: readonly AssignNode[];
-	readonly commandName: CommandNameNode | null;
-	readonly arguments: readonly WordNode[];
-	readonly redirects: readonly RedirectNode[];
+	readonly prefix: {
+		readonly precommandModifiers: readonly PrecommandModifierNode[];
+		readonly prefixAssignments: readonly AssignNode[];
+	};
+	readonly invocation: {
+		readonly commandName: CommandNameNode | null;
+		readonly arguments: readonly WordNode[];
+		readonly redirects: readonly RedirectNode[];
+	};
 	readonly semantic: SimpleCommandSemantic;
 };
 
