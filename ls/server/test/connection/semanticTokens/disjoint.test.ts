@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { disjoint } from "../../../src/connection/semanticTokens/disjoint";
-import type { Span } from "../../../src/connection/semanticTokens/types";
+import type { Span } from "../../../src/serverCapability/semanticTokens";
 
 describe("disjoint", () => {
 	describe("範囲が重ならない場合", () => {

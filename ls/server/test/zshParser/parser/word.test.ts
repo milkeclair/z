@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { WordPartNode } from "../../../src/zshParser/ast";
-import { findAll } from "../../../src/zshParser/ast";
-import { tokensInRange } from "../../../src/zshParser/parser";
-import { itemCommand, parse, sublistFromItem } from "./helper";
+import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
+import { tokensInRange } from "../../../src/zshParser/parser/tokenTable";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
+import { sublistFromItem } from "./sublistFromItem";
 
 function partsRaw(parts: readonly WordPartNode[]): string {
 	return parts.map(partRaw).join("");

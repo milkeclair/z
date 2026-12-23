@@ -1,6 +1,9 @@
-import { appendItems, collectArray } from "../../util/collections";
-import { again, done, loop } from "../../util/loop";
-import { horizontalWhitespaceEnd } from "../../util/text";
+import { again } from "../../util/again";
+import { appendItems } from "../../util/appendItems";
+import { collectArray } from "../../util/collectArray";
+import { done } from "../../util/done";
+import { horizontalWhitespaceEnd } from "../../util/horizontalWhitespaceEnd";
+import { loop } from "../../util/loop";
 import { parseLiteralChoice } from "./literalChoice";
 
 type CodeTypeAnnotation = {

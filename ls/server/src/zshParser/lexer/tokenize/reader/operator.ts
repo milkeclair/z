@@ -1,8 +1,7 @@
 import type { OperatorDefinition } from "../../character";
-import type { Cursor } from "../../cursor";
-import { advance, position } from "../../cursor";
-import type { Token } from "../../token";
-import { createToken } from "../../token";
+import { advance, type Cursor } from "../../cursor";
+import { position } from "../../cursor/position";
+import { createToken, type Token } from "../../token";
 import type { ReadResult } from "./result";
 
 type OperatorReadContext = {

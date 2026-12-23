@@ -1,21 +1,19 @@
-import type { Connection } from "vscode-languageserver/node";
-import { zSemanticTokens } from "../connection/semanticTokens";
-import type { DiagnosticSnapshot } from "../diagnostics/snapshot";
 import {
-	validateTextDocument,
-	workspaceDiagnostics,
-	zCompletion,
-	zCompletionResolve,
-	zDefinition,
-	zHover,
-	zSignatureHelp,
-} from "../main";
-import type { FunctionSnapshot } from "../refreshFunctions/main";
-import {
+	type Connection,
 	DocumentDiagnosticReportKind,
-	type TextDocument,
 	type TextDocuments,
-} from "../vscode_type";
+} from "vscode-languageserver/node";
+import type { TextDocument } from "vscode-languageserver-textdocument";
+import { zCompletion } from "../connection/completion";
+import { zCompletionResolve } from "../connection/completionResolve";
+import { zDefinition } from "../connection/definition";
+import { zHover } from "../connection/hover";
+import { zSemanticTokens } from "../connection/semanticTokens";
+import { zSignatureHelp } from "../connection/signatureHelp";
+import { validateTextDocument } from "../diagnostics/main";
+import type { DiagnosticSnapshot } from "../diagnostics/snapshot";
+import { workspaceDiagnostics } from "../diagnostics/workspace";
+import type { FunctionSnapshot } from "../refreshFunctions/main";
 
 type RequestState = {
 	readonly snapshot: FunctionSnapshot;

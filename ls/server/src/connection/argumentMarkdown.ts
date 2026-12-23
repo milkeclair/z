@@ -1,0 +1,23 @@
+import type { Result } from "../document/type";
+import type { Func, FuncArg } from "../getFunctions/type";
+import { argumentDescription } from "./argumentDescription";
+import { argumentDisplay } from "./argumentDisplay";
+
+export function argumentMarkdown({
+	func,
+	arg,
+	doc,
+}: {
+	readonly func: Func;
+	readonly arg: FuncArg;
+	readonly doc: Result;
+}): string {
+	const description = argumentDescription(doc, arg);
+	const header = `\`${func.name} ${argumentDisplay(arg)}\``;
+
+	if (!description) {
+		return header;
+	}
+
+	return `${header}\n\n${description}`;
+}

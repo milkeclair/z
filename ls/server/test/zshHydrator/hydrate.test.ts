@@ -1,10 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
-import {
-	directivesOf,
-	documentationOf,
-	hydrateAst,
-} from "../../src/zshHydrator/hydrate";
-import * as Ast from "../../src/zshParser/ast";
+import { directivesOf } from "../../src/zshHydrator/directivesOf";
+import { documentationOf } from "../../src/zshHydrator/documentationOf";
+import { hydrateAst } from "../../src/zshHydrator/hydrate";
+import { findAll } from "../../src/zshParser/ast/traversal/findAll";
+import * as Ast from "../../src/zshParser/ast/traversal/map";
 import { Lexer } from "../../src/zshParser/lexer";
 import { Parser } from "../../src/zshParser/parser";
 
@@ -79,8 +78,8 @@ function mixedCases() {
 		const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
 
 		const hydrated = hydrateAst(ast, source);
-		const definition = Ast.findAll(hydrated, "functionDefinition")[0];
-		const sourceCommand = Ast.findAll(hydrated, "simpleCommand").find(
+		const definition = findAll(hydrated, "functionDefinition")[0];
+		const sourceCommand = findAll(hydrated, "simpleCommand").find(
 			(command) => command.semantic.role === "source",
 		);
 
@@ -112,7 +111,7 @@ function mixedCases() {
 		const { ast, diagnostics } = Parser.parse(Lexer.tokenize(source).tokens);
 
 		const hydrated = hydrateAst(ast, source);
-		const definition = Ast.findAll(hydrated, "functionDefinition")[0];
+		const definition = findAll(hydrated, "functionDefinition")[0];
 
 		expect(diagnostics.length).toBeGreaterThan(0);
 		expect(documentationOf(definition)?.sections.description).toMatchObject([

@@ -1,11 +1,11 @@
 import type { OperatorDefinition } from "../../character";
 import type { Cursor } from "../../cursor";
 import { readComment } from "./comment";
-import { readContinuation, readNewline } from "./line";
+import { readNewline } from "./line";
 import { readOperator } from "./operator";
+import { readContinuation } from "./readContinuation";
 import { readWhitespace } from "./whitespace";
-import type { WordBoundary } from "./word";
-import { readWord } from "./word";
+import { readWord, type WordBoundary } from "./word";
 
 type ReaderContext = {
 	readonly sourceFile: string;

@@ -5,15 +5,9 @@ export const Lexer = {
 };
 
 export type { Cursor } from "./cursor";
-export {
-	advance,
-	createCursor,
-	current,
-	eof,
-	position,
-	startsWith,
-} from "./cursor";
+
 export type { LexerDiagnostic } from "./diagnostic";
+
 export type {
 	OperatorKind,
 	QuoteKind,
@@ -22,4 +16,5 @@ export type {
 	Token,
 	TokenizeOptions,
 } from "./token";
+
 export type { TokenizeResult } from "./tokenize";

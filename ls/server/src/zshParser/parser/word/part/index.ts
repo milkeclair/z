@@ -1,12 +1,14 @@
-import { appendItems, collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { appendItems } from "../../../../util/appendItems";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { StringLiteralNode, WordPartNode } from "../../../ast";
-import { rangeWithinText } from "../../range";
+import { rangeWithinText } from "../../rangeWithinText";
 import { readExpansion } from "./expansion";
 import type { WordPartState, WordSegment } from "./types";
 
 export type { WordSegment } from "./types";
-export { tokenSegment } from "./types";
 
 export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
 	const initial: WordPartState = {

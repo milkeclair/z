@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { startPeriodicRescan } from "../../src/connection/rescan";
 
 const TWO_INTERVALS_MS = 120_000;
+
 const EXPECTED_RESCANS = 3;
+
 const RESCAN_INTERVAL_MS = 60_000;
 
 afterEach(() => {

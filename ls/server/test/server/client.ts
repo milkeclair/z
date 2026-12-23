@@ -1,28 +1,23 @@
 import { spawn } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, expect } from "vitest";
-import type {
-	CompletionItem,
-	InitializeParams,
-} from "vscode-languageserver/node";
 import {
+	type CompletionItem,
 	CompletionRequest,
 	createProtocolConnection,
 	DidChangeTextDocumentNotification,
 	DidOpenTextDocumentNotification,
 	ExitNotification,
 	InitializedNotification,
+	type InitializeParams,
 	InitializeRequest,
 	RegistrationRequest,
 	ShutdownRequest,
 } from "vscode-languageserver/node";
 import { createIOState } from "../../src/util/ioState";
-import { createTemporaryDirectories } from "../support/tempDirectories";
-
-const REQUEST_TIMEOUT_MS = 5000;
+import { temporaryDirectories } from "./temporaryDirectories";
+import { withRequestTimeout } from "./withRequestTimeout";
 
 type LspClientOptions = {
 	env?: NodeJS.ProcessEnv;
@@ -36,32 +31,9 @@ type InitializeClientOptions = {
 	useWorkspace?: boolean;
 };
 
-const temporaryDirectories = createTemporaryDirectories();
-
-export function createProjectDirectory(): string {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), "z-lsp-stdio-"));
-	temporaryDirectories.track(root);
-
-	return root;
-}
-
 afterEach(() => {
 	temporaryDirectories.cleanup();
 });
-
-export async function withRequestTimeout<T>(promise: Promise<T>): Promise<T> {
-	const deadline = Promise.withResolvers<never>();
-	const timer = setTimeout(
-		() => deadline.reject(new Error("LSP request timed out")),
-		REQUEST_TIMEOUT_MS,
-	);
-
-	try {
-		return await Promise.race([promise, deadline.promise]);
-	} finally {
-		clearTimeout(timer);
-	}
-}
 
 export function createLspClient({
 	env,
@@ -221,68 +193,5 @@ export function createLspClient({
 				await withRequestTimeout(exited);
 			}
 		},
-	};
-}
-
-export function createObservedClient(root: string) {
-	const filename = path.join(root, "parsed.jsonl");
-	const preload = path.join(root, "observe.cjs");
-	fs.writeFileSync(filename, "");
-	fs.writeFileSync(
-		preload,
-		[
-			"const fs = require('node:fs');",
-			"const hydration = require(" +
-				JSON.stringify(
-					path.resolve(__dirname, "../../dist/zshHydrator/fileHydration.js"),
-				) +
-				");",
-			"const original = hydration.createZshFileHydration;",
-			"hydration.createZshFileHydration = input => {",
-			"  const result = original(input);",
-			"  fs.appendFileSync(" +
-				JSON.stringify(filename) +
-				', JSON.stringify({ sourceFile: input.sourceFile, content: input.content }) + "\\n");',
-			"  return result;",
-			"};",
-		].join("\n"),
-	);
-
-	return {
-		client: createLspClient({
-			rejectWatchRegistration: false,
-			preload: preload,
-		}),
-		parsed: () => fs.readFileSync(filename, "utf8").split("\n").filter(Boolean),
-	};
-}
-
-export function createPeriodicClient(root: string) {
-	const filename = path.join(root, "ticks.log");
-	const preload = path.join(root, "periodic-clock.cjs");
-	fs.writeFileSync(filename, "");
-	fs.writeFileSync(
-		preload,
-		[
-			"const fs = require('node:fs');",
-			"const original = global.setInterval;",
-			"global.setInterval = (callback, delay, ...args) => {",
-			"  if (delay !== 60000) return original(callback, delay, ...args);",
-			"  return original(() => {",
-			"    try { callback(...args); }",
-			"    finally { fs.appendFileSync(" +
-				JSON.stringify(filename) +
-				', "tick\\n"); }',
-			"  }, 100);",
-			"};",
-		].join("\n"),
-	);
-
-	return {
-		client: createLspClient({
-			rejectWatchRegistration: false,
-			preload: preload,
-		}),
-		ticks: () => fs.readFileSync(filename, "utf8").length,
 	};
 }

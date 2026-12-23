@@ -1,16 +1,15 @@
 import type { SubshellCommandNode } from "../../ast";
 import type { Token } from "../../lexer";
 import type { ParserContext } from "../context";
-import { enclosingRange, rangeFromTokens } from "../range";
-import { readTrailingRedirects } from "../redirect";
+import { enclosingRange } from "../enclosingRange";
+import { rangeFromTokens } from "../rangeFromTokens";
+import { readTrailingRedirects } from "../redirect/readTrailingRedirects";
 import type { NodeResult, ParseState } from "../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	skipTrivia,
-	tokenSlice,
-} from "../state";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { addDiagnostic } from "../state/diagnostic";
+import { tokenSlice } from "../state/tokenSlice";
+import { skipTrivia } from "../state/trivia";
 
 export function parseSubshellCommand({
 	parserState,

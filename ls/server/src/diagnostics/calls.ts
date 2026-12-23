@@ -1,71 +1,32 @@
-import { resolveFunction } from "../connection/ast/context";
-import { functionCommand, protocolRange } from "../connection/ast/cursor";
-import { namedKey } from "../connection/ast/word";
+import { DiagnosticSeverity } from "vscode-languageserver/node";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
 import { literalWord } from "../refreshFunctions/word";
-import {
-	addValue,
-	appendItems,
-	collectArray,
-	makeMap,
-	makeSet,
-	mapValues,
-	setEntry,
-} from "../util/collections";
-import { DiagnosticSeverity } from "../vscode_type";
+import { functionCommand } from "../resolution/functionCommand";
+import { namedKey } from "../resolution/namedKey";
+import { protocolRange } from "../resolution/protocolRange";
+import { resolveFunction } from "../resolution/resolveFunction";
+import { addValue } from "../util/addValue";
+import { appendItems } from "../util/appendItems";
+import { collectArray } from "../util/collectArray";
+import { makeMap } from "../util/makeMap";
+import { makeSet } from "../util/makeSet";
+import { mapValues } from "../util/mapValues";
+import { setEntry } from "../util/setEntry";
 import type { ZshFileHydration } from "../zshHydrator";
-import { documentationOf } from "../zshHydrator";
+import { documentationOf } from "../zshHydrator/documentationOf";
 import type {
 	FunctionDefinitionNode,
 	SimpleCommandNode,
-	WordNode,
 } from "../zshParser/ast";
 import type { SourceRange } from "../zshParser/lexer";
-import {
-	isAliasReference,
-	isKnownCommand,
-	type ResolutionContext,
-} from "./commandResolution";
+import { isAliasReference, type ResolutionContext } from "./commandResolution";
 import type { IgnoreControls } from "./controls";
-import { ignored } from "./controls";
-import { simpleParameter } from "./facts";
+import { ignored } from "./ignored";
+import { isKnownCommand } from "./isKnownCommand";
 import type { Diagnostics } from "./type";
+import { uncertainWord } from "./uncertainWord";
 
 export type { ResolutionContext } from "./commandResolution";
-
-export function uncertainWord(
-	word: WordNode,
-	context: ResolutionContext,
-): boolean {
-	const environment = context.environment;
-	const literal = literalWord(word);
-
-	if (literal !== null) {
-		if (
-			!word.quoting.quoted &&
-			(context.aliasesByKind.globalAliases.has(literal) ||
-				(environment.kind === "available" &&
-					environment.symbols.globalAliases.has(literal)))
-		) {
-			return true;
-		}
-
-		return (
-			!word.quoting.quoted &&
-			[...word.raw].some((char) => "*?[{~(".includes(char))
-		);
-	}
-
-	if (word.quoting.quoteKind !== "double") {
-		return true;
-	}
-
-	return word.parts.some(
-		(part) =>
-			part.kind === "parameterExpansion" &&
-			(simpleParameter(part.raw) === null || simpleParameter(part.raw) === "@"),
-	);
-}
 
 function argumentDiagnostics({
 	command,

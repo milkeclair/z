@@ -1,8 +1,11 @@
-import { appendItems, collectArray } from "../../../util/collections";
-import { again, done, loop } from "../../../util/loop";
+import { again } from "../../../util/again";
+import { appendItems } from "../../../util/appendItems";
+import { collectArray } from "../../../util/collectArray";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
 import type { StringLiteralNode, WordNode, WordPartNode } from "../../ast";
 import type { SourceRange } from "../../lexer";
-import { rangeWithinText } from "../range";
+import { rangeWithinText } from "../rangeWithinText";
 
 export function wordFromSlice({
 	word,

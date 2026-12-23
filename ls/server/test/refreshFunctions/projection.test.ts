@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, test } from "vitest";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { refreshFunctionSnapshot } from "../../src/refreshFunctions/main";
-import { numberRange } from "../../src/util/collections";
+import { numberRange } from "../../src/util/numberRange";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const temporaryDirectories = createTemporaryDirectories();

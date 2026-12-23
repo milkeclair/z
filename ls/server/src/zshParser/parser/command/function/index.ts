@@ -5,23 +5,19 @@ import type {
 	UnknownNode,
 } from "../../../ast";
 import type { Token } from "../../../lexer";
-import { enclosingRange, rangeFromTokens } from "../../range";
-import { readTrailingRedirects } from "../../redirect";
+import { enclosingRange } from "../../enclosingRange";
+import { rangeFromTokens } from "../../rangeFromTokens";
+import { readTrailingRedirects } from "../../redirect/readTrailingRedirects";
 import type { NodeResult, ParseState } from "../../state";
-import {
-	addDiagnostic,
-	currentToken,
-	skipTrivia,
-	tokenSlice,
-} from "../../state";
+import { currentToken } from "../../state/cursor";
+import { addDiagnostic } from "../../state/diagnostic";
+import { tokenSlice } from "../../state/tokenSlice";
+import { skipTrivia } from "../../state/trivia";
 import { skipCommandTerm } from "../term";
-import { startsFunctionDefinition } from "./detect";
 import { createLeadingDocs } from "./docBlock";
 import { readFunctionHeader } from "./header";
 
 type ParseCommand = (parserState: ParseState) => NodeResult<CommandNode>;
-
-export { startsFunctionDefinition };
 
 export function parseFunctionDefinition({
 	parserState,

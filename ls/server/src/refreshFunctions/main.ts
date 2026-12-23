@@ -1,11 +1,12 @@
+import type { TextDocuments } from "vscode-languageserver/node";
+import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { Func } from "../getFunctions/type";
-import type { TextDocument, TextDocuments } from "../vscode_type";
 import type { ZshHydrator } from "../zshHydrator";
-import { EmptyZshHydrator, refreshZshHydrator } from "../zshHydrator";
-import type { DocumentSnapshots } from "./documents";
-import { documentSnapshots } from "./documents";
+import { refreshZshHydrator } from "../zshHydrator/hydrator";
+import { createFunctionSnapshot } from "./createFunctionSnapshot";
+import { type DocumentSnapshots, documentSnapshots } from "./documents";
+import { projectFunctions } from "./projectFunctions";
 import type { FileFunctionProjections } from "./projection";
-import { projectFunctions } from "./projection";
 import type { FunctionTargets } from "./target";
 
 export type FunctionSnapshot = {
@@ -15,16 +16,6 @@ export type FunctionSnapshot = {
 	readonly documents: DocumentSnapshots;
 	readonly fileProjections: FileFunctionProjections;
 };
-
-export function createFunctionSnapshot(): FunctionSnapshot {
-	return {
-		hydrator: EmptyZshHydrator,
-		functions: [],
-		targets: new Map(),
-		documents: new Map(),
-		fileProjections: new Map(),
-	};
-}
 
 type RefreshInput = {
 	readonly projectRoot: string;
@@ -72,10 +63,6 @@ export function refreshFunctionSnapshot({
 		documents: open,
 		fileProjections: projection.fileProjections,
 	};
-}
-
-export function refreshFunctions(input: RefreshInput): readonly Func[] {
-	return refreshFunctionSnapshot(input).functions;
 }
 
 function sameFunctionFiles(left: ZshHydrator, right: ZshHydrator): boolean {

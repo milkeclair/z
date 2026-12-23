@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { findAll } from "../../../src/zshParser/ast";
-import { commandFromItem, parse } from "./helper";
+import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
+import { commandFromItem } from "./commandFromItem";
+import { parse } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("複合コマンドを解析する場合", compoundCommandCases);

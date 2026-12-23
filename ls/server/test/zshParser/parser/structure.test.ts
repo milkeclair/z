@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { commandFromItem, itemCommand, parse, TestSourceFile } from "./helper";
+import { commandFromItem } from "./commandFromItem";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
+import { TestSourceFile } from "./testSourceFile";
 
 describe("Parser.parse", () => {
 	describe("構文の階層を解析する場合", structureCases);

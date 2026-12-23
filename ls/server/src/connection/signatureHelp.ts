@@ -1,20 +1,19 @@
-import type { Result } from "../document/type";
-import type { FuncArg } from "../getFunctions/type";
-import type { FunctionTarget } from "../refreshFunctions/target";
 import {
 	MarkupKind,
 	type ParameterInformation,
 	type SignatureHelp,
 	type SignatureHelpParams,
 	type SignatureInformation,
-} from "../vscode_type";
-import { activeArgument, calledFunction } from "./ast/context";
+} from "vscode-languageserver/node";
+import type { Result } from "../document/type";
+import type { FuncArg } from "../getFunctions/type";
+import type { FunctionTarget } from "../refreshFunctions/target";
+import { argumentDescription } from "./argumentDescription";
+import { argumentDisplay } from "./argumentDisplay";
+import { activeArgument } from "./ast/activeArgument";
+import { calledFunction } from "./ast/calledFunction";
 import { cursorAt } from "./ast/cursor";
-import {
-	argumentDescription,
-	argumentDisplay,
-	markdownDocumentation,
-} from "./functionDoc";
+import { markdownDocumentation } from "./markdownDocumentation";
 import type { LanguageFeatureRequest } from "./type";
 
 function signatureToken(arg: FuncArg): string {

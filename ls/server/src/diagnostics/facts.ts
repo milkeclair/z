@@ -1,27 +1,29 @@
-import { protocolRange } from "../connection/ast/cursor";
+import { DiagnosticSeverity } from "vscode-languageserver/node";
 import { literalWord } from "../refreshFunctions/word";
-import {
-	addValue,
-	appendItems,
-	collectArray,
-	makeMap,
-	makeSet,
-	setEntry,
-	unionValues,
-} from "../util/collections";
-import { again, done, loop } from "../util/loop";
-import { DiagnosticSeverity } from "../vscode_type";
+import { protocolRange } from "../resolution/protocolRange";
+import { addValue } from "../util/addValue";
+import { again } from "../util/again";
+import { appendItems } from "../util/appendItems";
+import { collectArray } from "../util/collectArray";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
+import { makeMap } from "../util/makeMap";
+import { makeSet } from "../util/makeSet";
+import { setEntry } from "../util/setEntry";
+import { unionValues } from "../util/unionValues";
 import type { ZshFileHydration } from "../zshHydrator";
-import { documentationOf } from "../zshHydrator";
+import { documentationOf } from "../zshHydrator/documentationOf";
 import type {
 	AstNode,
 	FunctionDefinitionNode,
 	SimpleCommandNode,
 	WordNode,
 } from "../zshParser/ast";
-import { foldAst } from "../zshParser/ast";
+import { foldAst } from "../zshParser/ast/traversal/foldAst";
 import { formatDiagnostics } from "./format";
+import { identifier } from "./identifier";
 import { moduleBuiltins } from "./modules";
+import { simpleParameter } from "./simpleParameter";
 import type { Diagnostics } from "./type";
 
 export type Declarations = {
@@ -62,46 +64,6 @@ type FactsProgress = {
 	readonly active: ReadonlyArray<Scope>;
 	readonly declarations: Declarations;
 };
-
-function identifier(name: string): boolean {
-	return (
-		name.length > 0 &&
-		[...name].every(
-			(char, index) =>
-				char === "_" ||
-				(char >= "a" && char <= "z") ||
-				(char >= "A" && char <= "Z") ||
-				(index > 0 && char >= "0" && char <= "9"),
-		)
-	);
-}
-
-export function simpleParameter(raw: string): string | null {
-	const name =
-		raw[1] === "{" && raw.endsWith("}") ? raw.slice(2, -1) : raw.slice(1);
-
-	if (!raw.startsWith("$")) {
-		return null;
-	}
-
-	if (
-		name === "@" ||
-		name === "*" ||
-		identifier(name) ||
-		(name.length > 0 && [...name].every((char) => char >= "0" && char <= "9"))
-	) {
-		return name;
-	}
-
-	const bracket = name.indexOf("[");
-
-	return bracket > 0 &&
-		name.endsWith("]") &&
-		identifier(name.slice(0, bracket)) &&
-		identifier(name.slice(bracket + 1, -1))
-		? name.slice(bracket + 1, -1)
-		: null;
-}
 
 function use(usage: Usage, name: string): Usage {
 	if (name === "@" || name === "*") {

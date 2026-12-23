@@ -1,6 +1,7 @@
 import { SpecialCharacters } from "../../character";
-import type { Cursor } from "../../cursor";
-import { advance, current, startsWith } from "../../cursor";
+import { advance, type Cursor } from "../../cursor";
+import { current } from "../../cursor/current";
+import { startsWith } from "../../cursor/startsWith";
 import type { ReadResult } from "./result";
 
 export function readNewline(cursor: Cursor): ReadResult<string> {
@@ -11,8 +12,4 @@ export function readNewline(cursor: Cursor): ReadResult<string> {
 	} else {
 		return advance(cursor, SpecialCharacters.carriageReturn.length);
 	}
-}
-
-export function readContinuation(cursor: Cursor): ReadResult<string> {
-	return advance(cursor, SpecialCharacters.backslashLineFeed.length);
 }

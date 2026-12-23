@@ -1,10 +1,11 @@
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { Token } from "../../../lexer";
 import type { ParseState } from "../../state";
-import { currentToken } from "../../state";
-import { isAssignmentPrefix } from "../../word";
-
-const FunctionKeyword = "function";
+import { currentToken } from "../../state/cursor";
+import { isAssignmentPrefix } from "../../word/isAssignmentPrefix";
+import { isFunctionKeyword } from "./isFunctionKeyword";
 
 export function startsFunctionDefinition(parserState: ParseState): boolean {
 	const token = currentToken(parserState);
@@ -14,14 +15,6 @@ export function startsFunctionDefinition(parserState: ParseState): boolean {
 	} else {
 		return shellHeaderEnd(parserState.input.tokens, parserState.index) !== null;
 	}
-}
-
-export function isFunctionKeyword(token: Token): boolean {
-	return (
-		token.kind === "word" &&
-		!token.metadata.quoted &&
-		token.value === FunctionKeyword
-	);
 }
 
 function shellHeaderEnd(

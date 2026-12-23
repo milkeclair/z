@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-	argumentDisplay,
-	argumentType,
-} from "../../src/connection/functionDoc";
+import { argumentDisplay } from "../../src/connection/argumentDisplay";
+import { argumentType } from "../../src/connection/functionDoc";
 import type { FuncArg } from "../../src/getFunctions/type";
 
 describe("argumentType", () => {

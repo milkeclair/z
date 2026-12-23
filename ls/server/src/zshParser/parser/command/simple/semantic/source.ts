@@ -2,6 +2,7 @@ import type { SimpleCommandSemantic } from "../../../../ast";
 import type { CommandSemanticInput } from "../types";
 
 const Dot = ".";
+
 const Source = "source";
 
 export function createSourceSemantic(

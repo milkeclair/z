@@ -1,6 +1,6 @@
 import type { FunctionTargets } from "../refreshFunctions/target";
-import { documentationOf } from "../zshHydrator";
-import type { ParameterDoc } from "../zshHydrator/documentation/types";
+import type { ParameterDoc } from "../zshHydrator";
+import { documentationOf } from "../zshHydrator/documentationOf";
 
 function sameParameter(left: ParameterDoc, right: ParameterDoc): boolean {
 	if (

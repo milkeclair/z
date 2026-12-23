@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { TestSourceFile, tokenSummaries } from "./helper";
+import { TestSourceFile } from "./helper";
+import { tokenSummaries } from "./tokenSummaries";
 
 describe("Lexer.tokenize", () => {
 	describe("単語を読み取る場合", () => {

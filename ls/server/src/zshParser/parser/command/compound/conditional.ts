@@ -1,11 +1,17 @@
-import { appendItems, collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { appendItems } from "../../../../util/appendItems";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { IfBranchNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import type { ParserContext } from "../../context";
 import type { NodeResult, ParseState } from "../../state";
-import { advanceState, currentToken } from "../../state";
-import { endAt, isWord, takeKeyword } from "./syntax";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { endAt } from "./endAt";
+import { isWord } from "./isWord";
+import { takeKeyword } from "./takeKeyword";
 import type { CompoundContents } from "./types";
 
 export function readIfBody({
@@ -63,24 +69,5 @@ export function readIfBody({
 			elseBody: alternative?.node ?? null,
 		},
 		parserState: alternative?.parserState ?? parsed.current,
-	};
-}
-
-export function readLoopBody({
-	parserState,
-	context,
-	kind,
-}: {
-	readonly parserState: ParseState;
-	readonly context: ParserContext;
-	readonly kind: "whileCommand" | "untilCommand";
-}): NodeResult<CompoundContents> {
-	const condition = context.parseNestedList(parserState, endAt("do", "done"));
-	const keyword = takeKeyword(condition.parserState, "do");
-	const body = context.parseNestedList(keyword.parserState, endAt("done"));
-
-	return {
-		node: { kind, condition: condition.node, body: body.node },
-		parserState: body.parserState,
 	};
 }

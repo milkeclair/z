@@ -1,6 +1,8 @@
 import type { PipelineTimingNode } from "../../ast";
 import type { ParseState } from "../state";
-import { advanceState, currentToken, skipTrivia } from "../state";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { skipTrivia } from "../state/trivia";
 
 const Time = "time";
 

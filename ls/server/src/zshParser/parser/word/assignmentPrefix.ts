@@ -1,15 +1,23 @@
-import { again, done, loop } from "../../../util/loop";
+import { again } from "../../../util/again";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
 import type { AssignNode } from "../../ast";
-import { isVariableName } from "./variableName";
+import { isVariableName } from "./isVariableName";
 
 const Equals = "=";
+
 const PlusEquals = "+=";
+
 const LeftBracket = "[";
+
 const RightBracket = "]";
+
 const LeftParen = "(";
 
 const RightParen = ")";
+
 const LeftBrace = "{";
+
 const RightBrace = "}";
 
 type AssignmentSyntax = {
@@ -26,12 +34,6 @@ type AssignmentOperator = {
 	readonly index: number;
 	readonly operator: AssignNode["operator"];
 };
-
-export function isAssignmentPrefix(value: string): boolean {
-	const syntax = readAssignmentSyntax(value);
-
-	return syntax !== null && syntax.value.start === value.length;
-}
 
 export function readAssignmentSyntax(value: string): AssignmentSyntax | null {
 	const operator = findAssignmentOperator(value);

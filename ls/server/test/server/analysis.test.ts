@@ -14,13 +14,11 @@ import {
 	SignatureHelpRequest,
 	WorkspaceDiagnosticRequest,
 } from "vscode-languageserver/node";
-import { numberRange } from "../../src/util/collections";
-import {
-	createLspClient,
-	createObservedClient,
-	createProjectDirectory,
-	withRequestTimeout,
-} from "./client";
+import { numberRange } from "../../src/util/numberRange";
+import { createLspClient } from "./client";
+import { createObservedClient } from "./createObservedClient";
+import { createProjectDirectory } from "./createProjectDirectory";
+import { withRequestTimeout } from "./withRequestTimeout";
 
 const TEST_TIMEOUT_MS = 15000;
 

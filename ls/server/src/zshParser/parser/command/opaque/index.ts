@@ -1,14 +1,15 @@
 import type { OpaqueCommandNode } from "../../../ast";
-import { enclosingRange, rangeFromTokens, textForRange } from "../../range";
-import { readTrailingRedirects } from "../../redirect";
+import { enclosingRange } from "../../enclosingRange";
+import { rangeFromTokens } from "../../rangeFromTokens";
+import { readTrailingRedirects } from "../../redirect/readTrailingRedirects";
 import type { NodeResult, ParseState } from "../../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	tokenSlice,
-} from "../../state";
-import { findLineBoundary, findOperatorEnd } from "./scan";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { addDiagnostic } from "../../state/diagnostic";
+import { tokenSlice } from "../../state/tokenSlice";
+import { textForRange } from "../../textForRange";
+import { findLineBoundary } from "./findLineBoundary";
+import { findOperatorEnd } from "./scan";
 
 export function parseOpaqueCommand({
 	parserState,

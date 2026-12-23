@@ -1,7 +1,8 @@
 import type { ListTerminatorNode, ListTerminatorType } from "../../ast";
-import { listTerminatorType } from "../list/terminator";
 import type { NodeResult, ParseState } from "../state";
-import { advanceState, currentToken } from "../state";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { listTerminatorType } from "./listTerminatorType";
 
 export function readListTerminator(
 	parserState: ParseState,

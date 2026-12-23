@@ -11,11 +11,9 @@ import {
 	SemanticTokensRequest,
 	SignatureHelpRequest,
 } from "vscode-languageserver/node";
-import {
-	createLspClient,
-	createProjectDirectory,
-	withRequestTimeout,
-} from "./client";
+import { createLspClient } from "./client";
+import { createProjectDirectory } from "./createProjectDirectory";
+import { withRequestTimeout } from "./withRequestTimeout";
 
 const TEST_TIMEOUT_MS = 15000;
 

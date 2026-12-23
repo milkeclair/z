@@ -1,13 +1,15 @@
-import type { Connection } from "vscode-languageserver/node";
+import type { Connection, TextDocuments } from "vscode-languageserver/node";
+import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { PendingAnalysis } from "../connection/analysis";
+import { emptyShellEnvironment } from "../diagnostics/emptyShellEnvironment";
 import type { ShellEnvironment } from "../diagnostics/environment";
-import { emptyShellEnvironment } from "../diagnostics/environment";
-import type { DiagnosticSnapshot } from "../diagnostics/snapshot";
-import { createDiagnosticSnapshot } from "../diagnostics/snapshot";
+import {
+	createDiagnosticSnapshot,
+	type DiagnosticSnapshot,
+} from "../diagnostics/snapshot";
+import { createFunctionSnapshot } from "../refreshFunctions/createFunctionSnapshot";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
-import { createFunctionSnapshot } from "../refreshFunctions/main";
 import type { IOState } from "../util/ioState";
-import type { TextDocument, TextDocuments } from "../vscode_type";
 
 type ServerState = {
 	readonly analysis: {

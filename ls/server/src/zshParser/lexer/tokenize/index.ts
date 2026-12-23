@@ -1,12 +1,12 @@
 import { SpecialCharacters } from "../character";
 import type { Cursor } from "../cursor";
-import { createCursor, eof, position } from "../cursor";
+import { createCursor } from "../cursor/createCursor";
+import { eof } from "../cursor/eof";
+import { position } from "../cursor/position";
 import type { LexerDiagnostic } from "../diagnostic";
-import type { Token, TokenizeOptions } from "../token";
-import { createToken } from "../token";
+import { createToken, type Token, type TokenizeOptions } from "../token";
 import { isWordBoundary } from "./boundary";
-import type { LexicalContext } from "./context";
-import { createLexicalContext } from "./context";
+import { createLexicalContext, type LexicalContext } from "./context";
 import { Reader } from "./reader";
 import { readTokenizeStep } from "./step";
 

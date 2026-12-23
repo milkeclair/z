@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { commandFromItem, parse } from "./helper";
+import { commandFromItem } from "./commandFromItem";
+import { parse } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("条件式と算術式を解析する場合", opaqueCommandCases);

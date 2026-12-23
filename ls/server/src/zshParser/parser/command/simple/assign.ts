@@ -1,10 +1,8 @@
 import type { AssignNode, VariableValueNode, WordNode } from "../../../ast";
-import { rangeWithinText } from "../../range";
-import {
-	createVariableName,
-	readAssignmentSyntax,
-	wordFromSlice,
-} from "../../word";
+import { rangeWithinText } from "../../rangeWithinText";
+import { readAssignmentSyntax } from "../../word/assignmentPrefix";
+import { wordFromSlice } from "../../word/slice";
+import { createVariableName } from "../../word/variableName";
 
 export function assignmentFromWord(word: WordNode): AssignNode | null {
 	const parts = readAssignmentSyntax(word.raw);

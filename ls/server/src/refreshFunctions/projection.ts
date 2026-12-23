@@ -6,13 +6,12 @@ import type {
 	FunctionDocumentation,
 	ParameterDoc,
 	ZshFileHydration,
-	ZshHydrator,
 } from "../zshHydrator";
-import { documentationOf } from "../zshHydrator";
+import { documentationOf } from "../zshHydrator/documentationOf";
 import type { FunctionTarget, FunctionTargets } from "./target";
 import { literalWord } from "./word";
 
-type FunctionProjection = {
+export type FunctionProjection = {
 	readonly functions: readonly Func[];
 	readonly targets: FunctionTargets;
 };
@@ -21,32 +20,6 @@ export type FileFunctionProjections = ReadonlyMap<
 	ZshFileHydration,
 	FunctionProjection
 >;
-
-/** 現在のファイル単位の変換結果を再利用し、hydratorの順序で候補を統合する。 */
-export function projectFunctions(
-	hydrator: ZshHydrator,
-	previous: FileFunctionProjections = new Map(),
-): FunctionProjection & {
-	readonly fileProjections: FileFunctionProjections;
-} {
-	const entries: readonly (readonly [ZshFileHydration, FunctionProjection])[] =
-		[...hydrator.files.values()]
-			.filter((entry) => entry.index.functions.length > 0)
-			.map((entry) => [
-				entry,
-				previous.get(entry) ?? projectFileFunctions(entry),
-			]);
-	const projections = entries.map(([, projection]) => projection);
-	const targets = projections.flatMap((projection) =>
-		[...projection.targets.values()].flat(),
-	);
-
-	return {
-		functions: projections.flatMap((projection) => projection.functions),
-		targets: Map.groupBy(targets, (target) => target.name),
-		fileProjections: new Map(entries),
-	};
-}
 
 /** 情報を付加した1ファイルから、互換用の情報と定義の参照先を取り出す。 */
 export function projectFileFunctions(

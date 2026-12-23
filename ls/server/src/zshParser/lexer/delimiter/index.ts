@@ -1,8 +1,10 @@
-import { numberRange } from "../../../util/collections";
-import type { LoopStep } from "../../../util/loop";
-import { again, done, loop } from "../../../util/loop";
+import { again } from "../../../util/again";
+import { done } from "../../../util/done";
+import { type LoopStep, loop } from "../../../util/loop";
+import { numberRange } from "../../../util/numberRange";
 import { pushStack, type Stack } from "../../../util/stack";
-import { doubleEscape, hereDocEnd, unquoteDelimiter } from "./heredoc";
+import { hereDocHeader } from "./hereDocHeader";
+import { hereDocEnd } from "./heredoc";
 
 export type DelimiterKind =
 	| "single"
@@ -276,7 +278,7 @@ function readHereDocument({
 		text.startsWith("<<", index) &&
 		!text.startsWith("<<<", index)
 	) {
-		const header = hereDocHeader(text, index);
+		const header = hereDocHeader({ text, start: index, scan: delimitedEnd });
 
 		if (header) {
 			const request = {
@@ -556,140 +558,4 @@ export function delimitedEnd({
 		{ index: start + width, frames: pushStack(frameOf(kind)) },
 		(progress) => readDelimiterStep({ text, mode, progress }),
 	);
-}
-
-export function hereDocDelimiter(
-	raw: string,
-	stripTabs = false,
-): {
-	readonly delimiter: string;
-	readonly quoted: boolean;
-} {
-	return unquoteDelimiter({
-		raw,
-		stripTabs,
-		commandEnd: (start) =>
-			delimitedEnd({
-				text: raw,
-				start: start + 1,
-				kind: "paren",
-				mode: "hereDocWord",
-			}),
-	});
-}
-
-function skipHeaderWhitespace(text: string, start: number): number {
-	return loop(start, (index) => {
-		if (index >= text.length) {
-			return done(index);
-		}
-
-		if (text[index] === " " || text[index] === "\t") {
-			return again(index + 1);
-		}
-
-		if (text[index] === "\\" && text[index + 1] === "\n") {
-			return again(index + 2);
-		}
-
-		if (
-			text[index] === "\\" &&
-			text[index + 1] === "\r" &&
-			text[index + 2] === "\n"
-		) {
-			return again(index + 3);
-		}
-
-		return done(index);
-	});
-}
-
-function headerWordEnd(text: string, start: number): number | null {
-	return loop<
-		{
-			readonly index: number;
-			readonly quote: string;
-		},
-		number | null
-	>({ index: start, quote: "" }, (scanState) => {
-		const { index, quote } = scanState;
-
-		if (index >= text.length) {
-			return done(quote ? null : index);
-		}
-
-		const char = text[index];
-
-		if (
-			quote !== "'" &&
-			quote !== "ansi" &&
-			char === "$" &&
-			(text[index + 1] === "(" || text[index + 1] === "{")
-		) {
-			const end = delimitedEnd({
-				text,
-				start: index + 1,
-				kind: text[index + 1] === "(" ? "paren" : "brace",
-				mode: "hereDocWord",
-			});
-
-			return end === null ? done(null) : again({ ...scanState, index: end });
-		}
-
-		if (char === "\\" && quote !== "'") {
-			const width =
-				quote === "ansi" || !quote || doubleEscape(text[index + 1] ?? "")
-					? 2
-					: 1;
-
-			return again({ ...scanState, index: index + width });
-		}
-
-		if (!quote && char === "$" && text[index + 1] === "'") {
-			return again({ quote: "ansi", index: index + 2 });
-		}
-
-		if (quote) {
-			return again({
-				index: index + 1,
-				quote: char === (quote === "ansi" ? "'" : quote) ? "" : quote,
-			});
-		}
-
-		if (char === "'" || char === '"' || char[0] === "`") {
-			return again({ quote: char, index: index + 1 });
-		}
-
-		return " \t\r\n;|&()<>".includes(char)
-			? done(index)
-			: again({ ...scanState, index: index + 1 });
-	});
-}
-
-/** 内容をシェル構文として扱わず、引用された終端名を読む。 */
-export function hereDocHeader(
-	text: string,
-	start: number,
-): {
-	readonly delimiter: string;
-	readonly quoted: boolean;
-	readonly stripTabs: boolean;
-	readonly end: number;
-} | null {
-	const stripTabs = text[start + 2] === "-";
-	const first = skipHeaderWhitespace(text, start + (stripTabs ? 3 : 2));
-
-	if (text[first] === "#") {
-		return null;
-	}
-
-	const end = headerWordEnd(text, first);
-
-	return end === null || end === first
-		? null
-		: {
-				...hereDocDelimiter(text.slice(first, end), stripTabs),
-				stripTabs,
-				end,
-			};
 }

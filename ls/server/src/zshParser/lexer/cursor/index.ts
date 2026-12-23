@@ -1,6 +1,8 @@
 import { SpecialCharacters } from "../character";
 import { scan } from "../scan";
 import type { SourcePosition } from "../token";
+import { current } from "./current";
+import { eof } from "./eof";
 
 export type Cursor = {
 	readonly text: string;
@@ -17,33 +19,6 @@ type AdvanceState = {
 	readonly remaining: number;
 	readonly accumulatedText: string;
 };
-
-export function createCursor(text: string): Cursor {
-	return {
-		text,
-		position: {
-			offset: 0,
-			line: 0,
-			character: 0,
-		},
-	};
-}
-
-export function eof(cursor: Cursor): boolean {
-	return cursor.position.offset >= cursor.text.length;
-}
-
-export function position(cursor: Cursor): SourcePosition {
-	return cursor.position;
-}
-
-export function current(cursor: Cursor): string {
-	return cursor.text[cursor.position.offset] ?? SpecialCharacters.empty;
-}
-
-export function startsWith(cursor: Cursor, value: string): boolean {
-	return cursor.text.startsWith(value, cursor.position.offset);
-}
 
 function advanceOne(cursor: Cursor, char: string): Cursor {
 	const nextChar =

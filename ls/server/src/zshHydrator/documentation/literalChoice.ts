@@ -1,4 +1,6 @@
-import { again, done, loop } from "../../util/loop";
+import { again } from "../../util/again";
+import { done } from "../../util/done";
+import { loop } from "../../util/loop";
 
 type LiteralChoice = {
 	readonly value: string;

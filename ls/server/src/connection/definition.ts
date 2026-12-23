@@ -1,7 +1,8 @@
-import { targetRange } from "../refreshFunctions/target";
-import { type DefinitionParams, Location } from "../vscode_type";
-import { targetAtName } from "./ast/context";
-import { cursorAt, protocolRange } from "./ast/cursor";
+import { type DefinitionParams, Location } from "vscode-languageserver/node";
+import { protocolRange } from "../resolution/protocolRange";
+import { cursorAt } from "./ast/cursor";
+import { targetAtName } from "./ast/targetAtName";
+import { targetRange } from "./targetRange";
 import type { LanguageFeatureRequest } from "./type";
 
 export function zDefinition({

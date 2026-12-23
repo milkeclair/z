@@ -1,19 +1,18 @@
-import type {
-	DidChangeConfigurationParams,
-	InitializeParams,
+import {
+	type DidChangeConfigurationParams,
+	DidChangeWatchedFilesNotification,
+	type InitializeParams,
 } from "vscode-languageserver/node";
-import { configuredProjectRoot } from "../connection/projectRoot";
+import { configurationSettings } from "../connection/configurationSettings";
+import { configuredProjectRoot } from "../connection/configuredProjectRoot";
+import { zInitialize } from "../connection/initialize";
 import { startPeriodicRescan } from "../connection/rescan";
 import { readShellEnvironment } from "../diagnostics/environment";
-import { refreshDiagnosticSnapshot } from "../diagnostics/snapshot";
-import { configurationSettings, zInitialize } from "../main";
-import { DidChangeWatchedFilesNotification } from "../vscode_type";
-import {
-	flushAnalysis,
-	refreshAll,
-	scheduleAnalysis,
-	scheduleUriChanges,
-} from "./analysis";
+import { refreshDiagnosticSnapshot } from "../project/refreshDiagnosticSnapshot";
+import { scheduleAnalysis } from "./analysis";
+import { flushAnalysis } from "./flushAnalysis";
+import { refreshAll } from "./refreshAll";
+import { scheduleUriChanges } from "./scheduleUriChanges";
 import type { ServerContext } from "./state";
 
 async function initializeServer(

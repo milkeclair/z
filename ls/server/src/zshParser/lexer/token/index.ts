@@ -84,13 +84,3 @@ export function createToken({ metadata, ...token }: TokenInput): Token {
 		metadata: { quoted: false, quoteKind: "none", ...metadata },
 	};
 }
-
-export function quoteKind(current: QuoteKind, next: QuoteKind): QuoteKind {
-	if (current === "none") {
-		return next;
-	} else if (current === next) {
-		return current;
-	} else {
-		return "mixed";
-	}
-}

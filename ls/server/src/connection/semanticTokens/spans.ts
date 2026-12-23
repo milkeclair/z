@@ -1,15 +1,22 @@
 import type { CodeProgram } from "../../embeddedCode";
-import { codeRanges, textPosition } from "../../embeddedCode/sourceMap";
-import { appendItems, collectArray } from "../../util/collections";
-import { again, done, loop } from "../../util/loop";
+import { codeRanges } from "../../embeddedCode/codeRanges";
+import { textPosition } from "../../embeddedCode/textPosition";
+import type { Span, TokenType } from "../../serverCapability/semanticTokens";
+import { again } from "../../util/again";
+import { appendItems } from "../../util/appendItems";
+import { collectArray } from "../../util/collectArray";
+import { done } from "../../util/done";
+import { loop } from "../../util/loop";
 import type { AstNode } from "../../zshParser/ast";
-import { foldAst } from "../../zshParser/ast";
+import { foldAst } from "../../zshParser/ast/traversal/foldAst";
 import type { SourceRange } from "../../zshParser/lexer";
-import type { Span, TokenType } from "./types";
 
 const DEPTH_PRIORITY = 100;
+
 const SCAN_MULTIPLIER = 8;
+
 const COMMENT_PRIORITY = 50;
+
 const KEYWORD_PRIORITY = 20;
 
 const keywords: ReadonlySet<string> = new Set([

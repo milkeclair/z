@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { commandFromItem, itemCommand, parse } from "./helper";
+import { commandFromItem } from "./commandFromItem";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
 
 describe("Parser.parse", () => {
 	describe("関数の本体を解析する場合", bodyCases);

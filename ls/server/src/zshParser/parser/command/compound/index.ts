@@ -1,42 +1,26 @@
 import type { CommandNode, CompoundCommandNode, ListNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import type { ParserContext } from "../../context";
-import { enclosingRange, rangeFromTokens, textForRange } from "../../range";
-import { readTrailingRedirects } from "../../redirect";
+import { enclosingRange } from "../../enclosingRange";
+import { rangeFromTokens } from "../../rangeFromTokens";
+import { readTrailingRedirects } from "../../redirect/readTrailingRedirects";
 import type { NodeResult, ParseState } from "../../state";
-import {
-	advanceState,
-	currentToken,
-	skipTrivia,
-	tokenSlice,
-} from "../../state";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { tokenSlice } from "../../state/tokenSlice";
+import { skipTrivia } from "../../state/trivia";
+import { textForRange } from "../../textForRange";
 import { readWordNode } from "../../word/composite";
-import { parseCommand } from "..";
-import { findLineBoundary } from "../opaque/scan";
+import { findLineBoundary } from "../opaque/findLineBoundary";
+import { skipCommandTerm } from "../term";
 import { readCaseBody } from "./case";
-import { readIfBody, readLoopBody } from "./conditional";
+import { readIfBody } from "./conditional";
+import { isWord } from "./isWord";
 import { readIterationBody } from "./iteration";
-import { isWord, isWordStart, skipCommandTerm, takeKeyword } from "./syntax";
+import { readLoopBody } from "./readLoopBody";
+import { isWordStart } from "./syntax";
+import { takeKeyword } from "./takeKeyword";
 import type { CompoundContents } from "./types";
-
-const reserved = [
-	"if",
-	"while",
-	"until",
-	"for",
-	"select",
-	"foreach",
-	"repeat",
-	"case",
-];
-
-export function isCompoundStart(token: Token): boolean {
-	return (
-		token.kind === "word" &&
-		!token.metadata.quoted &&
-		reserved.includes(token.value)
-	);
-}
 
 export function parseCompoundCommand({
 	parserState,
@@ -165,7 +149,7 @@ function parseShortRepeat({
 }): NodeResult<CompoundCommandNode> {
 	const keyword = currentToken(parserState);
 	const count = readWordNode(skipTrivia(advanceState(parserState)));
-	const result = parseCommand({
+	const result = context.parseCommand({
 		parserState: skipTrivia(count.parserState),
 		context,
 		readBodyRedirects: false,

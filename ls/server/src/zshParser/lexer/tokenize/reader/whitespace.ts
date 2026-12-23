@@ -1,7 +1,7 @@
 import type { Cursor } from "../../cursor";
-import { current, position } from "../../cursor";
-import type { Token } from "../../token";
-import { createToken } from "../../token";
+import { current } from "../../cursor/current";
+import { position } from "../../cursor/position";
+import { createToken, type Token } from "../../token";
 import { isHorizontalWhitespace } from "../predicate";
 import type { ReadResult } from "./result";
 import { readTextWhile } from "./text";

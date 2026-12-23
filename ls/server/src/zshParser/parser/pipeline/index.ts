@@ -1,19 +1,22 @@
-import { appendItems, collectArray } from "../../../util/collections";
-import { again, done, loop } from "../../../util/loop";
+import { again } from "../../../util/again";
+import { appendItems } from "../../../util/appendItems";
+import { collectArray } from "../../../util/collectArray";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
 import type { PipelineNode } from "../../ast";
 import { parseCommand } from "../command";
 import type { ParserContext } from "../context";
-import { enclosingRange, rangeFromTokens } from "../range";
+import { enclosingRange } from "../enclosingRange";
+import { rangeFromTokens } from "../rangeFromTokens";
 import type { NodeResult, ParseState } from "../state";
-import {
-	advanceState,
-	currentToken,
-	skipContinuedTrivia,
-	skipTrivia,
-	tokenSlice,
-} from "../state";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { skipContinuedTrivia } from "../state/skipContinuedTrivia";
+import { tokenSlice } from "../state/tokenSlice";
+import { skipTrivia } from "../state/trivia";
 import { readPipelineModifier } from "./modifier";
-import { createPipelineOperator, pipelineOperatorType } from "./operator";
+import { createPipelineOperator } from "./operator";
+import { pipelineOperatorType } from "./pipelineOperatorType";
 import { readPipelineTiming } from "./timing";
 
 type PipelineRestResult = {

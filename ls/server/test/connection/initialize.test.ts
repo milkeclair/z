@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, test } from "vitest";
+import type { InitializeParams } from "vscode-languageserver/node";
 import { zInitialize } from "../../src/connection/initialize";
-import type { InitializeParams } from "../../src/vscode_type";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const temporaryDirectories = createTemporaryDirectories();

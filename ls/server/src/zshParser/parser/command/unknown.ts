@@ -1,7 +1,8 @@
 import type { UnknownNode } from "../../ast";
 import type { Token } from "../../lexer";
 import type { NodeResult, ParseState } from "../state";
-import { addDiagnostic, advanceState } from "../state";
+import { advanceState } from "../state/advanceState";
+import { addDiagnostic } from "../state/diagnostic";
 
 export function createUnknownCommand({
 	parserState,

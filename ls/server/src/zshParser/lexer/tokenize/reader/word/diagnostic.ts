@@ -1,5 +1,7 @@
-import type { LexerDiagnostic } from "../../../diagnostic";
-import { createLexerDiagnostic } from "../../../diagnostic";
+import {
+	createLexerDiagnostic,
+	type LexerDiagnostic,
+} from "../../../diagnostic";
 import type { QuoteKind, SourcePosition } from "../../../token";
 
 export function unclosedQuoteDiagnostic({

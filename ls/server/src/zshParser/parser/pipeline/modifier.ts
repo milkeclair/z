@@ -1,13 +1,13 @@
-import { again, done, loop } from "../../../util/loop";
+import { again } from "../../../util/again";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
 import type { PipelineModifierNode } from "../../ast";
 import type { Token } from "../../lexer";
 import type { ParseState } from "../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	skipTrivia,
-} from "../state";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { addDiagnostic } from "../state/diagnostic";
+import { skipTrivia } from "../state/trivia";
 
 type PipelineModifierResult = {
 	readonly modifier: PipelineModifierNode | null;

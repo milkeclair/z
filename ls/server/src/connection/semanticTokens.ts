@@ -1,13 +1,14 @@
+import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { CodeProgram } from "../embeddedCode";
-import { collectArray } from "../util/collections";
-import { again, done, loop } from "../util/loop";
-import type { TextDocument } from "../vscode_type";
+import type { Span } from "../serverCapability/semanticTokens";
+import { again } from "../util/again";
+import { collectArray } from "../util/collectArray";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
 import { disjoint } from "./semanticTokens/disjoint";
 import { encodeSpans } from "./semanticTokens/encode";
+import { MAX_HIGHLIGHT_SPANS } from "./semanticTokens/maxHighlightSpans";
 import { programSpans } from "./semanticTokens/spans";
-import { MAX_HIGHLIGHT_SPANS, type Span } from "./semanticTokens/types";
-
-export { codeTokenTypes } from "./semanticTokens/types";
 
 /** 解析済みのコード引数だけを色分けし、標準semantic token形式へ変換する。 */
 export function zSemanticTokens({

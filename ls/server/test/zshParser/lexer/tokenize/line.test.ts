@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { tokenSummaries } from "./helper";
+import { tokenSummaries } from "./tokenSummaries";
 
 describe("Lexer.tokenize", () => {
 	describe("改行を読み取る場合", lineCases);

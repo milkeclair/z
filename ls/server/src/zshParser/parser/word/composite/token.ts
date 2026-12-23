@@ -1,8 +1,12 @@
-import { collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { Token } from "../../../lexer";
-import { areAdjacentTokens } from "../../range";
-import { nestedOperatorEnd, readFollowingExpansion } from "./expansion";
+import { areAdjacentTokens } from "../../areAdjacentTokens";
+import { readFollowingExpansion } from "./expansion";
+import { nestedOperatorEnd } from "./nestedOperatorEnd";
+import { startsProcessSubstitution } from "./startsProcessSubstitution";
 
 type TokenReadResult = {
 	readonly tokens: readonly Token[];
@@ -12,38 +16,6 @@ type TokenReadResult = {
 type TokenSegment = TokenReadResult & {
 	readonly finished?: true;
 };
-
-export function startsProcessSubstitution(
-	tokens: readonly Token[],
-	index: number,
-): boolean {
-	const token = tokens[index];
-	const next = tokens[index + 1];
-
-	return Boolean(
-		token &&
-			["<", ">", "="].includes(token.value) &&
-			next?.metadata.operatorKind === "leftParen" &&
-			areAdjacentTokens(token, next),
-	);
-}
-
-/** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
-export function startsParenthesizedWord(
-	tokens: readonly Token[],
-	index: number,
-): boolean {
-	return (
-		tokens[index]?.metadata.operatorKind === "leftParen" &&
-		nestedOperatorEnd({
-			tokens,
-			index,
-			depth: 0,
-			startOperatorKind: "leftParen",
-			endOperatorKind: "rightParen",
-		}) !== null
-	);
-}
 
 function readWordSegment(
 	tokens: readonly Token[],

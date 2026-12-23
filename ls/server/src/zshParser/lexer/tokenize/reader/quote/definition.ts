@@ -15,24 +15,3 @@ export const SingleQuoteDefinition: QuoteDefinition = {
 	end: SpecialCharacters.singleQuote,
 	escapeBackslash: false,
 };
-
-export const DoubleQuoteDefinition: QuoteDefinition = {
-	quoteKind: "double",
-	start: SpecialCharacters.doubleQuote,
-	end: SpecialCharacters.doubleQuote,
-	escapeBackslash: true,
-};
-
-export const AnsiQuoteDefinition: QuoteDefinition = {
-	quoteKind: "dollarSingle",
-	start: SpecialCharacters.ansiQuoteStart,
-	end: SpecialCharacters.singleQuote,
-	escapeBackslash: true,
-};
-
-export const BacktickQuoteDefinition: QuoteDefinition = {
-	quoteKind: "backtick",
-	start: "`",
-	end: "`",
-	escapeBackslash: true,
-};

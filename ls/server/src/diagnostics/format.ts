@@ -1,6 +1,9 @@
-import { appendItems, collectArray } from "../util/collections";
-import { again, done, loop } from "../util/loop";
-import { DiagnosticSeverity } from "../vscode_type";
+import { DiagnosticSeverity } from "vscode-languageserver/node";
+import { again } from "../util/again";
+import { appendItems } from "../util/appendItems";
+import { collectArray } from "../util/collectArray";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
 import type { ZshFileHydration } from "../zshHydrator";
 import type { Diagnostics } from "./type";
 

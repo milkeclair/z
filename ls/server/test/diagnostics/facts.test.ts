@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { collectFileFacts } from "../../src/diagnostics/facts";
-import { createZshFileHydration } from "../../src/zshHydrator";
+import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
 
 describe("collectFileFacts", () => {
 	describe("引数の使用状況を調べる場合", factsCases);

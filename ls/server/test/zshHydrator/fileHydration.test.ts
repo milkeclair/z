@@ -1,11 +1,10 @@
 import { describe, expect, test } from "vitest";
-import {
-	createZshFileHydration,
-	directivesOf,
-	documentationOf,
-	hydrateAst,
-} from "../../src/zshHydrator";
-import { findAll, locate } from "../../src/zshParser/ast";
+import { directivesOf } from "../../src/zshHydrator/directivesOf";
+import { documentationOf } from "../../src/zshHydrator/documentationOf";
+import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { hydrateAst } from "../../src/zshHydrator/hydrate";
+import { findAll } from "../../src/zshParser/ast/traversal/findAll";
+import { locate } from "../../src/zshParser/ast/traversal/query";
 
 describe("createZshFileHydration", () => {
 	describe("一つのファイルへ情報を付加する場合", fileHydrationCases);

@@ -2,7 +2,8 @@ import type { CommandNameNode, WordNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import { readWordNode } from "../../word/composite";
 import { assignmentFromWord } from "./assign";
-import { precommandModifierType, readPrecommandModifier } from "./modifier";
+import { readPrecommandModifier } from "./modifier";
+import { precommandModifierType } from "./modifier/precommandModifierType";
 import type { SimpleCommandAccumulator } from "./types";
 
 export function readCommandWord(

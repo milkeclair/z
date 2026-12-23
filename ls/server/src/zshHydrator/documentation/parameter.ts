@@ -1,6 +1,7 @@
-import { horizontalWhitespaceEnd, textWhileEnd } from "../../util/text";
+import { horizontalWhitespaceEnd } from "../../util/horizontalWhitespaceEnd";
+import { textWhileEnd } from "../../util/text";
 import type { CommentNode } from "../../zshParser/ast";
-import { rangeWithinText } from "../../zshParser/parser/range";
+import { rangeWithinText } from "../../zshParser/parser/rangeWithinText";
 import { commentPayload } from "../directive";
 import { parseCodeType } from "./parameterType";
 import type { ParameterDoc } from "./types";

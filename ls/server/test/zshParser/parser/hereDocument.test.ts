@@ -1,12 +1,11 @@
 import { describe, expect, test } from "vitest";
-import {
-	createQueryContext,
-	findAll,
-	locate,
-} from "../../../src/zshParser/ast";
+import { createQueryContext } from "../../../src/zshParser/ast/traversal/createQueryContext";
+import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
+import { locate } from "../../../src/zshParser/ast/traversal/query";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { astContractViolations } from "./astContractViolations";
-import { itemCommand, parse } from "./helper";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
 
 const NESTING_DEPTH = 2000;
 

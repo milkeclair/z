@@ -1,11 +1,12 @@
 import type { FuncArg } from "../../getFunctions/type";
 import type { FunctionTarget } from "../../refreshFunctions/target";
 import { literalWord } from "../../refreshFunctions/word";
-import { appendItems, collectArray } from "../../util/collections";
+import { appendItems } from "../../util/appendItems";
+import { collectArray } from "../../util/collectArray";
 import type { AstNode, SimpleCommandNode, WordNode } from "../../zshParser/ast";
-import { foldAst } from "../../zshParser/ast";
+import { foldAst } from "../../zshParser/ast/traversal/foldAst";
 import type { Cursor } from "./cursor";
-import { inside } from "./cursor";
+import { inside } from "./inside";
 
 function parameterName(raw: string): string | null {
 	if (!raw.startsWith("$")) {

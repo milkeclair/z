@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
-import { produce } from "../util/collections";
 import { createIOState } from "../util/ioState";
-import { again, done, loop } from "../util/loop";
+import { parseShellEnvironment } from "./parseShellEnvironment";
 
 const MAX_OUTPUT_BYTES = 2_097_152;
 
@@ -28,10 +27,6 @@ export type ShellEnvironment =
 				| "invalid-output";
 	  };
 
-export function emptyShellEnvironment(): ShellEnvironment {
-	return { kind: "unavailable", reason: "not-started" };
-}
-
 const QUERY = [
 	"builtin zmodload zsh/parameter || exit 1",
 	"builtin rehash",
@@ -46,7 +41,7 @@ const QUERY = [
 	"builtin printf '__ZLS_ENV_END__\\0'",
 ].join("\n");
 
-type SymbolTables = {
+export type SymbolTables = {
 	readonly commands: ReadonlySet<string>;
 	readonly builtins: ReadonlySet<string>;
 	readonly aliases: ReadonlySet<string>;
@@ -54,85 +49,6 @@ type SymbolTables = {
 	readonly globalAliases: ReadonlySet<string>;
 	readonly suffixAliases: ReadonlySet<string>;
 };
-
-const TABLE_NAMES: Readonly<Record<string, keyof SymbolTables | undefined>> = {
-	command: "commands",
-	builtin: "builtins",
-	alias: "aliases",
-	function: "functions",
-	"global-alias": "globalAliases",
-	"suffix-alias": "suffixAliases",
-};
-
-export function parseShellEnvironment(output: string): ShellEnvironment {
-	const marker = "__ZLS_ENV_V1__" + String.fromCharCode(0);
-	const start = output.indexOf(marker);
-
-	if (start < 0) {
-		return { kind: "unavailable", reason: "invalid-output" };
-	}
-
-	const words = output
-		.slice(start + marker.length)
-		.split(String.fromCharCode(0));
-	const initial: {
-		readonly tables: SymbolTables;
-		readonly valid: boolean;
-		readonly commandBuiltins: boolean;
-	} = {
-		valid: false,
-		commandBuiltins: false,
-		tables: {
-			commands: new Set(),
-			builtins: new Set(),
-			aliases: new Set(),
-			functions: new Set(),
-			globalAliases: new Set(),
-			suffixAliases: new Set(),
-		},
-	};
-	const parsed = produce(initial, (draft) => {
-		loop<number, void>(0, (index) => {
-			const kind = words[index];
-
-			if (kind === "__ZLS_ENV_END__") {
-				draft.valid = true;
-
-				return done(undefined);
-			}
-
-			const name = words[index + 1];
-			if (!name) {
-				return done(undefined);
-			}
-
-			if (kind === "option" && name === "command-builtins") {
-				draft.commandBuiltins = true;
-
-				return again(index + 2);
-			}
-
-			const table = Object.hasOwn(TABLE_NAMES, kind)
-				? TABLE_NAMES[kind]
-				: undefined;
-			if (!table) {
-				return done(undefined);
-			}
-
-			draft.tables[table].add(name);
-
-			return again(index + 2);
-		});
-	});
-
-	return parsed.valid
-		? {
-				symbols: parsed.tables,
-				kind: "available",
-				commandBuiltins: parsed.commandBuiltins,
-			}
-		: { kind: "unavailable", reason: "invalid-output" };
-}
 
 type ProbeState = {
 	readonly bytes: number;

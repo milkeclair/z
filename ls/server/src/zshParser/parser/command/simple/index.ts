@@ -1,23 +1,23 @@
-import { collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { SimpleCommandNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import { isCommandBoundary } from "../../boundary";
-import { enclosingRange, rangeFromTokens } from "../../range";
-import { isRedirectStart, readRedirectNode } from "../../redirect";
+import { enclosingRange } from "../../enclosingRange";
+import { rangeFromTokens } from "../../rangeFromTokens";
+import { readRedirectNode } from "../../redirect";
+import { isRedirectStart } from "../../redirect/isRedirectStart";
 import type { NodeResult, ParseState } from "../../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	skipInlineTrivia,
-	skipTrivia,
-	tokenSlice,
-} from "../../state";
-import {
-	startsParenthesizedWord,
-	startsProcessSubstitution,
-} from "../../word/composite/token";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { addDiagnostic } from "../../state/diagnostic";
+import { skipInlineTrivia } from "../../state/skipInlineTrivia";
+import { tokenSlice } from "../../state/tokenSlice";
+import { skipTrivia } from "../../state/trivia";
+import { startsParenthesizedWord } from "../../word/composite/startsParenthesizedWord";
+import { startsProcessSubstitution } from "../../word/composite/startsProcessSubstitution";
 import { createCommandSemantic } from "./semantic";
 import type { SimpleCommandAccumulator } from "./types";
 import { readCommandWord } from "./word";

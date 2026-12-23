@@ -1,10 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { itemCommand, parse } from "./helper";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
 
 const SUBSTITUTION_DEPTH = 100;
+
 const CLAUSE_COUNT = 5000;
+
 const NESTING_LIMIT = 64;
+
 const ARGUMENT_COUNT = 10000;
+
 const INPUT_SIZE = 1000;
 
 describe("Parser.parse", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { TestSourceFile, tokenize } from "./helper";
+import { TestSourceFile } from "./helper";
+import { tokenize } from "./tokenize";
 
 describe("Lexer.tokenize", () => {
 	describe("入力末尾を読み取る場合", () => {

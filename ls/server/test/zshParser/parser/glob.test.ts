@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { findAll } from "../../../src/zshParser/ast";
+import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { Parser } from "../../../src/zshParser/parser";
 import { astContractViolations } from "./astContractViolations";

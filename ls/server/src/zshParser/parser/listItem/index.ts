@@ -1,8 +1,10 @@
 import type { ListItemNode } from "../../ast";
 import type { ParserContext } from "../context";
-import { enclosingRange, rangeFromTokens } from "../range";
+import { enclosingRange } from "../enclosingRange";
+import { rangeFromTokens } from "../rangeFromTokens";
 import type { NodeResult, ParseState } from "../state";
-import { skipTrivia, tokenSlice } from "../state";
+import { tokenSlice } from "../state/tokenSlice";
+import { skipTrivia } from "../state/trivia";
 import { parseSublist } from "../sublist";
 import { readListTerminator } from "./terminator";
 

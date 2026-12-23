@@ -4,23 +4,22 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, test } from "vitest";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import {
-	codeTokenTypes,
-	zSemanticTokens,
-} from "../../src/connection/semanticTokens";
-import { emptyShellEnvironment } from "../../src/diagnostics/environment";
-import { refreshDiagnosticSnapshot } from "../../src/diagnostics/snapshot";
+import { zSemanticTokens } from "../../src/connection/semanticTokens";
+import { emptyShellEnvironment } from "../../src/diagnostics/emptyShellEnvironment";
+import { refreshDiagnosticSnapshot } from "../../src/project/refreshDiagnosticSnapshot";
 import { refreshFunctionSnapshot } from "../../src/refreshFunctions/main";
-import {
-	appendItems,
-	collectArray,
-	numberRange,
-} from "../../src/util/collections";
+import { codeTokenTypes } from "../../src/serverCapability/semanticTokens";
+import { appendItems } from "../../src/util/appendItems";
+import { collectArray } from "../../src/util/collectArray";
+import { numberRange } from "../../src/util/numberRange";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const TOKEN_WIDTH = 5;
+
 const TYPE_OFFSET = 3;
+
 const NESTING_DEPTH = 1000;
+
 const SPAN_LIMIT = 50000;
 
 const temporaryDirectories = createTemporaryDirectories();

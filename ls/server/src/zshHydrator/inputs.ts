@@ -1,6 +1,5 @@
 import path from "path";
-import { fileURLToPath } from "url";
-import type { TextDocument, TextDocuments } from "../vscode_type";
+import type { TextDocument } from "vscode-languageserver-textdocument";
 
 export type DocumentInput = {
 	readonly relativePath: string;
@@ -24,52 +23,4 @@ export function relativeProjectPath(
 		relative.endsWith(".zsh")
 		? relative
 		: null;
-}
-
-export function isTrackedPath(relative: string): boolean {
-	return !relative
-		.split(path.sep)
-		.some((segment) => segment === ".git" || segment === "node_modules");
-}
-
-function documentList(
-	documents: readonly TextDocument[] | TextDocuments<TextDocument>,
-): readonly TextDocument[] {
-	if ("all" in documents) {
-		return documents.all();
-	} else {
-		return documents;
-	}
-}
-
-export function openProjectDocuments(
-	projectRoot: string,
-	documents: readonly TextDocument[] | TextDocuments<TextDocument>,
-): readonly DocumentInput[] {
-	return documentList(documents).flatMap((document) => {
-		const absolutePath = pathFromUri(document.uri);
-		const relativePath = absolutePath
-			? relativeProjectPath(projectRoot, absolutePath)
-			: null;
-
-		if (!absolutePath || !relativePath) {
-			return [];
-		} else {
-			return [
-				{
-					relativePath,
-					absolutePath,
-					document,
-				},
-			];
-		}
-	});
-}
-
-function pathFromUri(uri: string): string | null {
-	try {
-		return fileURLToPath(uri);
-	} catch {
-		return null;
-	}
 }

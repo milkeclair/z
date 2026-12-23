@@ -1,27 +1,27 @@
-import { appendItems, collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { appendItems } from "../../../../util/appendItems";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { ArithmeticExpansionNode, WordNode } from "../../../ast";
 import { delimitedEnd } from "../../../lexer/delimiter";
 import type { ParserContext } from "../../context";
-import { rangeFromTokens } from "../../range";
+import { rangeFromTokens } from "../../rangeFromTokens";
 import type { NodeResult, ParseState } from "../../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	skipInlineTrivia,
-	skipTrivia,
-	tokenSlice,
-} from "../../state";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { addDiagnostic } from "../../state/diagnostic";
+import { skipInlineTrivia } from "../../state/skipInlineTrivia";
+import { tokenSlice } from "../../state/tokenSlice";
+import { skipTrivia } from "../../state/trivia";
 import { readWordNode } from "../../word/composite";
-import { findLineBoundary, findOperatorEnd } from "../opaque/scan";
-import {
-	endAt,
-	isWord,
-	isWordStart,
-	skipCommandTerm,
-	takeKeyword,
-} from "./syntax";
+import { findLineBoundary } from "../opaque/findLineBoundary";
+import { findOperatorEnd } from "../opaque/scan";
+import { skipCommandTerm } from "../term";
+import { endAt } from "./endAt";
+import { isWord } from "./isWord";
+import { isWordStart } from "./syntax";
+import { takeKeyword } from "./takeKeyword";
 import type { CompoundContents } from "./types";
 
 type LoopHeader = {

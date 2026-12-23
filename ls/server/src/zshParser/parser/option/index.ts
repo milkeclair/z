@@ -1,20 +1,6 @@
 import type { OptionNode, WordNode } from "../../ast";
 import type { SourceRange, Token } from "../../lexer";
-
-type OptionNodeInput = {
-	readonly range: SourceRange;
-	readonly name: string;
-	readonly value: WordNode | null;
-};
-
-function createOptionNode({ range, name, value }: OptionNodeInput): OptionNode {
-	return {
-		kind: "option",
-		range,
-		name,
-		value,
-	};
-}
+import { createOptionNode } from "./createOptionNode";
 
 export function optionFromToken(
 	token: Token,
@@ -23,17 +9,6 @@ export function optionFromToken(
 	return createOptionNode({
 		range: optionRange(token, value),
 		name: token.value,
-		value,
-	});
-}
-
-export function optionFromWord(
-	word: WordNode,
-	value: WordNode | null,
-): OptionNode {
-	return createOptionNode({
-		range: word.range,
-		name: word.raw,
 		value,
 	});
 }

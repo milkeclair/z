@@ -1,4 +1,6 @@
-import { again, done, loop } from "./loop";
+import { again } from "./again";
+import { done } from "./done";
+import { loop } from "./loop";
 
 export function textWhileEnd({
 	text,
@@ -14,12 +16,4 @@ export function textWhileEnd({
 			? again(index + 1)
 			: done(index),
 	);
-}
-
-export function horizontalWhitespaceEnd(text: string, start: number): number {
-	return textWhileEnd({
-		text,
-		start,
-		predicate: (char) => char === " " || char === "\t",
-	});
 }

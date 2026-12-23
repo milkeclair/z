@@ -1,12 +1,10 @@
-import {
-	addValue,
-	makeMap,
-	makeSet,
-	setEntry,
-} from "../../../../util/collections";
+import { addValue } from "../../../../util/addValue";
+import { makeMap } from "../../../../util/makeMap";
+import { makeSet } from "../../../../util/makeSet";
+import { setEntry } from "../../../../util/setEntry";
 import type { WordNode } from "../../../ast";
 import type { QuoteKind, Token } from "../../../lexer";
-import { rangeFromTokens } from "../../range";
+import { rangeFromTokens } from "../../rangeFromTokens";
 import { createWordParts } from "../part";
 import type { WordContext } from "../part/types";
 

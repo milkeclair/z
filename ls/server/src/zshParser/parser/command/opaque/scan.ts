@@ -1,4 +1,6 @@
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { OperatorKind, Token } from "../../../lexer";
 import { delimitedEnd } from "../../../lexer/delimiter";
 
@@ -40,18 +42,5 @@ export function findOperatorEnd({
 		return length >= end
 			? done(parserState.index)
 			: again({ index: parserState.index + 1, length });
-	});
-}
-
-export function findLineBoundary(
-	tokens: readonly Token[],
-	index: number,
-): number {
-	return loop(index, (cursor) => {
-		const token = tokens[cursor];
-
-		return token && token.kind !== "eof" && token.kind !== "newline"
-			? again(cursor + 1)
-			: done(cursor);
 	});
 }

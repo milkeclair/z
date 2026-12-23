@@ -11,10 +11,10 @@ const result = createZshFileHydration({
 	content: '# $1: file path\nhelper() { print "$1" }\n',
 });
 
-const definition = result.functions[0].definition;
+const definition = result.index.functions[0].definition;
 const documentation = documentationOf(definition);
-// documentation?.parameters[0]: positionalParameterDoc, position 1, description "file path"
-const location = locate(result.query, 3);
+// documentation?.sections.parameters[0]: positionalParameterDoc, position 1, description "file path"
+const location = locate(result.index.query, 3);
 ```
 
 関数エントリは、表現されたすべての関数名の接頭辞を含み、ソース上の名前の記述を保ちます。シェル構文は汎用Lexer/Parserが扱い、このモジュールはドキュメントの規約を扱います。
@@ -25,11 +25,12 @@ const location = locate(result.query, 3);
 FunctionDefinition.header.leadingDoc
   comments -> original CommentNodes
   hydration: FunctionDocumentation
-    description: DocDescription[]
-    parameters: (PositionalParameterDoc | NamedParameterDoc | RestParameterDoc)[]
-    reply: DocReply | null
-    returns: DocReturn | null
-    examples: DocExample[]
+    sections:
+      description: DocDescription[]
+      parameters: (PositionalParameterDoc | NamedParameterDoc | RestParameterDoc)[]
+      reply: DocReply | null
+      returns: DocReturn | null
+      examples: DocExample[]
     diagnostics: HydrationDiagnostic[]
 ```
 
@@ -50,7 +51,7 @@ mock() { : }
 # $behavior? [code | 'call_original']: 実行するコマンド
 ```
 
-引数ノードは`valueType: 'code'`と、必要に応じて`literalValues`を保持します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
+引数ノードの`annotation`は`valueType: 'code'`と、必要に応じて`literalValues`を保持します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
 
 ## 付加するdirective
 
@@ -61,7 +62,7 @@ const result = createZshFileHydration({
 	content: "helper() { : } # custom: ignore rule\n",
 	options: { directiveNamespaces: ["custom"] },
 });
-const directives = directivesOf(result.ast.comments[0]);
+const directives = directivesOf(result.syntax.ast.comments[0]);
 ```
 
 既定で登録される名前空間は`zls`です。実際のコメント内容の先頭に名前空間がある場合だけ認識します。各directiveは名前空間・コマンド・引数・範囲を記録し、未完成のコマンドも後で解析できる形で保持します。後段のLSP解析で動作の妥当性を検証し、診断を抑制したり、引数の説明と使用状況を照合したりします。
@@ -72,7 +73,7 @@ const directives = directivesOf(result.ast.comments[0]);
 
 `refreshZshHydrator({ previous, projectRoot, documents, options })`は開いている文書を優先し、バージョンと内容が両方一致すれば文書エントリを再利用します。変更ファイルを再構築し、削除ファイルを取り除き、解釈設定が変われば付加情報を作り直します。走査中に消えたものや通常ファイルでなくなったものはsnapshotへ含めず、それ以外のI/Oエラーは呼び出し元へ返します。
 
-バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。各snapshotは`ast`、`tokens`、`query`、`functions`、Lexer・Parser・hydratorそれぞれの診断を持つファイルエントリを含みます。
+バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。各ファイルの `syntax` はASTとトークン、`index` は位置検索と関数一覧、`diagnostics` は各段階の診断を保持します。
 
 `documentationOf`、`directivesOf`、`isHydratedDocBlock`、`isHydratedComment`で、型を保って付加情報へアクセスできます。汎用ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこれらのhydrator APIから参照します。
 

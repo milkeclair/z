@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Lexer } from "../../../../src/zshParser/lexer";
-import { tokenize } from "./helper";
+import { tokenize } from "./tokenize";
 
 describe("Lexer.tokenize", () => {
 	describe("トークンの付加情報を読み取る場合", metadataCases);

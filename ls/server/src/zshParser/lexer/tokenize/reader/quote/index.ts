@@ -1,1 +1,0 @@
-export { readQuote } from "./read";

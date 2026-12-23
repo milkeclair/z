@@ -1,10 +1,9 @@
-import { collectArray } from "../../../util/collections";
-import type { Cursor } from "../cursor";
-import { advance, position } from "../cursor";
+import { collectArray } from "../../../util/collectArray";
+import { advance, type Cursor } from "../cursor";
+import { position } from "../cursor/position";
 import { hereDocEnd } from "../delimiter/heredoc";
 import type { LexerDiagnostic } from "../diagnostic";
-import type { Token } from "../token";
-import { createToken } from "../token";
+import { createToken, type Token } from "../token";
 
 export type HereDocRequest = {
 	readonly operatorOffset: number;
@@ -12,7 +11,7 @@ export type HereDocRequest = {
 	readonly quoted: boolean;
 	readonly stripTabs: boolean;
 };
-export { hereDocDelimiter } from "../delimiter";
+
 export function readHereDocuments({
 	cursor,
 	requests,

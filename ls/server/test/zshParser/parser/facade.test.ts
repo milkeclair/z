@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { Parser } from "../../../src/zshParser/parser";
-import { TestSourceFile } from "./helper";
+import { TestSourceFile } from "./testSourceFile";
 
 describe("Parser.parse", () => {
 	describe("解析結果を解析する場合", () => {

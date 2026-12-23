@@ -1,15 +1,20 @@
 import type { SourcePosition, Token } from "../../lexer";
-import { createCommentContext } from "../comment";
+import { createCommentContext } from "../comment/createCommentContext";
 import { ZeroPosition } from "../range";
 import { DefaultNestingLimit } from "./nesting";
 import type { ParseState, ParseStateOptions } from "./types";
 
 const Empty = "";
 
-export function createParseState(
-	tokens: readonly Token[],
-	options: ParseStateOptions = {},
-): ParseState {
+export function createParseState({
+	tokens,
+	options,
+	parseSubstitution,
+}: {
+	readonly tokens: readonly Token[];
+	readonly options: ParseStateOptions;
+	readonly parseSubstitution: ParseState["input"]["parseSubstitution"];
+}): ParseState {
 	const nesting = options.nesting ?? { depth: 0, limit: DefaultNestingLimit };
 
 	if (
@@ -32,7 +37,7 @@ export function createParseState(
 	return {
 		control: { nesting, stopped: false },
 		comments: createCommentContext(normalized, options.comments),
-		input: { tokens: normalized, sourceFile, eof },
+		input: { parseSubstitution, tokens: normalized, sourceFile, eof },
 		index: 0,
 		diagnostics: [],
 	};

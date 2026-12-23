@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { diagnosticSummaries, tokenSummaries } from "./helper";
+import { diagnosticSummaries } from "./diagnosticSummaries";
+import { tokenSummaries } from "./tokenSummaries";
 
 function wordSummaries(input: string) {
 	return tokenSummaries(input)

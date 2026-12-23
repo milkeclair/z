@@ -1,7 +1,7 @@
 import type {
 	DiagnosticSeverity,
 	DocumentDiagnosticReportKind,
-} from "../vscode_type";
+} from "vscode-languageserver/node";
 
 export type Diagnostics = {
 	readonly severity: DiagnosticSeverity;

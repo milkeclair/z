@@ -1,14 +1,12 @@
+import { MarkupKind } from "vscode-languageserver/node";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
-import { MarkupKind } from "../vscode_type";
-import {
-	activeArgument,
-	argumentAt,
-	calledFunction,
-	ownerFunction,
-} from "./ast/context";
+import { argumentMarkdown } from "./argumentMarkdown";
+import { activeArgument } from "./ast/activeArgument";
+import { argumentAt } from "./ast/argumentAt";
+import { calledFunction } from "./ast/calledFunction";
 import type { Cursor } from "./ast/cursor";
+import { ownerFunction } from "./ast/ownerFunction";
 import { parameterArgument } from "./ast/parameter";
-import { argumentMarkdown } from "./functionDoc";
 
 export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
 	const target = calledFunction(snapshot, cursor);

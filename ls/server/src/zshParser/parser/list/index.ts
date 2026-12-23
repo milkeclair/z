@@ -1,12 +1,19 @@
-import { again, done, loop } from "../../../util/loop";
-import { pushStack, type Stack, stackValues } from "../../../util/stack";
+import { again } from "../../../util/again";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
+import { pushStack, type Stack } from "../../../util/stack";
+import { stackValues } from "../../../util/stackValues";
 import type { ListItemNode, ListNode } from "../../ast";
+import { parseCommand } from "../command";
 import type { ParserContext } from "../context";
 import { parseListItem } from "../listItem";
-import { rangeFromTokens } from "../range";
+import { listTerminatorType } from "../listItem/listTerminatorType";
+import { rangeFromTokens } from "../rangeFromTokens";
 import type { NodeResult, ParseState } from "../state";
-import { advanceState, currentToken, skipTrivia, tokenSlice } from "../state";
-import { listTerminatorType } from "./terminator";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { tokenSlice } from "../state/tokenSlice";
+import { skipTrivia } from "../state/trivia";
 import type { ListEnd } from "./types";
 
 type ListItemsResult = {
@@ -19,6 +26,7 @@ export function parseList(
 	isEnd: ListEnd,
 ): NodeResult<ListNode> {
 	const context: ParserContext = {
+		parseCommand,
 		parseNestedList: (nestedState, nestedEnd) =>
 			parseNestedList({ parserState: nestedState, isEnd: nestedEnd, context }),
 	};

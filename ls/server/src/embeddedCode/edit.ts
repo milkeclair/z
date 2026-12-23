@@ -1,7 +1,9 @@
-import { again, done, loop } from "../util/loop";
+import { again } from "../util/again";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
 import type { SourceRange } from "../zshParser/lexer";
+import { codeRange } from "./codeRange";
 import type { CodeProgram } from "./index";
-import { codeRange } from "./sourceMap";
 
 type Quote = "" | "'" | '"' | "ansi";
 

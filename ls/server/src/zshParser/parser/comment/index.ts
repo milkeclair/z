@@ -1,5 +1,4 @@
 import type { CommentNode } from "../../ast";
-import type { Token } from "../../lexer";
 
 export type CommentContext = {
 	readonly comments: readonly CommentNode[];
@@ -30,23 +29,4 @@ export function mergeComments(
 		),
 		byOffset,
 	};
-}
-
-export function createCommentContext(
-	tokens: readonly Token[],
-	previous?: CommentContext,
-): CommentContext {
-	const base: CommentContext = previous ?? {
-		comments: [],
-		byOffset: new Map(),
-	};
-
-	return mergeComments(
-		base,
-		tokens.filter((token) => token.kind === "comment").map(createCommentNode),
-	);
-}
-
-function createCommentNode(token: Token): CommentNode {
-	return { kind: "comment", range: token.range, text: token.value };
 }

@@ -1,19 +1,29 @@
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { VariableReferenceNode } from "../../../ast";
 import { delimitedEnd } from "../../../lexer/delimiter";
-import { rangeWithinText } from "../../range";
+import { rangeWithinText } from "../../rangeWithinText";
 import { createExpansionNode } from "../expansionNode";
-import { createVariableName, isNameStart, readNameEnd } from "../variableName";
+import { isNameStart } from "../isNameStart";
+import { readNameEnd } from "../readNameEnd";
+import { createVariableName } from "../variableName";
 import type { ExpansionReadResult, WordPartState } from "./types";
 
 const Empty = "";
+
 const Dollar = "$";
+
 const LeftBrace = "{";
+
 const RightBrace = "}";
+
 const LeftParen = "(";
 
 const RightParen = ")";
+
 const Hash = "#";
+
 const SpecialParameterChars = new Set(["@", "*", "?", "!", "$", "-"]);
 
 export function readExpansion(

@@ -1,18 +1,21 @@
-import { appendItems, collectArray } from "../../../util/collections";
-import { again, done, loop } from "../../../util/loop";
+import { again } from "../../../util/again";
+import { appendItems } from "../../../util/appendItems";
+import { collectArray } from "../../../util/collectArray";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
 import type { SublistContinuation, SublistNode } from "../../ast";
 import type { ParserContext } from "../context";
+import { enclosingRange } from "../enclosingRange";
 import { parsePipeline } from "../pipeline";
-import { enclosingRange, rangeFromTokens } from "../range";
+import { rangeFromTokens } from "../rangeFromTokens";
 import type { NodeResult, ParseState } from "../state";
-import {
-	advanceState,
-	currentToken,
-	skipContinuedTrivia,
-	skipTrivia,
-	tokenSlice,
-} from "../state";
-import { createLogicalOperator, logicalOperatorType } from "./operator";
+import { advanceState } from "../state/advanceState";
+import { currentToken } from "../state/cursor";
+import { skipContinuedTrivia } from "../state/skipContinuedTrivia";
+import { tokenSlice } from "../state/tokenSlice";
+import { skipTrivia } from "../state/trivia";
+import { logicalOperatorType } from "./logicalOperatorType";
+import { createLogicalOperator } from "./operator";
 
 type SublistRestResult = {
 	readonly rest: readonly SublistContinuation[];

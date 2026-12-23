@@ -66,7 +66,7 @@ function createClientOptions(): LanguageClientOptions {
 	};
 }
 
-export function activate(context: ExtensionContext): void {
+function activate(context: ExtensionContext): void {
 	const client = new LanguageClient(
 		"z-ls",
 		"z-ls",
@@ -76,6 +76,8 @@ export function activate(context: ExtensionContext): void {
 	clientLifecycle.start(client);
 }
 
-export function deactivate() {
+function deactivate() {
 	return clientLifecycle.stop();
 }
+
+export = { activate, deactivate };

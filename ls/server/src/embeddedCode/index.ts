@@ -1,26 +1,34 @@
-import { protocolRange } from "../connection/ast/cursor";
-import type { CallScope, ResolutionContext } from "../diagnostics/calls";
-import { analyzeCalls } from "../diagnostics/calls";
-import type { IgnoreControls } from "../diagnostics/controls";
-import { collectIgnoreControls, ignored } from "../diagnostics/controls";
-import type { Declarations } from "../diagnostics/facts";
-import { collectFileFacts } from "../diagnostics/facts";
+import { DiagnosticSeverity } from "vscode-languageserver/node";
+import {
+	analyzeCalls,
+	type CallScope,
+	type ResolutionContext,
+} from "../diagnostics/calls";
+import {
+	collectIgnoreControls,
+	type IgnoreControls,
+} from "../diagnostics/controls";
+import { collectFileFacts, type Declarations } from "../diagnostics/facts";
+import { ignored } from "../diagnostics/ignored";
 import type { Diagnostics } from "../diagnostics/type";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
 import { projectFileFunctions } from "../refreshFunctions/projection";
 import type { FunctionTargets } from "../refreshFunctions/target";
-import { appendItems, collectArray } from "../util/collections";
-import { again, done, loop } from "../util/loop";
-import { DiagnosticSeverity } from "../vscode_type";
+import { protocolRange } from "../resolution/protocolRange";
+import { again } from "../util/again";
+import { appendItems } from "../util/appendItems";
+import { collectArray } from "../util/collectArray";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
 import type { ZshFileHydration } from "../zshHydrator";
-import { createZshFileHydration } from "../zshHydrator";
+import { createZshFileHydration } from "../zshHydrator/fileHydration";
 import type { SimpleCommandNode, WordNode } from "../zshParser/ast";
-import type { CodeArgument } from "./arguments";
-import { codeArguments } from "./arguments";
+import { type CodeArgument, codeArguments } from "./arguments";
+import { codeRange } from "./codeRange";
 import type { DecodedLiteral } from "./literal";
 import { MAX_CODE_TEXT } from "./maxCodeText";
-import type { CodeSourceMap } from "./sourceMap";
-import { codeRange, createSourceMap, textLineStarts } from "./sourceMap";
+import { type CodeSourceMap, createSourceMap } from "./sourceMap";
+import { textLineStarts } from "./textLineStarts";
 
 export type CodeProgram = {
 	readonly scope: {

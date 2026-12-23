@@ -11,15 +11,3 @@ export function createPipelineOperator(
 		type,
 	};
 }
-
-export function pipelineOperatorType(
-	token: Token,
-): PipelineOperatorNode["type"] | null {
-	const type = token.metadata.operatorKind;
-
-	if (type === "pipe" || type === "pipeErr") {
-		return type;
-	} else {
-		return null;
-	}
-}

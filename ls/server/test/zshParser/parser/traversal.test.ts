@@ -1,21 +1,21 @@
 import { describe, expect, test, vi } from "vitest";
-import { numberRange } from "../../../src/util/collections";
+import { numberRange } from "../../../src/util/numberRange";
 import type {
 	AstNode,
 	CommandNode,
 	FileNode,
 	GroupCommandNode,
 } from "../../../src/zshParser/ast";
-import {
-	createQueryContext,
-	findAll,
-	locate,
-	mapAst,
-	walk,
-} from "../../../src/zshParser/ast";
-import { commandFromItem, parse } from "./helper";
+import { createQueryContext } from "../../../src/zshParser/ast/traversal/createQueryContext";
+import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
+import { mapAst } from "../../../src/zshParser/ast/traversal/map";
+import { locate } from "../../../src/zshParser/ast/traversal/query";
+import { walk } from "../../../src/zshParser/ast/traversal/walk";
+import { commandFromItem } from "./commandFromItem";
+import { parse } from "./helper";
 
 const GROUP_COUNT = 10000;
+
 const MIN_PATH_LENGTH = 50000;
 
 describe("walk", () => {

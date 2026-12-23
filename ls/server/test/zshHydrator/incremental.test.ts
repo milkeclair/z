@@ -5,11 +5,9 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import type { ZshHydrator } from "../../src/zshHydrator";
-import {
-	createZshHydrator,
-	EmptyZshHydrator,
-	refreshZshHydrator,
-} from "../../src/zshHydrator";
+import { createZshHydrator } from "../../src/zshHydrator/createZshHydrator";
+import { EmptyZshHydrator } from "../../src/zshHydrator/emptyZshHydrator";
+import { refreshZshHydrator } from "../../src/zshHydrator/hydrator";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const temporaryDirectories = createTemporaryDirectories();

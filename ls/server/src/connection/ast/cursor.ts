@@ -1,14 +1,16 @@
+import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { CodeProgram } from "../../embeddedCode";
-import { codeOffset } from "../../embeddedCode/sourceMap";
+import { codeOffset } from "../../embeddedCode/codeOffset";
 import type { FunctionSnapshot } from "../../refreshFunctions/main";
 import type { FunctionTargets } from "../../refreshFunctions/target";
-import { again, done, loop } from "../../util/loop";
+import { again } from "../../util/again";
+import { done } from "../../util/done";
+import { loop } from "../../util/loop";
 import { lowerBound } from "../../util/search";
-import type { TextDocument } from "../../vscode_type";
 import type { ZshFileHydration } from "../../zshHydrator";
-import type { AstNode, SimpleCommandNode } from "../../zshParser/ast";
-import { locate } from "../../zshParser/ast";
-import type { SourceRange, Token } from "../../zshParser/lexer";
+import type { AstNode } from "../../zshParser/ast";
+import { locate } from "../../zshParser/ast/traversal/query";
+import type { Token } from "../../zshParser/lexer";
 
 export type Cursor = {
 	readonly file: ZshFileHydration;
@@ -164,42 +166,6 @@ export function cursorAt({
 		position: { offset, path, token: chosen.token },
 		...(program ? { program } : {}),
 		...(cached.targets ? { targets: cached.targets } : {}),
-	};
-}
-
-export function callAt(cursor: Cursor): SimpleCommandNode | null {
-	for (const node of cursor.position.path.toReversed()) {
-		if (
-			node.kind === "redirect" ||
-			node.kind === "commandSubstitution" ||
-			node.kind === "processSubstitution" ||
-			node.kind === "subshellCommand"
-		) {
-			return null;
-		}
-
-		if (node.kind === "simpleCommand") {
-			return node;
-		}
-	}
-
-	return null;
-}
-
-export function functionCommand(command: SimpleCommandNode): boolean {
-	return !command.prefix.precommandModifiers.some(
-		(modifier) => modifier.type === "builtin" || modifier.type === "command",
-	);
-}
-
-export function inside(range: SourceRange, offset: number): boolean {
-	return range.start.offset <= offset && offset <= range.end.offset;
-}
-
-export function protocolRange(range: SourceRange) {
-	return {
-		start: { line: range.start.line, character: range.start.character },
-		end: { line: range.end.line, character: range.end.character },
 	};
 }
 

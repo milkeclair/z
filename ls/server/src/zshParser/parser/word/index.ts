@@ -1,13 +1,8 @@
 import type { WordNode } from "../../ast";
 import type { Token } from "../../lexer";
-import { rangeWithinText } from "../range";
-import type { WordSegment } from "./part";
-import { createWordParts, tokenSegment } from "./part";
-import type { WordContext } from "./part/types";
-
-export { isAssignmentPrefix, readAssignmentSyntax } from "./assignmentPrefix";
-export { wordFromSlice } from "./slice";
-export { createVariableName, isVariableName } from "./variableName";
+import { rangeWithinText } from "../rangeWithinText";
+import { createWordParts, type WordSegment } from "./part";
+import { tokenSegment, type WordContext } from "./part/types";
 
 export function createWordNode(
 	token: Token,

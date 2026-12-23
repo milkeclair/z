@@ -1,4 +1,4 @@
-import type { TextDocument } from "../vscode_type";
+import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { DiagnosticSnapshot } from "./snapshot";
 import type { Diagnostics } from "./type";
 

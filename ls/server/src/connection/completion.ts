@@ -1,24 +1,22 @@
-import type { Position } from "vscode-languageserver/node";
-import { codeEdit } from "../embeddedCode/edit";
-import { textPosition } from "../embeddedCode/sourceMap";
-import { targetRange } from "../refreshFunctions/target";
-import { literalWord } from "../refreshFunctions/word";
 import {
 	type CompletionItem,
 	CompletionItemKind,
 	type CompletionParams,
-} from "../vscode_type";
+	type Position,
+} from "vscode-languageserver/node";
+import { codeEdit } from "../embeddedCode/edit";
+import { textPosition } from "../embeddedCode/textPosition";
+import { literalWord } from "../refreshFunctions/word";
+import { functionCommand } from "../resolution/functionCommand";
+import { protocolRange } from "../resolution/protocolRange";
+import { resolveFunction } from "../resolution/resolveFunction";
 import type { SourceRange, Token } from "../zshParser/lexer";
-import { candidateNames, resolveFunction } from "./ast/context";
-import type { Cursor } from "./ast/cursor";
-import {
-	callAt,
-	cursorAt,
-	functionCommand,
-	inside,
-	protocolRange,
-} from "./ast/cursor";
+import { callAt } from "./ast/callAt";
+import { candidateNames } from "./ast/candidateNames";
+import { type Cursor, cursorAt } from "./ast/cursor";
+import { inside } from "./ast/inside";
 import { commandInsertion } from "./ast/word";
+import { targetRange } from "./targetRange";
 import type { LanguageFeatureRequest } from "./type";
 
 export function zCompletion({
@@ -122,6 +120,7 @@ const COMMAND_SEPARATORS = new Set([
 	"leftBrace",
 	"leftParen",
 ]);
+
 const COMMAND_KEYWORDS = new Set([
 	"if",
 	"then",

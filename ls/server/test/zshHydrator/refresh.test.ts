@@ -4,12 +4,10 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import {
-	createZshHydrator,
-	directivesOf,
-	documentationOf,
-	refreshZshHydrator,
-} from "../../src/zshHydrator";
+import { createZshHydrator } from "../../src/zshHydrator/createZshHydrator";
+import { directivesOf } from "../../src/zshHydrator/directivesOf";
+import { documentationOf } from "../../src/zshHydrator/documentationOf";
+import { refreshZshHydrator } from "../../src/zshHydrator/hydrator";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const FIXED_TIMESTAMP = 1700000000;

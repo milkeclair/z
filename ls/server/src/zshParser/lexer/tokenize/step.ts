@@ -1,21 +1,21 @@
-import type { OperatorDefinition } from "../character";
-import { SpecialCharacters } from "../character";
-import type { Cursor } from "../cursor";
-import { advance, current, position } from "../cursor";
-import { delimitedEnd, hereDocHeader } from "../delimiter";
+import { type OperatorDefinition, SpecialCharacters } from "../character";
+import { advance, type Cursor } from "../cursor";
+import { current } from "../cursor/current";
+import { position } from "../cursor/position";
+import { delimitedEnd } from "../delimiter";
+import { hereDocHeader } from "../delimiter/hereDocHeader";
 import type { LexerDiagnostic } from "../diagnostic";
-import type { Token } from "../token";
-import { createToken } from "../token";
+import { createToken, type Token } from "../token";
+import { advanceLexicalContext } from "./advanceLexicalContext";
 import type { LexicalContext } from "./context";
-import { advanceLexicalContext, isDollarOpen, isProcessOpen } from "./context";
+import { findOperator } from "./findOperator";
 import { readHereDocuments } from "./heredoc";
 import type { TokenizeState } from "./index";
-import {
-	findOperator,
-	isContinuation,
-	isHorizontalWhitespace,
-	isNewline,
-} from "./predicate";
+import { isContinuation } from "./isContinuation";
+import { isDollarOpen } from "./isDollarOpen";
+import { isNewline } from "./isNewline";
+import { isProcessOpen } from "./isProcessOpen";
+import { isHorizontalWhitespace } from "./predicate";
 import type { Reader } from "./reader";
 import type { ReadResult } from "./reader/result";
 
@@ -151,7 +151,11 @@ function readNext({
 	const start = position(cursor);
 	const pendingHeader = scanState.context.heredocs.awaitingHereDoc;
 	const header = pendingHeader
-		? hereDocHeader(cursor.text, pendingHeader.operatorOffset)
+		? hereDocHeader({
+				text: cursor.text,
+				start: pendingHeader.operatorOffset,
+				scan: delimitedEnd,
+			})
 		: null;
 
 	if (

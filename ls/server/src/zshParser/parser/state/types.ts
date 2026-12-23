@@ -1,6 +1,7 @@
 import type { Token } from "../../lexer";
 import type { CommentContext } from "../comment";
 import type { ParserDiagnostic } from "../diagnostic";
+import type { parseWithContext } from "../parse/parseWithContext";
 import type { NestingState } from "./nesting";
 
 export type ParseOptions = {
@@ -20,6 +21,7 @@ export type ParseState = {
 	};
 	readonly comments: CommentContext;
 	readonly input: {
+		readonly parseSubstitution: typeof parseWithContext;
 		readonly tokens: readonly Token[];
 		readonly sourceFile: string;
 		readonly eof: Token;

@@ -1,8 +1,8 @@
+import { type CompletionItem, MarkupKind } from "vscode-languageserver/node";
 import type { CodeProgram } from "../embeddedCode";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
-import { targetRange } from "../refreshFunctions/target";
-import { type CompletionItem, MarkupKind } from "../vscode_type";
 import { commentMarkdown } from "./hook";
+import { targetRange } from "./targetRange";
 
 export function zCompletionResolve({
 	result,

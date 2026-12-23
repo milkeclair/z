@@ -3,7 +3,7 @@ export type NestingState = {
 	readonly limit: number;
 };
 
-type NestingStep =
+export type NestingStep =
 	| {
 			readonly kind: "enter";
 			readonly parserState: NestingState;
@@ -14,12 +14,3 @@ type NestingStep =
 	  };
 
 export const DefaultNestingLimit = 64;
-
-export function enterNesting(parserState: NestingState): NestingStep {
-	return parserState.depth >= parserState.limit
-		? { kind: "limit", parserState }
-		: {
-				kind: "enter",
-				parserState: { ...parserState, depth: parserState.depth + 1 },
-			};
-}

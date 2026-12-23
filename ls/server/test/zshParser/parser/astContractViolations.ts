@@ -1,10 +1,8 @@
-import {
-	appendItems,
-	collectArray,
-	numberRange,
-} from "../../../src/util/collections";
+import { appendItems } from "../../../src/util/appendItems";
+import { collectArray } from "../../../src/util/collectArray";
+import { numberRange } from "../../../src/util/numberRange";
 import type { AstNode, FileNode } from "../../../src/zshParser/ast";
-import { foldAst } from "../../../src/zshParser/ast";
+import { foldAst } from "../../../src/zshParser/ast/traversal/foldAst";
 import type {
 	SourcePosition,
 	SourceRange,

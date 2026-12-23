@@ -1,5 +1,5 @@
-import { makeSet } from "../util/collections";
-import { DocumentDiagnosticReportKind } from "../vscode_type";
+import { DocumentDiagnosticReportKind } from "vscode-languageserver/node";
+import { makeSet } from "../util/makeSet";
 import type { DiagnosticSnapshot } from "./snapshot";
 import type { WorkspaceDiagnosticsReport } from "./type";
 

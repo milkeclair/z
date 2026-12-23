@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { itemCommand, parse } from "./helper";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
 
 describe("Parser.parse", () => {
 	describe("コマンド修飾子を解析する場合", modifierCases);

@@ -1,8 +1,7 @@
 import type { Cursor } from "../../cursor";
-import { position } from "../../cursor";
-import type { Token } from "../../token";
-import { createToken } from "../../token";
-import { isNewline } from "../predicate";
+import { position } from "../../cursor/position";
+import { createToken, type Token } from "../../token";
+import { isNewline } from "../isNewline";
 import type { ReadResult } from "./result";
 import { readTextWhile } from "./text";
 

@@ -1,9 +1,9 @@
-import {
-	appendItems,
-	collectArray,
-	numberRange,
-} from "../../../../../util/collections";
-import { again, done, loop } from "../../../../../util/loop";
+import { again } from "../../../../../util/again";
+import { appendItems } from "../../../../../util/appendItems";
+import { collectArray } from "../../../../../util/collectArray";
+import { done } from "../../../../../util/done";
+import { loop } from "../../../../../util/loop";
+import { numberRange } from "../../../../../util/numberRange";
 import type {
 	OptionNode,
 	PrecommandModifierNode,
@@ -12,29 +12,12 @@ import type {
 import type { Token } from "../../../../lexer";
 import { optionFromToken } from "../../../option";
 import type { NodeResult, ParseState } from "../../../state";
-import { advanceState, currentToken, skipInlineTrivia } from "../../../state";
+import { advanceState } from "../../../state/advanceState";
+import { currentToken } from "../../../state/cursor";
+import { skipInlineTrivia } from "../../../state/skipInlineTrivia";
 import { readWordNode } from "../../../word/composite";
-import { startsProcessSubstitution } from "../../../word/composite/token";
-
-const Dash = "-";
-
-export function precommandModifierType(
-	value: string,
-): PrecommandModifierType | null {
-	if (value === Dash) {
-		return "dash";
-	} else if (
-		value === "builtin" ||
-		value === "command" ||
-		value === "exec" ||
-		value === "noglob" ||
-		value === "nocorrect"
-	) {
-		return value;
-	} else {
-		return null;
-	}
-}
+import { startsProcessSubstitution } from "../../../word/composite/startsProcessSubstitution";
+import { Dash } from "./dash";
 
 export function readPrecommandModifier(
 	parserState: ParseState,

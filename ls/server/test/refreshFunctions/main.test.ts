@@ -4,11 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import {
-	createFunctionSnapshot,
-	refreshFunctionSnapshot,
-	refreshFunctions,
-} from "../../src/refreshFunctions/main";
+import { createFunctionSnapshot } from "../../src/refreshFunctions/createFunctionSnapshot";
+import { refreshFunctionSnapshot } from "../../src/refreshFunctions/main";
+
 import { Lexer } from "../../src/zshParser/lexer";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
@@ -147,9 +145,9 @@ function mainCases() {
 			{ name: "$one", description: "option one" },
 			{ name: "$two", description: "option two" },
 		]);
-		expect(refreshFunctions({ projectRoot: root, documents: [] })).toEqual(
-			result.functions,
-		);
+		expect(
+			refreshFunctionSnapshot({ projectRoot: root, documents: [] }).functions,
+		).toEqual(result.functions);
 	});
 
 	test("例示中の引数タグを互換引数へ混ぜない", () => {

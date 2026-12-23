@@ -1,6 +1,9 @@
-import { makeMap, produce } from "../../util/collections";
-import { again, done, loop } from "../../util/loop";
-import type { Span } from "./types";
+import type { Span } from "../../serverCapability/semanticTokens";
+import { again } from "../../util/again";
+import { produce } from "../../util/collections";
+import { done } from "../../util/done";
+import { loop } from "../../util/loop";
+import { makeMap } from "../../util/makeMap";
 
 type BoundaryEvent = {
 	readonly offset: number;

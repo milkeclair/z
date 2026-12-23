@@ -1,0 +1,1 @@
+export const MAX_HIGHLIGHT_SPANS = 32768;

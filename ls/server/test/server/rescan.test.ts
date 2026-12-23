@@ -7,11 +7,9 @@ import {
 	DidCloseTextDocumentNotification,
 	WorkspaceDiagnosticRequest,
 } from "vscode-languageserver/node";
-import {
-	createPeriodicClient,
-	createProjectDirectory,
-	withRequestTimeout,
-} from "./client";
+import { createPeriodicClient } from "./createPeriodicClient";
+import { createProjectDirectory } from "./createProjectDirectory";
+import { withRequestTimeout } from "./withRequestTimeout";
 
 const TEST_TIMEOUT_MS = 15000;
 

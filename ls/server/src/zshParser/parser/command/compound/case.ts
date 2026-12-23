@@ -1,16 +1,20 @@
-import { appendItems, collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { appendItems } from "../../../../util/appendItems";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { CaseArmNode, WordNode } from "../../../ast";
 import type { ParserContext } from "../../context";
 import type { NodeResult, ParseState } from "../../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	skipTrivia,
-} from "../../state";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { addDiagnostic } from "../../state/diagnostic";
+import { skipTrivia } from "../../state/trivia";
 import { readWordNode } from "../../word/composite";
-import { endAt, isWordStart, skipCommandTerm, takeKeyword } from "./syntax";
+import { skipCommandTerm } from "../term";
+import { endAt } from "./endAt";
+import { isWordStart } from "./syntax";
+import { takeKeyword } from "./takeKeyword";
 import type { CompoundContents } from "./types";
 
 function readSubject(parserState: ParseState): NodeResult<WordNode | null> {

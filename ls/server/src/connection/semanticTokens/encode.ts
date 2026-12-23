@@ -1,7 +1,13 @@
+import type { TextDocument } from "vscode-languageserver-textdocument";
+import {
+	codeTokenTypes,
+	type Span,
+} from "../../serverCapability/semanticTokens";
+import { again } from "../../util/again";
 import { produce } from "../../util/collections";
-import { again, done, loop } from "../../util/loop";
-import type { TextDocument } from "../../vscode_type";
-import { codeTokenTypes, MAX_HIGHLIGHT_SPANS, type Span } from "./types";
+import { done } from "../../util/done";
+import { loop } from "../../util/loop";
+import { MAX_HIGHLIGHT_SPANS } from "./maxHighlightSpans";
 
 const TOKEN_WIDTH = 5;
 

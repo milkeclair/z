@@ -5,4 +5,3 @@ export const Parser = {
 };
 
 export type { ParseOptions, ParseResult, ParserDiagnostic } from "./parse";
-export { tokenAtOffset, tokensInRange } from "./tokenTable";

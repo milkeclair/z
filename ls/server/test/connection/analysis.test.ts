@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { analysisDelay, queueAnalysis } from "../../src/connection/analysis";
+import { queueAnalysis } from "../../src/connection/analysis";
+import { analysisDelay } from "../../src/connection/analysisDelay";
 
 describe("queueAnalysis", () => {
 	describe("連続する変更を保留する場合", () => {

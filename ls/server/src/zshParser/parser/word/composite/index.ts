@@ -1,13 +1,13 @@
-import { appendItems, collectArray } from "../../../../util/collections";
+import { appendItems } from "../../../../util/appendItems";
+import { collectArray } from "../../../../util/collectArray";
 import type { ListNode, WordNode, WordPartNode } from "../../../ast";
-import type { SourceRange } from "../../../lexer";
-import { Lexer } from "../../../lexer";
+import { Lexer, type SourceRange } from "../../../lexer";
 import { type CommentContext, mergeComments } from "../../comment";
 import type { ParserDiagnostic } from "../../diagnostic";
-import { parseWithContext } from "../../parse";
-import { rangeWithinText } from "../../range";
+
+import { rangeWithinText } from "../../rangeWithinText";
 import type { NodeResult, ParseState } from "../../state";
-import { advanceState } from "../../state";
+import { advanceState } from "../../state/advanceState";
 import { createWordNode } from "..";
 import { createCompositeWord } from "./node";
 import { readWordTokens } from "./token";
@@ -57,7 +57,7 @@ function readSubstitutionBody({
 		},
 	}));
 
-	const parsed = parseWithContext(tokens, {
+	const parsed = parserState.input.parseSubstitution(tokens, {
 		sourceFile: parserState.input.sourceFile,
 		comments,
 		nesting: {

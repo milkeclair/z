@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { parse, sublistFromItem } from "./helper";
+import { parse } from "./helper";
+import { sublistFromItem } from "./sublistFromItem";
 
 describe("Parser.parse", () => {
 	describe("演算子を解析する場合", operatorCases);

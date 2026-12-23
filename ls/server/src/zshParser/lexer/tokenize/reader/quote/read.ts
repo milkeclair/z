@@ -1,14 +1,16 @@
-import type { Cursor } from "../../../cursor";
-import { advance, current, startsWith } from "../../../cursor";
+import { advance, type Cursor } from "../../../cursor";
+import { current } from "../../../cursor/current";
+import { startsWith } from "../../../cursor/startsWith";
 import { delimitedEnd } from "../../../delimiter";
 import type { ReadResult } from "../result";
-import type { QuoteDefinition, QuoteReadKind } from "./definition";
+import { AnsiQuoteDefinition } from "./ansiQuoteDefinition";
+import { BacktickQuoteDefinition } from "./backtickQuoteDefinition";
 import {
-	AnsiQuoteDefinition,
-	BacktickQuoteDefinition,
-	DoubleQuoteDefinition,
+	type QuoteDefinition,
+	type QuoteReadKind,
 	SingleQuoteDefinition,
 } from "./definition";
+import { DoubleQuoteDefinition } from "./doubleQuoteDefinition";
 
 type QuotedValue = {
 	readonly text: string;

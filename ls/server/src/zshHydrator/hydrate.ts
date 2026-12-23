@@ -4,15 +4,16 @@ import type {
 	CommentNode,
 	DocBlockNode,
 	FileNode,
-	FunctionDefinitionNode,
 } from "../zshParser/ast";
-import { findAll, mapAst } from "../zshParser/ast";
+import { findAll } from "../zshParser/ast/traversal/findAll";
+import { mapAst } from "../zshParser/ast/traversal/map";
 import type { ControlComment, HydrationOptions } from "./directive";
-import { parseDirective } from "./directive";
 import {
 	type FunctionDocumentation,
 	parseFunctionDocumentation,
 } from "./documentation";
+import { isHydratedComment } from "./isHydratedComment";
+import { parseDirective } from "./parseDirective";
 
 export type HydratedDocBlock = DocBlockNode & {
 	readonly hydration: FunctionDocumentation;
@@ -21,41 +22,6 @@ export type HydratedDocBlock = DocBlockNode & {
 export type HydratedComment = CommentNode & {
 	readonly hydration: ControlComment;
 };
-
-export function isHydratedDocBlock(
-	node: DocBlockNode,
-): node is HydratedDocBlock {
-	return (
-		"hydration" in node &&
-		typeof node.hydration === "object" &&
-		node.hydration !== null &&
-		"kind" in node.hydration &&
-		node.hydration.kind === "functionDocumentation"
-	);
-}
-
-export function isHydratedComment(node: CommentNode): node is HydratedComment {
-	return (
-		"hydration" in node &&
-		typeof node.hydration === "object" &&
-		node.hydration !== null &&
-		"kind" in node.hydration &&
-		node.hydration.kind === "controlComment"
-	);
-}
-
-export function documentationOf(
-	node: FunctionDefinitionNode | DocBlockNode,
-): FunctionDocumentation | null {
-	const block =
-		node.kind === "functionDefinition" ? node.header.leadingDoc : node;
-
-	return block && isHydratedDocBlock(block) ? block.hydration : null;
-}
-
-export function directivesOf(node: CommentNode): ControlComment["directives"] {
-	return isHydratedComment(node) ? node.hydration.directives : [];
-}
 
 /** 変更時に新しい値を作り、コメントの参照を共有しながら、情報を付加した単一のASTを返す。 */
 export function hydrateAst(

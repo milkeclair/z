@@ -1,5 +1,5 @@
-import type { Cursor } from "../../../cursor";
-import { advance, eof } from "../../../cursor";
+import { advance, type Cursor } from "../../../cursor";
+import { eof } from "../../../cursor/eof";
 import type { ReadResult } from "../result";
 
 export function readBackslash(cursor: Cursor): ReadResult<string> {

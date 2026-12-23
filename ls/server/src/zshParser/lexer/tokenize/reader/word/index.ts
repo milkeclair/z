@@ -1,13 +1,12 @@
 import type { Cursor } from "../../../cursor";
-import { position } from "../../../cursor";
+import { position } from "../../../cursor/position";
 import type { LexerDiagnostic } from "../../../diagnostic";
 import { scan } from "../../../scan";
-import type { Token } from "../../../token";
-import { createToken } from "../../../token";
+import { createToken, type Token } from "../../../token";
 import type { ReadResult } from "../result";
-import { readWordDone, readWordStep } from "./part";
-import type { WordState } from "./state";
-import { initialWordState } from "./state";
+import { readWordDone } from "./part";
+import { readWordStep } from "./readWordStep";
+import { initialWordState, type WordState } from "./state";
 
 export type WordBoundary = (cursor: Cursor) => boolean;
 

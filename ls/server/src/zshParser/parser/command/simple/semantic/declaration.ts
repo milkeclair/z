@@ -8,13 +8,15 @@ import type {
 	VariableNameNode,
 	WordNode,
 } from "../../../../ast";
-import { optionFromWord } from "../../../option";
-import { rangeWithinText } from "../../../range";
-import { createVariableName, isVariableName } from "../../../word";
+import { optionFromWord } from "../../../option/optionFromWord";
+import { rangeWithinText } from "../../../rangeWithinText";
+import { isVariableName } from "../../../word/isVariableName";
+import { createVariableName } from "../../../word/variableName";
 import { assignmentFromWord } from "../assign";
 import type { CommandSemanticInput } from "../types";
 
 const Empty = "";
+
 const Dash = "-";
 
 export function createDeclarationSemantic(

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { findAll } from "../../../src/zshParser/ast";
-import { itemCommand, parse } from "./helper";
+import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
+import { parse } from "./helper";
+import { itemCommand } from "./itemCommand";
 
 describe("Parser.parse", () => {
 	describe("プロセス置換を解析する場合", processSubstitutionCases);

@@ -1,13 +1,11 @@
-import {
-	addValue,
-	appendItems,
-	collectArray,
-	makeSet,
-	skipWhile,
-} from "../../util/collections";
+import { addValue } from "../../util/addValue";
+import { appendItems } from "../../util/appendItems";
+import { collectArray } from "../../util/collectArray";
+import { makeSet } from "../../util/makeSet";
+import { skipWhile } from "../../util/skipWhile";
 import type { CommentNode, DocBlockNode } from "../../zshParser/ast";
-import type { HydrationOptions } from "../directive";
-import { commentPayload, parseDirective } from "../directive";
+import { commentPayload, type HydrationOptions } from "../directive";
+import { parseDirective } from "../parseDirective";
 import { parseParameter } from "./parameter";
 import type {
 	DocDescription,

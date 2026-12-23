@@ -1,22 +1,16 @@
 import { globSync } from "glob";
 import { castDraft } from "immer";
+import type { TextDocuments } from "vscode-languageserver/node";
+import type { TextDocument } from "vscode-languageserver-textdocument";
 import { produce } from "../util/collections";
-
-import type { TextDocument, TextDocuments } from "../vscode_type";
 import type { HydrationOptions } from "./directive";
-import {
-	hydrateDiskFile,
-	hydrateOpenDocument,
-	isRegularFile,
-	type ZshHydrationEntry,
-} from "./entry";
-import type { HydratedFunction } from "./fileHydration";
-import {
-	type DocumentInput,
-	isTrackedPath,
-	openProjectDocuments,
-	relativeProjectPath,
-} from "./inputs";
+import { EmptyZshHydrator } from "./emptyZshHydrator";
+import { isRegularFile, type ZshHydrationEntry } from "./entry";
+import { hydrateDiskFile } from "./hydrateDiskFile";
+import { hydrateOpenDocument } from "./hydrateOpenDocument";
+import { type DocumentInput, relativeProjectPath } from "./inputs";
+import { isTrackedPath } from "./isTrackedPath";
+import { openProjectDocuments } from "./openProjectDocuments";
 
 export type ZshHydrator = {
 	readonly projectRoot: string;
@@ -24,25 +18,6 @@ export type ZshHydrator = {
 	readonly files: ReadonlyMap<string, ZshHydrationEntry>;
 	readonly diskPaths: ReadonlySet<string>;
 };
-
-export const EmptyZshHydrator: ZshHydrator = {
-	projectRoot: "",
-	options: {},
-	files: new Map(),
-	diskPaths: new Set(),
-};
-
-export function createZshHydrator(
-	projectRoot: string,
-	options: HydrationOptions = {},
-): ZshHydrator {
-	return refreshZshHydrator({
-		previous: EmptyZshHydrator,
-		projectRoot,
-		documents: [],
-		options,
-	});
-}
 
 export function refreshZshHydrator({
 	previous,
@@ -97,14 +72,6 @@ export function refreshZshHydrator({
 	}
 
 	return next;
-}
-
-export function functionsFromZshHydrator(
-	hydrator: ZshHydrator,
-): readonly HydratedFunction[] {
-	return [...hydrator.files.values()].flatMap((entry) => [
-		...entry.index.functions,
-	]);
 }
 
 function createProjectHydrator({

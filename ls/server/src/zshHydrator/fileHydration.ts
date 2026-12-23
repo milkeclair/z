@@ -3,14 +3,14 @@ import type {
 	FunctionDefinitionNode,
 	QueryContext,
 } from "../zshParser/ast";
-import { createQueryContext, findAll } from "../zshParser/ast";
-import type { LexerDiagnostic, Token } from "../zshParser/lexer";
-import { Lexer } from "../zshParser/lexer";
-import type { ParserDiagnostic } from "../zshParser/parser";
-import { Parser } from "../zshParser/parser";
+import { createQueryContext } from "../zshParser/ast/traversal/createQueryContext";
+import { findAll } from "../zshParser/ast/traversal/findAll";
+import { Lexer, type LexerDiagnostic, type Token } from "../zshParser/lexer";
+import { Parser, type ParserDiagnostic } from "../zshParser/parser";
 import type { HydrationOptions } from "./directive";
 import type { HydrationDiagnostic } from "./documentation";
-import { documentationOf, hydrateAst } from "./hydrate";
+import { documentationOf } from "./documentationOf";
+import { hydrateAst } from "./hydrate";
 
 export type HydratedFunction = {
 	readonly name: string;

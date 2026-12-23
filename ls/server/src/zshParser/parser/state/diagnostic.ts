@@ -1,7 +1,7 @@
 import type { ParserDiagnosticKind } from "../../ast";
 import type { Token } from "../../lexer";
 import { createParserDiagnostic } from "../diagnostic";
-import { rangeFromTokens } from "../range";
+import { rangeFromTokens } from "../rangeFromTokens";
 import { currentToken } from "./cursor";
 import type { ParseState } from "./types";
 

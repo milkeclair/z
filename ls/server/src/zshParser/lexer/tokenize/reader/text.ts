@@ -1,6 +1,6 @@
 import { SpecialCharacters } from "../../character";
-import type { Cursor } from "../../cursor";
-import { advance, eof } from "../../cursor";
+import { advance, type Cursor } from "../../cursor";
+import { eof } from "../../cursor/eof";
 import { scan } from "../../scan";
 import type { ReadResult } from "./result";
 

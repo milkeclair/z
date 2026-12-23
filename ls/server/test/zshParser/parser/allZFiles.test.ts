@@ -7,6 +7,7 @@ import { Parser } from "../../../src/zshParser/parser";
 import { astContractViolations } from "./astContractViolations";
 
 const repoRoot = resolve(__dirname, "../../../../..");
+
 const files = globSync("**/*.zsh", {
 	cwd: repoRoot,
 	nodir: true,

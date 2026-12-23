@@ -1,5 +1,5 @@
 import type { WordNode } from "../zshParser/ast";
-import { hereDocDelimiter } from "../zshParser/lexer/delimiter";
+import { hereDocDelimiter } from "../zshParser/lexer/delimiter/hereDocDelimiter";
 
 export function literalWord(
 	word: WordNode,

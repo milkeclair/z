@@ -1,3 +1,5 @@
+import { again } from "./again";
+
 export type LoopStep<State, Result> =
 	| { readonly kind: "continue"; readonly iteration: State }
 	| { readonly kind: "done"; readonly result: Result };
@@ -15,12 +17,4 @@ export function loop<State, Result>(
 	}
 
 	return cursor.current.result;
-}
-
-export function again<State>(iteration: State): LoopStep<State, never> {
-	return { kind: "continue", iteration };
-}
-
-export function done<Result>(result: Result): LoopStep<never, Result> {
-	return { kind: "done", result };
 }

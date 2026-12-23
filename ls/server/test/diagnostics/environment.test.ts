@@ -3,13 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import {
-	parseShellEnvironment,
-	readShellEnvironment,
-} from "../../src/diagnostics/environment";
+import { readShellEnvironment } from "../../src/diagnostics/environment";
+import { parseShellEnvironment } from "../../src/diagnostics/parseShellEnvironment";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const TEST_TIMEOUT_MS = 15000;
+
 const PROBE_TIMEOUT_MS = 10000;
 
 const temporaryDirectories = createTemporaryDirectories();

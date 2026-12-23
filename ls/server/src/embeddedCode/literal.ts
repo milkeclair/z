@@ -1,7 +1,10 @@
+import { again } from "../util/again";
 import { produce } from "../util/collections";
-import { again, done, loop } from "../util/loop";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
 import type { WordNode } from "../zshParser/ast";
-import { ansiEscape, doubleEscape } from "../zshParser/lexer/delimiter/heredoc";
+import { ansiEscape } from "../zshParser/lexer/delimiter/ansiEscape";
+import { doubleEscape } from "../zshParser/lexer/delimiter/doubleEscape";
 
 export type SourceSpan = {
 	readonly start: number;
@@ -264,16 +267,4 @@ export function decodeLiteral(
 	});
 
 	return buffers.literal && { ...buffers.literal, spans: buffers.spans };
-}
-
-/** 元ソースとの位置対応を保ちながら、復号済みの名前付き引数から接頭辞を取り除く。 */
-export function literalValue(
-	source: DecodedLiteral,
-	prefix: number,
-): DecodedLiteral {
-	return {
-		...source,
-		text: source.text.slice(prefix),
-		spans: source.spans.slice(prefix),
-	};
 }

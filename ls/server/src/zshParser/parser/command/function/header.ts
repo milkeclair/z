@@ -1,17 +1,18 @@
-import { appendItems, collectArray } from "../../../../util/collections";
-import { again, done, loop } from "../../../../util/loop";
+import { again } from "../../../../util/again";
+import { appendItems } from "../../../../util/appendItems";
+import { collectArray } from "../../../../util/collectArray";
+import { done } from "../../../../util/done";
+import { loop } from "../../../../util/loop";
 import type { FunctionHeader, OptionNode, WordNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import { optionFromToken } from "../../option";
 import type { ParseState } from "../../state";
-import {
-	addDiagnostic,
-	advanceState,
-	currentToken,
-	skipTrivia,
-} from "../../state";
+import { advanceState } from "../../state/advanceState";
+import { currentToken } from "../../state/cursor";
+import { addDiagnostic } from "../../state/diagnostic";
+import { skipTrivia } from "../../state/trivia";
 import { createWordNode } from "../../word";
-import { isFunctionKeyword } from "./detect";
+import { isFunctionKeyword } from "./isFunctionKeyword";
 
 type HeaderResult = {
 	readonly header: Omit<FunctionHeader, "leadingDoc">;

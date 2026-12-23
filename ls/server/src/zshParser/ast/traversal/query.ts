@@ -1,5 +1,6 @@
-import { again, done, loop } from "../../../util/loop";
-import { lowerBound } from "../../../util/search";
+import { again } from "../../../util/again";
+import { done } from "../../../util/done";
+import { loop } from "../../../util/loop";
 import { pushStack, type Stack } from "../../../util/stack";
 import type {
 	AstNode,
@@ -12,9 +13,10 @@ import type {
 	RedirectNode,
 } from "..";
 import { syntaxChildCursor } from "./children";
-import { findAll, type TraversalFrame } from "./walk";
+import { commentAt } from "./commentAt";
+import type { TraversalFrame } from "./foldAst";
 
-type DocContext = {
+export type DocContext = {
 	readonly docBlock: DocBlockNode;
 	readonly target: FunctionDefinitionNode;
 };
@@ -23,49 +25,6 @@ export type QueryContext = {
 	readonly file: FileNode;
 	readonly documentationByOffset: ReadonlyMap<number, DocContext>;
 };
-
-export function createQueryContext(
-	file: FileNode,
-	definitions?: readonly FunctionDefinitionNode[],
-): QueryContext {
-	const entries =
-		file.comments.length === 0
-			? []
-			: (definitions ?? findAll(file, "functionDefinition")).flatMap(
-					(target) => {
-						const docBlock = target.header.leadingDoc;
-
-						if (!docBlock) {
-							return [];
-						}
-
-						const context: DocContext = { docBlock, target };
-
-						return docBlock.comments.map(
-							(comment): readonly [number, DocContext] => [
-								comment.range.start.offset,
-								context,
-							],
-						);
-					},
-				);
-
-	return { file, documentationByOffset: new Map(entries) };
-}
-
-export function commentAt(file: FileNode, offset: number): CommentNode | null {
-	if (!Number.isSafeInteger(offset)) {
-		return null;
-	}
-
-	const index = lowerBound(
-		file.comments.length,
-		(index) => file.comments[index].range.end.offset <= offset,
-	);
-	const comment = file.comments[index];
-
-	return comment && comment.range.start.offset <= offset ? comment : null;
-}
 
 export type AstLocation =
 	| {

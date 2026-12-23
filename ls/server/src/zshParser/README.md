@@ -7,7 +7,9 @@ Lexer、Parser、ASTのユーティリティは、Language Serverの接続から
 ```ts
 import { Lexer } from "./lexer";
 import { Parser } from "./parser";
-import { findAll, createQueryContext, locate } from "./ast";
+import { findAll } from "./ast/traversal/findAll";
+import { createQueryContext } from "./ast/traversal/createQueryContext";
+import { locate } from "./ast/traversal/query";
 
 const source = 'if ready; then helper() { print "$1" }; fi\n';
 const lexed = Lexer.tokenize(source, { sourceFile: "example.zsh" });
@@ -33,7 +35,7 @@ LexerとParserの診断は別々に返します。未完成の入力に対して
 
 関数定義の `header` は宣言形式、オプション、関数名、括弧の範囲、先行コメントを保持します。`header.parentheses.open` と `close` は、それぞれ対応する括弧がない場合に `null` になります。探索時は宣言のオプションと名前から本体、リダイレクトの順に辿ります。
 
-単純コマンドは引数とリダイレクトを保持します。sourceや宣言の分類は追加のsemantic情報であり、そこから構文ノードへの参照を共有する場合があります。
+単純コマンドの `prefix` に前置修飾子と先行代入、`invocation` にコマンド名、引数、リダイレクトを保持します。sourceや宣言の分類は追加のsemantic情報であり、そこから構文ノードへの参照を共有する場合があります。
 
 ## 探索と変換
 

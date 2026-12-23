@@ -12,15 +12,15 @@ import {
 	vi,
 } from "vitest";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import type { ShellEnvironment } from "../../src/diagnostics/environment";
+import { emptyShellEnvironment } from "../../src/diagnostics/emptyShellEnvironment";
 import {
-	emptyShellEnvironment,
 	readShellEnvironment,
+	type ShellEnvironment,
 } from "../../src/diagnostics/environment";
 import * as facts from "../../src/diagnostics/facts";
 import { validateTextDocument } from "../../src/diagnostics/main";
-import { refreshDiagnosticSnapshot } from "../../src/diagnostics/snapshot";
 import { workspaceDiagnostics } from "../../src/diagnostics/workspace";
+import { refreshDiagnosticSnapshot } from "../../src/project/refreshDiagnosticSnapshot";
 import { refreshFunctionSnapshot } from "../../src/refreshFunctions/main";
 import { createIOState } from "../../src/util/ioState";
 import { createTemporaryDirectories } from "../support/tempDirectories";

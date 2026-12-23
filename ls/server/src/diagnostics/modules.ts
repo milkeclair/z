@@ -1,11 +1,11 @@
 import { literalWord } from "../refreshFunctions/word";
-import {
-	addValue,
-	deleteValue,
-	makeSet,
-	unionValues,
-} from "../util/collections";
-import { again, done, loop } from "../util/loop";
+import { addValue } from "../util/addValue";
+import { again } from "../util/again";
+import { deleteValue } from "../util/deleteValue";
+import { done } from "../util/done";
+import { loop } from "../util/loop";
+import { makeSet } from "../util/makeSet";
+import { unionValues } from "../util/unionValues";
 import type { SimpleCommandNode } from "../zshParser/ast";
 
 const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([

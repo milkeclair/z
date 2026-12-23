@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { decodeLiteral, literalValue } from "../../src/embeddedCode/literal";
-import { codeRange, createSourceMap } from "../../src/embeddedCode/sourceMap";
-import { createZshFileHydration } from "../../src/zshHydrator";
-import { findAll } from "../../src/zshParser/ast";
+import { codeRange } from "../../src/embeddedCode/codeRange";
+import { decodeLiteral } from "../../src/embeddedCode/literal";
+import { literalValue } from "../../src/embeddedCode/literalValue";
+import { createSourceMap } from "../../src/embeddedCode/sourceMap";
+import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { findAll } from "../../src/zshParser/ast/traversal/findAll";
 
 function word(argument: string, prefix = "run ") {
 	const content = prefix + argument + "\n";

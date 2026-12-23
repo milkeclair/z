@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-	createZshFileHydration,
-	documentationOf,
-} from "../../../src/zshHydrator";
+import { documentationOf } from "../../../src/zshHydrator/documentationOf";
+import { createZshFileHydration } from "../../../src/zshHydrator/fileHydration";
 
 function hydrate(comment: string) {
 	const content = comment + "\nhelper() { : }\n";
