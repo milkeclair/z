@@ -96,7 +96,8 @@ function checkPath() {
 	});
 
 	expect(semantic(diagnostics2)).toEqual([]);
-	fs.chmodSync(path.join(project.root, "tool"), 0o644);
+	const nonExecutableMode = 0o644;
+	fs.chmodSync(path.join(project.root, "tool"), nonExecutableMode);
 	const unavailable = refreshDiagnosticSnapshot({
 		snapshot: project.snapshot,
 		environment,

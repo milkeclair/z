@@ -66,7 +66,10 @@ function logicalLine({
 				const next = text[index + 1];
 
 				if (next === "\n" || (next === "\r" && text[index + 2] === "\n")) {
-					return again({ ...current, index: index + (next === "\n" ? 2 : 3) });
+					return again({
+						...current,
+						index: index + (next === "\n" ? "\\\n".length : "\\\r\n".length),
+					});
 				}
 
 				if (next === "\\") {

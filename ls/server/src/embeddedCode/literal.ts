@@ -173,7 +173,7 @@ function readLiteralBackslash(
 		}
 
 		if (next === "\r" && raw[index + 2] === "\n") {
-			return { ...current, index: index + 3 };
+			return { ...current, index: index + "\\\r\n".length };
 		}
 
 		return {

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { parse } from "./helper";
 import { itemCommand } from "./itemCommand";
 
+const STRESS_TIMEOUT_MS = 20_000;
 const SUBSTITUTION_DEPTH = 100;
 
 const CLAUSE_COUNT = 5000;
@@ -99,7 +100,7 @@ function commentsCases() {
 	test("コメント付き1000関数を再走査の再帰なしで解析する", () => {
 		const source = Array.from(
 			{ length: 1000 },
-			(_, index) => "# docs\nf" + index + "() { print ok }\n",
+			(_value, index) => "# docs\nf" + index + "() { print ok }\n",
 		).join("");
 		const result = parse(source);
 
@@ -108,31 +109,41 @@ function commentsCases() {
 		expect(result.ast.comments).toHaveLength(INPUT_SIZE);
 	});
 
-	test("3000行の入力をスタック上限に達せず解析する", () => {
-		const count = 3000;
+	test(
+		"3000行の入力をスタック上限に達せず解析する",
+		() => {
+			const count = 3000;
 
-		const source = "echo ok\n".repeat(count);
-		const result = parse(source);
+			const source = "echo ok\n".repeat(count);
+			const result = parse(source);
 
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(count);
-		expect(result.ast.source.eof.range.start.offset).toBe(source.length);
-		expect(
-			itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0].raw,
-		).toBe("ok");
-	}, 20000);
+			expect(result.diagnostics).toEqual([]);
+			expect(result.ast.body.items).toHaveLength(count);
+			expect(result.ast.source.eof.range.start.offset).toBe(source.length);
+			expect(
+				itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0]
+					.raw,
+			).toBe("ok");
+		},
+		STRESS_TIMEOUT_MS,
+	);
 
-	test("10000行の入力をスタック上限に達せず解析する", () => {
-		const count = 10000;
+	test(
+		"10000行の入力をスタック上限に達せず解析する",
+		() => {
+			const count = 10000;
 
-		const source = "echo ok\n".repeat(count);
-		const result = parse(source);
+			const source = "echo ok\n".repeat(count);
+			const result = parse(source);
 
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(count);
-		expect(result.ast.source.eof.range.start.offset).toBe(source.length);
-		expect(
-			itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0].raw,
-		).toBe("ok");
-	}, 20000);
+			expect(result.diagnostics).toEqual([]);
+			expect(result.ast.body.items).toHaveLength(count);
+			expect(result.ast.source.eof.range.start.offset).toBe(source.length);
+			expect(
+				itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0]
+					.raw,
+			).toBe("ok");
+		},
+		STRESS_TIMEOUT_MS,
+	);
 }

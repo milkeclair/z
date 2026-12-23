@@ -24,7 +24,7 @@ function skipHeaderWhitespace(text: string, start: number): number {
 			text[index + 1] === "\r" &&
 			text[index + 2] === "\n"
 		) {
-			return again(index + 3);
+			return again(index + "\\\r\n".length);
 		}
 
 		return done(index);
@@ -107,7 +107,10 @@ export function hereDocHeader({ text, start, scan }: HeaderInput): {
 	readonly end: number;
 } | null {
 	const stripTabs = text[start + 2] === "-";
-	const first = skipHeaderWhitespace(text, start + (stripTabs ? 3 : 2));
+	const first = skipHeaderWhitespace(
+		text,
+		start + (stripTabs ? "<<-".length : "<<".length),
+	);
 
 	if (text[first] === "#") {
 		return null;

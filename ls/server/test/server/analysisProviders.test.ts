@@ -43,9 +43,9 @@ async function checkProviders() {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
 		await client.documents.open({ uri, content: initial });
 		await client.documents.open({ uri: caller, content: "gre" });
-		const completion = (await client.documents.items(caller, 3)).find(
-			(item) => item.label === "greet",
-		);
+		const completion = (
+			await client.documents.items(caller, "gre".length)
+		).find((item) => item.label === "greet");
 
 		if (!completion) {
 			throw new Error("greet completion required");
@@ -167,7 +167,9 @@ async function checkProviders() {
 		await client.documents.edit({ uri: caller, content: "watch_", version: 4 });
 
 		expect(
-			(await client.documents.items(caller, 6)).map((item) => item.label),
+			(await client.documents.items(caller, "greet_".length)).map(
+				(item) => item.label,
+			),
 		).toEqual(["watch_merged"]);
 		await client.documents.edit({
 			uri,
@@ -184,7 +186,9 @@ async function checkProviders() {
 		await client.documents.edit({ uri: caller, content: "greet_", version: 5 });
 
 		expect(
-			(await client.documents.items(caller, 6)).map((item) => item.label),
+			(await client.documents.items(caller, "greet_".length)).map(
+				(item) => item.label,
+			),
 		).toEqual(["greet_disk"]);
 	} finally {
 		await client.close();

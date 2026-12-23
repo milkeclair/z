@@ -9,7 +9,8 @@ describe("Parser.parse", () => {
 });
 
 function checkWord() {
-	const word = "x".repeat(20000);
+	const wordLength = 20_000;
+	const word = "x".repeat(wordLength);
 	const result = parse(`echo ${word}\n`);
 
 	expect(result.diagnostics).toEqual([]);

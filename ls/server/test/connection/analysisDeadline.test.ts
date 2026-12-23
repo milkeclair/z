@@ -58,13 +58,16 @@ function expiredCases() {
 	});
 
 	test("flush後の新しい変更では待機の開始時刻を取り直す", () => {
+		const startedMs = 1000;
+		const debounceMs = 50;
+		const nearDeadlineMs = 1190;
 		const next = queueAnalysis({
 			previous: null,
 			changedPaths: [],
-			now: 1000,
+			now: startedMs,
 		});
 
-		expect(analysisDelay(next, 1000)).toBe(50);
-		expect(analysisDelay(next, 1190)).toBe(10);
+		expect(analysisDelay(next, startedMs)).toBe(debounceMs);
+		expect(analysisDelay(next, nearDeadlineMs)).toBe(10);
 	});
 }

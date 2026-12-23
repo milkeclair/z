@@ -60,7 +60,11 @@ function readDelimiterBackslash(
 
 		return {
 			...current,
-			index: index + (next === "\r" && raw[index + 2] === "\n" ? 3 : 2),
+			index:
+				index +
+				(next === "\r" && raw[index + 2] === "\n"
+					? "\\\r\n".length
+					: "\\\n".length),
 			delimiter: current.delimiter + (continuation ? "" : next),
 			quoted: continuation ? current.quoted : true,
 		};

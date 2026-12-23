@@ -45,7 +45,7 @@ async function checkBuffer() {
 			content: "gre\n# New docs\ngreet() { : }\n",
 			version: 2,
 		});
-		const items = await client.documents.items(uri, 3);
+		const items = await client.documents.items(uri, "gre".length);
 
 		expect(items.map((item) => item.label)).toEqual(["greet"]);
 		expect(items[0].textEdit).toMatchObject({
@@ -97,9 +97,12 @@ async function checkBuffer() {
 		);
 
 		expect(
-			(await client.documents.items(uri, 3)).map((item) => item.label),
+			(await client.documents.items(uri, "gre".length)).map(
+				(item) => item.label,
+			),
 		).toEqual(["greet"]);
-		await new Promise((resolve) => setTimeout(resolve, 650));
+		const refreshWaitMs = 650;
+		await new Promise((resolve) => setTimeout(resolve, refreshWaitMs));
 
 		expect(client.trace().registrations).toEqual([]);
 		expect(client.trace().refreshRequests).toEqual([]);

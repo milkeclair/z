@@ -28,7 +28,11 @@ function codeCases() {
 				code: "undefined-command",
 				range: {
 					start: { line: 0, character: source.indexOf("missing-command") },
-					end: { line: 0, character: source.indexOf("missing-command") + 15 },
+					end: {
+						line: 0,
+						character:
+							source.indexOf("missing-command") + "missing-command".length,
+					},
 				},
 			},
 		]);

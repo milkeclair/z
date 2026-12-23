@@ -45,6 +45,20 @@ function escapePrefix(raw: string, start: number): EscapePrefix {
 	);
 }
 
+const ESCAPE_DIGITS: Readonly<Record<string, number>> = { x: 2, u: 4, U: 8 };
+const OCTAL_WIDTH = 3;
+const OCTAL_RADIX = 8;
+const HEX_RADIX = 16;
+
+function validScalar(code: number) {
+	const firstSurrogate = 0xd800;
+	const lastSurrogate = 0xdfff;
+
+	return (
+		code <= MAX_CODE_POINT && (code < firstSurrogate || code > lastSurrogate)
+	);
+}
+
 function escapeValue(raw: string, prefix: EscapePrefix): Escape {
 	const { index, escapedCharacter } = prefix;
 	const char = raw[index] ?? "";
@@ -56,7 +70,7 @@ function escapeValue(raw: string, prefix: EscapePrefix): Escape {
 	) {
 		const digits = octal ? "01234567" : "0123456789abcdef";
 		const first = octal ? index : index + 1;
-		const limit = octal ? 3 : char === "x" ? 2 : char === "u" ? 4 : 8;
+		const limit = octal ? OCTAL_WIDTH : ESCAPE_DIGITS[char];
 		const boundary = Math.min(raw.length, first + limit);
 		const end =
 			numberRange({ start: first, end: boundary }).find(
@@ -64,14 +78,16 @@ function escapeValue(raw: string, prefix: EscapePrefix): Escape {
 			) ?? boundary;
 
 		if (end > first) {
-			const code = Number.parseInt(raw.slice(first, end), octal ? 8 : 16);
+			const code = Number.parseInt(
+				raw.slice(first, end),
+				octal ? OCTAL_RADIX : HEX_RADIX,
+			);
 			const byte = octal || char === "x";
 
 			return {
 				end,
 				byte,
-				valid:
-					byte || (code <= MAX_CODE_POINT && (code < 0xd800 || code > 0xdfff)),
+				valid: byte || validScalar(code),
 				value: String.fromCodePoint(
 					byte ? code & 255 : Math.min(code, MAX_CODE_POINT),
 				),
@@ -99,12 +115,14 @@ export function ansiEscape(raw: string, start: number): Escape {
 	}
 
 	const code = decoded.value.charCodeAt(0);
+	const controlMask = 31;
+	const controlCode =
+		code === "?".charCodeAt(0) ? DELETE_CODE : code & controlMask;
 
 	return {
 		...decoded,
 		value: String.fromCharCode(
-			(prefix.control ? (code === 63 ? DELETE_CODE : code & 31) : code) |
-				prefix.mask,
+			(prefix.control ? controlCode : code) | prefix.mask,
 		),
 		byte: true,
 	};

@@ -6,6 +6,7 @@ import { numberRange } from "../../src/util/numberRange";
 import { createObservedClient } from "./createObservedClient";
 import { createProjectDirectory } from "./createProjectDirectory";
 
+const LAST_VERSION = 101;
 const TEST_TIMEOUT_MS = 15000;
 
 describe("startServer", () => {
@@ -35,10 +36,10 @@ async function checkChanges() {
 		await client.initialize({ projectRoot: root, supportsRefresh: true });
 		await client.documents.open({ uri, content: "greet_old() { : }\n" });
 		await client.documents.open({ uri: caller, content: "greet_" });
-		await client.documents.items(caller, 6);
+		await client.documents.items(caller, "greet_".length);
 		const before = parsed();
 
-		for (const version of numberRange({ start: 2, end: 101 + 1 })) {
+		for (const version of numberRange({ start: 2, end: LAST_VERSION + 1 })) {
 			await client.documents.edit({
 				uri,
 				content: "# Version " + version + "\ngreet_final() { : }\n",
@@ -47,7 +48,9 @@ async function checkChanges() {
 		}
 
 		expect(
-			(await client.documents.items(caller, 6)).map((item) => item.label),
+			(await client.documents.items(caller, "greet_".length)).map(
+				(item) => item.label,
+			),
 		).toEqual(["greet_final"]);
 		const additions = parsed().slice(before.length);
 
@@ -73,7 +76,7 @@ async function checkDelayed() {
 		await client.documents.items(uri);
 		const before = parsed();
 
-		for (const version of numberRange({ start: 2, end: 101 + 1 })) {
+		for (const version of numberRange({ start: 2, end: LAST_VERSION + 1 })) {
 			await client.documents.edit({
 				uri,
 				content: "# Version " + version + "\nquiet_latest() { : }\n",

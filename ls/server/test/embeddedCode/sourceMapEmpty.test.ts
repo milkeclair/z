@@ -31,7 +31,7 @@ function checkEmpty() {
 
 		const source = createSourceMap({
 			word,
-			literal: literalValue(decoded, 5),
+			literal: literalValue(decoded, "code=".length),
 		});
 		const point = content.indexOf("'") + 1;
 
@@ -60,11 +60,11 @@ function checkEmpty() {
 
 	const source = createSourceMap({
 		word,
-		literal: literalValue(decoded, 5),
+		literal: literalValue(decoded, "code=".length),
 	});
 	const start = content.indexOf("\\x67");
 
 	expect(codeOffset(source, start)).toBe(0);
 	expect(codeOffset(source, start + 2)).toBeNull();
-	expect(codeOffset(source, start + 4)).toBe(1);
+	expect(codeOffset(source, start + String.raw`\x6d`.length)).toBe(1);
 }

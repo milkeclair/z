@@ -128,5 +128,5 @@ function checkBudget() {
 		{ kind: "code", source: { text: "print first" } },
 		{ kind: "limit" },
 	]);
-	expect(result.inspected).toBe(13);
+	expect(result.inspected).toBe("'print first'".length);
 }

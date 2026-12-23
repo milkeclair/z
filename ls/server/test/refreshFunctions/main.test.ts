@@ -63,10 +63,11 @@ function checkProjection() {
 		documents: [],
 	});
 
+	const declarationLine = 6;
 	expect(result.functions.map((fn) => [fn.name, fn.line])).toEqual([
-		["greet", 6],
-		["inner", 6],
-		["alternative", 7],
+		["greet", declarationLine],
+		["inner", declarationLine],
+		["alternative", declarationLine + 1],
 	]);
 	expect(result.functions[0]).toMatchObject({
 		name: "greet",

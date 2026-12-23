@@ -57,7 +57,7 @@ function checkEscaping() {
 		const inner = hydrateFile({
 			sourceFile: "x",
 			file: "x",
-			content: literalValue(decoded, 5).text,
+			content: literalValue(decoded, "code=".length).text,
 		});
 		const command = findAll({
 			root: inner.syntax.ast,

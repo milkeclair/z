@@ -70,7 +70,7 @@ function checkComposition() {
 				throw new Error("literal expected");
 			}
 
-			const value = literalValue(decoded, 5);
+			const value = literalValue(decoded, "code=".length);
 
 			return {
 				source: createSourceMap({
@@ -106,13 +106,16 @@ function checkNewline() {
 	const text = "😀\r\nx\ry\nz";
 	const starts = textLineStarts(text);
 
-	expect(starts).toEqual([0, 4, 6, 8]);
-	expect(textPosition(starts, 4)).toEqual({
+	const secondLine = "😀\r\n".length;
+	const thirdLine = secondLine + "x\r".length;
+	const fourthLine = thirdLine + "y\n".length;
+	expect(starts).toEqual([0, secondLine, thirdLine, fourthLine]);
+	expect(textPosition(starts, secondLine)).toEqual({
 		offset: 4,
 		line: 1,
 		character: 0,
 	});
-	expect(textPosition(starts, 9)).toEqual({
+	expect(textPosition(starts, text.length)).toEqual({
 		offset: 9,
 		line: 3,
 		character: 1,
@@ -134,7 +137,10 @@ function checkRanges() {
 		throw new Error("literal required");
 	}
 
-	const source = createSourceMap({ word, literal: literalValue(decoded, 5) });
+	const source = createSourceMap({
+		word,
+		literal: literalValue(decoded, "code=".length),
+	});
 	const range = {
 		start: { offset: 0, line: 0, character: 0 },
 		end: { offset: 5, line: 0, character: 5 },

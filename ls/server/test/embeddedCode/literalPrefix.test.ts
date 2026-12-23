@@ -38,7 +38,7 @@ function checkPrefix() {
 		return;
 	}
 
-	const source = literalValue(decoded, 5);
+	const source = literalValue(decoded, "code=".length);
 	const range = codeRange(
 		createSourceMap({ word: input.word, literal: source }),
 		{
@@ -66,7 +66,7 @@ function checkEscape() {
 		createSourceMap({ word: input.word, literal: decoded }),
 		{
 			start: { offset: start, line: 1, character: 0 },
-			end: { offset: start + 7, line: 1, character: 7 },
+			end: { offset: start + "missing".length, line: 1, character: 7 },
 		},
 	);
 

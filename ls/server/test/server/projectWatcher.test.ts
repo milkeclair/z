@@ -42,7 +42,7 @@ async function checkWatcher() {
 		fs.writeFileSync(definition, "z.disk() { : }\n");
 		await client.documents.edit({ uri: caller, content: "z.d", version: 2 });
 
-		expect(await client.documents.items(caller, 3)).toEqual([]);
+		expect(await client.documents.items(caller, "z.d".length)).toEqual([]);
 		await client.connection.sendNotification(
 			DidChangeWatchedFilesNotification.type,
 			{
@@ -51,7 +51,9 @@ async function checkWatcher() {
 		);
 
 		expect(
-			(await client.documents.items(caller, 3)).map((item) => item.label),
+			(await client.documents.items(caller, "z.d".length)).map(
+				(item) => item.label,
+			),
 		).toEqual(["z.disk"]);
 		await client.documents.open({ uri, content: "z.live() { : }\n" });
 		await client.documents.edit({ uri: caller, content: "z.", version: 3 });

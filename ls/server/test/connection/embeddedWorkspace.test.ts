@@ -100,7 +100,7 @@ function checkLayered() {
 				throw new Error("outer expansion introduced: " + name);
 			}
 
-			return literalValue(decoded, 5).text;
+			return literalValue(decoded, "code=".length).text;
 		}, initial);
 		const file = hydrateFile({
 			sourceFile: "x",

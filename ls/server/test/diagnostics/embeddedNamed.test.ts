@@ -79,7 +79,9 @@ function restCases() {
 			start: { line: 0, character: source.indexOf(String.raw`\x6dissing`) },
 			end: {
 				line: 0,
-				character: source.indexOf(String.raw`\x6dissing`) + 18,
+				character:
+					source.indexOf(String.raw`\x6dissing`) +
+					String.raw`\x6dissing-command`.length,
 			},
 		});
 	});

@@ -141,7 +141,9 @@ async function checkProviders() {
 		});
 
 		expect(
-			(await client.documents.items(uri, 17)).map((item) => item.label),
+			(await client.documents.items(uri, "run_code code='gr".length)).map(
+				(item) => item.label,
+			),
 		).toContain("greet");
 
 		await client.documents.edit({
