@@ -33,19 +33,6 @@ export function rangeFromTokens(
 	}
 }
 
-export function rangeWithinToken(
-	token: Token,
-	tokenStartOffset: number,
-	tokenEndOffset: number,
-): SourceRange {
-	return rangeWithinText({
-		range: token.range,
-		text: token.value,
-		startOffset: tokenStartOffset,
-		endOffset: tokenEndOffset,
-	});
-}
-
 export function areAdjacentTokens(left: Token, right: Token): boolean {
 	return left.range.end.offset === right.range.start.offset;
 }

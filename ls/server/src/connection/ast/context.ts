@@ -107,7 +107,7 @@ function fileUri(sourceFile: string): string {
 	return pathToFileURL(sourceFile).href;
 }
 
-export function declarationAt(
+function declarationAt(
 	snapshot: FunctionSnapshot,
 	cursor: Cursor,
 ): FunctionTarget | null {

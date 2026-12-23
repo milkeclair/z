@@ -1,6 +1,6 @@
 import { again, done, loop } from "../../util/loop";
 
-export type LiteralChoice = {
+type LiteralChoice = {
 	readonly value: string;
 	readonly end: number;
 };

@@ -9,7 +9,7 @@ const META_MASK = 128;
 const MAX_CODE_POINT = 0x10ffff;
 const DELETE_CODE = 127;
 
-export type Escape = {
+type Escape = {
 	readonly value: string;
 	readonly end: number;
 	readonly byte: boolean;

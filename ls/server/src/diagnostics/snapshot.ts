@@ -13,7 +13,7 @@ import { collectFileFacts } from "./facts";
 import { sameCallContracts } from "./sameCallContracts";
 import type { Diagnostics } from "./type";
 
-export type FileDiagnostics = {
+type FileDiagnostics = {
 	readonly file: ZshFileHydration;
 	readonly facts: FileFacts;
 	readonly items: readonly Diagnostics[];

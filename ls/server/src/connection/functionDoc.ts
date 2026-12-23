@@ -2,7 +2,7 @@ import type { Result } from "../document/type";
 import type { Func, FuncArg } from "../getFunctions/type";
 import { MarkupKind } from "../vscode_type";
 
-export function argumentName(arg: FuncArg): string {
+function argumentName(arg: FuncArg): string {
 	if (arg.isNamed) {
 		return arg.name;
 	}
@@ -14,7 +14,7 @@ export function argumentName(arg: FuncArg): string {
 	return arg.position.toString();
 }
 
-export function argumentToken(arg: FuncArg): string {
+function argumentToken(arg: FuncArg): string {
 	if (arg.isNamed) {
 		return `${arg.name}=`;
 	}

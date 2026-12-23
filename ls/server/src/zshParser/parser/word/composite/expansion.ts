@@ -5,7 +5,7 @@ import { delimitedEnd } from "../../../lexer/delimiter";
 import { areAdjacentTokens } from "../../range";
 import type { ExpansionNodeKind } from "../expansionNode";
 
-export type ExpansionAfterWord = {
+type ExpansionAfterWord = {
 	readonly kind: ExpansionNodeKind;
 	readonly tokens: readonly Token[];
 	readonly endIndex: number;

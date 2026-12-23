@@ -7,7 +7,7 @@ import { serverCapability } from "../serverCapability/main";
 import type { InitializeParams } from "../vscode_type";
 import { configuredProjectRoot, workspaceProjectRoot } from "./projectRoot";
 
-export type ZLsSettings = {
+type ZLsSettings = {
 	readonly zPath: string;
 	readonly completion: {
 		showPrivateFunctions: boolean;

@@ -2,7 +2,7 @@ import type { OperatorKind, Token } from "../token";
 import type { HereDocRequest } from "./heredoc";
 import { hereDocDelimiter } from "./heredoc";
 
-export type LexicalKind =
+type LexicalKind =
 	| "command"
 	| "array"
 	| "word"

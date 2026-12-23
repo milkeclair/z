@@ -32,7 +32,7 @@ type Task =
 			readonly depth: number;
 	  };
 
-export type FoldStep<State> = {
+type FoldStep<State> = {
 	readonly traversal: State;
 	readonly control?: WalkControl;
 };

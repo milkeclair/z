@@ -156,13 +156,13 @@ export type CallScope = {
 	readonly offset: number;
 };
 
-export type CallAnalysisOptions = {
+type CallAnalysisOptions = {
 	readonly scopes?: readonly CallScope[];
 	readonly mapRange?: (range: SourceRange) => SourceRange;
 	readonly ignores?: IgnoreControls;
 };
 
-export type CallAnalysis = {
+type CallAnalysis = {
 	readonly diagnostics: readonly Diagnostics[];
 	readonly targets: ReadonlyMap<SimpleCommandNode, FunctionDefinitionNode>;
 };
@@ -359,14 +359,4 @@ export function analyzeCalls({
 	}, initial);
 
 	return { diagnostics: result.diagnostics, targets: new Map(result.targets) };
-}
-
-/** 関数の参照先を必要としない呼び出し元向けに、既存の診断のみを返すAPIを保つ。 */
-export function callDiagnostics(
-	snapshot: FunctionSnapshot,
-	file: ZshFileHydration,
-	commands: readonly SimpleCommandNode[],
-	context: ResolutionContext,
-): readonly Diagnostics[] {
-	return analyzeCalls({ snapshot, file, commands, context }).diagnostics;
 }
