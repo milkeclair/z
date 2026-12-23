@@ -8,14 +8,16 @@ import {
 	TransportKind,
 } from "vscode-languageclient/node";
 
-function createClientLifecycle(activeClient?: LanguageClient) {
+function createClientLifecycle() {
+	const session: { client?: LanguageClient } = {};
+
 	return {
 		start(client: LanguageClient): void {
-			activeClient = client;
+			session.client = client;
 			void client.start();
 		},
 		stop() {
-			return activeClient?.stop();
+			return session.client?.stop();
 		},
 	};
 }

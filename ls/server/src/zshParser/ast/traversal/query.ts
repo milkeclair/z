@@ -361,9 +361,11 @@ function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
 }
 
 function* ancestors(frame: PositionFrame | null): Generator<AstNode> {
-	while (frame) {
-		yield frame.node;
-		frame = frame.parent;
+	const cursor = { current: frame };
+
+	while (cursor.current) {
+		yield cursor.current.node;
+		cursor.current = cursor.current.parent;
 	}
 }
 

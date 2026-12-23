@@ -13,8 +13,10 @@ export function pushStack<Value>(
 export function* stackValues<Value>(
 	stack: Stack<Value> | null,
 ): Generator<Value> {
-	while (stack) {
-		yield stack.value;
-		stack = stack.next;
+	const cursor = { current: stack };
+
+	while (cursor.current) {
+		yield cursor.current.value;
+		cursor.current = cursor.current.next;
 	}
 }

@@ -140,11 +140,11 @@ type ProbeState = {
 
 export function readShellEnvironment({
 	env = process.env,
-	timeout = 3000,
+	timeoutMs = 3000,
 	maxBytes = MAX_OUTPUT_BYTES,
 }: {
 	readonly env?: NodeJS.ProcessEnv;
-	readonly timeout?: number;
+	readonly timeoutMs?: number;
 	readonly maxBytes?: number;
 } = {}): Promise<ShellEnvironment> {
 	return new Promise((resolve) => {
@@ -206,7 +206,7 @@ export function readShellEnvironment({
 		process.once("exit", stop);
 		const timer = setTimeout(
 			() => finish({ kind: "unavailable", reason: "timeout" }),
-			timeout,
+			timeoutMs,
 		);
 		child.stdout.on("data", (buffer: Buffer) => receive(buffer, true));
 		child.stderr.on("data", (buffer: Buffer) => receive(buffer, false));

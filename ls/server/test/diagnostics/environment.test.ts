@@ -107,7 +107,7 @@ function environmentCases() {
 			);
 
 			expect(
-				await readShellEnvironment({ env: project.env, timeout: 3000 }),
+				await readShellEnvironment({ env: project.env, timeoutMs: 3000 }),
 			).toEqual({
 				kind: "unavailable",
 				reason: "timeout",
@@ -152,7 +152,7 @@ function environmentCases() {
 			const source =
 				"const {readShellEnvironment}=require(" +
 				JSON.stringify(modulePath) +
-				'); void readShellEnvironment({timeout:10000}); process.on("message",()=>process.exit(0));';
+				'); void readShellEnvironment({timeoutMs:10000}); process.on("message",()=>process.exit(0));';
 			const child = spawn(process.execPath, ["-e", source], {
 				env: project.env,
 				stdio: ["ignore", "ignore", "ignore", "ipc"],

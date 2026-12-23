@@ -5,14 +5,16 @@ export type IOState<State> = {
 };
 
 /** I/O境界で、保持中の値への参照を更新する。 */
-export function createIOState<State>(snapshot: State): IOState<State> {
+export function createIOState<State>(initial: State): IOState<State> {
+	const storage = { snapshot: initial };
+
 	return {
-		read: () => snapshot,
+		read: () => storage.snapshot,
 		replace: (next) => {
-			snapshot = next;
+			storage.snapshot = next;
 		},
 		update: (transition) => {
-			snapshot = transition(snapshot);
+			storage.snapshot = transition(storage.snapshot);
 		},
 	};
 }
