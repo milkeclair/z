@@ -156,6 +156,7 @@ export function astContractViolations({
 						)
 						.map(() => "commentIdentity")
 				: [];
+
 		const semantic =
 			node.kind === "simpleCommand" &&
 			node.semantic.role === "source" &&

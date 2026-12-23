@@ -50,6 +50,7 @@ function appendSpan({
 
 	if (last && last.end === start && last.type === selected.type) {
 		spans[spans.length - 1] = { ...last, end };
+
 		return;
 	}
 

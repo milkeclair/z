@@ -121,6 +121,7 @@ export function hereDocHeader({ text, start, scan }: HeaderInput): {
 	if (end === null || end === first) {
 		return null;
 	}
+
 	const raw = text.slice(first, end);
 
 	return {

@@ -43,8 +43,11 @@ export function argumentDiagnostics({
 			const key = namedKey(word);
 
 			return key && named.has(key)
-				? { ...current, present: addValue(current.present, key) }
-				: { ...current, positional: current.positional + 1 };
+				? {
+						positional: current.positional,
+						present: addValue(current.present, key),
+					}
+				: { present: current.present, positional: current.positional + 1 };
 		},
 		{ present: makeSet<string>(), positional: 0 },
 	);

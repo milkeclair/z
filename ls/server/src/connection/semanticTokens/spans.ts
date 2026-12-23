@@ -6,7 +6,7 @@ import { foldAst } from "../../zshParser/ast/traversal/foldAst";
 import type { SourceRange } from "../../zshParser/lexer";
 import { add } from "./add";
 import { classify } from "./classify";
-import { KEYWORD_PRIORITY } from "./kEYWORDpRIORITY";
+import { KEYWORD_PRIORITY } from "./keywordPriority";
 import { tokenSpans } from "./tokenSpans";
 
 const SCAN_MULTIPLIER = 8;
@@ -30,9 +30,11 @@ function keywordRanges(node: AstNode): readonly (SourceRange | null)[] {
 	if ("syntax" in node) {
 		return [node.syntax.keyword, node.syntax.close];
 	}
+
 	if (node.kind === "ifBranch") {
 		return [node.keywords.keyword, node.keywords.thenKeyword];
 	}
+
 	return node.kind === "alwaysClause" ? [node.keyword] : [];
 }
 
@@ -42,6 +44,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 		words: collectArray<SourceRange>(),
 		remaining: program.sourceText.content.length * SCAN_MULTIPLIER,
 	};
+
 	return foldAst<Progress>({
 		root: program.scope.file.syntax.ast,
 		initial,
@@ -61,6 +64,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 						: current,
 				classified,
 			);
+
 			return { traversal };
 		},
 	});

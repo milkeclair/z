@@ -1,7 +1,7 @@
 import { codeRanges } from "../../embeddedCode/codeRanges";
 import { textPosition } from "../../embeddedCode/textPosition";
 import type { Span } from "../../serverCapability/semanticTokens";
-import { DEPTH_PRIORITY } from "./dEPTHpRIORITY";
+import { DEPTH_PRIORITY } from "./depthPriority";
 import type { AddInput, Progress } from "./spans";
 
 export function add({

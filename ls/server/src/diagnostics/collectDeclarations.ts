@@ -1,7 +1,7 @@
 import { literalWord } from "../refreshFunctions/word";
 import { addValue } from "../util/addValue";
 import { unionValues } from "../util/unionValues";
-import type { SimpleCommandNode } from "../zshParser/ast";
+import type { SimpleCommandNode, WordNode } from "../zshParser/ast";
 import type { Declarations } from "./facts";
 import { moduleBuiltins } from "./modules";
 
@@ -36,47 +36,40 @@ export function collectDeclarations(
 		return sets;
 	}
 
-	type Target = "aliases" | "globalAliases" | "suffixAliases";
+	const aliasesByKind = command.invocation.arguments.reduce<AliasProgress>(
+		collectAlias,
+		{ target: "aliases", aliases: sets.aliasesByKind },
+	).aliases;
 
-	return command.invocation.arguments.reduce<{
-		readonly target: Target;
-		readonly sets: Declarations;
-	}>(
-		(previous, word) => {
-			const value = literalWord(word);
+	return { ...sets, aliasesByKind };
+}
 
-			if (!value) {
-				return previous;
-			}
+type AliasProgress = {
+	readonly target: keyof Declarations["aliasesByKind"];
+	readonly aliases: Declarations["aliasesByKind"];
+};
 
-			if (value.startsWith("-")) {
-				const target = value.includes("s")
-					? "suffixAliases"
-					: value.includes("g")
-						? "globalAliases"
-						: previous.target;
-
-				return { ...previous, target };
-			}
-
-			const equals = value.indexOf("=");
-
-			return equals > 0
-				? {
-						...previous,
-						sets: {
-							...previous.sets,
-							aliasesByKind: {
-								...previous.sets.aliasesByKind,
-								[previous.target]: addValue(
-									previous.sets.aliasesByKind[previous.target],
-									value.slice(0, equals),
-								),
-							},
-						},
-					}
-				: previous;
+function collectAlias(previous: AliasProgress, word: WordNode): AliasProgress {
+	const value = literalWord(word);
+	if (!value) {
+		return previous;
+	}
+	const { aliases, target } = previous;
+	if (value.startsWith("-")) {
+		if (value.includes("s")) {
+			return { aliases, target: "suffixAliases" };
+		}
+		return { aliases, target: value.includes("g") ? "globalAliases" : target };
+	}
+	const equals = value.indexOf("=");
+	if (equals <= 0) {
+		return previous;
+	}
+	return {
+		target,
+		aliases: {
+			...aliases,
+			[target]: addValue(aliases[target], value.slice(0, equals)),
 		},
-		{ target: "aliases", sets },
-	).sets;
+	};
 }

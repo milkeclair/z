@@ -147,7 +147,9 @@ export function analyzeEmbeddedCode({
 				allowUnterminated: true,
 			});
 			const bounded = {
-				...progress,
+				programs: progress.programs,
+				pending: progress.pending,
+				diagnostics: progress.diagnostics,
 				textBudget: progress.textBudget - batch.inspected,
 			};
 

@@ -36,6 +36,7 @@ function watchCapabilities(canRegister: boolean) {
 	const capability: NonNullable<InitializeParams["capabilities"]["workspace"]> =
 		{};
 	capability.didChangeWatchedFiles = { dynamicRegistration: canRegister };
+
 	return capability;
 }
 
@@ -66,6 +67,7 @@ function startServer({ env, preload }: LspClientOptions) {
 	const exited = new Promise<number | null>((resolve) => {
 		child.once("exit", (code) => resolve(code));
 	});
+
 	return { child, trace, exited };
 }
 

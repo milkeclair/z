@@ -55,5 +55,6 @@ export async function checkArgument({
 		signatures: [{ label: "greet $1" }],
 		activeParameter: 0,
 	});
+
 	return argumentContent;
 }

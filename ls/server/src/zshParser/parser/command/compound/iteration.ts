@@ -39,6 +39,22 @@ function readRepeatHeader(parserState: ParseState): LoopHeader {
 	);
 }
 
+const loopKinds = {
+	for: "forCommand",
+	select: "selectCommand",
+	foreach: "foreachCommand",
+} as const;
+
+function iterationHeader(current: ParseState, syntax: string) {
+	if (syntax === "repeat") {
+		return readRepeatHeader(current);
+	}
+
+	return currentToken(current).metadata.operatorKind === "arithmeticStart"
+		? readArithmeticHeader(current)
+		: readVariableHeader(current, syntax);
+}
+
 export function readIterationBody({
 	parserState,
 	context,
@@ -51,12 +67,7 @@ export function readIterationBody({
 	readonly closeWord: string;
 }): NodeResult<CompoundContents> {
 	const current = skipTrivia(parserState);
-	const header =
-		syntax === "repeat"
-			? readRepeatHeader(current)
-			: currentToken(current).metadata.operatorKind === "arithmeticStart"
-				? readArithmeticHeader(current)
-				: readVariableHeader(current, syntax);
+	const header = iterationHeader(current, syntax);
 	const terms = skipCommandTerm(header.parserState);
 	const ready =
 		syntax === "foreach" ? terms : takeKeyword(terms, "do").parserState;
@@ -69,12 +80,7 @@ export function readIterationBody({
 		};
 	}
 
-	const kind =
-		syntax === "for"
-			? "forCommand"
-			: syntax === "select"
-				? "selectCommand"
-				: "foreachCommand";
+	const kind = loopKinds[syntax];
 
 	return {
 		node: {

@@ -4,6 +4,14 @@ import type { AstNode } from "../../zshParser/ast";
 import { add } from "./add";
 import type { Progress } from "./spans";
 
+function wordType(isQuoted: boolean, isNumber: boolean) {
+	if (isQuoted) {
+		return "string";
+	}
+
+	return isNumber ? "number" : "parameter";
+}
+
 export function classify({
 	progress,
 	node,
@@ -23,7 +31,7 @@ export function classify({
 		return add({
 			progress: { ...progress, words: appendItems(progress.words, node.range) },
 			range: node.range,
-			type: node.quoting.quoted ? "string" : number ? "number" : "parameter",
+			type: wordType(node.quoting.quoted, number),
 			priority: 10,
 			program,
 			maxSpans,

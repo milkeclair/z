@@ -61,7 +61,7 @@ function namedReply(
 				node.range.start.offset <= command.range.start.offset,
 		);
 
-	if (!sublist || sublist.kind !== "sublist") {
+	if (sublist?.kind !== "sublist") {
 		return null;
 	}
 
@@ -154,15 +154,18 @@ export function aliasArgument({
 				const raw = assignment.value
 					? initializer(assignment.value.value)
 					: null;
+
+				if (!raw) {
+					return null;
+				}
+
 				const key =
 					raw === "$REPLY"
 						? namedReply(node, {
 								...cursor,
 								position: { ...cursor.position, path: ancestors },
 							})
-						: raw
-							? parameterName(raw)
-							: null;
+						: parameterName(raw);
 
 				return assignment.operator === "=" && !assignment.target.subscript
 					? argumentByName(target, key)

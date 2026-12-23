@@ -12,6 +12,7 @@ export function loop<State, Result>(
 	const cursor: { current: LoopStep<State, Result> } = {
 		current: again(initial),
 	};
+
 	while (cursor.current.kind === "continue") {
 		cursor.current = step(cursor.current.iteration);
 	}

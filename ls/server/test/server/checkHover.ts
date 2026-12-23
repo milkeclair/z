@@ -45,5 +45,6 @@ export async function checkHover({
 		content: fresh.replace("$1: first", "$2: second"),
 		version: 5,
 	});
+
 	return fresh;
 }

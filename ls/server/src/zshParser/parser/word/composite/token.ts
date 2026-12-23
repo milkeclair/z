@@ -72,16 +72,13 @@ function readWordSegment(
 		(next.metadata.operatorKind === "leftParen" ||
 			next.metadata.operatorKind === "leftBrace")
 	) {
+		const parenKind = token.value.endsWith("=") ? "arrayParen" : "patternParen";
 		const brace = next.metadata.operatorKind === "leftBrace";
 		const end = nestedOperatorEnd({
 			tokens,
 			index: index + 1,
 
-			lexicalKind: brace
-				? "brace"
-				: token.value.endsWith("=")
-					? "arrayParen"
-					: "patternParen",
+			lexicalKind: brace ? "brace" : parenKind,
 			startOperatorKind: brace ? "leftBrace" : "leftParen",
 		});
 

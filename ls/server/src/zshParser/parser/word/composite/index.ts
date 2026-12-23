@@ -112,7 +112,11 @@ export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 				part.kind !== "commandSubstitution" &&
 				part.kind !== "processSubstitution"
 			) {
-				return { ...previous, parts: appendItems(previous.parts, part) };
+				return {
+					comments: previous.comments,
+					diagnostics: previous.diagnostics,
+					parts: appendItems(previous.parts, part),
+				};
 			}
 
 			const body = readSubstitutionBody({

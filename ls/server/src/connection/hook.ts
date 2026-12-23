@@ -35,9 +35,8 @@ function formatArgument(
 	const optional = arg.annotation.optional ? "?" : "";
 	const type = argumentType(arg);
 	const annotation = type ? " " + type : "";
-	const argName = arg.isNamed
-		? arg.name
-		: arg.name === "@" || arg.name === "*"
+	const argName =
+		arg.isNamed || arg.name === "@" || arg.name === "*"
 			? arg.name
 			: arg.position.toString();
 	const description = findParameterDescription(parameters, argName);

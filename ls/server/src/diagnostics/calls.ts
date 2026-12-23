@@ -187,7 +187,7 @@ export function analyzeCalls({
 
 		return unknown
 			? {
-					...previous,
+					targets: previous.targets,
 					diagnostics: appendItems(previous.diagnostics, {
 						severity: DiagnosticSeverity.Error,
 						code: "undefined-command",

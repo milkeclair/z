@@ -20,6 +20,7 @@ export function readLiteralEscape(
 			start: index,
 			end: escaped.end,
 		});
+
 		return { ...stepState, index: escaped.end };
 	}
 

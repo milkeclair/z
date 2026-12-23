@@ -3,7 +3,7 @@ import { isRecord } from "./isRecord";
 
 const DEFAULT_Z_PATH = "~/.z";
 
-const IS_PRIVATE_VISIBLE = false;
+const isPrivateVisible = false;
 
 function readObject(value: unknown, key: string): Record<string, unknown> {
 	if (!isRecord(value)) {
@@ -60,7 +60,7 @@ export function initializationSettings(value: unknown): ZlsSettings {
 			showPrivateFunctions: readBoolean({
 				value: completion,
 				key: "showPrivateFunctions",
-				defaultValue: IS_PRIVATE_VISIBLE,
+				defaultValue: isPrivateVisible,
 			}),
 		},
 	};

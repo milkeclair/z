@@ -37,5 +37,6 @@ export async function checkResolution({
 	).toMatchObject({
 		documentation: { value: expect.stringContaining("Later docs") },
 	});
+
 	return later;
 }

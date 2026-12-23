@@ -36,12 +36,15 @@ export function projectFileFunctions(
 				if (left.isNamed && right.isNamed) {
 					return 0;
 				}
+
 				if (left.isNamed) {
 					return 1;
 				}
+
 				if (right.isNamed) {
 					return -1;
 				}
+
 				return left.position - right.position;
 			});
 		const view = legacyDocumentation(documentation);
@@ -111,6 +114,16 @@ function legacyArgument(parameter: ParameterDoc): FuncArg {
 	}
 }
 
+function parameterLabel(parameter: ParameterDoc) {
+	if (parameter.kind === "positionalParameterDoc") {
+		return parameter.position;
+	}
+
+	return parameter.kind === "namedParameterDoc"
+		? parameter.name
+		: parameter.parameter;
+}
+
 function legacyDocumentation(
 	documentation: Pick<FunctionDocumentation, "sections"> | null,
 ): Result {
@@ -122,13 +135,7 @@ function legacyDocumentation(
 				.trim() ?? "",
 		parameters:
 			documentation?.sections.parameters.map((parameter) => ({
-				name:
-					"$" +
-					(parameter.kind === "positionalParameterDoc"
-						? parameter.position
-						: parameter.kind === "namedParameterDoc"
-							? parameter.name
-							: parameter.parameter),
+				name: "$" + parameterLabel(parameter),
 				description: parameter.annotation.description,
 			})) ?? [],
 		reply: documentation?.sections.reply?.text ?? "",

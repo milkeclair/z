@@ -13,6 +13,19 @@ import { parseCompoundWithin } from "./parseCompoundWithin";
 import { parseShortRepeat } from "./parseShortRepeat";
 import { isWordStart } from "./syntax";
 
+function closingKeyword(syntax: string) {
+	switch (syntax) {
+		case "if":
+			return "fi";
+		case "case":
+			return "esac";
+		case "foreach":
+			return "end";
+		default:
+			return "done";
+	}
+}
+
 export function parseCompoundCommand({
 	parserState,
 	context,
@@ -23,14 +36,7 @@ export function parseCompoundCommand({
 	readonly readBodyRedirects: boolean;
 }): NodeResult<CompoundCommandNode> {
 	const syntax = currentToken(parserState).value;
-	const closeWord =
-		syntax === "if"
-			? "fi"
-			: syntax === "case"
-				? "esac"
-				: syntax === "foreach"
-					? "end"
-					: "done";
+	const closeWord = closingKeyword(syntax);
 
 	if (
 		syntax === "repeat" &&

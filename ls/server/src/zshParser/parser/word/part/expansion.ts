@@ -14,6 +14,14 @@ const LeftParen = "(";
 
 const RightParen = ")";
 
+function substitutionDirection(raw: string) {
+	if (raw[0] === "<") {
+		return "input";
+	}
+
+	return raw[0] === ">" ? "output" : "file";
+}
+
 export function readExpansion(
 	parserState: WordPartState,
 ): ExpansionReadResult | null {
@@ -67,8 +75,7 @@ export function readExpansion(
 				kind: "processSubstitution",
 				raw,
 				range,
-				direction:
-					raw[0] === "<" ? "input" : raw[0] === ">" ? "output" : "file",
+				direction: substitutionDirection(raw),
 				body: parserState.readBody?.(raw, range) ?? null,
 			},
 			nextIndex: end,

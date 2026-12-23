@@ -65,5 +65,6 @@ export async function checkStale({
 	);
 
 	expect(stale.documentation).toBeUndefined();
+
 	return extra;
 }

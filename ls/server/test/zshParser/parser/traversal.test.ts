@@ -42,8 +42,8 @@ function checkShared() {
 	const file = parse(
 		'source config.zsh\n# docs\nhelper() { print "$name" }\n',
 	).ast;
-	const syntaxObserver = vi.fn<(node: AstNode) => void>();
-	const relatedObserver = vi.fn<(node: AstNode) => void>();
+	const syntaxObserver = vi.fn<(node: AstNode) => undefined>();
+	const relatedObserver = vi.fn<(node: AstNode) => undefined>();
 	walk({ root: file, visit: syntaxObserver });
 	walk({
 		root: file,

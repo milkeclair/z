@@ -58,6 +58,22 @@ type ProbeState = {
 	readonly output: readonly Buffer[];
 };
 
+function stopProbe(child: import("node:child_process").ChildProcess): void {
+	if (!child.pid) {
+		return;
+	}
+
+	try {
+		if (process.platform === "win32") {
+			child.kill("SIGKILL");
+		} else {
+			process.kill(-child.pid, "SIGKILL");
+		}
+	} catch {
+		child.kill("SIGKILL");
+	}
+}
+
 export function readShellEnvironment({
 	env = process.env,
 	timeoutMs = 3000,
@@ -79,48 +95,29 @@ export function readShellEnvironment({
 			output: [],
 		});
 
-		function stop(): void {
-			if (!child.pid) {
-				return;
-			}
-
-			try {
-				if (process.platform === "win32") {
-					child.kill("SIGKILL");
-				} else {
-					process.kill(-child.pid, "SIGKILL");
-				}
-			} catch {
-				child.kill("SIGKILL");
-			}
-		}
+		const stop = () => stopProbe(child);
 
 		function finish(result: ShellEnvironment): void {
 			if (probeState.read().settled) {
 				return;
 			}
 
-			probeState.update((previous) => ({ ...previous, settled: true }));
+			probeState.replace({ ...probeState.read(), settled: true });
 			clearTimeout(timer);
 			process.removeListener("exit", stop);
 			stop();
 			resolve(result);
 		}
 
-		function receive(buffer: Buffer, shouldCapture: boolean): void {
-			probeState.update((previous) => ({
-				...previous,
-				bytes: previous.bytes + buffer.length,
-			}));
-			const current = probeState.read();
+		function receive(buffer: Buffer, stream: "stdout" | "stderr"): void {
+			const previous = probeState.read();
+			const current = { ...previous, bytes: previous.bytes + buffer.length };
+			probeState.replace(current);
 
 			if (current.bytes > maxBytes) {
 				finish({ kind: "unavailable", reason: "output-limit" });
-			} else if (shouldCapture && !current.settled) {
-				probeState.update((previous) => ({
-					...previous,
-					output: [...previous.output, buffer],
-				}));
+			} else if (stream === "stdout" && !current.settled) {
+				probeState.replace({ ...current, output: [...current.output, buffer] });
 			}
 		}
 		process.once("exit", stop);
@@ -128,8 +125,8 @@ export function readShellEnvironment({
 			() => finish({ kind: "unavailable", reason: "timeout" }),
 			timeoutMs,
 		);
-		child.stdout.on("data", (buffer: Buffer) => receive(buffer, true));
-		child.stderr.on("data", (buffer: Buffer) => receive(buffer, false));
+		child.stdout.on("data", (buffer: Buffer) => receive(buffer, "stdout"));
+		child.stderr.on("data", (buffer: Buffer) => receive(buffer, "stderr"));
 		child.on("error", () => finish({ kind: "unavailable", reason: "spawn" }));
 		child.on("close", (code) =>
 			finish(

@@ -47,8 +47,11 @@ export function activeArgument(
 
 			return candidate &&
 				args.some((argument) => argument.isNamed && argument.name === candidate)
-				? { ...previous, used: addValue(previous.used, candidate) }
-				: { ...previous, position: previous.position + 1 };
+				? {
+						position: previous.position,
+						used: addValue(previous.used, candidate),
+					}
+				: { used: previous.used, position: previous.position + 1 };
 		},
 		{ used: makeSet<string>(), position: 1 },
 	);

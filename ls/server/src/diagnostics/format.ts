@@ -7,6 +7,18 @@ import { loop } from "../util/loop";
 import type { ZshFileHydration } from "../zshHydrator";
 import type { Diagnostics } from "./type";
 
+function whitespaceMessage(line: string, lineIndex: number) {
+	if (line.trim()) {
+		return null;
+	}
+
+	if (lineIndex === 0) {
+		return "File starts with an empty line.";
+	}
+
+	return line.length > 0 ? "Line contains only whitespace characters." : null;
+}
+
 export function formatDiagnostics(
 	file: Pick<ZshFileHydration, "syntax">,
 ): readonly Diagnostics[] {
@@ -30,12 +42,7 @@ export function formatDiagnostics(
 				token?.kind === "whitespace" ||
 				token?.kind === "newline" ||
 				token?.kind === "eof";
-			const message =
-				lineIndex === 0 && !line.trim()
-					? "File starts with an empty line."
-					: line.length > 0 && !line.trim()
-						? "Line contains only whitespace characters."
-						: null;
+			const message = whitespaceMessage(line, lineIndex);
 
 			const diagnostics =
 				message && syntaxSpace

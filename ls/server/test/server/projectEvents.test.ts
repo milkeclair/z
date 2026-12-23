@@ -117,6 +117,7 @@ async function checkLive({
 	expect(resolved.documentation).toMatchObject({
 		value: expect.stringContaining("Live docs"),
 	});
+
 	return live;
 }
 

@@ -11,11 +11,9 @@ export function argumentByName(
 
 	return (
 		target.info.args.find((arg) =>
-			arg.isNamed
+			arg.isNamed || name === "@" || name === "*"
 				? arg.name === name
-				: name === "@" || name === "*"
-					? arg.name === name
-					: arg.position === Number(name),
+				: arg.position === Number(name),
 		) ?? null
 	);
 }

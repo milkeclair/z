@@ -6,6 +6,7 @@ function* prefix<Value>(
 		if (!keep(value)) {
 			return;
 		}
+
 		yield value;
 	}
 }

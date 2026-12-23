@@ -12,22 +12,22 @@ export function unusedArguments(usage: Usage): readonly Diagnostics[] {
 	return (documentationOf(usage.definition)?.sections.parameters ?? []).flatMap(
 		(parameter): readonly Diagnostics[] => {
 			const used =
-				parameter.kind === "positionalParameterDoc"
-					? usage.references.positions.has(parameter.position)
-					: parameter.kind === "namedParameterDoc"
-						? usage.references.names.has(parameter.name)
-						: false;
+				(parameter.kind === "positionalParameterDoc" &&
+					usage.references.positions.has(parameter.position)) ||
+				(parameter.kind === "namedParameterDoc" &&
+					usage.references.names.has(parameter.name));
 
 			if (used) {
 				return [];
 			}
 
 			const name =
-				parameter.kind === "positionalParameterDoc"
-					? "$" + parameter.position
-					: parameter.kind === "namedParameterDoc"
-						? parameter.name
-						: "$" + parameter.parameter;
+				parameter.kind === "namedParameterDoc"
+					? parameter.name
+					: "$" +
+						("position" in parameter
+							? parameter.position
+							: parameter.parameter);
 
 			return [
 				{

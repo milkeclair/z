@@ -11,15 +11,13 @@ function isExecutablePath(
 		return null;
 	}
 
-	const filename = path.isAbsolute(name)
-		? name
-		: context.projectRoot
-			? path.resolve(context.projectRoot, name)
-			: null;
+	const absolute = path.isAbsolute(name);
 
-	if (!filename) {
+	if (!absolute && !context.projectRoot) {
 		return null;
 	}
+
+	const filename = absolute ? name : path.resolve(context.projectRoot, name);
 
 	try {
 		if (!fs.statSync(filename).isFile()) {

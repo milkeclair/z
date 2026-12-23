@@ -23,13 +23,15 @@ export function wordUsage(word: WordNode, usage: Usage): Usage {
 		if (part.kind === "parameterExpansion") {
 			const name = simpleParameter(part.raw);
 
-			return name === null
-				? { ...previous, uncertain: true }
-				: use(previous, name);
+			return name === null ? uncertainUsage(previous) : use(previous, name);
 		}
 
 		return part.kind === "arithmeticExpansion"
-			? { ...previous, uncertain: true }
+			? uncertainUsage(previous)
 			: previous;
 	}, usage);
+}
+
+function uncertainUsage(usage: Usage): Usage {
+	return { ...usage, uncertain: true };
 }

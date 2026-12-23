@@ -112,9 +112,7 @@ export function hereDocEnd({
 		const next =
 			text[line.index] === "\r" && text[line.index + 1] === "\n"
 				? line.index + 2
-				: line.index < text.length
-					? line.index + 1
-					: line.index;
+				: Math.min(line.index + 1, text.length);
 
 		return line.line === request.delimiter
 			? done({ start: index, end: next })

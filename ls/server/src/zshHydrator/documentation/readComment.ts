@@ -68,9 +68,7 @@ export function readComment({
 	const section = docState.section;
 
 	if (section?.kind === "example") {
-		const content = comment.text.slice(
-			comment.text.startsWith("# ") ? 2 : comment.text.startsWith("#") ? 1 : 0,
-		);
+		const content = comment.text.replace(/^# ?/, "");
 
 		return {
 			...docState,

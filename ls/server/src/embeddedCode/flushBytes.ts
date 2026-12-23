@@ -10,9 +10,11 @@ export function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
 	try {
 		const bytes = stepState.buffers.bytes;
 		const encoded = Buffer.from(bytes.map((byte) => byte.value));
+
 		if (!isUtf8(encoded)) {
 			return null;
 		}
+
 		const text = encoded.toString("utf8");
 		const decoded = [...text].reduce(
 			(progress, char) => {
@@ -34,6 +36,7 @@ export function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
 		);
 
 		bytes.length = 0;
+
 		return decoded.stepState;
 	} catch {
 		return null;

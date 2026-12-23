@@ -31,6 +31,7 @@ function initialize(
 		capabilities: {},
 		...params,
 	};
+
 	return zInitialize(input);
 }
 

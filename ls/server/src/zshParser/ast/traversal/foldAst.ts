@@ -7,7 +7,7 @@ import type { AstNode } from "..";
 import { type ChildCursor, syntaxChildCursor } from "./children";
 import { relatedChildCursor } from "./relatedChildCursor";
 
-export type WalkControl = void | "skip" | "stop";
+export type WalkControl = undefined | "skip" | "stop";
 
 export type WalkOptions = {
 	readonly includeRelated?: boolean;
@@ -64,7 +64,7 @@ export function foldAst<State>({
 
 	// ASTをキーとして保持し、重複の判定でノード自体をdraftへ変換しない。
 	const result = produce(
-		{ seen: new Map<AstNode, true>(), read: () => initial },
+		{ seen: new Set<AstNode>(), read: () => initial },
 		(draft) => {
 			const value = foldNodes({
 				root,
@@ -85,7 +85,7 @@ type FoldInput<State> = {
 	readonly initial: State;
 	readonly reduce: Reducer<State>;
 	readonly childCursor: (node: AstNode) => ChildCursor | null;
-	readonly seen?: Map<AstNode, true>;
+	readonly seen?: Set<AstNode>;
 };
 
 function foldNodes<State>({
@@ -141,7 +141,7 @@ function foldNodes<State>({
 			return done(result.traversal);
 		}
 
-		seen?.set(task.node, true);
+		seen?.add(task.node);
 
 		return again({
 			result: result.traversal,

@@ -33,11 +33,16 @@ function quoteAt(raw: string, end: number): Quote {
 		}
 
 		const closed = quote && char === (quote === "ansi" ? "'" : quote);
+
+		if (closed) {
+			return again({ index: index + 1, quote: "" });
+		}
+
 		const opened = !quote && (char === "'" || char === '"');
 
 		return again({
 			index: index + 1,
-			quote: closed ? "" : opened ? char : quote,
+			quote: opened ? char : quote,
 		});
 	});
 }

@@ -4,7 +4,7 @@ import { again } from "../../util/again";
 import { done } from "../../util/done";
 import { loop } from "../../util/loop";
 import { add } from "./add";
-import { KEYWORD_PRIORITY } from "./kEYWORDpRIORITY";
+import { KEYWORD_PRIORITY } from "./keywordPriority";
 import type { Progress } from "./spans";
 
 const COMMENT_PRIORITY = 50;
@@ -31,6 +31,35 @@ const keywords: ReadonlySet<string> = new Set([
 	"coproc",
 	"end",
 ]);
+
+const priorities = {
+	comment: COMMENT_PRIORITY,
+	operator: 10,
+	keyword: KEYWORD_PRIORITY,
+};
+
+function tokenType(
+	token: Pick<
+		import("../../zshParser/lexer").Token,
+		"kind" | "metadata" | "value" | "range"
+	>,
+	coveredEnd: number,
+) {
+	if (token.kind === "operator" || token.kind === "comment") {
+		return token.kind;
+	}
+
+	if (
+		token.kind === "word" &&
+		!token.metadata.quoted &&
+		keywords.has(token.value) &&
+		coveredEnd < token.range.end.offset
+	) {
+		return "keyword";
+	}
+
+	return null;
+}
 
 export function tokenSpans({
 	program,
@@ -60,17 +89,7 @@ export function tokenSpans({
 							})
 						: done(current),
 			);
-			const type =
-				token.kind === "operator"
-					? "operator"
-					: token.kind === "comment"
-						? "comment"
-						: token.kind === "word" &&
-								!token.metadata.quoted &&
-								keywords.has(token.value) &&
-								covered.end < token.range.end.offset
-							? "keyword"
-							: null;
+			const type = tokenType(token, covered.end);
 
 			return {
 				wordIndex: covered.index,
@@ -80,12 +99,7 @@ export function tokenSpans({
 							progress: previous.rendering,
 							range: token.range,
 							type,
-							priority:
-								type === "comment"
-									? COMMENT_PRIORITY
-									: type === "operator"
-										? 10
-										: KEYWORD_PRIORITY,
+							priority: priorities[type],
 							program,
 							maxSpans,
 						})

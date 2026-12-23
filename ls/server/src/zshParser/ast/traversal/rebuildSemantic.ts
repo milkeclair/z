@@ -21,6 +21,7 @@ export function rebuildSemantic(
 			},
 		};
 	}
+
 	if (semantic.role === "declaration") {
 		return {
 			...semantic,
@@ -38,5 +39,6 @@ export function rebuildSemantic(
 			},
 		};
 	}
+
 	return semantic;
 }
