@@ -22,7 +22,7 @@ function closest(
 ): FunctionTarget | null {
 	return (
 		candidates.findLast(
-			(target) => target.nameNode.range.start.offset <= offset,
+			(target) => target.location.nameNode.range.start.offset <= offset,
 		) ??
 		candidates[0] ??
 		null
@@ -36,7 +36,9 @@ export function resolveFunction({
 }: {
 	readonly snapshot: FunctionSnapshot;
 	readonly name: string;
-	readonly cursor: Pick<Cursor, "file" | "offset" | "program" | "targets">;
+	readonly cursor: Pick<Cursor, "file" | "program" | "targets"> & {
+		readonly position: Pick<Cursor["position"], "offset">;
+	};
 }): FunctionTarget | null {
 	type Search = {
 		readonly program: CodeProgram | undefined;
@@ -44,7 +46,7 @@ export function resolveFunction({
 	};
 
 	return loop<Search, FunctionTarget | null>(
-		{ program: cursor.program, offset: cursor.offset },
+		{ program: cursor.program, offset: cursor.position.offset },
 		(current) => {
 			if (current.program) {
 				const local = closest(
@@ -68,7 +70,9 @@ export function resolveFunction({
 
 			const candidates = snapshot.targets.get(name) ?? [];
 			const uri = fileUri(cursor.file.origin.sourceFile);
-			const local = candidates.filter((candidate) => candidate.uri === uri);
+			const local = candidates.filter(
+				(candidate) => candidate.location.uri === uri,
+			);
 
 			return done(closest(local, current.offset) ?? candidates[0] ?? null);
 		},
@@ -114,13 +118,13 @@ function declarationAt(
 	snapshot: FunctionSnapshot,
 	cursor: Cursor,
 ): FunctionTarget | null {
-	for (const node of cursor.path.toReversed()) {
+	for (const node of cursor.position.path.toReversed()) {
 		if (node.kind !== "functionDefinition") {
 			continue;
 		}
 
 		const word = node.header.names.find((name) =>
-			inside(name.range, cursor.offset),
+			inside(name.range, cursor.position.offset),
 		);
 
 		if (!word) {
@@ -132,7 +136,7 @@ function declarationAt(
 		return name
 			? ((cursor.program?.scope.targets ?? cursor.targets ?? snapshot.targets)
 					.get(name)
-					?.find((target) => target.nameNode === word) ?? null)
+					?.find((target) => target.location.nameNode === word) ?? null)
 			: null;
 	}
 
@@ -143,7 +147,7 @@ export function ownerFunction(
 	snapshot: FunctionSnapshot,
 	cursor: Cursor,
 ): FunctionTarget | null {
-	const definition = cursor.path
+	const definition = cursor.position.path
 		.toReversed()
 		.find(
 			(node): node is FunctionDefinitionNode =>
@@ -195,13 +199,13 @@ export function targetAtName(
 	const declared = declarationAt(snapshot, cursor);
 
 	if (declared) {
-		return { target: declared, word: declared.nameNode };
+		return { target: declared, word: declared.location.nameNode };
 	}
 
 	const command = callAt(cursor);
 	const word = command?.invocation.commandName?.word;
 
-	if (!word || !inside(word.range, cursor.offset)) {
+	if (!word || !inside(word.range, cursor.position.offset)) {
 		return null;
 	}
 
@@ -213,7 +217,7 @@ export function targetAtName(
 export function argumentAt(cursor: Cursor): WordNode | null {
 	return (
 		callAt(cursor)?.invocation.arguments.find((word) =>
-			inside(word.range, cursor.offset),
+			inside(word.range, cursor.position.offset),
 		) ?? null
 	);
 }
@@ -229,7 +233,7 @@ export function activeArgument(
 
 	if (
 		!command?.invocation.commandName ||
-		cursor.offset <= command.invocation.commandName.range.end.offset
+		cursor.position.offset <= command.invocation.commandName.range.end.offset
 	) {
 		return null;
 	}
@@ -248,7 +252,8 @@ export function activeArgument(
 
 	const supplied = takeWhile(
 		Iterator.from(command.invocation.arguments),
-		(word) => word !== current && word.range.start.offset < cursor.offset,
+		(word) =>
+			word !== current && word.range.start.offset < cursor.position.offset,
 	).reduce(
 		(previous, word) => {
 			const candidate = namedKey(word);

@@ -32,7 +32,7 @@ function formatArgument(
 		readonly description: string;
 	}[],
 ): string {
-	const optional = arg.optional ? "?" : "";
+	const optional = arg.annotation.optional ? "?" : "";
 	const type = argumentType(arg);
 	const annotation = type ? " " + type : "";
 	const argName = arg.isNamed

@@ -28,18 +28,14 @@ export function parseSimpleCommand(
 	const startState = skipTrivia(parserState);
 	const accumulator = collectCommandParts({
 		parserState: startState,
-		startIndex: startState.index,
-		syntaxEndIndex: startState.index,
-		precommandModifiers: [],
-		prefixAssignments: [],
-		commandName: null,
-		arguments: [],
-		redirects: [],
+		span: { startIndex: startState.index, syntaxEndIndex: startState.index },
+		prefix: { precommandModifiers: [], prefixAssignments: [] },
+		invocation: { commandName: null, arguments: [], redirects: [] },
 	});
 	const tokens = tokenSlice({
 		parserState: accumulator.parserState,
-		startIndex: accumulator.startIndex,
-		endIndexExclusive: accumulator.syntaxEndIndex,
+		startIndex: accumulator.span.startIndex,
+		endIndexExclusive: accumulator.span.syntaxEndIndex,
 	});
 
 	return {
@@ -47,17 +43,10 @@ export function parseSimpleCommand(
 			kind: "simpleCommand",
 			range: enclosingRange(
 				rangeFromTokens(tokens, currentToken(accumulator.parserState).range),
-				accumulator.redirects,
+				accumulator.invocation.redirects,
 			),
-			prefix: {
-				precommandModifiers: accumulator.precommandModifiers,
-				prefixAssignments: accumulator.prefixAssignments,
-			},
-			invocation: {
-				commandName: accumulator.commandName,
-				arguments: accumulator.arguments,
-				redirects: accumulator.redirects,
-			},
+			prefix: accumulator.prefix,
+			invocation: accumulator.invocation,
 			semantic: createCommandSemantic(accumulator),
 		},
 		parserState: accumulator.parserState,
@@ -69,17 +58,20 @@ function collectCommandParts(
 ): SimpleCommandAccumulator {
 	const initial = {
 		parts: accumulator,
-		args: collectArray(accumulator.arguments),
-		assignments: collectArray(accumulator.prefixAssignments),
-		redirects: collectArray(accumulator.redirects),
+		args: collectArray(accumulator.invocation.arguments),
+		assignments: collectArray(accumulator.prefix.prefixAssignments),
+		redirects: collectArray(accumulator.invocation.redirects),
 	};
 
 	return loop<typeof initial, SimpleCommandAccumulator>(initial, (progress) => {
 		const current = {
 			...progress.parts,
-			arguments: [],
-			prefixAssignments: [],
-			redirects: [],
+			invocation: {
+				...progress.parts.invocation,
+				arguments: [],
+				redirects: [],
+			},
+			prefix: { ...progress.parts.prefix, prefixAssignments: [] },
 			parserState: skipInlineTrivia(progress.parts.parserState),
 		};
 		const token = currentToken(current.parserState);
@@ -91,9 +83,12 @@ function collectCommandParts(
 		) {
 			return done({
 				...current,
-				arguments: progress.args,
-				prefixAssignments: progress.assignments,
-				redirects: progress.redirects,
+				invocation: {
+					...current.invocation,
+					arguments: progress.args,
+					redirects: progress.redirects,
+				},
+				prefix: { ...current.prefix, prefixAssignments: progress.assignments },
 			});
 		}
 
@@ -101,9 +96,9 @@ function collectCommandParts(
 
 		return again({
 			parts,
-			args: progress.args.concat(parts.arguments),
-			assignments: progress.assignments.concat(parts.prefixAssignments),
-			redirects: progress.redirects.concat(parts.redirects),
+			args: progress.args.concat(parts.invocation.arguments),
+			assignments: progress.assignments.concat(parts.prefix.prefixAssignments),
+			redirects: progress.redirects.concat(parts.invocation.redirects),
 		});
 	});
 }
@@ -122,7 +117,7 @@ function readCommandPart(
 			current.parserState.input.tokens,
 			current.parserState.index,
 		) ||
-		(current.commandName !== null &&
+		(current.invocation.commandName !== null &&
 			startsParenthesizedWord(
 				current.parserState.input.tokens,
 				current.parserState.index,
@@ -142,8 +137,11 @@ function readRedirect(
 	return {
 		...parts,
 		parserState: redirect.parserState,
-		syntaxEndIndex: redirect.syntaxEndIndex,
-		redirects: [...parts.redirects, redirect.node],
+		span: { ...parts.span, syntaxEndIndex: redirect.syntaxEndIndex },
+		invocation: {
+			...parts.invocation,
+			redirects: [...parts.invocation.redirects, redirect.node],
+		},
 	};
 }
 
@@ -162,6 +160,6 @@ function readUnexpectedToken(
 	return {
 		...parts,
 		parserState: nextState,
-		syntaxEndIndex: nextState.index,
+		span: { ...parts.span, syntaxEndIndex: nextState.index },
 	};
 }

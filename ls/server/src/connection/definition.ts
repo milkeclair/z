@@ -26,7 +26,7 @@ export function zDefinition({
 
 	return match
 		? Location.create(
-				match.target.uri,
+				match.target.location.uri,
 				protocolRange(targetRange(match.target)),
 			)
 		: null;

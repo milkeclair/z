@@ -58,16 +58,18 @@ function fileHydrationCases() {
 
 		expect(directives).toMatchObject([
 			{
-				namespace: "zls",
-				command: "ignore",
-				arguments: [
-					{ value: "rule", raw: "rule" },
-					{ value: "other", raw: "other" },
-				],
+				action: {
+					namespace: "zls",
+					command: "ignore",
+					arguments: [
+						{ value: "rule", raw: "rule" },
+						{ value: "other", raw: "other" },
+					],
+				},
 			},
 		]);
 
-		for (const argument of directives[0]?.arguments ?? []) {
+		for (const argument of directives[0]?.action.arguments ?? []) {
 			expect(
 				source.slice(argument.range.start.offset, argument.range.end.offset),
 			).toBe(argument.raw);
@@ -87,16 +89,18 @@ function fileHydrationCases() {
 
 		expect(directives).toMatchObject([
 			{
-				namespace: "zls",
-				command: "ignore",
-				arguments: [
-					{ value: "rule", raw: "rule" },
-					{ value: "other", raw: "other" },
-				],
+				action: {
+					namespace: "zls",
+					command: "ignore",
+					arguments: [
+						{ value: "rule", raw: "rule" },
+						{ value: "other", raw: "other" },
+					],
+				},
 			},
 		]);
 
-		for (const argument of directives[0]?.arguments ?? []) {
+		for (const argument of directives[0]?.action.arguments ?? []) {
 			expect(
 				source.slice(argument.range.start.offset, argument.range.end.offset),
 			).toBe(argument.raw);
@@ -206,7 +210,13 @@ function fileHydrationCases() {
 
 		expect(example && directivesOf(example)).toEqual([]);
 		expect(real && directivesOf(real)).toMatchObject([
-			{ namespace: "zls", command: "ignore", arguments: [{ value: "real" }] },
+			{
+				action: {
+					namespace: "zls",
+					command: "ignore",
+					arguments: [{ value: "real" }],
+				},
+			},
 		]);
 		const first = definitions[0].header.leadingDoc?.comments[0];
 
@@ -268,9 +278,11 @@ function fileHydrationCases() {
 
 		expect(result.syntax.ast.comments.flatMap(directivesOf)).toMatchObject([
 			{
-				namespace: "custom",
-				command: "ignore",
-				arguments: [{ value: "rule" }],
+				action: {
+					namespace: "custom",
+					command: "ignore",
+					arguments: [{ value: "rule" }],
+				},
 			},
 		]);
 	});

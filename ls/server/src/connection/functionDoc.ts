@@ -28,11 +28,11 @@ function argumentToken(arg: FuncArg): string {
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
 export function argumentType(arg: FuncArg): string {
-	if (arg.valueType !== "code") {
+	if (arg.annotation.valueType !== "code") {
 		return "";
 	}
 
-	const values = (arg.literalValues ?? []).map(
+	const values = (arg.annotation.literalValues ?? []).map(
 		(value) =>
 			"'" + value.replaceAll("\\", "\\\\").replaceAll("'", "\\'") + "'",
 	);

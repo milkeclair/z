@@ -3,10 +3,12 @@ import type { Result } from "../document/type";
 export type FuncArg = {
 	readonly position: number;
 	readonly name: string;
-	readonly optional: boolean;
+	readonly annotation: {
+		readonly optional: boolean;
+		readonly valueType?: "code";
+		readonly literalValues?: readonly string[];
+	};
 	readonly isNamed: boolean;
-	readonly valueType?: "code";
-	readonly literalValues?: readonly string[];
 };
 
 export type Func = {

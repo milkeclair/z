@@ -96,7 +96,7 @@ export function zCompletion({
 						file: target.info.file,
 						line: target.info.line,
 						args: target.info.args,
-						uri: target.uri,
+						uri: target.location.uri,
 						name,
 						offset: targetRange(target).start.offset,
 						...(target.source || cursor.targets?.get(name)?.includes(target)
@@ -143,18 +143,18 @@ function isCommandSeparator(token: Token | null): boolean {
 }
 
 function followsCommandKeyword(cursor: Cursor): boolean {
-	const token = cursor.token;
+	const token = cursor.position.token;
 
 	return (
 		token?.kind === "word" &&
-		cursor.offset >= token.range.end.offset &&
+		cursor.position.offset >= token.range.end.offset &&
 		!token.metadata.quoted &&
 		COMMAND_KEYWORDS.has(token.value)
 	);
 }
 
 function startsSubstitutionBody(cursor: Cursor): boolean {
-	const substitution = cursor.path.findLast(
+	const substitution = cursor.position.path.findLast(
 		(node) =>
 			node.kind === "commandSubstitution" ||
 			node.kind === "processSubstitution",
@@ -165,25 +165,25 @@ function startsSubstitutionBody(cursor: Cursor): boolean {
 	}
 
 	return (
-		cursor.offset >= substitution.body.range.start.offset &&
-		cursor.offset <=
+		cursor.position.offset >= substitution.body.range.start.offset &&
+		cursor.position.offset <=
 			(substitution.body.items[0]?.range.start.offset ??
 				substitution.body.range.end.offset)
 	);
 }
 
 function insideCompoundHeader(cursor: Cursor): boolean {
-	return cursor.path.some((node) => {
+	return cursor.position.path.some((node) => {
 		switch (node.kind) {
 			case "forCommand":
 			case "selectCommand":
 			case "foreachCommand":
-				return cursor.offset < node.body.range.start.offset;
+				return cursor.position.offset < node.body.range.start.offset;
 			case "caseCommand":
 				return !node.arms.some(
 					(arm) =>
-						arm.body.range.start.offset <= cursor.offset &&
-						cursor.offset <= arm.body.range.end.offset,
+						arm.body.range.start.offset <= cursor.position.offset &&
+						cursor.position.offset <= arm.body.range.end.offset,
 				);
 			default:
 				return false;
@@ -197,13 +197,13 @@ function canStartCommand(cursor: Cursor): boolean {
 	}
 
 	const keyword = followsCommandKeyword(cursor);
-	const token = cursor.token;
+	const token = cursor.position.token;
 
 	if (token && token.kind !== "eof" && !isCommandSeparator(token) && !keyword) {
 		return false;
 	}
 
-	const insideWord = cursor.path.some(
+	const insideWord = cursor.position.path.some(
 		(node) =>
 			node.kind === "word" ||
 			node.kind === "assign" ||
@@ -225,7 +225,7 @@ function completionAtCursor(
 	const call = callAt(cursor);
 	const word = call?.invocation.commandName?.word;
 
-	if (word && inside(word.range, cursor.offset)) {
+	if (word && inside(word.range, cursor.position.offset)) {
 		if (
 			!functionCommand(call) ||
 			word.range.start.line !== word.range.end.line
@@ -233,7 +233,10 @@ function completionAtCursor(
 			return null;
 		}
 
-		const prefix = literalWord(word, cursor.offset - word.range.start.offset);
+		const prefix = literalWord(
+			word,
+			cursor.position.offset - word.range.start.offset,
+		);
 
 		return prefix === null ? null : { prefix, range: word.range };
 	}
@@ -243,8 +246,8 @@ function completionAtCursor(
 	}
 
 	const position = cursor.program
-		? textPosition(cursor.program.sourceText.lineStarts, cursor.offset)
-		: { ...requestPosition, offset: cursor.offset };
+		? textPosition(cursor.program.sourceText.lineStarts, cursor.position.offset)
+		: { ...requestPosition, offset: cursor.position.offset };
 
 	return { prefix: "", range: { start: position, end: position } };
 }

@@ -13,23 +13,23 @@ export function assignmentFromWord(word: WordNode): AssignNode | null {
 		return null;
 	} else {
 		const name = createVariableName({
-			value: word.raw.slice(parts.nameStart, parts.nameEnd),
+			value: word.raw.slice(parts.name.start, parts.name.end),
 			range: rangeWithinText({
 				range: word.range,
 				text: word.raw,
-				startOffset: parts.nameStart,
-				endOffset: parts.nameEnd,
+				startOffset: parts.name.start,
+				endOffset: parts.name.end,
 			}),
 		});
 		const subscript = createSubscriptWord({
 			word,
-			start: parts.subscriptStart,
-			end: parts.subscriptEnd,
+			start: parts.subscript.start,
+			end: parts.subscript.end,
 		});
 		const value = createVariableValue({
 			word,
-			start: parts.valueStart,
-			end: parts.valueEnd,
+			start: parts.value.start,
+			end: parts.value.end,
 		});
 
 		return {

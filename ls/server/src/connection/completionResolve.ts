@@ -36,8 +36,10 @@ export function zCompletionResolve({
 		? [
 				...(snapshot.documents.get(uri)?.targets?.get(name) ?? []),
 				...programs.flatMap((program) => program.scope.targets.get(name) ?? []),
-			].filter((target) => target.uri === uri)
-		: snapshot.targets.get(name)?.filter((target) => target.uri === uri);
+			].filter((target) => target.location.uri === uri)
+		: snapshot.targets
+				.get(name)
+				?.filter((target) => target.location.uri === uri);
 
 	const target =
 		candidates?.find(

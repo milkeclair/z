@@ -8,11 +8,14 @@ export function collectIgnoreControls(file: ZshFileHydration): IgnoreControls {
 	const entries = file.syntax.ast.comments.flatMap((comment) =>
 		directivesOf(comment).flatMap(
 			(directive): readonly (readonly [number, ReadonlySet<string>])[] =>
-				directive.namespace === "zls" && directive.command === "ignore"
+				directive.action.namespace === "zls" &&
+				directive.action.command === "ignore"
 					? [
 							[
 								comment.range.start.line,
-								new Set(directive.arguments.map((argument) => argument.value)),
+								new Set(
+									directive.action.arguments.map((argument) => argument.value),
+								),
 							],
 						]
 					: [],

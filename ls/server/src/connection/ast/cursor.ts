@@ -12,9 +12,11 @@ import type { SourceRange, Token } from "../../zshParser/lexer";
 
 export type Cursor = {
 	readonly file: ZshFileHydration;
-	readonly offset: number;
-	readonly path: readonly AstNode[];
-	readonly token: Token | null;
+	readonly position: {
+		readonly offset: number;
+		readonly path: readonly AstNode[];
+		readonly token: Token | null;
+	};
 	readonly program?: CodeProgram;
 	readonly targets?: FunctionTargets;
 };
@@ -159,16 +161,14 @@ export function cursorAt({
 
 	return {
 		file,
-		offset,
-		path,
-		token: chosen.token,
+		position: { offset, path, token: chosen.token },
 		...(program ? { program } : {}),
 		...(cached.targets ? { targets: cached.targets } : {}),
 	};
 }
 
 export function callAt(cursor: Cursor): SimpleCommandNode | null {
-	for (const node of cursor.path.toReversed()) {
+	for (const node of cursor.position.path.toReversed()) {
 		if (
 			node.kind === "redirect" ||
 			node.kind === "commandSubstitution" ||

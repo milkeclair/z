@@ -37,9 +37,11 @@ describe("hydrateAst", () => {
 
 			expect(directivesOf(hydrated.comments[0])).toMatchObject([
 				{
-					namespace: "custom",
-					command: "ignore",
-					arguments: [{ value: "rule" }],
+					action: {
+						namespace: "custom",
+						command: "ignore",
+						arguments: [{ value: "rule" }],
+					},
 				},
 			]);
 			expect(directivesOf(ast.comments[0])).toEqual([]);
@@ -89,10 +91,10 @@ function mixedCases() {
 			hydrated.comments[1],
 		);
 		expect(directivesOf(hydrated.comments[1])).toMatchObject([
-			{ command: "ignore", arguments: [{ value: "rule" }] },
+			{ action: { command: "ignore", arguments: [{ value: "rule" }] } },
 		]);
 		expect(directivesOf(hydrated.comments[2])).toMatchObject([
-			{ command: "ignore", arguments: [{ value: "after" }] },
+			{ action: { command: "ignore", arguments: [{ value: "after" }] } },
 		]);
 		if (sourceCommand?.semantic.role !== "source") {
 			throw new Error("sourceコマンドが必要です");

@@ -16,9 +16,11 @@ export type Directive = {
 	readonly kind: "directive";
 	readonly range: SourceRange;
 	readonly raw: string;
-	readonly namespace: string;
-	readonly command: string | null;
-	readonly arguments: readonly DirectiveArgument[];
+	readonly action: {
+		readonly namespace: string;
+		readonly command: string | null;
+		readonly arguments: readonly DirectiveArgument[];
+	};
 };
 
 export type ControlComment = {
@@ -102,20 +104,22 @@ export function parseDirective(
 			endOffset: comment.text.length,
 		}),
 		raw: comment.text.slice(payload.start),
-		namespace,
-		command: words.at(0)?.value ?? null,
-		arguments: words.slice(1).map(
-			(word): DirectiveArgument => ({
-				kind: "directiveArgument",
-				raw: word.value,
-				value: word.value,
-				range: rangeWithinText({
-					range: comment.range,
-					text: comment.text,
-					startOffset: word.start,
-					endOffset: word.end,
+		action: {
+			namespace,
+			command: words.at(0)?.value ?? null,
+			arguments: words.slice(1).map(
+				(word): DirectiveArgument => ({
+					kind: "directiveArgument",
+					raw: word.value,
+					value: word.value,
+					range: rangeWithinText({
+						range: comment.range,
+						text: comment.text,
+						startOffset: word.start,
+						endOffset: word.end,
+					}),
 				}),
-			}),
-		),
+			),
+		},
 	};
 }

@@ -20,7 +20,7 @@ const Dash = "-";
 export function createDeclarationSemantic(
 	parts: CommandSemanticInput,
 ): SimpleCommandSemantic | null {
-	const kind = declarationKind(parts.commandName?.value ?? Empty);
+	const kind = declarationKind(parts.invocation.commandName?.value ?? Empty);
 
 	if (!kind || hasPrecommandModifier(parts, "command")) {
 		return null;
@@ -30,9 +30,11 @@ export function createDeclarationSemantic(
 			declaration: {
 				kind,
 				syntaxMode: declarationSyntaxMode(parts),
-				options: parts.arguments.flatMap(createDeclarationOption),
-				assignments: parts.arguments.flatMap(createDeclarationAssignment),
-				names: parts.arguments.flatMap(createDeclarationName),
+				options: parts.invocation.arguments.flatMap(createDeclarationOption),
+				assignments: parts.invocation.arguments.flatMap(
+					createDeclarationAssignment,
+				),
+				names: parts.invocation.arguments.flatMap(createDeclarationName),
 			},
 		};
 	}
@@ -52,7 +54,9 @@ function hasPrecommandModifier(
 	parts: CommandSemanticInput,
 	type: PrecommandModifierType,
 ): boolean {
-	return parts.precommandModifiers.some((modifier) => modifier.type === type);
+	return parts.prefix.precommandModifiers.some(
+		(modifier) => modifier.type === type,
+	);
 }
 
 function createDeclarationOption(word: WordNode): readonly OptionNode[] {

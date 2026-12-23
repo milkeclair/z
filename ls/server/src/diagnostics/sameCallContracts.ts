@@ -59,7 +59,7 @@ export function sameCallContracts(
 					!target ||
 					!other ||
 					target.name !== other.name ||
-					target.uri !== other.uri
+					target.location.uri !== other.location.uri
 				) {
 					return false;
 				}

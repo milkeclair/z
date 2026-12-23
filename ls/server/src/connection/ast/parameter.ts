@@ -115,7 +115,7 @@ function initializer(word: WordNode): string | null {
 }
 
 function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {
-	const sublist = cursor.path
+	const sublist = cursor.position.path
 		.toReversed()
 		.find(
 			(node) =>
@@ -165,7 +165,7 @@ function aliasArgument({
 	readonly cursor: Cursor;
 	readonly name: string;
 }): FuncArg | null {
-	const allowed = new Set(cursor.path);
+	const allowed = new Set(cursor.position.path);
 
 	type AliasState = {
 		readonly result: FuncArg | null;
@@ -180,7 +180,7 @@ function aliasArgument({
 			const progress = { ...previous, ancestors };
 
 			if (
-				node.range.start.offset >= cursor.offset ||
+				node.range.start.offset >= cursor.position.offset ||
 				node.kind === "functionDefinition"
 			) {
 				return { traversal: progress, control: "skip" };
@@ -208,7 +208,7 @@ function aliasArgument({
 			const result = assignments.reduce((current, assignment) => {
 				if (
 					assignment.target.name.value !== name ||
-					assignment.range.start.offset >= cursor.offset
+					assignment.range.start.offset >= cursor.position.offset
 				) {
 					return current;
 				}
@@ -218,7 +218,10 @@ function aliasArgument({
 					: null;
 				const key =
 					raw === "$REPLY"
-						? namedReply(node, { ...cursor, path: ancestors })
+						? namedReply(node, {
+								...cursor,
+								position: { ...cursor.position, path: ancestors },
+							})
 						: raw
 							? parameterName(raw)
 							: null;
@@ -244,8 +247,8 @@ export function parameterArgument(
 	target: FunctionTarget,
 	cursor: Cursor,
 ): FuncArg | null {
-	for (const node of cursor.path.toReversed()) {
-		if (!inside(node.range, cursor.offset)) {
+	for (const node of cursor.position.path.toReversed()) {
+		if (!inside(node.range, cursor.position.offset)) {
 			continue;
 		}
 

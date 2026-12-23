@@ -25,9 +25,11 @@ import { moduleBuiltins } from "./modules";
 import type { Diagnostics } from "./type";
 
 export type Declarations = {
-	readonly aliases: ReadonlySet<string>;
-	readonly globalAliases: ReadonlySet<string>;
-	readonly suffixAliases: ReadonlySet<string>;
+	readonly aliasesByKind: {
+		readonly aliases: ReadonlySet<string>;
+		readonly globalAliases: ReadonlySet<string>;
+		readonly suffixAliases: ReadonlySet<string>;
+	};
 	readonly autoloads: ReadonlySet<string>;
 	readonly builtins: ReadonlySet<string>;
 };
@@ -38,20 +40,14 @@ export type FileFacts = {
 	readonly declarations: Declarations;
 };
 
-type DeclarationSets = {
-	readonly aliases: ReadonlySet<string>;
-	readonly globalAliases: ReadonlySet<string>;
-	readonly suffixAliases: ReadonlySet<string>;
-	readonly autoloads: ReadonlySet<string>;
-	readonly builtins: ReadonlySet<string>;
-};
-
 type Usage = {
 	readonly definition: FunctionDefinitionNode;
 	readonly depth: number;
-	readonly positions: ReadonlySet<number>;
-	readonly names: ReadonlySet<string>;
-	readonly all: boolean;
+	readonly references: {
+		readonly positions: ReadonlySet<number>;
+		readonly names: ReadonlySet<string>;
+		readonly all: boolean;
+	};
 	readonly uncertain: boolean;
 };
 
@@ -64,7 +60,7 @@ type FactsProgress = {
 	readonly calls: ReadonlyArray<SimpleCommandNode>;
 	readonly usages: ReadonlyMap<FunctionDefinitionNode, Usage>;
 	readonly active: ReadonlyArray<Scope>;
-	readonly declarations: DeclarationSets;
+	readonly declarations: Declarations;
 };
 
 function identifier(name: string): boolean {
@@ -109,12 +105,24 @@ export function simpleParameter(raw: string): string | null {
 
 function use(usage: Usage, name: string): Usage {
 	if (name === "@" || name === "*") {
-		return { ...usage, all: true };
+		return { ...usage, references: { ...usage.references, all: true } };
 	}
 
 	return [...name].every((char) => char >= "0" && char <= "9")
-		? { ...usage, positions: addValue(usage.positions, Number(name)) }
-		: { ...usage, names: addValue(usage.names, name) };
+		? {
+				...usage,
+				references: {
+					...usage.references,
+					positions: addValue(usage.references.positions, Number(name)),
+				},
+			}
+		: {
+				...usage,
+				references: {
+					...usage.references,
+					names: addValue(usage.references.names, name),
+				},
+			};
 }
 
 function wordUsage(word: WordNode, usage: Usage): Usage {
@@ -149,8 +157,8 @@ function wordUsage(word: WordNode, usage: Usage): Usage {
 
 function collectDeclarations(
 	command: SimpleCommandNode,
-	sets: DeclarationSets,
-): DeclarationSets {
+	sets: Declarations,
+): Declarations {
 	const name =
 		command.invocation.commandName &&
 		literalWord(command.invocation.commandName.word);
@@ -182,7 +190,7 @@ function collectDeclarations(
 
 	return command.invocation.arguments.reduce<{
 		readonly target: Target;
-		readonly sets: DeclarationSets;
+		readonly sets: Declarations;
 	}>(
 		(previous, word) => {
 			const value = literalWord(word);
@@ -208,10 +216,13 @@ function collectDeclarations(
 						...previous,
 						sets: {
 							...previous.sets,
-							[previous.target]: addValue(
-								previous.sets[previous.target],
-								value.slice(0, equals),
-							),
+							aliasesByKind: {
+								...previous.sets.aliasesByKind,
+								[previous.target]: addValue(
+									previous.sets.aliasesByKind[previous.target],
+									value.slice(0, equals),
+								),
+							},
 						},
 					}
 				: previous;
@@ -232,9 +243,7 @@ function scopeUsage({
 	return {
 		definition,
 		depth,
-		positions: makeSet(),
-		names: makeSet(),
-		all: false,
+		references: { positions: makeSet(), names: makeSet(), all: false },
 		uncertain:
 			file.diagnostics.parserDiagnostics.length > 0 ||
 			file.diagnostics.lexerDiagnostics.length > 0,
@@ -242,7 +251,7 @@ function scopeUsage({
 }
 
 function unusedArguments(usage: Usage): readonly Diagnostics[] {
-	if (usage.all || usage.uncertain) {
+	if (usage.references.all || usage.uncertain) {
 		return [];
 	}
 
@@ -250,9 +259,9 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
 		(parameter): readonly Diagnostics[] => {
 			const used =
 				parameter.kind === "positionalParameterDoc"
-					? usage.positions.has(parameter.position)
+					? usage.references.positions.has(parameter.position)
 					: parameter.kind === "namedParameterDoc"
-						? usage.names.has(parameter.name)
+						? usage.references.names.has(parameter.name)
 						: false;
 
 			if (used) {
@@ -409,9 +418,11 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
 		usages: makeMap(),
 		active: collectArray(),
 		declarations: {
-			aliases: makeSet(),
-			globalAliases: makeSet(),
-			suffixAliases: makeSet(),
+			aliasesByKind: {
+				aliases: makeSet(),
+				globalAliases: makeSet(),
+				suffixAliases: makeSet(),
+			},
 			autoloads: makeSet(),
 			builtins: makeSet(),
 		},
@@ -433,9 +444,11 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
 		calls: facts.calls,
 		base,
 		declarations: {
-			aliases: new Set(sets.aliases),
-			globalAliases: new Set(sets.globalAliases),
-			suffixAliases: new Set(sets.suffixAliases),
+			aliasesByKind: {
+				aliases: new Set(sets.aliasesByKind.aliases),
+				globalAliases: new Set(sets.aliasesByKind.globalAliases),
+				suffixAliases: new Set(sets.aliasesByKind.suffixAliases),
+			},
 			autoloads: new Set(sets.autoloads),
 			builtins: new Set(sets.builtins),
 		},

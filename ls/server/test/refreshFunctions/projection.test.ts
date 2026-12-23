@@ -75,10 +75,14 @@ function projectionCases() {
 
 		expect(next.functions[0]).toMatchObject({
 			line: 4,
-			args: [{ position: 2, name: "next argument", optional: true }],
+			args: [
+				{ position: 2, name: "next argument", annotation: { optional: true } },
+			],
 			documentation: { description: "New description" },
 		});
-		expect(next.targets.get("helper")?.[0].nameNode.range.start.line).toBe(3);
+		expect(
+			next.targets.get("helper")?.[0].location.nameNode.range.start.line,
+		).toBe(3);
 		expect(next.targets.get("helper")?.[0].definition).not.toBe(
 			previous.targets.get("helper")?.[0].definition,
 		);
@@ -278,7 +282,7 @@ function projectionCases() {
 		expect(renamed.targets.get("second")?.[0]).toBe(
 			previous.targets.get("second")?.[0],
 		);
-		expect(renamed.targets.get("first")?.[0].uri).toBe(
+		expect(renamed.targets.get("first")?.[0].location.uri).toBe(
 			pathToFileURL(path.join(root, "c.zsh")).href,
 		);
 		const fresh = refreshFunctionSnapshot({
@@ -356,7 +360,7 @@ function projectionCases() {
 		});
 
 		expect(next.functions[0].documentation?.description).toBe("Second root");
-		expect(next.targets.get("helper")?.[0].uri).toBe(
+		expect(next.targets.get("helper")?.[0].location.uri).toBe(
 			pathToFileURL(path.join(other, "a.zsh")).href,
 		);
 		expect([...next.fileProjections.keys()]).not.toContain(

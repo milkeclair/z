@@ -11,7 +11,7 @@ describe("argumentType", () => {
 			const argument: FuncArg = {
 				name: "behavior",
 				position: -1,
-				optional: true,
+				annotation: { optional: true },
 				isNamed: true,
 			};
 
@@ -26,9 +26,8 @@ describe("argumentType", () => {
 			const argument: FuncArg = {
 				name: "behavior",
 				position: -1,
-				optional: true,
+				annotation: { optional: true, valueType: "code" },
 				isNamed: true,
-				valueType: "code",
 			};
 
 			const annotation = argumentType(argument);
@@ -40,10 +39,12 @@ describe("argumentType", () => {
 			const argument: FuncArg = {
 				name: "behavior",
 				position: -1,
-				optional: true,
+				annotation: {
+					optional: true,
+					valueType: "code",
+					literalValues: ["call_original", "a'b", "a\\b"],
+				},
 				isNamed: true,
-				valueType: "code",
-				literalValues: ["call_original", "a'b", "a\\b"],
 			};
 
 			const annotation = argumentType(argument);
@@ -59,7 +60,7 @@ describe("argumentDisplay", () => {
 			const argument: FuncArg = {
 				name: "behavior",
 				position: -1,
-				optional: true,
+				annotation: { optional: true },
 				isNamed: true,
 			};
 
@@ -72,9 +73,8 @@ describe("argumentDisplay", () => {
 			const argument: FuncArg = {
 				name: "behavior",
 				position: -1,
-				optional: true,
+				annotation: { optional: true, valueType: "code" },
 				isNamed: true,
-				valueType: "code",
 			};
 
 			const display = argumentDisplay(argument);
@@ -88,9 +88,8 @@ describe("argumentDisplay", () => {
 			const argument: FuncArg = {
 				name: "command",
 				position: 1,
-				optional: false,
+				annotation: { optional: false, valueType: "code" },
 				isNamed: false,
-				valueType: "code",
 			};
 
 			const display = argumentDisplay(argument);

@@ -83,7 +83,12 @@ export function projectFileFunctions(
 			} satisfies Func;
 			const name = literalWord(word);
 			const target: FunctionTarget | null = name
-				? { name, uri, definition, nameNode: word, info: { ...info, name } }
+				? {
+						name,
+						location: { uri, nameNode: word },
+						definition,
+						info: { ...info, name },
+					}
 				: null;
 
 			return { info, target };
@@ -111,21 +116,21 @@ function legacyArgument(parameter: ParameterDoc): FuncArg {
 	switch (parameter.kind) {
 		case "positionalParameterDoc":
 			return {
-				...common,
+				annotation: common,
 				position: parameter.position,
 				name: parameter.annotation.description,
 				isNamed: false,
 			};
 		case "namedParameterDoc":
 			return {
-				...common,
+				annotation: common,
 				position: NAMED_ARG_POSITION,
 				name: parameter.name,
 				isNamed: true,
 			};
 		case "restParameterDoc":
 			return {
-				...common,
+				annotation: common,
 				position: Number.MAX_SAFE_INTEGER,
 				name: parameter.parameter,
 				isNamed: false,

@@ -14,12 +14,12 @@ const RightBrace = "}";
 
 type AssignmentSyntax = {
 	readonly operator: AssignNode["operator"];
-	readonly nameStart: number;
-	readonly nameEnd: number;
-	readonly subscriptStart: number | null;
-	readonly subscriptEnd: number | null;
-	readonly valueStart: number;
-	readonly valueEnd: number;
+	readonly name: { readonly start: number; readonly end: number };
+	readonly subscript: {
+		readonly start: number | null;
+		readonly end: number | null;
+	};
+	readonly value: { readonly start: number; readonly end: number };
 };
 
 type AssignmentOperator = {
@@ -30,7 +30,7 @@ type AssignmentOperator = {
 export function isAssignmentPrefix(value: string): boolean {
 	const syntax = readAssignmentSyntax(value);
 
-	return syntax !== null && syntax.valueStart === value.length;
+	return syntax !== null && syntax.value.start === value.length;
 }
 
 export function readAssignmentSyntax(value: string): AssignmentSyntax | null {
@@ -59,12 +59,12 @@ function readAssignmentTarget({
 	if (isVariableName(target)) {
 		return {
 			operator: operator.operator,
-			nameStart: 0,
-			nameEnd: operator.index,
-			subscriptStart: null,
-			subscriptEnd: null,
-			valueStart: operator.index + operator.operator.length,
-			valueEnd: value.length,
+			name: { start: 0, end: operator.index },
+			subscript: { start: null, end: null },
+			value: {
+				start: operator.index + operator.operator.length,
+				end: value.length,
+			},
 		};
 	} else if (subscriptOpenIndex <= 0 || !target.endsWith(RightBracket)) {
 		return null;
@@ -73,12 +73,15 @@ function readAssignmentTarget({
 	} else {
 		return {
 			operator: operator.operator,
-			nameStart: 0,
-			nameEnd: subscriptOpenIndex,
-			subscriptStart: subscriptOpenIndex + LeftBracket.length,
-			subscriptEnd: operator.index - RightBracket.length,
-			valueStart: operator.index + operator.operator.length,
-			valueEnd: value.length,
+			name: { start: 0, end: subscriptOpenIndex },
+			subscript: {
+				start: subscriptOpenIndex + LeftBracket.length,
+				end: operator.index - RightBracket.length,
+			},
+			value: {
+				start: operator.index + operator.operator.length,
+				end: value.length,
+			},
 		};
 	}
 }

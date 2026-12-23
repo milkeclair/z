@@ -48,9 +48,11 @@ export type CodeProgram = {
 
 type Pending = {
 	readonly file: ZshFileHydration;
-	readonly calls: readonly SimpleCommandNode[];
-	readonly context: ResolutionContext;
-	readonly scopes: readonly CallScope[];
+	readonly scope: {
+		readonly calls: readonly SimpleCommandNode[];
+		readonly context: ResolutionContext;
+		readonly scopes: readonly CallScope[];
+	};
 	readonly program?: CodeProgram;
 	readonly depth: number;
 };
@@ -76,7 +78,8 @@ function programTargets({
 				info: {
 					...target.info,
 					file: name,
-					line: codeRange(source, target.nameNode.range).start.line + 1,
+					line:
+						codeRange(source, target.location.nameNode.range).start.line + 1,
 				},
 			})),
 		]),
@@ -91,12 +94,14 @@ type AnalysisProgress = {
 };
 
 type ExpansionContext = {
-	readonly root: ZshFileHydration;
-	readonly current: Pending;
+	readonly parentScope: {
+		readonly root: ZshFileHydration;
+		readonly current: Pending;
+		readonly ignores: IgnoreControls | undefined;
+	};
 	readonly maxDepth: number;
 	readonly complete: boolean;
 	readonly sourceMap: CodeSourceMap | undefined;
-	readonly ignores: IgnoreControls | undefined;
 };
 
 function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
@@ -152,15 +157,26 @@ function inheritedContext(
 ): ResolutionContext {
 	return {
 		...parent,
-		aliases: declarations.aliases.size
-			? new Set([...parent.aliases, ...declarations.aliases])
-			: parent.aliases,
-		globalAliases: declarations.globalAliases.size
-			? new Set([...parent.globalAliases, ...declarations.globalAliases])
-			: parent.globalAliases,
-		suffixAliases: declarations.suffixAliases.size
-			? new Set([...parent.suffixAliases, ...declarations.suffixAliases])
-			: parent.suffixAliases,
+		aliasesByKind: {
+			aliases: declarations.aliasesByKind.aliases.size
+				? new Set([
+						...parent.aliasesByKind.aliases,
+						...declarations.aliasesByKind.aliases,
+					])
+				: parent.aliasesByKind.aliases,
+			globalAliases: declarations.aliasesByKind.globalAliases.size
+				? new Set([
+						...parent.aliasesByKind.globalAliases,
+						...declarations.aliasesByKind.globalAliases,
+					])
+				: parent.aliasesByKind.globalAliases,
+			suffixAliases: declarations.aliasesByKind.suffixAliases.size
+				? new Set([
+						...parent.aliasesByKind.suffixAliases,
+						...declarations.aliasesByKind.suffixAliases,
+					])
+				: parent.aliasesByKind.suffixAliases,
+		},
 		autoloads: declarations.autoloads.size
 			? new Set([...parent.autoloads, ...declarations.autoloads])
 			: parent.autoloads,
@@ -179,7 +195,12 @@ function expandArgument({
 	readonly argument: CodeArgument;
 	readonly context: ExpansionContext;
 }): AnalysisProgress {
-	const { current, root, maxDepth, complete, sourceMap, ignores } = context;
+	const {
+		parentScope: { current, root, ignores },
+		maxDepth,
+		complete,
+		sourceMap,
+	} = context;
 
 	if (argument.kind === "limit" || current.depth >= maxDepth) {
 		const report =
@@ -247,13 +268,15 @@ function expandArgument({
 
 	const pending: Pending = {
 		file: child,
-		calls: facts.calls,
-		context: inheritedContext(current.context, facts.declarations),
+		scope: {
+			calls: facts.calls,
+			context: inheritedContext(current.scope.context, facts.declarations),
+			scopes: [
+				{ file: current.file, offset: argument.word.range.start.offset },
+				...current.scope.scopes,
+			],
+		},
 		program,
-		scopes: [
-			{ file: current.file, offset: argument.word.range.start.offset },
-			...current.scopes,
-		],
 		depth: current.depth + 1,
 	};
 
@@ -289,7 +312,9 @@ export function analyzeEmbeddedCode({
 } {
 	const maxDepth = limits.maxDepth ?? MAX_CODE_DEPTH;
 	const initial: AnalysisProgress = {
-		pending: collectArray([{ file, calls, context, scopes: [], depth: 0 }]),
+		pending: collectArray([
+			{ file, scope: { calls, context, scopes: [] }, depth: 0 },
+		]),
 		diagnostics: collectArray(),
 		programs: collectArray(),
 		textBudget: limits.maxText ?? MAX_CODE_TEXT,
@@ -317,10 +342,10 @@ export function analyzeEmbeddedCode({
 		const analysis = analyzeCalls({
 			snapshot,
 			file: current.file,
-			commands: current.calls,
-			context: current.context,
+			commands: current.scope.calls,
+			context: current.scope.context,
 			options: {
-				scopes: current.scopes,
+				scopes: current.scope.scopes,
 				mapRange: sourceMap
 					? (range) => codeRange(sourceMap, range)
 					: undefined,
@@ -339,7 +364,7 @@ export function analyzeEmbeddedCode({
 			const batch = codeArguments({
 				command,
 				target,
-				context: current.context,
+				context: current.scope.context,
 				maxText: progress.textBudget,
 				allowUnterminated: true,
 			});
@@ -354,12 +379,10 @@ export function analyzeEmbeddedCode({
 						progress: previous,
 						argument,
 						context: {
-							root: file,
-							current,
+							parentScope: { root: file, current, ignores },
 							maxDepth,
 							sourceMap,
 							complete,
-							ignores,
 						},
 					}),
 				bounded,

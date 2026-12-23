@@ -108,16 +108,36 @@ function mainCases() {
 			file: "sample.zsh",
 			line: 6,
 			args: [
-				{ position: 1, name: "first", optional: false, isNamed: false },
-				{ position: 2, name: "second", optional: true, isNamed: false },
+				{
+					position: 1,
+					name: "first",
+					annotation: { optional: false },
+					isNamed: false,
+				},
+				{
+					position: 2,
+					name: "second",
+					annotation: { optional: true },
+					isNamed: false,
+				},
 				{
 					position: Number.MAX_SAFE_INTEGER,
 					name: "@",
-					optional: false,
+					annotation: { optional: false },
 					isNamed: false,
 				},
-				{ position: -1, name: "two", optional: true, isNamed: true },
-				{ position: -1, name: "one", optional: false, isNamed: true },
+				{
+					position: -1,
+					name: "two",
+					annotation: { optional: true },
+					isNamed: true,
+				},
+				{
+					position: -1,
+					name: "one",
+					annotation: { optional: false },
+					isNamed: true,
+				},
 			],
 		});
 		expect(result.functions[0].documentation?.parameters).toEqual([
@@ -147,7 +167,12 @@ function mainCases() {
 		});
 
 		expect(result.functions[0].args).toEqual([
-			{ position: 1, name: "real", optional: false, isNamed: false },
+			{
+				position: 1,
+				name: "real",
+				annotation: { optional: false },
+				isNamed: false,
+			},
 		]);
 	});
 

@@ -9,7 +9,7 @@ export function readCommandWord(
 	parts: SimpleCommandAccumulator,
 	token: Token,
 ): SimpleCommandAccumulator {
-	const modifierType = parts.commandName
+	const modifierType = parts.invocation.commandName
 		? null
 		: precommandModifierType(token.value);
 	const word = readWordNode(parts.parserState);
@@ -21,29 +21,44 @@ export function readCommandWord(
 		return {
 			...parts,
 			parserState: modifier.parserState,
-			syntaxEndIndex: modifier.parserState.index,
-			precommandModifiers: [...parts.precommandModifiers, modifier.node],
+			span: { ...parts.span, syntaxEndIndex: modifier.parserState.index },
+			prefix: {
+				...parts.prefix,
+				precommandModifiers: [
+					...parts.prefix.precommandModifiers,
+					modifier.node,
+				],
+			},
 		};
-	} else if (!parts.commandName && assignment) {
+	} else if (!parts.invocation.commandName && assignment) {
 		return {
 			...parts,
 			parserState: word.parserState,
-			syntaxEndIndex: word.parserState.index,
-			prefixAssignments: [...parts.prefixAssignments, assignment],
+			span: { ...parts.span, syntaxEndIndex: word.parserState.index },
+			prefix: {
+				...parts.prefix,
+				prefixAssignments: [...parts.prefix.prefixAssignments, assignment],
+			},
 		};
-	} else if (!parts.commandName) {
+	} else if (!parts.invocation.commandName) {
 		return {
 			...parts,
 			parserState: word.parserState,
-			syntaxEndIndex: word.parserState.index,
-			commandName: createCommandName(word.node),
+			span: { ...parts.span, syntaxEndIndex: word.parserState.index },
+			invocation: {
+				...parts.invocation,
+				commandName: createCommandName(word.node),
+			},
 		};
 	} else {
 		return {
 			...parts,
 			parserState: word.parserState,
-			syntaxEndIndex: word.parserState.index,
-			arguments: [...parts.arguments, word.node],
+			span: { ...parts.span, syntaxEndIndex: word.parserState.index },
+			invocation: {
+				...parts.invocation,
+				arguments: [...parts.invocation.arguments, word.node],
+			},
 		};
 	}
 }
@@ -52,7 +67,10 @@ function acceptsPrecommandModifier(
 	parts: SimpleCommandAccumulator,
 	modifierType: NonNullable<ReturnType<typeof precommandModifierType>>,
 ): boolean {
-	return modifierType !== "nocorrect" || parts.precommandModifiers.length === 0;
+	return (
+		modifierType !== "nocorrect" ||
+		parts.prefix.precommandModifiers.length === 0
+	);
 }
 
 function createCommandName(word: WordNode): CommandNameNode {

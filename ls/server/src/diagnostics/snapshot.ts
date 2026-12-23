@@ -37,9 +37,11 @@ export function createDiagnosticSnapshot(): DiagnosticSnapshot {
 		context: {
 			environment: emptyShellEnvironment(),
 			projectRoot: "",
-			aliases: new Set(),
-			globalAliases: new Set(),
-			suffixAliases: new Set(),
+			aliasesByKind: {
+				aliases: new Set(),
+				globalAliases: new Set(),
+				suffixAliases: new Set(),
+			},
 			autoloads: new Set(),
 			builtins: new Set(),
 		},
@@ -68,13 +70,21 @@ function resolutionContext({
 	readonly previous: ResolutionContext;
 }): ResolutionContext {
 	const declarations: Declarations = {
-		aliases: new Set(facts.flatMap((file) => [...file.declarations.aliases])),
-		globalAliases: new Set(
-			facts.flatMap((file) => [...file.declarations.globalAliases]),
-		),
-		suffixAliases: new Set(
-			facts.flatMap((file) => [...file.declarations.suffixAliases]),
-		),
+		aliasesByKind: {
+			aliases: new Set(
+				facts.flatMap((file) => [...file.declarations.aliasesByKind.aliases]),
+			),
+			globalAliases: new Set(
+				facts.flatMap((file) => [
+					...file.declarations.aliasesByKind.globalAliases,
+				]),
+			),
+			suffixAliases: new Set(
+				facts.flatMap((file) => [
+					...file.declarations.aliasesByKind.suffixAliases,
+				]),
+			),
+		},
 		autoloads: new Set(
 			facts.flatMap((file) => [...file.declarations.autoloads]),
 		),
@@ -84,9 +94,18 @@ function resolutionContext({
 	if (
 		environment === previous.environment &&
 		projectRoot === previous.projectRoot &&
-		sameSet(declarations.aliases, previous.aliases) &&
-		sameSet(declarations.globalAliases, previous.globalAliases) &&
-		sameSet(declarations.suffixAliases, previous.suffixAliases) &&
+		sameSet(
+			declarations.aliasesByKind.aliases,
+			previous.aliasesByKind.aliases,
+		) &&
+		sameSet(
+			declarations.aliasesByKind.globalAliases,
+			previous.aliasesByKind.globalAliases,
+		) &&
+		sameSet(
+			declarations.aliasesByKind.suffixAliases,
+			previous.aliasesByKind.suffixAliases,
+		) &&
 		sameSet(declarations.autoloads, previous.autoloads) &&
 		sameSet(declarations.builtins, previous.builtins)
 	) {
@@ -173,15 +192,20 @@ function diagnoseFile({
 		? context
 		: {
 				...context,
-				aliases: new Set([...context.aliases, ...local.aliases]),
-				globalAliases: new Set([
-					...context.globalAliases,
-					...local.globalAliases,
-				]),
-				suffixAliases: new Set([
-					...context.suffixAliases,
-					...local.suffixAliases,
-				]),
+				aliasesByKind: {
+					aliases: new Set([
+						...context.aliasesByKind.aliases,
+						...local.aliasesByKind.aliases,
+					]),
+					globalAliases: new Set([
+						...context.aliasesByKind.globalAliases,
+						...local.aliasesByKind.globalAliases,
+					]),
+					suffixAliases: new Set([
+						...context.aliasesByKind.suffixAliases,
+						...local.aliasesByKind.suffixAliases,
+					]),
+				},
 				autoloads: new Set([...context.autoloads, ...local.autoloads]),
 				builtins: new Set([...context.builtins, ...local.builtins]),
 			};

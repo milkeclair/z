@@ -43,7 +43,7 @@ export function uncertainWord(
 	if (literal !== null) {
 		if (
 			!word.quoting.quoted &&
-			(context.globalAliases.has(literal) ||
+			(context.aliasesByKind.globalAliases.has(literal) ||
 				(environment.kind === "available" &&
 					environment.symbols.globalAliases.has(literal)))
 		) {
@@ -297,7 +297,7 @@ export function analyzeCalls({
 					name,
 					cursor: {
 						file: origin?.file ?? file,
-						offset: origin?.offset ?? word.range.start.offset,
+						position: { offset: origin?.offset ?? word.range.start.offset },
 					},
 				})?.definition)
 			: null;

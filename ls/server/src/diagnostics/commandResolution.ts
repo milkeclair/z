@@ -26,9 +26,9 @@ export function isAliasReference({
 	const suffix = name.slice(name.lastIndexOf(".") + 1);
 
 	return (
-		context.aliases.has(name) ||
-		context.globalAliases.has(name) ||
-		(name.includes(".") && context.suffixAliases.has(suffix)) ||
+		context.aliasesByKind.aliases.has(name) ||
+		context.aliasesByKind.globalAliases.has(name) ||
+		(name.includes(".") && context.aliasesByKind.suffixAliases.has(suffix)) ||
 		(environment.kind === "available" &&
 			(environment.symbols.aliases.has(name) ||
 				environment.symbols.globalAliases.has(name) ||

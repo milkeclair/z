@@ -155,9 +155,11 @@ function contractCacheCases() {
 
 		expect(next.snapshot.targets).not.toBe(project.snapshot.targets);
 		expect(
-			next.snapshot.targets.get("second")?.[0].nameNode.range.start.offset,
+			next.snapshot.targets.get("second")?.[0].location.nameNode.range.start
+				.offset,
 		).not.toBe(
-			project.snapshot.targets.get("second")?.[0].nameNode.range.start.offset,
+			project.snapshot.targets.get("second")?.[0].location.nameNode.range.start
+				.offset,
 		);
 		expect(spy).toHaveBeenCalledTimes(1);
 		expect(next.diagnostics.files.get(project.document.uri)).toBe(
@@ -442,8 +444,8 @@ function contractCacheCases() {
 			}),
 		};
 
-		expect(snapshot.targets.get("greet")?.[0].uri).not.toBe(
-			project.snapshot.targets.get("greet")?.[0].uri,
+		expect(snapshot.targets.get("greet")?.[0].location.uri).not.toBe(
+			project.snapshot.targets.get("greet")?.[0].location.uri,
 		);
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
