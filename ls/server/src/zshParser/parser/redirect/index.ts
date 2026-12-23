@@ -26,8 +26,9 @@ export function isRedirectStart(parserState: ParseState): boolean {
 	const token = currentToken(parserState);
 
 	return (
-		!startsProcessSubstitution(parserState.tokens, parserState.index) &&
-		(token.operatorKind === "redirect" || startsFdRedirect(parserState))
+		!startsProcessSubstitution(parserState.input.tokens, parserState.index) &&
+		(token.metadata.operatorKind === "redirect" ||
+			startsFdRedirect(parserState))
 	);
 }
 
@@ -73,7 +74,7 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 
 	if (
 		targetToken.kind === "word" ||
-		startsProcessSubstitution(afterOperator.tokens, afterOperator.index)
+		startsProcessSubstitution(afterOperator.input.tokens, afterOperator.index)
 	) {
 		const target =
 			operator.value === "<<" || operator.value === "<<-"
@@ -82,28 +83,30 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 		const nextState = target.parserState;
 		const bodyToken =
 			operator.value === "<<" || operator.value === "<<-"
-				? parserState.tokens.find(
+				? parserState.input.tokens.find(
 						(token) =>
 							token.kind === "hereDocBody" &&
-							token.hereDoc?.operatorOffset === operator.range.start.offset,
+							token.metadata.hereDoc?.operatorOffset ===
+								operator.range.start.offset,
 					)
 				: undefined;
-		const closingToken = bodyToken?.hereDoc?.closed
-			? parserState.tokens.find(
+		const closingToken = bodyToken?.metadata.hereDoc?.closed
+			? parserState.input.tokens.find(
 					(token) =>
 						token.kind === "hereDocEnd" &&
-						token.hereDoc?.operatorOffset === operator.range.start.offset,
+						token.metadata.hereDoc?.operatorOffset ===
+							operator.range.start.offset,
 				)
 			: undefined;
-		const hereDocument: HereDocumentNode | null = bodyToken?.hereDoc
+		const hereDocument: HereDocumentNode | null = bodyToken?.metadata.hereDoc
 			? {
 					kind: "hereDocument",
 					range: bodyToken.range,
 					raw: bodyToken.value,
 					marker: {
-						delimiter: bodyToken.hereDoc.delimiter,
-						quoted: bodyToken.hereDoc.quoted,
-						stripTabs: bodyToken.hereDoc.stripTabs,
+						delimiter: bodyToken.metadata.hereDoc.delimiter,
+						quoted: bodyToken.metadata.hereDoc.quoted,
+						stripTabs: bodyToken.metadata.hereDoc.stripTabs,
 					},
 					close: closingToken?.range ?? null,
 				}
@@ -159,7 +162,7 @@ function startsFdRedirect(parserState: ParseState): boolean {
 	return (
 		token.kind === "word" &&
 		isDigits(token.value) &&
-		next.operatorKind === "redirect" &&
+		next.metadata.operatorKind === "redirect" &&
 		areAdjacentTokens(token, next)
 	);
 }
@@ -191,7 +194,10 @@ function readHeredocDelimiter(parserState: ParseState): NodeResult<WordNode> {
 			kind: "word",
 			range: token.range,
 			raw: token.value,
-			quoting: { quoted: token.quoted, quoteKind: token.quoteKind },
+			quoting: {
+				quoted: token.metadata.quoted,
+				quoteKind: token.metadata.quoteKind,
+			},
 			parts: [
 				{ kind: "stringLiteral", range: token.range, value: token.value },
 			],

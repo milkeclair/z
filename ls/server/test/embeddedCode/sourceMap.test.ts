@@ -51,7 +51,7 @@ describe("codeOffset", () => {
 					file: "x",
 					content,
 				});
-				const word = findAll(file.ast, "simpleCommand")[0].invocation
+				const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
 					.arguments[0];
 				const decoded = decodeLiteral(word, true);
 
@@ -80,7 +80,7 @@ describe("codeOffset", () => {
 				file: "x",
 				content,
 			});
-			const word = findAll(file.ast, "simpleCommand")[0].invocation
+			const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
 				.arguments[0];
 			const decoded = decodeLiteral(word);
 
@@ -125,7 +125,7 @@ function mappingCases() {
 		};
 		const { file, source } = numberRange({ start: 0, end: 4 }).reduce<Layer>(
 			(previous) => {
-				const call = findAll(previous.file.ast, "simpleCommand").find(
+				const call = findAll(previous.file.syntax.ast, "simpleCommand").find(
 					(command) => command.invocation.commandName?.word.raw === "run",
 				);
 
@@ -162,7 +162,7 @@ function mappingCases() {
 			throw new Error("source map expected");
 		}
 
-		const command = findAll(file.ast, "simpleCommand")[0];
+		const command = findAll(file.syntax.ast, "simpleCommand")[0];
 		const range = codeRange(source, command.range);
 
 		expect(physical.slice(range.start.offset, range.end.offset)).toBe(
@@ -181,7 +181,8 @@ function quoteCases() {
 			file: "x",
 			content,
 		});
-		const word = findAll(file.ast, "simpleCommand")[0].invocation.arguments[0];
+		const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
+			.arguments[0];
 		const decoded = decodeLiteral(word);
 
 		if (!decoded) {

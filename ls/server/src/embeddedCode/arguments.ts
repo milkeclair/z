@@ -134,7 +134,10 @@ function inspectCodeArgument({
 	};
 	const { parameter, prefix } = selected;
 
-	if (parameter?.valueType !== "code" || uncertainWord(word, context)) {
+	if (
+		parameter?.annotation.valueType !== "code" ||
+		uncertainWord(word, context)
+	) {
 		return current;
 	}
 
@@ -157,7 +160,7 @@ function inspectCodeArgument({
 
 	const source = literalValue(decoded, prefix);
 
-	if (parameter.literalValues?.includes(source.text)) {
+	if (parameter.annotation.literalValues?.includes(source.text)) {
 		return bounded;
 	}
 
@@ -191,9 +194,11 @@ export function codeArguments({
 	readonly arguments: readonly CodeArgument[];
 	readonly inspected: number;
 } {
-	const parameters = documentationOf(target)?.parameters ?? [];
+	const parameters = documentationOf(target)?.sections.parameters ?? [];
 
-	if (!parameters.some((parameter) => parameter.valueType === "code")) {
+	if (
+		!parameters.some((parameter) => parameter.annotation.valueType === "code")
+	) {
 		return { arguments: [], inspected: 0 };
 	}
 

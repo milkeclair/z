@@ -70,11 +70,14 @@ function add({
 		length < range.end.offset - range.start.offset
 			? {
 					...range,
-					end: textPosition(program.lineStarts, range.start.offset + length),
+					end: textPosition(
+						program.sourceText.lineStarts,
+						range.start.offset + length,
+					),
 				}
 			: range;
 	const physical = codeRanges({
-		source: program.source,
+		source: program.mapping.source,
 		range: bounded,
 		maxRanges: maxSpans - progress.spans.length,
 	})
@@ -84,7 +87,7 @@ function add({
 				start: range.start.offset,
 				end: range.end.offset,
 				type,
-				priority: program.depth * DEPTH_PRIORITY + priority,
+				priority: program.nesting.depth * DEPTH_PRIORITY + priority,
 			}),
 		);
 
@@ -190,26 +193,30 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 	const initial = {
 		spans: collectArray<Span>(),
 		words: collectArray<SourceRange>(),
-		remaining: program.content.length * SCAN_MULTIPLIER,
+		remaining: program.sourceText.content.length * SCAN_MULTIPLIER,
 	};
-	return foldAst<Progress>(program.file.ast, initial, (progress, node) => {
-		const classified = classify({ progress, node, program, maxSpans });
-		const traversal = keywordRanges(node).reduce<Progress>(
-			(current, range) =>
-				range
-					? add({
-							progress: current,
-							range,
-							type: "keyword",
-							priority: KEYWORD_PRIORITY,
-							program,
-							maxSpans,
-						})
-					: current,
-			classified,
-		);
-		return { traversal };
-	});
+	return foldAst<Progress>(
+		program.scope.file.syntax.ast,
+		initial,
+		(progress, node) => {
+			const classified = classify({ progress, node, program, maxSpans });
+			const traversal = keywordRanges(node).reduce<Progress>(
+				(current, range) =>
+					range
+						? add({
+								progress: current,
+								range,
+								type: "keyword",
+								priority: KEYWORD_PRIORITY,
+								program,
+								maxSpans,
+							})
+						: current,
+				classified,
+			);
+			return { traversal };
+		},
+	);
 }
 
 function tokenSpans({
@@ -224,7 +231,7 @@ function tokenSpans({
 	const sortedWords = syntax.words.toSorted(
 		(left, right) => left.start.offset - right.start.offset,
 	);
-	const result = program.file.tokens.reduce(
+	const result = program.scope.file.syntax.tokens.reduce(
 		(previous, token) => {
 			const covered = loop(
 				{ index: previous.wordIndex, end: previous.coveredEnd },
@@ -246,7 +253,7 @@ function tokenSpans({
 					: token.kind === "comment"
 						? "comment"
 						: token.kind === "word" &&
-								!token.quoted &&
+								!token.metadata.quoted &&
 								keywords.has(token.value) &&
 								covered.end < token.range.end.offset
 							? "keyword"

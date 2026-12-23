@@ -5,14 +5,14 @@ import type { ParameterDoc } from "../zshHydrator/documentation/types";
 function sameParameter(left: ParameterDoc, right: ParameterDoc): boolean {
 	if (
 		left.kind !== right.kind ||
-		left.optional !== right.optional ||
-		left.valueType !== right.valueType
+		left.annotation.optional !== right.annotation.optional ||
+		left.annotation.valueType !== right.annotation.valueType
 	) {
 		return false;
 	}
 
-	const literals = new Set(left.literalValues ?? []);
-	const otherLiterals = new Set(right.literalValues ?? []);
+	const literals = new Set(left.annotation.literalValues ?? []);
+	const otherLiterals = new Set(right.annotation.literalValues ?? []);
 
 	if (
 		literals.size !== otherLiterals.size ||
@@ -68,9 +68,10 @@ export function sameCallContracts(
 					return true;
 				}
 
-				const parameters = documentationOf(target.definition)?.parameters ?? [];
+				const parameters =
+					documentationOf(target.definition)?.sections.parameters ?? [];
 				const nextParameters =
-					documentationOf(other.definition)?.parameters ?? [];
+					documentationOf(other.definition)?.sections.parameters ?? [];
 
 				return (
 					parameters.length === nextParameters.length &&

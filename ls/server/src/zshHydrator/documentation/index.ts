@@ -32,13 +32,15 @@ type Section = {
 };
 
 type DocumentationProgress = {
-	readonly description: ReadonlyArray<DocDescription>;
-	readonly parameters: ReadonlyArray<ParameterDoc>;
-	readonly examples: ReadonlyArray<DocExample>;
+	readonly sections: {
+		readonly description: ReadonlyArray<DocDescription>;
+		readonly parameters: ReadonlyArray<ParameterDoc>;
+		readonly examples: ReadonlyArray<DocExample>;
+		readonly reply: DocReply | null;
+		readonly returns: DocReturn | null;
+	};
 	readonly diagnostics: ReadonlyArray<HydrationDiagnostic>;
 	readonly exampleComments: ReadonlySet<number>;
-	readonly reply: DocReply | null;
-	readonly returns: DocReturn | null;
 	readonly section: Section | null;
 };
 
@@ -85,18 +87,33 @@ function finishSection(
 
 	switch (section.kind) {
 		case "reply":
-			return { ...base, reply: { kind: "docReply", range, raw, text } };
+			return {
+				...base,
+				sections: {
+					...base.sections,
+					reply: { kind: "docReply", range, raw, text },
+				},
+			};
 		case "returns":
-			return { ...base, returns: { kind: "docReturn", range, raw, text } };
+			return {
+				...base,
+				sections: {
+					...base.sections,
+					returns: { kind: "docReturn", range, raw, text },
+				},
+			};
 		case "example":
 			return {
 				...base,
-				examples: appendItems(docState.examples, {
-					kind: "docExample",
-					range,
-					raw,
-					text,
-				}),
+				sections: {
+					...base.sections,
+					examples: appendItems(docState.sections.examples, {
+						kind: "docExample",
+						range,
+						raw,
+						text,
+					}),
+				},
 			};
 	}
 }
@@ -171,7 +188,13 @@ function readComment({
 		const parameter = parseParameter(comment);
 
 		return parameter
-			? { ...finished, parameters: appendItems(finished.parameters, parameter) }
+			? {
+					...finished,
+					sections: {
+						...finished.sections,
+						parameters: appendItems(finished.sections.parameters, parameter),
+					},
+				}
 			: {
 					...finished,
 					diagnostics: appendItems(finished.diagnostics, {
@@ -196,12 +219,15 @@ function readComment({
 
 	return {
 		...docState,
-		description: appendItems(docState.description, {
-			kind: "docDescription",
-			range: comment.range,
-			raw: comment.text,
-			text: payload,
-		}),
+		sections: {
+			...docState.sections,
+			description: appendItems(docState.sections.description, {
+				kind: "docDescription",
+				range: comment.range,
+				raw: comment.text,
+				text: payload,
+			}),
+		},
 	};
 }
 
@@ -214,13 +240,15 @@ export function parseFunctionDocumentation(
 	readonly exampleComments: ReadonlySet<number>;
 } {
 	const initial: DocumentationProgress = {
-		description: collectArray(),
-		parameters: collectArray(),
-		examples: collectArray(),
+		sections: {
+			description: collectArray(),
+			parameters: collectArray(),
+			examples: collectArray(),
+			reply: null,
+			returns: null,
+		},
 		diagnostics: collectArray(),
 		exampleComments: makeSet(),
-		reply: null,
-		returns: null,
 		section: null,
 	};
 	const parsed = block.comments.reduce(
@@ -234,11 +262,13 @@ export function parseFunctionDocumentation(
 			kind: "functionDocumentation",
 			range: block.range,
 			raw: source.slice(block.range.start.offset, block.range.end.offset),
-			description: result.description,
-			parameters: result.parameters,
-			reply: result.reply,
-			returns: result.returns,
-			examples: result.examples,
+			sections: {
+				description: result.sections.description,
+				parameters: result.sections.parameters,
+				reply: result.sections.reply,
+				returns: result.sections.returns,
+				examples: result.sections.examples,
+			},
 			diagnostics: result.diagnostics,
 		},
 		exampleComments: new Set(result.exampleComments),

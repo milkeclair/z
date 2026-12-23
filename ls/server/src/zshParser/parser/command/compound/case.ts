@@ -44,7 +44,7 @@ function readPatterns(parserState: ParseState): {
 	>(initial, (progress) => {
 		const token = currentToken(progress.current);
 
-		if (token.kind === "eof" || token.operatorKind === "rightParen") {
+		if (token.kind === "eof" || token.metadata.operatorKind === "rightParen") {
 			return done({
 				patterns: progress.patterns,
 				parserState: progress.current,
@@ -70,7 +70,9 @@ function readCaseArm(
 ): NodeResult<CaseArmNode> {
 	const open = currentToken(parserState);
 	const patterns = readPatterns(
-		open.operatorKind === "leftParen" ? advanceState(parserState) : parserState,
+		open.metadata.operatorKind === "leftParen"
+			? advanceState(parserState)
+			: parserState,
 	);
 	const diagnosed =
 		patterns.patterns.length === 0
@@ -82,16 +84,16 @@ function readCaseArm(
 				})
 			: patterns.parserState;
 	const current =
-		currentToken(diagnosed).operatorKind === "rightParen"
+		currentToken(diagnosed).metadata.operatorKind === "rightParen"
 			? advanceState(diagnosed)
 			: diagnosed;
 	const body = context.parseNestedList(
 		current,
 		(token) =>
 			endAt("esac")(token) ||
-			token.operatorKind === "doubleSemicolon" ||
-			token.operatorKind === "caseFallthrough" ||
-			token.operatorKind === "caseContinue",
+			token.metadata.operatorKind === "doubleSemicolon" ||
+			token.metadata.operatorKind === "caseFallthrough" ||
+			token.metadata.operatorKind === "caseContinue",
 	);
 
 	const close = currentToken(body.parserState);

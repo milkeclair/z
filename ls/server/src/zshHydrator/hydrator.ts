@@ -102,7 +102,9 @@ export function refreshZshHydrator({
 export function functionsFromZshHydrator(
 	hydrator: ZshHydrator,
 ): readonly HydratedFunction[] {
-	return [...hydrator.files.values()].flatMap((entry) => [...entry.functions]);
+	return [...hydrator.files.values()].flatMap((entry) => [
+		...entry.index.functions,
+	]);
 }
 
 function createProjectHydrator({
@@ -143,7 +145,7 @@ function createProjectHydrator({
 	return {
 		projectRoot,
 		options,
-		files: new Map(entries.map((entry) => [entry.file, entry])),
+		files: new Map(entries.map((entry) => [entry.origin.file, entry])),
 		diskPaths: diskFileSet,
 	};
 }
@@ -227,7 +229,10 @@ function updateProjectHydrator({
 		...previous,
 		diskPaths: disk.diskPaths,
 		files: new Map(
-			[...diskEntries, ...openEntries].map((entry) => [entry.file, entry]),
+			[...diskEntries, ...openEntries].map((entry) => [
+				entry.origin.file,
+				entry,
+			]),
 		),
 	};
 }

@@ -16,7 +16,7 @@ export function addDiagnostic({
 	readonly message: string;
 	readonly tokens: readonly Token[];
 }): ParseState {
-	if (parserState.stopped) {
+	if (parserState.control.stopped) {
 		return parserState;
 	}
 
@@ -27,7 +27,7 @@ export function addDiagnostic({
 			createParserDiagnostic({
 				kind,
 				message,
-				sourceFile: parserState.sourceFile,
+				sourceFile: parserState.input.sourceFile,
 				range: rangeFromTokens(tokens, currentToken(parserState).range),
 			}),
 		],

@@ -11,58 +11,89 @@ export { tokenSegment } from "./types";
 export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
 	const initial: WordPartState = {
 		...segment,
-		index: segment.start,
-		literalStart: segment.start,
-		quote: "none",
-		parts: collectArray(),
+		scan: {
+			index: segment.bounds.start,
+			literalStart: segment.bounds.start,
+			quote: "none",
+			parts: collectArray(),
+		},
 	};
 
 	const parserState = loop(initial, (current) =>
-		current.index < current.end ? again(readWordPart(current)) : done(current),
+		current.scan.index < current.bounds.end
+			? again(readWordPart(current))
+			: done(current),
 	);
 
 	return appendPendingLiteral(parserState);
 }
 
 function readWordPart(parserState: WordPartState): WordPartState {
-	const literalEnd = parserState.literalEnds?.get(parserState.index);
+	const literalEnd = parserState.expansions.literalEnds?.get(
+		parserState.scan.index,
+	);
 
 	if (literalEnd !== undefined) {
-		return { ...parserState, index: Math.min(literalEnd, parserState.end) };
+		return {
+			...parserState,
+			scan: {
+				...parserState.scan,
+				index: Math.min(literalEnd, parserState.bounds.end),
+			},
+		};
 	}
 
-	const char = parserState.text[parserState.index];
+	const char = parserState.source.text[parserState.scan.index];
 
 	if (isEscape(parserState)) {
 		return {
 			...parserState,
-			index: Math.min(parserState.index + 2, parserState.end),
+			scan: {
+				...parserState.scan,
+				index: Math.min(parserState.scan.index + 2, parserState.bounds.end),
+			},
 		};
 	} else if (
-		parserState.quote === "single" ||
-		parserState.quote === "dollarSingle"
+		parserState.scan.quote === "single" ||
+		parserState.scan.quote === "dollarSingle"
 	) {
 		return {
 			...parserState,
-			index: parserState.index + 1,
-			quote: char === "'" ? "none" : parserState.quote,
+			scan: {
+				...parserState.scan,
+				index: parserState.scan.index + 1,
+				quote: char === "'" ? "none" : parserState.scan.quote,
+			},
 		};
 	} else if (char === '"') {
 		return {
 			...parserState,
-			index: parserState.index + 1,
-			quote: parserState.quote === "double" ? "none" : "double",
+			scan: {
+				...parserState.scan,
+				index: parserState.scan.index + 1,
+				quote: parserState.scan.quote === "double" ? "none" : "double",
+			},
 		};
-	} else if (parserState.quote === "none" && char === "'") {
-		return { ...parserState, index: parserState.index + 1, quote: "single" };
+	} else if (parserState.scan.quote === "none" && char === "'") {
+		return {
+			...parserState,
+			scan: {
+				...parserState.scan,
+				index: parserState.scan.index + 1,
+				quote: "single",
+			},
+		};
 	} else if (
-		parserState.quote === "none" &&
-		parserState.text.startsWith("$'", parserState.index)
+		parserState.scan.quote === "none" &&
+		parserState.source.text.startsWith("$'", parserState.scan.index)
 	) {
 		return {
 			...parserState,
-			index: parserState.index + 2,
-			quote: "dollarSingle",
+			scan: {
+				...parserState.scan,
+				index: parserState.scan.index + 2,
+				quote: "dollarSingle",
+			},
 		};
 	} else {
 		return readExpansionPart(parserState);
@@ -75,23 +106,29 @@ function readExpansionPart(parserState: WordPartState): WordPartState {
 	if (expansion) {
 		return {
 			...parserState,
-			index: expansion.nextIndex,
-			literalStart: expansion.nextIndex,
-			parts: appendItems(appendLeadingLiteral(parserState), expansion.node),
+			scan: {
+				...parserState.scan,
+				index: expansion.nextIndex,
+				literalStart: expansion.nextIndex,
+				parts: appendItems(appendLeadingLiteral(parserState), expansion.node),
+			},
 		};
 	} else {
-		return { ...parserState, index: parserState.index + 1 };
+		return {
+			...parserState,
+			scan: { ...parserState.scan, index: parserState.scan.index + 1 },
+		};
 	}
 }
 
 function isEscape(parserState: WordPartState): boolean {
 	if (
-		parserState.text[parserState.index] !== "\\" ||
-		parserState.quote === "single"
+		parserState.source.text[parserState.scan.index] !== "\\" ||
+		parserState.scan.quote === "single"
 	) {
 		return false;
-	} else if (parserState.quote === "double") {
-		const next = parserState.text[parserState.index + 1];
+	} else if (parserState.scan.quote === "double") {
+		const next = parserState.source.text[parserState.scan.index + 1];
 
 		return (
 			next === "$" ||
@@ -109,36 +146,40 @@ function appendPendingLiteral(
 	parserState: WordPartState,
 ): ReadonlyArray<WordPartNode> {
 	if (
-		parserState.literalStart < parserState.index ||
-		parserState.parts.length === 0
+		parserState.scan.literalStart < parserState.scan.index ||
+		parserState.scan.parts.length === 0
 	) {
 		return appendItems(
-			parserState.parts,
+			parserState.scan.parts,
 			createStringLiteral({
 				...parserState,
-				start: parserState.literalStart,
-				end: parserState.index,
+				bounds: {
+					start: parserState.scan.literalStart,
+					end: parserState.scan.index,
+				},
 			}),
 		);
 	} else {
-		return parserState.parts;
+		return parserState.scan.parts;
 	}
 }
 
 function appendLeadingLiteral(
 	parserState: WordPartState,
 ): ReadonlyArray<WordPartNode> {
-	if (parserState.literalStart < parserState.index) {
+	if (parserState.scan.literalStart < parserState.scan.index) {
 		return appendItems(
-			parserState.parts,
+			parserState.scan.parts,
 			createStringLiteral({
 				...parserState,
-				start: parserState.literalStart,
-				end: parserState.index,
+				bounds: {
+					start: parserState.scan.literalStart,
+					end: parserState.scan.index,
+				},
 			}),
 		);
 	} else {
-		return parserState.parts;
+		return parserState.scan.parts;
 	}
 }
 
@@ -146,11 +187,11 @@ function createStringLiteral(segment: WordSegment): StringLiteralNode {
 	return {
 		kind: "stringLiteral",
 		range: rangeWithinText({
-			range: segment.range,
-			text: segment.text,
-			startOffset: segment.start,
-			endOffset: segment.end,
+			range: segment.source.range,
+			text: segment.source.text,
+			startOffset: segment.bounds.start,
+			endOffset: segment.bounds.end,
 		}),
-		value: segment.text.slice(segment.start, segment.end),
+		value: segment.source.text.slice(segment.bounds.start, segment.bounds.end),
 	};
 }

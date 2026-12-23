@@ -15,12 +15,14 @@ export type LexicalContext = {
 	readonly kind: LexicalKind;
 	readonly close: OperatorKind | null;
 	readonly previous: Token | null;
-	readonly pendingHereDocs: readonly HereDocRequest[];
-	readonly awaitingHereDoc: Pick<
-		HereDocRequest,
-		"operatorOffset" | "stripTabs"
-	> | null;
-	readonly readHereDocs: boolean;
+	readonly heredocs: {
+		readonly pendingHereDocs: readonly HereDocRequest[];
+		readonly awaitingHereDoc: Pick<
+			HereDocRequest,
+			"operatorOffset" | "stripTabs"
+		> | null;
+		readonly readHereDocs: boolean;
+	};
 	readonly parent: LexicalContext | null;
 };
 
@@ -29,9 +31,11 @@ export function createLexicalContext(): LexicalContext {
 		kind: "command",
 		close: null,
 		previous: null,
-		pendingHereDocs: [],
-		awaitingHereDoc: null,
-		readHereDocs: false,
+		heredocs: {
+			pendingHereDocs: [],
+			awaitingHereDoc: null,
+			readHereDocs: false,
+		},
 		parent: null,
 	};
 }
@@ -55,7 +59,7 @@ export function isProcessOpen(
 	return Boolean(
 		previous &&
 			previous.range.end.offset === offset &&
-			((previous.operatorKind === "redirect" &&
+			((previous.metadata.operatorKind === "redirect" &&
 				(previous.value === "<" || previous.value === ">")) ||
 				(previous.kind === "word" &&
 					(previous.value === "=" || previous.value.endsWith("==")))),
@@ -138,7 +142,7 @@ export function advanceLexicalContext(
 	context: LexicalContext,
 	token: Token,
 ): LexicalContext {
-	if (context.close === token.operatorKind && context.parent) {
+	if (context.close === token.metadata.operatorKind && context.parent) {
 		return { ...context.parent, previous: token };
 	}
 
@@ -147,7 +151,7 @@ export function advanceLexicalContext(
 		context.previous?.kind === "word" &&
 		context.previous.range.end.offset === token.range.start.offset;
 
-	if (token.operatorKind === "arithmeticStart") {
+	if (token.metadata.operatorKind === "arithmeticStart") {
 		return enter({
 			context,
 			token,
@@ -156,11 +160,14 @@ export function advanceLexicalContext(
 		});
 	}
 
-	if (token.operatorKind === "conditionStart" && context.kind === "command") {
+	if (
+		token.metadata.operatorKind === "conditionStart" &&
+		context.kind === "command"
+	) {
 		return enter({ context, token, kind: "condition", close: "conditionEnd" });
 	}
 
-	if (token.operatorKind === "leftBrace") {
+	if (token.metadata.operatorKind === "leftBrace") {
 		return enter({
 			context,
 			token,
@@ -169,7 +176,7 @@ export function advanceLexicalContext(
 		});
 	}
 
-	if (token.operatorKind === "leftParen") {
+	if (token.metadata.operatorKind === "leftParen") {
 		return enter({
 			context,
 			token,
@@ -178,43 +185,56 @@ export function advanceLexicalContext(
 		});
 	}
 
-	const base = { ...context, previous: token, readHereDocs: false };
+	const base = {
+		...context,
+		previous: token,
+		heredocs: { ...context.heredocs, readHereDocs: false },
+	};
 
 	if (context.kind !== "command") {
 		return base;
 	}
 
 	if (
-		token.operatorKind === "redirect" &&
+		token.metadata.operatorKind === "redirect" &&
 		(token.value === "<<" || token.value === "<<-")
 	) {
 		return {
 			...base,
-			awaitingHereDoc: {
-				operatorOffset: token.range.start.offset,
-				stripTabs: token.value === "<<-",
+			heredocs: {
+				...base.heredocs,
+				awaitingHereDoc: {
+					operatorOffset: token.range.start.offset,
+					stripTabs: token.value === "<<-",
+				},
 			},
 		};
 	}
 
-	const awaiting = context.awaitingHereDoc;
+	const awaiting = context.heredocs.awaitingHereDoc;
 
 	if (awaiting && token.kind === "word") {
 		return {
 			...base,
-			pendingHereDocs: [
-				...context.pendingHereDocs,
-				{ ...awaiting, ...hereDocDelimiter(token.value, awaiting.stripTabs) },
-			],
-			awaitingHereDoc: null,
+			heredocs: {
+				...base.heredocs,
+				pendingHereDocs: [
+					...context.heredocs.pendingHereDocs,
+					{ ...awaiting, ...hereDocDelimiter(token.value, awaiting.stripTabs) },
+				],
+				awaitingHereDoc: null,
+			},
 		};
 	}
 
 	if (token.kind === "newline") {
 		return {
 			...base,
-			readHereDocs: context.pendingHereDocs.length > 0,
-			awaitingHereDoc: null,
+			heredocs: {
+				...base.heredocs,
+				readHereDocs: context.heredocs.pendingHereDocs.length > 0,
+				awaitingHereDoc: null,
+			},
 		};
 	}
 

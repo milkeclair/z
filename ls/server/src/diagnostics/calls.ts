@@ -45,7 +45,7 @@ export function uncertainWord(
 			!word.quoting.quoted &&
 			(context.globalAliases.has(literal) ||
 				(environment.kind === "available" &&
-					environment.globalAliases.has(literal)))
+					environment.symbols.globalAliases.has(literal)))
 		) {
 			return true;
 		}
@@ -78,7 +78,7 @@ function argumentDiagnostics({
 	readonly context: ResolutionContext;
 	readonly mapRange: (range: SourceRange) => SourceRange;
 }): readonly Diagnostics[] {
-	const parameters = documentationOf(definition)?.parameters ?? [];
+	const parameters = documentationOf(definition)?.sections.parameters ?? [];
 
 	if (
 		!parameters.length ||
@@ -109,7 +109,7 @@ function argumentDiagnostics({
 	const missing = parameters.filter(
 		(parameter) =>
 			parameter.kind === "positionalParameterDoc" &&
-			!parameter.optional &&
+			!parameter.annotation.optional &&
 			parameter.position > positional,
 	);
 
@@ -135,7 +135,7 @@ function argumentDiagnostics({
 	const namedDiagnostics = parameters.flatMap(
 		(parameter): readonly Diagnostics[] =>
 			parameter.kind === "namedParameterDoc" &&
-			!parameter.optional &&
+			!parameter.annotation.optional &&
 			!present.has(parameter.name)
 				? [
 						{
@@ -173,12 +173,12 @@ function localDefinitions(
 	snapshot: FunctionSnapshot,
 	file: ZshFileHydration,
 ): ReadonlyMap<string, readonly FunctionDefinitionNode[]> {
-	if (snapshot.hydrator.files.get(file.file) === file) {
+	if (snapshot.hydrator.files.get(file.origin.file) === file) {
 		return new Map();
 	}
 
 	const grouped = [
-		...makeSet(file.functions.map((entry) => entry.definition)),
+		...makeSet(file.index.functions.map((entry) => entry.definition)),
 	].reduce(
 		(groups, definition) =>
 			definition.header.names.reduce((previous, word) => {
@@ -244,7 +244,8 @@ export function analyzeCalls({
 	const origin = scopes.at(-1);
 	const mapRange = options.mapRange ?? ((range) => range);
 	const incomplete =
-		file.lexerDiagnostics.length > 0 || file.parserDiagnostics.length > 0;
+		file.diagnostics.lexerDiagnostics.length > 0 ||
+		file.diagnostics.parserDiagnostics.length > 0;
 
 	const initial = {
 		diagnostics: collectArray<Diagnostics>(),

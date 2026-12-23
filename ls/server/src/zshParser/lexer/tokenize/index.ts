@@ -55,7 +55,7 @@ function* readTokens({
 	readonly sourceFile: string;
 	readonly reader: ReturnType<typeof Reader>;
 }): Generator<TokenizeResult> {
-	while (!eof(scanState.cursor) || scanState.context.readHereDocs) {
+	while (!eof(scanState.cursor) || scanState.context.heredocs.readHereDocs) {
 		scanState = readTokenizeStep({
 			scanState,
 			sourceFile,
@@ -72,8 +72,7 @@ function* readTokens({
 				kind: "eof",
 				value: SpecialCharacters.empty,
 				sourceFile,
-				start: end,
-				end,
+				range: { start: end, end },
 			}),
 		],
 		diagnostics: Array.from(
@@ -92,7 +91,7 @@ function* unclosedHereDocuments({
 	readonly end: ReturnType<typeof position>;
 }): Generator<LexerDiagnostic> {
 	while (context) {
-		for (const request of context.pendingHereDocs) {
+		for (const request of context.heredocs.pendingHereDocs) {
 			yield {
 				kind: "unclosedHereDocument",
 				message: "Missing here-document delimiter " + request.delimiter,

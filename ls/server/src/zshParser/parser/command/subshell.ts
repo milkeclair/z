@@ -30,7 +30,7 @@ export function parseSubshellCommand({
 	const closeState = skipTrivia(body.parserState);
 	const closeToken = currentToken(closeState);
 
-	if (closeToken.operatorKind === "rightParen") {
+	if (closeToken.metadata.operatorKind === "rightParen") {
 		const nextState = advanceState(closeState);
 		const postBodyRedirects = readBodyRedirects
 			? readTrailingRedirects(nextState)
@@ -87,5 +87,5 @@ export function parseSubshellCommand({
 }
 
 function isSubshellEnd(token: Token): boolean {
-	return token.kind === "eof" || token.operatorKind === "rightParen";
+	return token.kind === "eof" || token.metadata.operatorKind === "rightParen";
 }

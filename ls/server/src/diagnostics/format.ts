@@ -7,7 +7,7 @@ import type { Diagnostics } from "./type";
 export function formatDiagnostics(
 	file: ZshFileHydration,
 ): readonly Diagnostics[] {
-	const text = file.tokens.map((token) => token.value).join("");
+	const text = file.syntax.tokens.map((token) => token.value).join("");
 
 	if (!text) {
 		return [];
@@ -17,12 +17,12 @@ export function formatDiagnostics(
 		(progress, physical, lineIndex) => {
 			const line = physical.endsWith("\r") ? physical.slice(0, -1) : physical;
 			const tokenIndex = loop(progress.tokenIndex, (index) =>
-				index + 1 < file.tokens.length &&
-				file.tokens[index].range.end.offset <= progress.offset
+				index + 1 < file.syntax.tokens.length &&
+				file.syntax.tokens[index].range.end.offset <= progress.offset
 					? again(index + 1)
 					: done(index),
 			);
-			const token = file.tokens[tokenIndex];
+			const token = file.syntax.tokens[tokenIndex];
 			const syntaxSpace =
 				token?.kind === "whitespace" ||
 				token?.kind === "newline" ||
@@ -62,8 +62,8 @@ export function formatDiagnostics(
 	}
 
 	const position = {
-		line: file.ast.source.eof.range.start.line,
-		character: file.ast.source.eof.range.start.character,
+		line: file.syntax.ast.source.eof.range.start.line,
+		character: file.syntax.ast.source.eof.range.start.character,
 	};
 
 	return appendItems(scanned.diagnostics, {

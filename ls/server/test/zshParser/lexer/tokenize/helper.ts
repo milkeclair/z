@@ -15,9 +15,9 @@ export function tokenSummaries(input: string, options?: TokenizeOptions) {
 		kind: token.kind,
 		value: token.value,
 		range: token.range,
-		quoted: token.quoted,
-		quoteKind: token.quoteKind,
-		operatorKind: token.operatorKind ?? null,
+		quoted: token.metadata.quoted,
+		quoteKind: token.metadata.quoteKind,
+		operatorKind: token.metadata.operatorKind ?? null,
 		sourceFile: token.sourceFile,
 	}));
 }

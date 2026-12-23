@@ -10,20 +10,30 @@ import type { IOState } from "../util/ioState";
 import type { TextDocument, TextDocuments } from "../vscode_type";
 
 type ServerState = {
-	readonly snapshot: FunctionSnapshot;
-	readonly diagnosticSnapshot: DiagnosticSnapshot;
-	readonly environment: ShellEnvironment;
-	readonly projectRoot: string;
-	readonly workspaceRoot: string;
-	readonly showPrivateFunctions: boolean;
-	readonly supportsRefresh: boolean;
-	readonly supportsWatchRegistration: boolean;
-	readonly watcherReady: boolean;
-	readonly stopped: boolean;
-	readonly stopRescan: (() => void) | undefined;
-	readonly pendingAnalysis: PendingAnalysis | null;
-	readonly analysisTimer: ReturnType<typeof setTimeout> | undefined;
-	readonly diagnosticsTimer: ReturnType<typeof setTimeout> | undefined;
+	readonly analysis: {
+		readonly snapshot: FunctionSnapshot;
+		readonly diagnosticSnapshot: DiagnosticSnapshot;
+		readonly environment: ShellEnvironment;
+	};
+	readonly workspace: {
+		readonly projectRoot: string;
+		readonly workspaceRoot: string;
+		readonly showPrivateFunctions: boolean;
+	};
+	readonly client: {
+		readonly supportsRefresh: boolean;
+		readonly supportsWatchRegistration: boolean;
+		readonly watcherReady: boolean;
+	};
+	readonly lifecycle: {
+		readonly stopped: boolean;
+		readonly stopRescan: (() => void) | undefined;
+	};
+	readonly schedule: {
+		readonly pendingAnalysis: PendingAnalysis | null;
+		readonly analysisTimer: ReturnType<typeof setTimeout> | undefined;
+		readonly diagnosticsTimer: ReturnType<typeof setTimeout> | undefined;
+	};
 };
 
 export type ServerContext = {
@@ -34,19 +44,26 @@ export type ServerContext = {
 
 export function createServerState(): ServerState {
 	return {
-		snapshot: createFunctionSnapshot(),
-		diagnosticSnapshot: createDiagnosticSnapshot(),
-		environment: emptyShellEnvironment(),
-		projectRoot: "",
-		workspaceRoot: "",
-		showPrivateFunctions: false,
-		supportsRefresh: false,
-		supportsWatchRegistration: false,
-		watcherReady: false,
-		stopped: false,
-		stopRescan: undefined,
-		pendingAnalysis: null,
-		analysisTimer: undefined,
-		diagnosticsTimer: undefined,
+		analysis: {
+			snapshot: createFunctionSnapshot(),
+			diagnosticSnapshot: createDiagnosticSnapshot(),
+			environment: emptyShellEnvironment(),
+		},
+		workspace: {
+			projectRoot: "",
+			workspaceRoot: "",
+			showPrivateFunctions: false,
+		},
+		client: {
+			supportsRefresh: false,
+			supportsWatchRegistration: false,
+			watcherReady: false,
+		},
+		lifecycle: { stopped: false, stopRescan: undefined },
+		schedule: {
+			pendingAnalysis: null,
+			analysisTimer: undefined,
+			diagnosticsTimer: undefined,
+		},
 	};
 }

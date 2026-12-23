@@ -75,16 +75,13 @@ function readHereDocument({
 
 	const body = advance(cursor, bodyEnd - start.offset);
 	const metadata = { ...request, closed: delimiterStart >= 0 };
-	const bodyToken = {
-		...createToken({
-			kind: "hereDocBody",
-			value: body.value,
-			sourceFile,
-			start,
-			end: position(body.cursor),
-		}),
-		hereDoc: metadata,
-	};
+	const bodyToken = createToken({
+		kind: "hereDocBody",
+		value: body.value,
+		sourceFile,
+		range: { start, end: position(body.cursor) },
+		metadata: { hereDoc: metadata },
+	});
 
 	if (delimiterStart < 0) {
 		return {
@@ -102,16 +99,13 @@ function readHereDocument({
 	}
 
 	const ending = advance(body.cursor, delimiterEnd - delimiterStart);
-	const endToken = {
-		...createToken({
-			kind: "hereDocEnd",
-			value: ending.value,
-			sourceFile,
-			start: position(body.cursor),
-			end: position(ending.cursor),
-		}),
-		hereDoc: metadata,
-	};
+	const endToken = createToken({
+		kind: "hereDocEnd",
+		value: ending.value,
+		sourceFile,
+		range: { start: position(body.cursor), end: position(ending.cursor) },
+		metadata: { hereDoc: metadata },
+	});
 
 	return {
 		cursor: ending.cursor,

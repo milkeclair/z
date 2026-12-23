@@ -122,7 +122,7 @@ function readOptionalParens(parserState: ParseState): ParenthesisResult {
 	const current = skipTrivia(parserState);
 	const openParen = currentToken(current);
 
-	if (openParen.operatorKind !== "leftParen") {
+	if (openParen.metadata.operatorKind !== "leftParen") {
 		return {
 			parentheses: { open: null, close: null },
 			parserState: current,
@@ -139,7 +139,7 @@ function readCloseParen(
 	const closeState = skipTrivia(advanceState(parserState));
 	const closeParen = currentToken(closeState);
 
-	if (closeParen.operatorKind === "rightParen") {
+	if (closeParen.metadata.operatorKind === "rightParen") {
 		return {
 			parentheses: { open: openParen.range, close: closeParen.range },
 			parserState: advanceState(closeState),

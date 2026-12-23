@@ -31,7 +31,7 @@ export function projectFunctions(
 } {
 	const entries: readonly (readonly [ZshFileHydration, FunctionProjection])[] =
 		[...hydrator.files.values()]
-			.filter((entry) => entry.functions.length > 0)
+			.filter((entry) => entry.index.functions.length > 0)
 			.map((entry) => [
 				entry,
 				previous.get(entry) ?? projectFileFunctions(entry),
@@ -52,11 +52,11 @@ export function projectFunctions(
 export function projectFileFunctions(
 	entry: ZshFileHydration,
 ): FunctionProjection {
-	const uri = pathToFileURL(entry.sourceFile).href;
-	const definitions = new Set(entry.functions.map((fn) => fn.definition));
+	const uri = pathToFileURL(entry.origin.sourceFile).href;
+	const definitions = new Set(entry.index.functions.map((fn) => fn.definition));
 	const projected = [...definitions].flatMap((definition) => {
 		const documentation = documentationOf(definition);
-		const args = (documentation?.parameters ?? [])
+		const args = (documentation?.sections.parameters ?? [])
 			.toReversed()
 			.map(legacyArgument)
 			.toSorted((left, right) => {
@@ -76,7 +76,7 @@ export function projectFileFunctions(
 		return definition.header.names.map((word) => {
 			const info = {
 				name: word.raw,
-				file: entry.file,
+				file: entry.origin.file,
 				line: word.range.start.line + 1,
 				args,
 				documentation: view,
@@ -99,10 +99,12 @@ export function projectFileFunctions(
 
 function legacyArgument(parameter: ParameterDoc): FuncArg {
 	const common = {
-		optional: parameter.optional,
-		...(parameter.valueType ? { valueType: parameter.valueType } : {}),
-		...(parameter.literalValues
-			? { literalValues: parameter.literalValues }
+		optional: parameter.annotation.optional,
+		...(parameter.annotation.valueType
+			? { valueType: parameter.annotation.valueType }
+			: {}),
+		...(parameter.annotation.literalValues
+			? { literalValues: parameter.annotation.literalValues }
 			: {}),
 	};
 
@@ -111,7 +113,7 @@ function legacyArgument(parameter: ParameterDoc): FuncArg {
 			return {
 				...common,
 				position: parameter.position,
-				name: parameter.description,
+				name: parameter.annotation.description,
 				isNamed: false,
 			};
 		case "namedParameterDoc":
@@ -136,12 +138,12 @@ function legacyDocumentation(
 ): Result {
 	return {
 		description:
-			documentation?.description
+			documentation?.sections.description
 				.map((line) => line.text)
 				.join("\n")
 				.trim() ?? "",
 		parameters:
-			documentation?.parameters.map((parameter) => ({
+			documentation?.sections.parameters.map((parameter) => ({
 				name:
 					"$" +
 					(parameter.kind === "positionalParameterDoc"
@@ -149,11 +151,13 @@ function legacyDocumentation(
 						: parameter.kind === "namedParameterDoc"
 							? parameter.name
 							: parameter.parameter),
-				description: parameter.description,
+				description: parameter.annotation.description,
 			})) ?? [],
-		reply: documentation?.reply?.text ?? "",
-		return: documentation?.returns?.text ?? "",
+		reply: documentation?.sections.reply?.text ?? "",
+		return: documentation?.sections.returns?.text ?? "",
 		example:
-			documentation?.examples.map((example) => example.text).join("\n\n") ?? "",
+			documentation?.sections.examples
+				.map((example) => example.text)
+				.join("\n\n") ?? "",
 	};
 }

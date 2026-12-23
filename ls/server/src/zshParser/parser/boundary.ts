@@ -4,18 +4,18 @@ export function isCommandBoundary(token: Token): boolean {
 	return (
 		token.kind === "eof" ||
 		token.kind === "newline" ||
-		token.operatorKind === "semicolon" ||
-		token.operatorKind === "background" ||
-		token.operatorKind === "backgroundPipe" ||
-		token.operatorKind === "backgroundBang" ||
-		token.operatorKind === "andIf" ||
-		token.operatorKind === "orIf" ||
-		token.operatorKind === "pipe" ||
-		token.operatorKind === "pipeErr" ||
-		token.operatorKind === "rightBrace" ||
-		token.operatorKind === "rightParen" ||
-		token.operatorKind === "doubleSemicolon" ||
-		token.operatorKind === "caseFallthrough" ||
-		token.operatorKind === "caseContinue"
+		token.metadata.operatorKind === "semicolon" ||
+		token.metadata.operatorKind === "background" ||
+		token.metadata.operatorKind === "backgroundPipe" ||
+		token.metadata.operatorKind === "backgroundBang" ||
+		token.metadata.operatorKind === "andIf" ||
+		token.metadata.operatorKind === "orIf" ||
+		token.metadata.operatorKind === "pipe" ||
+		token.metadata.operatorKind === "pipeErr" ||
+		token.metadata.operatorKind === "rightBrace" ||
+		token.metadata.operatorKind === "rightParen" ||
+		token.metadata.operatorKind === "doubleSemicolon" ||
+		token.metadata.operatorKind === "caseFallthrough" ||
+		token.metadata.operatorKind === "caseContinue"
 	);
 }

@@ -30,14 +30,11 @@ export function createParseState(
 		createEofToken(sourceFile, ZeroPosition);
 
 	return {
-		nesting,
-		stopped: false,
+		control: { nesting, stopped: false },
 		comments: createCommentContext(normalized, options.comments),
-		tokens: normalized,
+		input: { tokens: normalized, sourceFile, eof },
 		index: 0,
-		sourceFile,
 		diagnostics: [],
-		eof,
 	};
 }
 
@@ -66,8 +63,6 @@ function createEofToken(sourceFile: string, position: SourcePosition): Token {
 			start: position,
 			end: position,
 		},
-		quoted: false,
-		quoteKind: "none",
-		operatorKind: undefined,
+		metadata: { quoted: false, quoteKind: "none", operatorKind: undefined },
 	};
 }

@@ -236,7 +236,8 @@ function scopeUsage({
 		names: makeSet(),
 		all: false,
 		uncertain:
-			file.parserDiagnostics.length > 0 || file.lexerDiagnostics.length > 0,
+			file.diagnostics.parserDiagnostics.length > 0 ||
+			file.diagnostics.lexerDiagnostics.length > 0,
 	};
 }
 
@@ -245,7 +246,7 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
 		return [];
 	}
 
-	return (documentationOf(usage.definition)?.parameters ?? []).flatMap(
+	return (documentationOf(usage.definition)?.sections.parameters ?? []).flatMap(
 		(parameter): readonly Diagnostics[] => {
 			const used =
 				parameter.kind === "positionalParameterDoc"
@@ -269,7 +270,7 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
 				{
 					severity: DiagnosticSeverity.Warning,
 					code: "unused-argument",
-					range: protocolRange(parameter.markerRange),
+					range: protocolRange(parameter.annotation.markerRange),
 					message: "Argument '" + name + "' is never used.",
 					source: "z-ls",
 				},
@@ -372,7 +373,7 @@ function collectNodeFacts({
 
 function syntaxDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
 	return [
-		...file.lexerDiagnostics.map(
+		...file.diagnostics.lexerDiagnostics.map(
 			(diagnostic): Diagnostics => ({
 				severity: DiagnosticSeverity.Error,
 				code: diagnostic.kind,
@@ -381,7 +382,7 @@ function syntaxDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
 				source: "z-ls/lexer",
 			}),
 		),
-		...file.parserDiagnostics.map(
+		...file.diagnostics.parserDiagnostics.map(
 			(diagnostic): Diagnostics => ({
 				severity: DiagnosticSeverity.Error,
 				code: diagnostic.kind,
@@ -390,7 +391,7 @@ function syntaxDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
 				source: "z-ls/parser",
 			}),
 		),
-		...file.hydrationDiagnostics.map(
+		...file.diagnostics.hydrationDiagnostics.map(
 			(diagnostic): Diagnostics => ({
 				severity: DiagnosticSeverity.Warning,
 				code: diagnostic.kind,
@@ -416,7 +417,7 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
 		},
 	};
 
-	const facts = foldAst(file.ast, initial, (previous, node, depth) => ({
+	const facts = foldAst(file.syntax.ast, initial, (previous, node, depth) => ({
 		traversal: collectNodeFacts({ file, previous, node, depth }),
 	}));
 

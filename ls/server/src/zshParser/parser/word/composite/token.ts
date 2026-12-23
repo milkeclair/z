@@ -23,7 +23,7 @@ export function startsProcessSubstitution(
 	return Boolean(
 		token &&
 			["<", ">", "="].includes(token.value) &&
-			next?.operatorKind === "leftParen" &&
+			next?.metadata.operatorKind === "leftParen" &&
 			areAdjacentTokens(token, next),
 	);
 }
@@ -34,7 +34,7 @@ export function startsParenthesizedWord(
 	index: number,
 ): boolean {
 	return (
-		tokens[index]?.operatorKind === "leftParen" &&
+		tokens[index]?.metadata.operatorKind === "leftParen" &&
 		nestedOperatorEnd({
 			tokens,
 			index,
@@ -68,7 +68,7 @@ function readWordSegment(
 		return { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
 	}
 
-	if (token.operatorKind === "leftParen") {
+	if (token.metadata.operatorKind === "leftParen") {
 		const end = nestedOperatorEnd({
 			tokens,
 			index,
@@ -99,9 +99,10 @@ function readWordSegment(
 	if (
 		next &&
 		areAdjacentTokens(token, next) &&
-		(next.operatorKind === "leftParen" || next.operatorKind === "leftBrace")
+		(next.metadata.operatorKind === "leftParen" ||
+			next.metadata.operatorKind === "leftBrace")
 	) {
-		const brace = next.operatorKind === "leftBrace";
+		const brace = next.metadata.operatorKind === "leftBrace";
 		const end = nestedOperatorEnd({
 			tokens,
 			index: index + 1,
@@ -120,7 +121,8 @@ function readWordSegment(
 			: { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
 	}
 
-	return next?.operatorKind === "conditionEnd" && areAdjacentTokens(token, next)
+	return next?.metadata.operatorKind === "conditionEnd" &&
+		areAdjacentTokens(token, next)
 		? { tokens: [token, next], nextIndex: index + 2 }
 		: { tokens: [token], nextIndex: index + 1 };
 }

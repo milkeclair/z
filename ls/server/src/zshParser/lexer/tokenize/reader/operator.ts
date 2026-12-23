@@ -24,9 +24,8 @@ export function readOperator({
 			kind: "operator",
 			value: result.value,
 			sourceFile,
-			start,
-			end: position(result.cursor),
-			operatorKind: operator.kind,
+			range: { start, end: position(result.cursor) },
+			metadata: { operatorKind: operator.kind },
 		}),
 		cursor: result.cursor,
 	};

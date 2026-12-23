@@ -14,14 +14,18 @@ export type ParseStateOptions = ParseOptions & {
 };
 
 export type ParseState = {
-	readonly nesting: NestingState;
-	readonly stopped: boolean;
+	readonly control: {
+		readonly nesting: NestingState;
+		readonly stopped: boolean;
+	};
 	readonly comments: CommentContext;
-	readonly tokens: readonly Token[];
+	readonly input: {
+		readonly tokens: readonly Token[];
+		readonly sourceFile: string;
+		readonly eof: Token;
+	};
 	readonly index: number;
-	readonly sourceFile: string;
 	readonly diagnostics: readonly ParserDiagnostic[];
-	readonly eof: Token;
 };
 
 export type NodeResult<Node> = {

@@ -32,7 +32,9 @@ function readSubstitutionBody({
 	const prefix = raw[0] === "`" ? 1 : 2;
 	const closed = raw.endsWith(prefix === 1 ? "`" : ")");
 	const content = raw.slice(prefix, closed ? -1 : undefined);
-	const lexed = Lexer.tokenize(content, { sourceFile: parserState.sourceFile });
+	const lexed = Lexer.tokenize(content, {
+		sourceFile: parserState.input.sourceFile,
+	});
 	const tokens = lexed.tokens.map((token) => ({
 		...token,
 		range: rangeWithinText({
@@ -41,28 +43,33 @@ function readSubstitutionBody({
 			startOffset: token.range.start.offset + prefix,
 			endOffset: token.range.end.offset + prefix,
 		}),
-		hereDoc: token.hereDoc
-			? {
-					...token.hereDoc,
-					operatorOffset:
-						token.hereDoc.operatorOffset + range.start.offset + prefix,
-				}
-			: undefined,
+		metadata: {
+			...token.metadata,
+			hereDoc: token.metadata.hereDoc
+				? {
+						...token.metadata.hereDoc,
+						operatorOffset:
+							token.metadata.hereDoc.operatorOffset +
+							range.start.offset +
+							prefix,
+					}
+				: undefined,
+		},
 	}));
 
 	const parsed = parseWithContext(tokens, {
-		sourceFile: parserState.sourceFile,
+		sourceFile: parserState.input.sourceFile,
 		comments,
 		nesting: {
-			depth: parserState.nesting.depth + 1,
-			limit: parserState.nesting.limit,
+			depth: parserState.control.nesting.depth + 1,
+			limit: parserState.control.nesting.limit,
 		},
 	});
 	const lexical = lexed.diagnostics.map(
 		(diagnostic): ParserDiagnostic => ({
 			kind: "unexpectedToken",
 			message: diagnostic.message,
-			sourceFile: parserState.sourceFile,
+			sourceFile: parserState.input.sourceFile,
 			range: rangeWithinText({
 				range,
 				text: raw,
@@ -77,7 +84,7 @@ function readSubstitutionBody({
 				{
 					kind: "missingClosingParen",
 					message: "Missing substitution closing parenthesis",
-					sourceFile: parserState.sourceFile,
+					sourceFile: parserState.input.sourceFile,
 					range,
 				},
 			];
@@ -91,7 +98,7 @@ function readSubstitutionBody({
 
 export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 	const result = readWordTokens({
-		tokens: parserState.tokens,
+		tokens: parserState.input.tokens,
 		index: parserState.index,
 		collected: [],
 	});
@@ -134,9 +141,14 @@ export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 		parserState: {
 			...next,
 			comments: parsed.comments,
-			stopped:
-				next.stopped ||
-				parsed.diagnostics.some((item) => item.kind === "nestingLimitExceeded"),
+			control: {
+				...next.control,
+				stopped:
+					next.control.stopped ||
+					parsed.diagnostics.some(
+						(item) => item.kind === "nestingLimitExceeded",
+					),
+			},
 			diagnostics: [...next.diagnostics, ...parsed.diagnostics],
 		},
 	};

@@ -15,7 +15,7 @@ function hydrate(comment: string) {
 	return {
 		content,
 		file,
-		documentation: documentationOf(file.functions[0].definition),
+		documentation: documentationOf(file.index.functions[0].definition),
 	};
 }
 
@@ -28,16 +28,18 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.hydrationDiagnostics).toEqual([]);
-			expect(result.documentation?.parameters).toMatchObject([
+			expect(result.file.diagnostics.hydrationDiagnostics).toEqual([]);
+			expect(result.documentation?.sections.parameters).toMatchObject([
 				{
 					kind,
-					optional,
-					valueType: "code",
-					description: "commands to execute",
+					annotation: {
+						optional,
+						valueType: "code",
+						description: "commands to execute",
+					},
 				},
 			]);
-			const parameter = result.documentation?.parameters[0];
+			const parameter = result.documentation?.sections.parameters[0];
 
 			expect(
 				parameter &&
@@ -55,16 +57,18 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.hydrationDiagnostics).toEqual([]);
-			expect(result.documentation?.parameters).toMatchObject([
+			expect(result.file.diagnostics.hydrationDiagnostics).toEqual([]);
+			expect(result.documentation?.sections.parameters).toMatchObject([
 				{
 					kind,
-					optional,
-					valueType: "code",
-					description: "commands to execute",
+					annotation: {
+						optional,
+						valueType: "code",
+						description: "commands to execute",
+					},
 				},
 			]);
-			const parameter = result.documentation?.parameters[0];
+			const parameter = result.documentation?.sections.parameters[0];
 
 			expect(
 				parameter &&
@@ -82,16 +86,18 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.hydrationDiagnostics).toEqual([]);
-			expect(result.documentation?.parameters).toMatchObject([
+			expect(result.file.diagnostics.hydrationDiagnostics).toEqual([]);
+			expect(result.documentation?.sections.parameters).toMatchObject([
 				{
 					kind,
-					optional,
-					valueType: "code",
-					description: "commands to execute",
+					annotation: {
+						optional,
+						valueType: "code",
+						description: "commands to execute",
+					},
 				},
 			]);
-			const parameter = result.documentation?.parameters[0];
+			const parameter = result.documentation?.sections.parameters[0];
 
 			expect(
 				parameter &&
@@ -109,16 +115,18 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.hydrationDiagnostics).toEqual([]);
-			expect(result.documentation?.parameters).toMatchObject([
+			expect(result.file.diagnostics.hydrationDiagnostics).toEqual([]);
+			expect(result.documentation?.sections.parameters).toMatchObject([
 				{
 					kind,
-					optional,
-					valueType: "code",
-					description: "commands to execute",
+					annotation: {
+						optional,
+						valueType: "code",
+						description: "commands to execute",
+					},
 				},
 			]);
-			const parameter = result.documentation?.parameters[0];
+			const parameter = result.documentation?.sections.parameters[0];
 
 			expect(
 				parameter &&
@@ -134,39 +142,41 @@ describe("parseFunctionDocumentation", () => {
 				"# $behavior? [code | 'call_original' | \"disabled\"]: commands to execute",
 			);
 
-			expect(result.file.hydrationDiagnostics).toEqual([]);
-			expect(result.documentation?.parameters[0]).toMatchObject({
-				valueType: "code",
-				literalValues: ["call_original", "disabled"],
+			expect(result.file.diagnostics.hydrationDiagnostics).toEqual([]);
+			expect(result.documentation?.sections.parameters[0]).toMatchObject({
+				annotation: {
+					valueType: "code",
+					literalValues: ["call_original", "disabled"],
+				},
 			});
 		});
 
 		test("引用されていない許可値を文書診断にする", () => {
 			const comment = "# $code [code | unquoted]: commands";
 
-			expect(hydrate(comment).file.hydrationDiagnostics).toMatchObject([
-				{ kind: "invalidParameterDoc" },
-			]);
+			expect(
+				hydrate(comment).file.diagnostics.hydrationDiagnostics,
+			).toMatchObject([{ kind: "invalidParameterDoc" }]);
 		});
 
 		test("閉じていない許可値を文書診断にする", () => {
 			const comment = "# $code [code | 'unfinished]: commands";
 
-			expect(hydrate(comment).file.hydrationDiagnostics).toMatchObject([
-				{ kind: "invalidParameterDoc" },
-			]);
+			expect(
+				hydrate(comment).file.diagnostics.hydrationDiagnostics,
+			).toMatchObject([{ kind: "invalidParameterDoc" }]);
 		});
 
 		test("通常の説明文へ型を追加しない", () => {
 			const result = hydrate("# $text?: [code] is ordinary description text");
 
-			expect(result.file.hydrationDiagnostics).toEqual([]);
-			expect(result.documentation?.parameters[0]).not.toHaveProperty(
+			expect(result.file.diagnostics.hydrationDiagnostics).toEqual([]);
+			expect(result.documentation?.sections.parameters[0]).not.toHaveProperty(
 				"valueType",
 			);
-			expect(result.documentation?.parameters[0].description).toBe(
-				"[code] is ordinary description text",
-			);
+			expect(
+				result.documentation?.sections.parameters[0].annotation.description,
+			).toBe("[code] is ordinary description text");
 		});
 
 		test("未対応の型を文書診断にする", () => {
@@ -174,8 +184,8 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.parserDiagnostics).toEqual([]);
-			expect(result.file.hydrationDiagnostics).toMatchObject([
+			expect(result.file.diagnostics.parserDiagnostics).toEqual([]);
+			expect(result.file.diagnostics.hydrationDiagnostics).toMatchObject([
 				{ kind: "invalidParameterDoc" },
 			]);
 		});
@@ -185,8 +195,8 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.parserDiagnostics).toEqual([]);
-			expect(result.file.hydrationDiagnostics).toMatchObject([
+			expect(result.file.diagnostics.parserDiagnostics).toEqual([]);
+			expect(result.file.diagnostics.hydrationDiagnostics).toMatchObject([
 				{ kind: "invalidParameterDoc" },
 			]);
 		});
@@ -196,8 +206,8 @@ describe("parseFunctionDocumentation", () => {
 
 			const result = hydrate(comment);
 
-			expect(result.file.parserDiagnostics).toEqual([]);
-			expect(result.file.hydrationDiagnostics).toMatchObject([
+			expect(result.file.diagnostics.parserDiagnostics).toEqual([]);
+			expect(result.file.diagnostics.hydrationDiagnostics).toMatchObject([
 				{ kind: "invalidParameterDoc" },
 			]);
 		});
@@ -205,8 +215,10 @@ describe("parseFunctionDocumentation", () => {
 		test("example内の型宣言を引数へ混ぜない", () => {
 			const result = hydrate("# example:\n#   $code [code]: example only");
 
-			expect(result.documentation?.parameters).toEqual([]);
-			expect(result.documentation?.examples[0].text).toContain("[code]");
+			expect(result.documentation?.sections.parameters).toEqual([]);
+			expect(result.documentation?.sections.examples[0].text).toContain(
+				"[code]",
+			);
 		});
 	});
 });

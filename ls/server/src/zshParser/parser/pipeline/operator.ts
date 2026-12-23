@@ -15,7 +15,7 @@ export function createPipelineOperator(
 export function pipelineOperatorType(
 	token: Token,
 ): PipelineOperatorNode["type"] | null {
-	const type = token.operatorKind;
+	const type = token.metadata.operatorKind;
 
 	if (type === "pipe" || type === "pipeErr") {
 		return type;

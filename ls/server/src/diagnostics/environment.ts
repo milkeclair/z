@@ -8,12 +8,14 @@ const MAX_OUTPUT_BYTES = 2_097_152;
 export type ShellEnvironment =
 	| {
 			readonly kind: "available";
-			readonly commands: ReadonlySet<string>;
-			readonly builtins: ReadonlySet<string>;
-			readonly aliases: ReadonlySet<string>;
-			readonly globalAliases: ReadonlySet<string>;
-			readonly suffixAliases: ReadonlySet<string>;
-			readonly functions: ReadonlySet<string>;
+			readonly symbols: {
+				readonly commands: ReadonlySet<string>;
+				readonly builtins: ReadonlySet<string>;
+				readonly aliases: ReadonlySet<string>;
+				readonly globalAliases: ReadonlySet<string>;
+				readonly suffixAliases: ReadonlySet<string>;
+				readonly functions: ReadonlySet<string>;
+			};
 			readonly commandBuiltins: boolean;
 	  }
 	| {
@@ -125,7 +127,7 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
 
 	return parsed.valid
 		? {
-				...parsed.tables,
+				symbols: parsed.tables,
 				kind: "available",
 				commandBuiltins: parsed.commandBuiltins,
 			}

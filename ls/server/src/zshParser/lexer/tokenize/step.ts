@@ -38,20 +38,22 @@ type TokenReadResult = ReadResult<TokenizeStepValue>;
 export function readTokenizeStep(input: TokenizeStepInput): TokenizeState {
 	const { scanState, sourceFile } = input;
 	const result = readNext(input);
-	const context = scanState.context.readHereDocs
+	const context = scanState.context.heredocs.readHereDocs
 		? {
 				...scanState.context,
 				previous: result.value.tokens.at(-1) ?? scanState.context.previous,
-				pendingHereDocs: [],
-				awaitingHereDoc: null,
-				readHereDocs: false,
+				heredocs: {
+					pendingHereDocs: [],
+					awaitingHereDoc: null,
+					readHereDocs: false,
+				},
 			}
 		: result.value.tokens.reduce(advanceLexicalContext, scanState.context);
 	const closesContext = result.value.tokens.some(
-		(token) => token.operatorKind === scanState.context.close,
+		(token) => token.metadata.operatorKind === scanState.context.close,
 	);
 	const unclosed: readonly LexerDiagnostic[] = closesContext
-		? scanState.context.pendingHereDocs.map((request) => ({
+		? scanState.context.heredocs.pendingHereDocs.map((request) => ({
 				kind: "unclosedHereDocument",
 				message: "Missing here-document delimiter " + request.delimiter,
 				sourceFile,
@@ -103,8 +105,7 @@ function lineToken({
 		kind,
 		value: result.value,
 		sourceFile,
-		start: position(cursor),
-		end: position(result.cursor),
+		range: { start: position(cursor), end: position(result.cursor) },
 	});
 
 	return { cursor: result.cursor, value: { tokens: [token], diagnostics: [] } };
@@ -133,10 +134,10 @@ function readNext({
 	reader,
 	isWordBoundary,
 }: TokenizeStepInput): TokenReadResult {
-	if (scanState.context.readHereDocs) {
+	if (scanState.context.heredocs.readHereDocs) {
 		const result = readHereDocuments({
 			cursor: scanState.cursor,
-			requests: scanState.context.pendingHereDocs,
+			requests: scanState.context.heredocs.pendingHereDocs,
 			sourceFile,
 		});
 
@@ -148,7 +149,7 @@ function readNext({
 
 	const cursor = scanState.cursor;
 	const start = position(cursor);
-	const pendingHeader = scanState.context.awaitingHereDoc;
+	const pendingHeader = scanState.context.heredocs.awaitingHereDoc;
 	const header = pendingHeader
 		? hereDocHeader(cursor.text, pendingHeader.operatorOffset)
 		: null;
@@ -213,8 +214,7 @@ function readNext({
 					kind: "word",
 					value: result.value,
 					sourceFile,
-					start,
-					end: position(result.cursor),
+					range: { start, end: position(result.cursor) },
 				}),
 			});
 		}

@@ -6,21 +6,26 @@ export type WordContext = {
 };
 
 export type WordSegment = WordContext & {
-	readonly literalEnds?: ReadonlyMap<number, number>;
-	readonly processStarts?: ReadonlySet<number>;
-	readonly text: string;
-	readonly range: SourceRange;
-	readonly quoted: boolean;
-	readonly quoteKind: QuoteKind;
-	readonly start: number;
-	readonly end: number;
+	readonly expansions: {
+		readonly literalEnds?: ReadonlyMap<number, number>;
+		readonly processStarts?: ReadonlySet<number>;
+	};
+	readonly source: {
+		readonly text: string;
+		readonly range: SourceRange;
+		readonly quoted: boolean;
+		readonly quoteKind: QuoteKind;
+	};
+	readonly bounds: { readonly start: number; readonly end: number };
 };
 
 export type WordPartState = WordSegment & {
-	readonly index: number;
-	readonly literalStart: number;
-	readonly quote: "none" | "single" | "double" | "dollarSingle";
-	readonly parts: ReadonlyArray<WordPartNode>;
+	readonly scan: {
+		readonly index: number;
+		readonly literalStart: number;
+		readonly quote: "none" | "single" | "double" | "dollarSingle";
+		readonly parts: ReadonlyArray<WordPartNode>;
+	};
 };
 
 export type ExpansionReadResult = {
@@ -38,11 +43,13 @@ export function tokenSegment({
 	readonly end: number;
 }): WordSegment {
 	return {
-		text: token.value,
-		range: token.range,
-		quoted: token.quoted,
-		quoteKind: token.quoteKind,
-		start,
-		end,
+		source: {
+			text: token.value,
+			range: token.range,
+			quoted: token.metadata.quoted,
+			quoteKind: token.metadata.quoteKind,
+		},
+		bounds: { start, end },
+		expansions: {},
 	};
 }

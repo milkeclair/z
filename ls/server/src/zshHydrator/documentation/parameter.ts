@@ -66,24 +66,26 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
 
 	const valueType: "code" | undefined = annotation ? "code" : undefined;
 	const base = {
-		...(valueType
-			? {
-					valueType,
-					...(annotation?.literalValues.length
-						? { literalValues: annotation.literalValues }
-						: {}),
-				}
-			: {}),
 		range: comment.range,
 		raw: comment.text,
-		optional,
-		description: text.slice(cursor + 1).trim(),
-		markerRange: rangeWithinText({
-			range: comment.range,
-			text: comment.text,
-			startOffset: payload.start,
-			endOffset: payload.start + markerEnd,
-		}),
+		annotation: {
+			...(valueType
+				? {
+						valueType,
+						...(annotation?.literalValues.length
+							? { literalValues: annotation.literalValues }
+							: {}),
+					}
+				: {}),
+			optional,
+			description: text.slice(cursor + 1).trim(),
+			markerRange: rangeWithinText({
+				range: comment.range,
+				text: comment.text,
+				startOffset: payload.start,
+				endOffset: payload.start + markerEnd,
+			}),
+		},
 	};
 
 	if (isDigit(first)) {

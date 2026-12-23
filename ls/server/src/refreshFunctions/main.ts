@@ -80,10 +80,10 @@ export function refreshFunctions(input: RefreshInput): readonly Func[] {
 
 function sameFunctionFiles(left: ZshHydrator, right: ZshHydrator): boolean {
 	const before = [...left.files.values()].filter(
-		(entry) => entry.functions.length > 0,
+		(entry) => entry.index.functions.length > 0,
 	);
 	const after = [...right.files.values()].filter(
-		(entry) => entry.functions.length > 0,
+		(entry) => entry.index.functions.length > 0,
 	);
 
 	return (

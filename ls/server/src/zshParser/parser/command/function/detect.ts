@@ -12,13 +12,15 @@ export function startsFunctionDefinition(parserState: ParseState): boolean {
 	if (isFunctionKeyword(token)) {
 		return true;
 	} else {
-		return shellHeaderEnd(parserState.tokens, parserState.index) !== null;
+		return shellHeaderEnd(parserState.input.tokens, parserState.index) !== null;
 	}
 }
 
 export function isFunctionKeyword(token: Token): boolean {
 	return (
-		token.kind === "word" && !token.quoted && token.value === FunctionKeyword
+		token.kind === "word" &&
+		!token.metadata.quoted &&
+		token.value === FunctionKeyword
 	);
 }
 
@@ -38,13 +40,13 @@ function shellHeaderEnd(
 		const openIndex = nextInlineSyntax(tokens, names.index);
 		const openParen = tokens[openIndex];
 
-		if (openParen?.operatorKind !== "leftParen") {
+		if (openParen?.metadata.operatorKind !== "leftParen") {
 			return null;
 		} else {
 			const closeIndex = nextInlineSyntax(tokens, openIndex + 1);
 			const closeParen = tokens[closeIndex];
 
-			if (closeParen?.operatorKind === "rightParen") {
+			if (closeParen?.metadata.operatorKind === "rightParen") {
 				return closeIndex;
 			} else {
 				return null;

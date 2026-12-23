@@ -48,15 +48,15 @@ export function resolveFunction({
 		(current) => {
 			if (current.program) {
 				const local = closest(
-					current.program.targets.get(name) ?? [],
+					current.program.scope.targets.get(name) ?? [],
 					current.offset,
 				);
 
 				return local
 					? done(local)
 					: again({
-							program: current.program.parent,
-							offset: current.program.word.range.start.offset,
+							program: current.program.nesting.parent,
+							offset: current.program.sourceText.word.range.start.offset,
 						});
 			}
 
@@ -67,7 +67,7 @@ export function resolveFunction({
 			}
 
 			const candidates = snapshot.targets.get(name) ?? [];
-			const uri = fileUri(cursor.file.sourceFile);
+			const uri = fileUri(cursor.file.origin.sourceFile);
 			const local = candidates.filter((candidate) => candidate.uri === uri);
 
 			return done(closest(local, current.offset) ?? candidates[0] ?? null);
@@ -96,8 +96,11 @@ export function candidateNames(
 	return loop<Names, ReadonlySet<string>>(initial, (current) =>
 		current.program
 			? again({
-					program: current.program.parent,
-					names: unionValues(current.names, current.program.targets.keys()),
+					program: current.program.nesting.parent,
+					names: unionValues(
+						current.names,
+						current.program.scope.targets.keys(),
+					),
 				})
 			: done(new Set(current.names)),
 	);
@@ -127,7 +130,7 @@ function declarationAt(
 		const name = literalWord(word);
 
 		return name
-			? ((cursor.program?.targets ?? cursor.targets ?? snapshot.targets)
+			? ((cursor.program?.scope.targets ?? cursor.targets ?? snapshot.targets)
 					.get(name)
 					?.find((target) => target.nameNode === word) ?? null)
 			: null;
@@ -154,7 +157,7 @@ export function ownerFunction(
 	for (const word of definition.header.names) {
 		const name = literalWord(word);
 		const target = name
-			? (cursor.program?.targets ?? cursor.targets ?? snapshot.targets)
+			? (cursor.program?.scope.targets ?? cursor.targets ?? snapshot.targets)
 					.get(name)
 					?.find((candidate) => candidate.definition === definition)
 			: null;

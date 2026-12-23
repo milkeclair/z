@@ -43,7 +43,7 @@ function previousSyntaxToken({
 	);
 
 	return loop<TokenSelection, TokenSelection>(
-		{ selected, token: tokenAtOffset(file.tokens, selected) },
+		{ selected, token: tokenAtOffset(file.syntax.tokens, selected) },
 		(current) => {
 			const token = current.token;
 
@@ -60,7 +60,10 @@ function previousSyntaxToken({
 
 			const selected = token.range.start.offset - 1;
 
-			return again({ selected, token: tokenAtOffset(file.tokens, selected) });
+			return again({
+				selected,
+				token: tokenAtOffset(file.syntax.tokens, selected),
+			});
 		},
 	);
 }
@@ -92,13 +95,14 @@ export function cursorAt({
 	}>(
 		(previous, candidate) => {
 			if (
-				candidate.root !== cached.file ||
-				(previous.program && candidate.depth <= previous.program.depth)
+				candidate.scope.root !== cached.file ||
+				(previous.program &&
+					candidate.nesting.depth <= previous.program.nesting.depth)
 			) {
 				return previous;
 			}
 
-			const mapped = codeOffset(candidate.source, inputOffset);
+			const mapped = codeOffset(candidate.mapping.source, inputOffset);
 
 			return mapped === null
 				? previous
@@ -107,15 +111,15 @@ export function cursorAt({
 		{ program: undefined, offset: inputOffset },
 	);
 	const { program, offset } = scoped;
-	const file = program?.file ?? cached.file;
-	const content = program?.content ?? cached.content;
-	const direct = locate(file.query, offset);
+	const file = program?.scope.file ?? cached.file;
+	const content = program?.sourceText.content ?? cached.content;
+	const direct = locate(file.index.query, offset);
 
 	if (direct?.kind === "comment") {
 		return null;
 	}
 
-	const token = tokenAtOffset(file.tokens, offset);
+	const token = tokenAtOffset(file.syntax.tokens, offset);
 	const previous =
 		token?.kind !== "word" ||
 		offset >= token.range.end.offset ||
@@ -135,7 +139,9 @@ export function cursorAt({
 	}
 
 	const location =
-		chosen.selected === offset ? direct : locate(file.query, chosen.selected);
+		chosen.selected === offset
+			? direct
+			: locate(file.index.query, chosen.selected);
 
 	if (location?.kind === "comment") {
 		return null;

@@ -51,31 +51,35 @@ export function createCompositeWord(
 		range: rangeFromTokens(tokens),
 		raw,
 		quoting: {
-			quoted: tokens.some((token) => token.quoted),
+			quoted: tokens.some((token) => token.metadata.quoted),
 			quoteKind: compositeQuoteKind(tokens),
 		},
 		parts: createWordParts({
-			literalEnds,
-			processStarts,
+			expansions: { literalEnds, processStarts },
 			...context,
-			text: raw,
-			range: rangeFromTokens(tokens),
-			start: 0,
-			end: raw.length,
-			quoted: tokens.some((token) => token.quoted),
-			quoteKind: compositeQuoteKind(tokens),
+			source: {
+				text: raw,
+				range: rangeFromTokens(tokens),
+				quoted: tokens.some((token) => token.metadata.quoted),
+				quoteKind: compositeQuoteKind(tokens),
+			},
+			bounds: { start: 0, end: raw.length },
 		}),
 	};
 }
 
 function compositeQuoteKind(tokens: readonly Token[]): QuoteKind {
-	const quoted = tokens.filter((token) => token.quoteKind !== "none");
+	const quoted = tokens.filter((token) => token.metadata.quoteKind !== "none");
 	const first = quoted[0];
 
 	if (!first) {
 		return "none";
-	} else if (quoted.every((token) => token.quoteKind === first.quoteKind)) {
-		return first.quoteKind;
+	} else if (
+		quoted.every(
+			(token) => token.metadata.quoteKind === first.metadata.quoteKind,
+		)
+	) {
+		return first.metadata.quoteKind;
 	} else {
 		return "mixed";
 	}

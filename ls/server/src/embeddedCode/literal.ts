@@ -26,8 +26,10 @@ type DecodeProgress = {
 	readonly quote: string;
 	readonly text: string;
 	readonly contentEnd: number;
-	readonly spans: SourceSpan[];
-	readonly bytes: EncodedByte[];
+	readonly buffers: {
+		readonly spans: SourceSpan[];
+		readonly bytes: EncodedByte[];
+	};
 };
 
 function emit({
@@ -43,10 +45,10 @@ function emit({
 }): DecodeProgress {
 	for (const char of text) {
 		const span = { start, end };
-		stepState.spans.push(span);
+		stepState.buffers.spans.push(span);
 
 		if (char.length === 2) {
-			stepState.spans.push({ start, end });
+			stepState.buffers.spans.push({ start, end });
 		}
 	}
 
@@ -54,12 +56,12 @@ function emit({
 }
 
 function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
-	if (stepState.bytes.length === 0) {
+	if (stepState.buffers.bytes.length === 0) {
 		return stepState;
 	}
 
 	try {
-		const bytes = stepState.bytes;
+		const bytes = stepState.buffers.bytes;
 		const text = new TextDecoder("utf-8", {
 			fatal: true,
 			ignoreBOM: true,
@@ -125,7 +127,7 @@ function readLiteralEscape(
 	}
 
 	if (escaped.byte) {
-		stepState.bytes.push({
+		stepState.buffers.bytes.push({
 			value: escaped.value.charCodeAt(0),
 			start: index,
 			end: escaped.end,
@@ -244,8 +246,7 @@ export function decodeLiteral(
 			quote: "",
 			text: "",
 			contentEnd: 0,
-			spans: draft.spans,
-			bytes: draft.bytes,
+			buffers: { spans: draft.spans, bytes: draft.bytes },
 		};
 
 		draft.literal = loop<DecodeProgress, LiteralText | null>(

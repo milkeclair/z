@@ -62,7 +62,7 @@ function readRepeatHeader(parserState: ParseState): LoopHeader {
 function readArithmeticHeader(parserState: ParseState): LoopHeader {
 	const start = parserState.index;
 	const end = findOperatorEnd({
-		tokens: parserState.tokens,
+		tokens: parserState.input.tokens,
 		index: parserState.index + 1,
 		endOperatorKind: "arithmeticEnd",
 	});
@@ -79,7 +79,7 @@ function readArithmeticHeader(parserState: ParseState): LoopHeader {
 		...diagnosed,
 		index:
 			end === null
-				? findLineBoundary(parserState.tokens, parserState.index + 1)
+				? findLineBoundary(parserState.input.tokens, parserState.index + 1)
 				: end + 1,
 	};
 	const tokens = tokenSlice({
@@ -161,8 +161,8 @@ function readValues(parserState: ParseState): {
 		if (
 			token.kind === "eof" ||
 			token.kind === "newline" ||
-			token.operatorKind === "semicolon" ||
-			token.operatorKind === "rightParen"
+			token.metadata.operatorKind === "semicolon" ||
+			token.metadata.operatorKind === "rightParen"
 		) {
 			return done({ parserState: progress.current, words: progress.words });
 		}
@@ -199,7 +199,7 @@ function readVariableHeader(
 
 	if (
 		!isWord(token, "in") &&
-		token.operatorKind !== "leftParen" &&
+		token.metadata.operatorKind !== "leftParen" &&
 		syntax !== "foreach"
 	) {
 		return base;
@@ -207,8 +207,8 @@ function readVariableHeader(
 
 	const values = readValues(skipTrivia(advanceState(current)));
 	const next =
-		token.operatorKind === "leftParen" &&
-		currentToken(values.parserState).operatorKind === "rightParen"
+		token.metadata.operatorKind === "leftParen" &&
+		currentToken(values.parserState).metadata.operatorKind === "rightParen"
 			? advanceState(values.parserState)
 			: values.parserState;
 
@@ -230,7 +230,7 @@ export function readIterationBody({
 	const header =
 		syntax === "repeat"
 			? readRepeatHeader(current)
-			: currentToken(current).operatorKind === "arithmeticStart"
+			: currentToken(current).metadata.operatorKind === "arithmeticStart"
 				? readArithmeticHeader(current)
 				: readVariableHeader(current, syntax);
 	const terms = skipCommandTerm(header.parserState);

@@ -107,7 +107,7 @@ function incrementalCases() {
 
 		expect(stat).not.toHaveBeenCalled();
 		expect(directories).not.toHaveBeenCalled();
-		expect(next.files.get("a.zsh")?.functions[0].name).toBe("edited");
+		expect(next.files.get("a.zsh")?.index.functions[0].name).toBe("edited");
 		expect(next.files.get("b.zsh")).toBe(previous.files.get("b.zsh"));
 		expect(
 			refreshZshHydrator({
@@ -144,8 +144,8 @@ function incrementalCases() {
 		]);
 		expect(directories).not.toHaveBeenCalled();
 		expect(next.files.get("b.zsh")).toBe(previous.files.get("b.zsh"));
-		expect(previous.files.get("a.zsh")?.functions[0].name).toBe("first");
-		expect(next.files.get("a.zsh")?.functions[0].name).toBe("changed");
+		expect(previous.files.get("a.zsh")?.index.functions[0].name).toBe("first");
+		expect(next.files.get("a.zsh")?.index.functions[0].name).toBe("changed");
 		parity(next);
 	});
 
@@ -210,7 +210,7 @@ function incrementalCases() {
 			changedPaths: [],
 		});
 
-		expect(closed.files.get("file.zsh")?.functions[0].name).toBe("saved");
+		expect(closed.files.get("file.zsh")?.index.functions[0].name).toBe("saved");
 		parity(closed);
 	});
 
@@ -248,7 +248,9 @@ function incrementalCases() {
 			changedPaths: [],
 		});
 
-		expect(closed.files.get("file.zsh")?.functions[0].name).toBeUndefined();
+		expect(
+			closed.files.get("file.zsh")?.index.functions[0].name,
+		).toBeUndefined();
 		parity(closed);
 	});
 
@@ -288,7 +290,9 @@ function incrementalCases() {
 			changedPaths: [],
 		});
 
-		expect(closed.files.get("file.zsh")?.functions[0].name).toBeUndefined();
+		expect(
+			closed.files.get("file.zsh")?.index.functions[0].name,
+		).toBeUndefined();
 		parity(closed);
 	});
 
@@ -435,6 +439,8 @@ function incrementalCases() {
 				changedPaths: ["file.zsh"],
 			}),
 		).toThrow(denied);
-		expect(previous.files.get("file.zsh")?.functions[0].name).toBe("helper");
+		expect(previous.files.get("file.zsh")?.index.functions[0].name).toBe(
+			"helper",
+		);
 	});
 }

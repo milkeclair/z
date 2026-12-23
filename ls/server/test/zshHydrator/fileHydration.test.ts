@@ -19,28 +19,27 @@ function fileHydrationCases() {
 			file: "x",
 			content: source,
 		});
-		const documentation = documentationOf(result.functions[0].definition);
+		const documentation = documentationOf(result.index.functions[0].definition);
 
-		expect(result.hydrationDiagnostics).toEqual([]);
-		expect(documentation?.parameters).toMatchObject([
+		expect(result.diagnostics.hydrationDiagnostics).toEqual([]);
+		expect(documentation?.sections.parameters).toMatchObject([
 			{
 				kind: "positionalParameterDoc",
 				position: 1,
-				description: "positional",
+				annotation: { description: "positional" },
 			},
 			{
 				kind: "namedParameterDoc",
 				name: "name",
-				optional: true,
-				description: "named",
+				annotation: { optional: true, description: "named" },
 			},
 		]);
 
-		for (const parameter of documentation?.parameters ?? []) {
+		for (const parameter of documentation?.sections.parameters ?? []) {
 			expect(
 				source.slice(
-					parameter.markerRange.start.offset,
-					parameter.markerRange.end.offset,
+					parameter.annotation.markerRange.start.offset,
+					parameter.annotation.markerRange.end.offset,
 				),
 			).toBe(parameter.kind === "positionalParameterDoc" ? "$1" : "$name");
 		}
@@ -55,7 +54,7 @@ function fileHydrationCases() {
 			file: "x",
 			content: source,
 		});
-		const directives = result.ast.comments.flatMap(directivesOf);
+		const directives = result.syntax.ast.comments.flatMap(directivesOf);
 
 		expect(directives).toMatchObject([
 			{
@@ -84,7 +83,7 @@ function fileHydrationCases() {
 			file: "x",
 			content: source,
 		});
-		const directives = result.ast.comments.flatMap(directivesOf);
+		const directives = result.syntax.ast.comments.flatMap(directivesOf);
 
 		expect(directives).toMatchObject([
 			{
@@ -117,12 +116,14 @@ function fileHydrationCases() {
 			file: "x",
 			content: source,
 		});
-		const documentation = documentationOf(result.functions[0].definition);
+		const documentation = documentationOf(result.index.functions[0].definition);
 
-		expect(documentation?.parameters).toEqual([]);
-		expect(documentation?.reply).toBeNull();
-		expect(documentation?.examples[0].text).toContain("REPLY: example output");
-		expect(result.ast.comments.flatMap(directivesOf)).toEqual([]);
+		expect(documentation?.sections.parameters).toEqual([]);
+		expect(documentation?.sections.reply).toBeNull();
+		expect(documentation?.sections.examples[0].text).toContain(
+			"REPLY: example output",
+		);
+		expect(result.syntax.ast.comments.flatMap(directivesOf)).toEqual([]);
 	});
 
 	test("制御コメントを付加しても構文診断を抑制しない", () => {
@@ -132,10 +133,10 @@ function fileHydrationCases() {
 			content: "helper() { # zls: ignore\n",
 		});
 
-		expect(result.parserDiagnostics.map((item) => item.kind)).toEqual([
-			"missingClosingBrace",
-		]);
-		expect(result.ast.comments.flatMap(directivesOf)).toHaveLength(1);
+		expect(
+			result.diagnostics.parserDiagnostics.map((item) => item.kind),
+		).toEqual(["missingClosingBrace"]);
+		expect(result.syntax.ast.comments.flatMap(directivesOf)).toHaveLength(1);
 	});
 
 	test("全関数名の定義を同じASTへの参照として保持する", () => {
@@ -160,40 +161,42 @@ function fileHydrationCases() {
 			].join("\n"),
 		});
 
-		expect(result.lexerDiagnostics).toEqual([]);
-		expect(result.parserDiagnostics).toEqual([]);
-		expect(result.hydrationDiagnostics).toEqual([]);
-		const definitions = findAll(result.ast, "functionDefinition");
+		expect(result.diagnostics.lexerDiagnostics).toEqual([]);
+		expect(result.diagnostics.parserDiagnostics).toEqual([]);
+		expect(result.diagnostics.hydrationDiagnostics).toEqual([]);
+		const definitions = findAll(result.syntax.ast, "functionDefinition");
 
-		expect(result.functions.map((fn) => fn.name)).toEqual(["helper", "other"]);
-		expect(result.functions[0].definition).toBe(definitions[0]);
-		expect(result.functions[1].definition).toBe(definitions[1]);
+		expect(result.index.functions.map((fn) => fn.name)).toEqual([
+			"helper",
+			"other",
+		]);
+		expect(result.index.functions[0].definition).toBe(definitions[0]);
+		expect(result.index.functions[1].definition).toBe(definitions[1]);
 		const documentation = documentationOf(definitions[0]);
 
-		expect(documentation?.parameters).toMatchObject([
+		expect(documentation?.sections.parameters).toMatchObject([
 			{
 				kind: "positionalParameterDoc",
 				position: 1,
-				description: "file path",
-				optional: false,
+				annotation: { description: "file path", optional: false },
 			},
 			{
 				kind: "namedParameterDoc",
 				name: "verbose",
-				description: "verbose mode",
-				optional: true,
+				annotation: { description: "verbose mode", optional: true },
 			},
 			{
 				kind: "restParameterDoc",
 				parameter: "@",
-				description: "remaining arguments",
-				optional: false,
+				annotation: { description: "remaining arguments", optional: false },
 			},
 		]);
-		expect(documentation?.reply?.text).toBe("result");
-		expect(documentation?.returns?.text).toBe("0|1");
-		expect(documentation?.examples[0].text).toContain("$2: example only");
-		const comments = result.ast.comments;
+		expect(documentation?.sections.reply?.text).toBe("result");
+		expect(documentation?.sections.returns?.text).toBe("0|1");
+		expect(documentation?.sections.examples[0].text).toContain(
+			"$2: example only",
+		);
+		const comments = result.syntax.ast.comments;
 		const example = comments.find((comment) =>
 			comment.text.includes("ignore example"),
 		);
@@ -208,7 +211,10 @@ function fileHydrationCases() {
 		const first = definitions[0].header.leadingDoc?.comments[0];
 
 		expect(first).toBe(comments[0]);
-		const location = locate(result.query, comments[0].range.start.offset + 2);
+		const location = locate(
+			result.index.query,
+			comments[0].range.start.offset + 2,
+		);
 
 		expect(location).toMatchObject({
 			kind: "comment",
@@ -223,18 +229,19 @@ function fileHydrationCases() {
 			file: "x",
 			content: source,
 		});
-		const again = hydrateAst(result.ast, source);
+		const again = hydrateAst(result.syntax.ast, source);
 
 		expect(
-			documentationOf(findAll(again, "functionDefinition")[0])?.parameters,
+			documentationOf(findAll(again, "functionDefinition")[0])?.sections
+				.parameters,
 		).toHaveLength(1);
-		expect(again).toEqual(result.ast);
-		const configured = hydrateAst(result.ast, source, {
+		expect(again).toEqual(result.syntax.ast);
+		const configured = hydrateAst(result.syntax.ast, source, {
 			directiveNamespaces: ["custom"],
 		});
 
 		expect(configured.comments.flatMap(directivesOf)).toEqual([]);
-		expect(result.ast.comments.flatMap(directivesOf)).toHaveLength(1);
+		expect(result.syntax.ast.comments.flatMap(directivesOf)).toHaveLength(1);
 	});
 
 	test("文書の不完全な引数タグは構文診断と区別する", () => {
@@ -244,8 +251,8 @@ function fileHydrationCases() {
 			content: "# $name? missing colon\nhelper() { : }\n",
 		});
 
-		expect(result.parserDiagnostics).toEqual([]);
-		expect(result.hydrationDiagnostics).toMatchObject([
+		expect(result.diagnostics.parserDiagnostics).toEqual([]);
+		expect(result.diagnostics.hydrationDiagnostics).toMatchObject([
 			{ kind: "invalidParameterDoc" },
 		]);
 	});
@@ -259,7 +266,7 @@ function fileHydrationCases() {
 			options: { directiveNamespaces: ["custom"] },
 		});
 
-		expect(result.ast.comments.flatMap(directivesOf)).toMatchObject([
+		expect(result.syntax.ast.comments.flatMap(directivesOf)).toMatchObject([
 			{
 				namespace: "custom",
 				command: "ignore",

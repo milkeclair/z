@@ -20,15 +20,15 @@ export function parseOpaqueCommand({
 	const open = currentToken(parserState);
 
 	if (
-		open.operatorKind !== "conditionStart" &&
-		open.operatorKind !== "arithmeticStart"
+		open.metadata.operatorKind !== "conditionStart" &&
+		open.metadata.operatorKind !== "arithmeticStart"
 	) {
 		return null;
 	}
 
-	const condition = open.operatorKind === "conditionStart";
+	const condition = open.metadata.operatorKind === "conditionStart";
 	const endIndex = findOperatorEnd({
-		tokens: parserState.tokens,
+		tokens: parserState.input.tokens,
 		index: parserState.index + 1,
 		endOperatorKind: condition ? "conditionEnd" : "arithmeticEnd",
 	});
@@ -43,7 +43,10 @@ export function parseOpaqueCommand({
 							: "Missing closing )) for arithmetic command",
 						tokens: [open],
 					}),
-					index: findLineBoundary(parserState.tokens, parserState.index + 1),
+					index: findLineBoundary(
+						parserState.input.tokens,
+						parserState.index + 1,
+					),
 				}
 			: advanceState(parserState, endIndex - parserState.index + 1);
 	const post =
@@ -65,13 +68,14 @@ export function parseOpaqueCommand({
 			expression: {
 				syntax: condition ? "condition" : "arithmetic",
 				open: open.range,
-				close: endIndex === null ? null : parserState.tokens[endIndex].range,
+				close:
+					endIndex === null ? null : parserState.input.tokens[endIndex].range,
 			},
 			range,
 			raw:
 				range.end.offset === headerRange.end.offset
 					? tokens.map((token) => token.value).join("")
-					: textForRange(parserState.tokens, range),
+					: textForRange(parserState.input.tokens, range),
 			postBodyRedirects: post.redirects,
 		},
 		parserState: post.parserState,

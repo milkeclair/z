@@ -12,8 +12,9 @@ import {
 
 function currentLanguageState(context: ServerContext) {
 	flushAnalysis(context);
-	const { snapshot, diagnosticSnapshot, showPrivateFunctions } =
-		context.serverState.read();
+	const { analysis, workspace } = context.serverState.read();
+	const { snapshot, diagnosticSnapshot } = analysis;
+	const { showPrivateFunctions } = workspace;
 
 	return { snapshot, diagnosticSnapshot, showPrivateFunctions };
 }

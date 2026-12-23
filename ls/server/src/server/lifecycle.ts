@@ -25,9 +25,12 @@ async function initializeServer(
 	const initialized = zInitialize(params);
 	serverState.update((previous) => ({
 		...previous,
-		projectRoot: initialized.projectRoot,
-		workspaceRoot: initialized.workspaceRoot,
-		snapshot: initialized.snapshot,
+		workspace: {
+			...previous.workspace,
+			projectRoot: initialized.projectRoot,
+			workspaceRoot: initialized.workspaceRoot,
+		},
+		analysis: { ...previous.analysis, snapshot: initialized.snapshot },
 	}));
 	const environment = await readShellEnvironment();
 
@@ -40,17 +43,27 @@ async function initializeServer(
 	const current = serverState.read();
 	serverState.replace({
 		...current,
-		environment,
-		diagnosticSnapshot: refreshDiagnosticSnapshot({
-			snapshot: current.snapshot,
+		analysis: {
+			...current.analysis,
 			environment,
-		}),
-		showPrivateFunctions: initialized.settings.completion.showPrivateFunctions,
-		supportsRefresh:
-			params.capabilities.workspace?.diagnostics?.refreshSupport === true,
-		supportsWatchRegistration:
-			params.capabilities.workspace?.didChangeWatchedFiles
-				?.dynamicRegistration === true,
+			diagnosticSnapshot: refreshDiagnosticSnapshot({
+				snapshot: current.analysis.snapshot,
+				environment,
+			}),
+		},
+		workspace: {
+			...current.workspace,
+			showPrivateFunctions:
+				initialized.settings.completion.showPrivateFunctions,
+		},
+		client: {
+			...current.client,
+			supportsRefresh:
+				params.capabilities.workspace?.diagnostics?.refreshSupport === true,
+			supportsWatchRegistration:
+				params.capabilities.workspace?.didChangeWatchedFiles
+					?.dynamicRegistration === true,
+		},
 	});
 
 	return initialized.serverCapabilities;
@@ -61,38 +74,45 @@ function startWatching(context: ServerContext) {
 
 	const current = serverState.read();
 
-	if (current.stopped) {
+	if (current.lifecycle.stopped) {
 		return;
 	}
 
-	current.stopRescan?.();
+	current.lifecycle.stopRescan?.();
 	const stopRescan = startPeriodicRescan(
 		() => {
-			if (serverState.read().projectRoot) {
+			if (serverState.read().workspace.projectRoot) {
 				refreshAll(context);
 			}
 		},
 		(error) =>
 			connection.console.error("Periodic rescan failed: " + String(error)),
 	);
-	serverState.update((previous) => ({ ...previous, stopRescan }));
+	serverState.update((previous) => ({
+		...previous,
+		lifecycle: { ...previous.lifecycle, stopRescan },
+	}));
 
-	if (current.supportsWatchRegistration) {
+	if (current.client.supportsWatchRegistration) {
 		void connection.client
 			.register(DidChangeWatchedFilesNotification.type, {
 				watchers: [{ globPattern: "**/*.zsh" }],
 			})
 			.then(() => {
-				if (serverState.read().stopped) {
+				if (serverState.read().lifecycle.stopped) {
 					return;
 				}
 
 				refreshAll(context);
 				serverState.update((previous) => ({
 					...previous,
-					watcherReady:
-						previous.workspaceRoot !== "" &&
-						previous.projectRoot === previous.workspaceRoot,
+					client: {
+						...previous.client,
+						watcherReady:
+							previous.workspace.workspaceRoot !== "" &&
+							previous.workspace.projectRoot ===
+								previous.workspace.workspaceRoot,
+					},
 				}));
 			})
 			.catch((error: unknown) =>
@@ -112,11 +132,17 @@ function applyConfiguration(
 	const settings = configurationSettings(params.settings);
 	serverState.update((previous) => ({
 		...previous,
-		showPrivateFunctions: settings.completion.showPrivateFunctions,
+		workspace: {
+			...previous.workspace,
+			showPrivateFunctions: settings.completion.showPrivateFunctions,
+		},
 	}));
 	refreshAll(
 		context,
-		configuredProjectRoot(serverState.read().workspaceRoot, settings.zPath),
+		configuredProjectRoot(
+			serverState.read().workspace.workspaceRoot,
+			settings.zPath,
+		),
 	);
 }
 
@@ -126,13 +152,12 @@ function stopServer(context: ServerContext) {
 	const current = serverState.read();
 	serverState.replace({
 		...current,
-		stopped: true,
-		stopRescan: undefined,
-		pendingAnalysis: null,
+		lifecycle: { stopped: true, stopRescan: undefined },
+		schedule: { ...current.schedule, pendingAnalysis: null },
 	});
-	current.stopRescan?.();
-	clearTimeout(current.analysisTimer);
-	clearTimeout(current.diagnosticsTimer);
+	current.lifecycle.stopRescan?.();
+	clearTimeout(current.schedule.analysisTimer);
+	clearTimeout(current.schedule.diagnosticsTimer);
 }
 
 function synchronizeDocument(context: ServerContext, uri: string): void {

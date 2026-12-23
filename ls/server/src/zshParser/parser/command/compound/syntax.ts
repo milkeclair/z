@@ -11,12 +11,14 @@ import { startsProcessSubstitution } from "../../word/composite/token";
 export function isWordStart(parserState: ParseState): boolean {
 	return (
 		currentToken(parserState).kind === "word" ||
-		startsProcessSubstitution(parserState.tokens, parserState.index)
+		startsProcessSubstitution(parserState.input.tokens, parserState.index)
 	);
 }
 
 export function isWord(token: Token, value: string): boolean {
-	return token.kind === "word" && !token.quoted && token.value === value;
+	return (
+		token.kind === "word" && !token.metadata.quoted && token.value === value
+	);
 }
 
 export function endAt(...words: readonly string[]) {

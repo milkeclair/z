@@ -14,7 +14,7 @@ function word(argument: string, prefix = "run ") {
 
 	return {
 		content,
-		word: findAll(file.ast, "simpleCommand")[0].invocation.arguments[0],
+		word: findAll(file.syntax.ast, "simpleCommand")[0].invocation.arguments[0],
 	};
 }
 

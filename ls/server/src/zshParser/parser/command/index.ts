@@ -18,10 +18,10 @@ export function parseCommand(input: {
 	readonly readBodyRedirects?: boolean;
 }): NodeResult<CommandNode> {
 	const parserState = skipTrivia(input.parserState);
-	const nesting = enterNesting(parserState.nesting);
+	const nesting = enterNesting(parserState.control.nesting);
 
-	if (parserState.stopped || nesting.kind === "limit") {
-		const diagnosed = parserState.stopped
+	if (parserState.control.stopped || nesting.kind === "limit") {
+		const diagnosed = parserState.control.stopped
 			? parserState
 			: addDiagnostic({
 					parserState,
@@ -36,25 +36,34 @@ export function parseCommand(input: {
 				reason: "nestingLimitExceeded",
 				range: {
 					start: currentToken(parserState).range.start,
-					end: parserState.eof.range.end,
+					end: parserState.input.eof.range.end,
 				},
 			},
 			parserState: {
 				...diagnosed,
-				stopped: true,
-				index: parserState.tokens.length - 1,
+				control: { ...diagnosed.control, stopped: true },
+				index: parserState.input.tokens.length - 1,
 			},
 		};
 	}
 
 	const result = parseCommandInside({
 		...input,
-		parserState: { ...parserState, nesting: nesting.parserState },
+		parserState: {
+			...parserState,
+			control: { ...parserState.control, nesting: nesting.parserState },
+		},
 	});
 
 	return {
 		node: result.node,
-		parserState: { ...result.parserState, nesting: parserState.nesting },
+		parserState: {
+			...result.parserState,
+			control: {
+				...result.parserState.control,
+				nesting: parserState.control.nesting,
+			},
+		},
 	};
 }
 
@@ -77,8 +86,8 @@ function parseCommandInside({
 			message: "Unexpected EOF in command",
 		});
 	} else if (
-		token.operatorKind === "rightBrace" ||
-		token.operatorKind === "rightParen"
+		token.metadata.operatorKind === "rightBrace" ||
+		token.metadata.operatorKind === "rightParen"
 	) {
 		return createUnknownCommand({
 			parserState: current,
@@ -104,13 +113,13 @@ function parseCommandInside({
 					readBodyRedirects: false,
 				}),
 		});
-	} else if (token.operatorKind === "leftBrace") {
+	} else if (token.metadata.operatorKind === "leftBrace") {
 		return parseGroupCommand({
 			parserState: current,
 			context,
 			readBodyRedirects,
 		});
-	} else if (token.operatorKind === "leftParen") {
+	} else if (token.metadata.operatorKind === "leftParen") {
 		return parseSubshellCommand({
 			parserState: current,
 			context,

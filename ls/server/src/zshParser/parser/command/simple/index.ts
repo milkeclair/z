@@ -85,7 +85,7 @@ function collectCommandParts(
 		const token = currentToken(current.parserState);
 
 		if (
-			current.parserState.stopped ||
+			current.parserState.control.stopped ||
 			isCommandBoundary(token) ||
 			token.kind === "comment"
 		) {
@@ -119,12 +119,12 @@ function readCommandPart(
 	if (
 		token.kind === "word" ||
 		startsProcessSubstitution(
-			current.parserState.tokens,
+			current.parserState.input.tokens,
 			current.parserState.index,
 		) ||
 		(current.commandName !== null &&
 			startsParenthesizedWord(
-				current.parserState.tokens,
+				current.parserState.input.tokens,
 				current.parserState.index,
 			))
 	) {

@@ -63,11 +63,11 @@ function environmentCases() {
 			throw new Error(environment.reason);
 		}
 
-		expect(environment.commands.has("fixture-command")).toBe(true);
-		expect(environment.builtins.has("print")).toBe(true);
-		expect(environment.aliases.has("fixture-alias")).toBe(true);
-		expect(environment.functions.has("fixture-function")).toBe(true);
-		expect(environment.functions.has("fixture-autoload")).toBe(true);
+		expect(environment.symbols.commands.has("fixture-command")).toBe(true);
+		expect(environment.symbols.builtins.has("print")).toBe(true);
+		expect(environment.symbols.aliases.has("fixture-alias")).toBe(true);
+		expect(environment.symbols.functions.has("fixture-function")).toBe(true);
+		expect(environment.symbols.functions.has("fixture-autoload")).toBe(true);
 		expect(fs.existsSync(path.join(project.root, "autoload-executed"))).toBe(
 			false,
 		);
@@ -223,9 +223,9 @@ function environmentCases() {
 			),
 		);
 
-		expect(result.kind === "available" && result.commands.has("a b")).toBe(
-			true,
-		);
+		expect(
+			result.kind === "available" && result.symbols.commands.has("a b"),
+		).toBe(true);
 
 		for (const kind of ["toString", "constructor", "__proto__"]) {
 			expect(

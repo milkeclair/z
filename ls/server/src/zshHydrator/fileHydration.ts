@@ -18,15 +18,20 @@ export type HydratedFunction = {
 };
 
 export type ZshFileHydration = {
-	readonly sourceFile: string;
-	readonly file: string;
-	readonly ast: FileNode;
-	readonly tokens: readonly Token[];
-	readonly functions: readonly HydratedFunction[];
-	readonly query: QueryContext;
-	readonly lexerDiagnostics: readonly LexerDiagnostic[];
-	readonly parserDiagnostics: readonly ParserDiagnostic[];
-	readonly hydrationDiagnostics: readonly HydrationDiagnostic[];
+	readonly origin: { readonly sourceFile: string; readonly file: string };
+	readonly syntax: {
+		readonly ast: FileNode;
+		readonly tokens: readonly Token[];
+	};
+	readonly index: {
+		readonly functions: readonly HydratedFunction[];
+		readonly query: QueryContext;
+	};
+	readonly diagnostics: {
+		readonly lexerDiagnostics: readonly LexerDiagnostic[];
+		readonly parserDiagnostics: readonly ParserDiagnostic[];
+		readonly hydrationDiagnostics: readonly HydrationDiagnostic[];
+	};
 };
 
 export function createZshFileHydration({
@@ -48,18 +53,20 @@ export function createZshFileHydration({
 		ast === parsed.ast ? parsedDefinitions : findAll(ast, "functionDefinition");
 
 	return {
-		sourceFile,
-		file,
-		ast,
-		tokens: parsed.tokens,
-		query: createQueryContext(ast, definitions),
-		functions: definitions.flatMap((definition) =>
-			definition.header.names.map((word) => ({ name: word.raw, definition })),
-		),
-		lexerDiagnostics: lexed.diagnostics,
-		parserDiagnostics: parsed.diagnostics,
-		hydrationDiagnostics: definitions.flatMap(
-			(node) => documentationOf(node)?.diagnostics ?? [],
-		),
+		origin: { sourceFile, file },
+		syntax: { ast, tokens: parsed.tokens },
+		index: {
+			query: createQueryContext(ast, definitions),
+			functions: definitions.flatMap((definition) =>
+				definition.header.names.map((word) => ({ name: word.raw, definition })),
+			),
+		},
+		diagnostics: {
+			lexerDiagnostics: lexed.diagnostics,
+			parserDiagnostics: parsed.diagnostics,
+			hydrationDiagnostics: definitions.flatMap(
+				(node) => documentationOf(node)?.diagnostics ?? [],
+			),
+		},
 	};
 }

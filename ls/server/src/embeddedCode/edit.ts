@@ -102,31 +102,33 @@ export function codeEdit({
 				return done(edit);
 			}
 
-			const mapped = codeRange(current.localSource, edit.range);
-			const start = mapped.start.offset - current.word.range.start.offset;
-			const end = mapped.end.offset - current.word.range.start.offset;
-			const before = quoteAt(current.word.raw, start);
-			const after = quoteAt(current.word.raw, end);
+			const mapped = codeRange(current.mapping.localSource, edit.range);
+			const start =
+				mapped.start.offset - current.sourceText.word.range.start.offset;
+			const end =
+				mapped.end.offset - current.sourceText.word.range.start.offset;
+			const before = quoteAt(current.sourceText.word.raw, start);
+			const after = quoteAt(current.sourceText.word.raw, end);
 
 			if (before === after) {
 				return again({
-					current: current.parent,
+					current: current.nesting.parent,
 					edit: { range: mapped, newText: escaped(edit.newText, before) },
 				});
 			}
 
 			const content =
-				current.prefix +
-				current.content.slice(0, edit.range.start.offset) +
+				current.sourceText.prefix +
+				current.sourceText.content.slice(0, edit.range.start.offset) +
 				edit.newText +
-				current.content.slice(edit.range.end.offset);
+				current.sourceText.content.slice(edit.range.end.offset);
 			const replacement = singleQuoted(content);
 
 			return again({
-				current: current.parent,
+				current: current.nesting.parent,
 				edit: {
-					range: current.word.range,
-					newText: current.literal.unterminated
+					range: current.sourceText.word.range,
+					newText: current.sourceText.literal.unterminated
 						? replacement.slice(0, -1)
 						: replacement,
 				},

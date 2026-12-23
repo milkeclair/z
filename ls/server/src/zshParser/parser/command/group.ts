@@ -30,7 +30,7 @@ export function parseGroupCommand({
 	const closeState = skipTrivia(body.parserState);
 	const closeToken = currentToken(closeState);
 
-	if (closeToken.operatorKind === "rightBrace") {
+	if (closeToken.metadata.operatorKind === "rightBrace") {
 		const nextState = advanceState(closeState);
 		const always = readAlwaysClause({
 			parserState: nextState,
@@ -93,7 +93,7 @@ export function parseGroupCommand({
 }
 
 function isGroupEnd(token: Token): boolean {
-	return token.kind === "eof" || token.operatorKind === "rightBrace";
+	return token.kind === "eof" || token.metadata.operatorKind === "rightBrace";
 }
 
 function readAlwaysClause({
@@ -108,7 +108,11 @@ function readAlwaysClause({
 	const current = skipInlineTrivia(parserState);
 	const token = currentToken(current);
 
-	if (token.kind !== "word" || token.quoted || token.value !== "always") {
+	if (
+		token.kind !== "word" ||
+		token.metadata.quoted ||
+		token.value !== "always"
+	) {
 		return {
 			node: null,
 			parserState,
@@ -117,7 +121,7 @@ function readAlwaysClause({
 		const bodyState = skipCommandTerm(advanceState(current));
 		const bodyStart = currentToken(bodyState);
 
-		if (bodyStart.operatorKind !== "leftBrace") {
+		if (bodyStart.metadata.operatorKind !== "leftBrace") {
 			return {
 				node: null,
 				parserState,

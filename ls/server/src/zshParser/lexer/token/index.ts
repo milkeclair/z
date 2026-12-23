@@ -56,15 +56,17 @@ export type Token = {
 	readonly value: string;
 	readonly sourceFile: string;
 	readonly range: SourceRange;
-	readonly quoted: boolean;
-	readonly quoteKind: QuoteKind;
-	readonly operatorKind?: OperatorKind;
-	readonly hereDoc?: {
-		readonly operatorOffset: number;
-		readonly delimiter: string;
+	readonly metadata: {
 		readonly quoted: boolean;
-		readonly stripTabs: boolean;
-		readonly closed: boolean;
+		readonly quoteKind: QuoteKind;
+		readonly operatorKind?: OperatorKind;
+		readonly hereDoc?: {
+			readonly operatorOffset: number;
+			readonly delimiter: string;
+			readonly quoted: boolean;
+			readonly stripTabs: boolean;
+			readonly closed: boolean;
+		};
 	};
 };
 
@@ -72,33 +74,14 @@ export type TokenizeOptions = {
 	readonly sourceFile?: string;
 };
 
-export function createToken({
-	kind,
-	value,
-	sourceFile,
-	start,
-	end,
-	quoted = false,
-	quoteKindValue = "none",
-	operatorKind,
-}: {
-	readonly kind: Token["kind"];
-	readonly value: string;
-	readonly sourceFile: string;
-	readonly start: SourcePosition;
-	readonly end: SourcePosition;
-	readonly quoted?: boolean;
-	readonly quoteKindValue?: QuoteKind;
-	readonly operatorKind?: OperatorKind;
-}): Token {
+type TokenInput = Omit<Token, "metadata"> & {
+	readonly metadata?: Partial<Token["metadata"]>;
+};
+
+export function createToken({ metadata, ...token }: TokenInput): Token {
 	return {
-		kind,
-		value,
-		sourceFile,
-		range: { start, end },
-		quoted,
-		quoteKind: quoteKindValue,
-		operatorKind,
+		...token,
+		metadata: { quoted: false, quoteKind: "none", ...metadata },
 	};
 }
 

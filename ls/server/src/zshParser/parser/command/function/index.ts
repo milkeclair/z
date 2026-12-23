@@ -50,7 +50,7 @@ export function parseFunctionDefinition({
 	);
 	const leadingDoc = createLeadingDocs({
 		context: postBodyRedirects.parserState.comments,
-		tokens: postBodyRedirects.parserState.tokens,
+		tokens: postBodyRedirects.parserState.input.tokens,
 		targetIndex: startIndex,
 		targetRange: functionRange,
 	});
@@ -80,7 +80,7 @@ function readFunctionBody({
 	if (
 		token.kind === "eof" ||
 		token.kind === "newline" ||
-		token.operatorKind === "semicolon"
+		token.metadata.operatorKind === "semicolon"
 	) {
 		return missingFunctionBody(current, token);
 	} else {

@@ -128,7 +128,7 @@ function execValueOption(
 
 	if (
 		valueToken.kind === "word" ||
-		startsProcessSubstitution(valueState.tokens, valueState.index)
+		startsProcessSubstitution(valueState.input.tokens, valueState.index)
 	) {
 		const value = readWordNode(valueState);
 

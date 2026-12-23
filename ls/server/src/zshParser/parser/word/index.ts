@@ -38,18 +38,24 @@ function wordFromToken({
 }
 
 function wordFromText(segment: WordSegment): WordNode {
-	const raw = segment.text.slice(segment.start, segment.end);
+	const raw = segment.source.text.slice(
+		segment.bounds.start,
+		segment.bounds.end,
+	);
 
 	return {
 		kind: "word",
 		range: rangeWithinText({
-			range: segment.range,
-			text: segment.text,
-			startOffset: segment.start,
-			endOffset: segment.end,
+			range: segment.source.range,
+			text: segment.source.text,
+			startOffset: segment.bounds.start,
+			endOffset: segment.bounds.end,
 		}),
 		raw,
-		quoting: { quoted: segment.quoted, quoteKind: segment.quoteKind },
+		quoting: {
+			quoted: segment.source.quoted,
+			quoteKind: segment.source.quoteKind,
+		},
 		parts: createWordParts(segment),
 	};
 }

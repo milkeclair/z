@@ -12,7 +12,7 @@ type ExpansionAfterWord = {
 };
 
 function expansionForOperator(
-	kind: Token["operatorKind"],
+	kind: Token["metadata"]["operatorKind"],
 ): ExpansionNodeKind | null {
 	switch (kind) {
 		case "leftBrace":
@@ -26,7 +26,9 @@ function expansionForOperator(
 	}
 }
 
-function delimiterForOperator(kind: Token["operatorKind"]): DelimiterKind {
+function delimiterForOperator(
+	kind: Token["metadata"]["operatorKind"],
+): DelimiterKind {
 	switch (kind) {
 		case "leftBrace":
 			return "brace";
@@ -53,7 +55,7 @@ export function readFollowingExpansion(
 		return null;
 	}
 
-	const kind = expansionForOperator(next.operatorKind);
+	const kind = expansionForOperator(next.metadata.operatorKind);
 
 	if (!kind) {
 		return null;
@@ -62,7 +64,7 @@ export function readFollowingExpansion(
 	const endIndex = delimitedTokenEnd({
 		tokens,
 		index: index + 1,
-		kind: delimiterForOperator(next.operatorKind),
+		kind: delimiterForOperator(next.metadata.operatorKind),
 	});
 
 	return endIndex === null
@@ -80,8 +82,8 @@ export function nestedOperatorEnd({
 	readonly index: number;
 	readonly depth: number;
 	readonly lexicalKind?: DelimiterKind;
-	readonly startOperatorKind: NonNullable<Token["operatorKind"]>;
-	readonly endOperatorKind: NonNullable<Token["operatorKind"]>;
+	readonly startOperatorKind: NonNullable<Token["metadata"]["operatorKind"]>;
+	readonly endOperatorKind: NonNullable<Token["metadata"]["operatorKind"]>;
 }): number | null {
 	return delimitedTokenEnd({
 		tokens,

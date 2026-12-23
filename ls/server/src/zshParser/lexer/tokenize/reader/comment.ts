@@ -26,8 +26,7 @@ export function readComment({
 			kind: "comment",
 			value: result.value,
 			sourceFile,
-			start,
-			end: position(result.cursor),
+			range: { start, end: position(result.cursor) },
 		}),
 		cursor: result.cursor,
 	};

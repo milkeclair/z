@@ -138,7 +138,7 @@ function isCommandSeparator(token: Token | null): boolean {
 	return (
 		token?.kind === "newline" ||
 		(token?.kind === "operator" &&
-			COMMAND_SEPARATORS.has(token.operatorKind ?? ""))
+			COMMAND_SEPARATORS.has(token.metadata.operatorKind ?? ""))
 	);
 }
 
@@ -148,7 +148,7 @@ function followsCommandKeyword(cursor: Cursor): boolean {
 	return (
 		token?.kind === "word" &&
 		cursor.offset >= token.range.end.offset &&
-		!token.quoted &&
+		!token.metadata.quoted &&
 		COMMAND_KEYWORDS.has(token.value)
 	);
 }
@@ -243,7 +243,7 @@ function completionAtCursor(
 	}
 
 	const position = cursor.program
-		? textPosition(cursor.program.lineStarts, cursor.offset)
+		? textPosition(cursor.program.sourceText.lineStarts, cursor.offset)
 		: { ...requestPosition, offset: cursor.offset };
 
 	return { prefix: "", range: { start: position, end: position } };

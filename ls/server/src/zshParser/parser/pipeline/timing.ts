@@ -15,7 +15,7 @@ export function readPipelineTiming(
 	const current = skipTrivia(parserState);
 	const token = currentToken(current);
 
-	if (token.kind === "word" && !token.quoted && token.value === Time) {
+	if (token.kind === "word" && !token.metadata.quoted && token.value === Time) {
 		return {
 			timing: {
 				kind: "pipelineTiming",

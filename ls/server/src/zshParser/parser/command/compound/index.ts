@@ -32,7 +32,9 @@ const reserved = [
 
 export function isCompoundStart(token: Token): boolean {
 	return (
-		token.kind === "word" && !token.quoted && reserved.includes(token.value)
+		token.kind === "word" &&
+		!token.metadata.quoted &&
+		reserved.includes(token.value)
 	);
 }
 
@@ -77,25 +79,31 @@ export function parseCompoundCommand({
 		closeWord,
 	});
 
-	if (result.node.syntax.close !== null || result.parserState.stopped) {
+	if (result.node.syntax.close !== null || result.parserState.control.stopped) {
 		return result;
 	}
 
-	const boundary = findLineBoundary(parserState.tokens, parserState.index);
+	const boundary = findLineBoundary(
+		parserState.input.tokens,
+		parserState.index,
+	);
 
-	if (parserState.tokens[boundary]?.kind === "eof") {
+	if (parserState.input.tokens[boundary]?.kind === "eof") {
 		return result;
 	}
 
-	const at = parserState.tokens[boundary] ?? parserState.eof;
+	const at = parserState.input.tokens[boundary] ?? parserState.input.eof;
 	const eof: Token = {
-		...parserState.eof,
+		...parserState.input.eof,
 		range: { start: at.range.start, end: at.range.start },
 	};
 	const window = {
 		...parserState,
-		tokens: [...parserState.tokens.slice(0, boundary), eof],
-		eof,
+		input: {
+			...parserState.input,
+			tokens: [...parserState.input.tokens.slice(0, boundary), eof],
+			eof,
+		},
 	};
 	const recovered = parseCompoundWithin({
 		parserState: window,
@@ -108,8 +116,11 @@ export function parseCompoundCommand({
 		node: recovered.node,
 		parserState: {
 			...recovered.parserState,
-			tokens: parserState.tokens,
-			eof: parserState.eof,
+			input: {
+				...recovered.parserState.input,
+				tokens: parserState.input.tokens,
+				eof: parserState.input.eof,
+			},
 			index: boundary,
 		},
 	};
@@ -179,7 +190,7 @@ function parseShortRepeat({
 				raw:
 					range.end.offset === headerRange.end.offset
 						? tokens.map((token) => token.value).join("")
-						: textForRange(parserState.tokens, range),
+						: textForRange(parserState.input.tokens, range),
 				keyword: keyword.range,
 				close: null,
 				postBodyRedirects: post.redirects,
@@ -257,7 +268,7 @@ function parseCompoundWithin({
 			raw:
 				range.end.offset === headerRange.end.offset
 					? tokens.map((token) => token.value).join("")
-					: textForRange(parserState.tokens, range),
+					: textForRange(parserState.input.tokens, range),
 			keyword: open.range,
 			close: close.token?.range ?? null,
 			postBodyRedirects: post.redirects,

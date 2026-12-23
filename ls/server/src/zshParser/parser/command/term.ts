@@ -6,7 +6,8 @@ export function skipCommandTerm(parserState: ParseState): ParseState {
 	return loop(skipTrivia(parserState), (current) => {
 		const token = currentToken(current);
 
-		return token.kind === "newline" || token.operatorKind === "semicolon"
+		return token.kind === "newline" ||
+			token.metadata.operatorKind === "semicolon"
 			? again(skipTrivia(advanceState(current)))
 			: done(current);
 	});

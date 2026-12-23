@@ -119,7 +119,7 @@ function refreshCases() {
 
 		expect(removeFile).toHaveBeenCalledOnce();
 		expect([...result.files.keys()]).toEqual(["a.zsh"]);
-		expect(result.files.get("a.zsh")?.functions[0].name).toBe("first");
+		expect(result.files.get("a.zsh")?.index.functions[0].name).toBe("first");
 	});
 
 	test("走査中に親がファイルへ置換された項目を除外する", () => {
@@ -151,7 +151,7 @@ function refreshCases() {
 
 		expect(removeFile).toHaveBeenCalledOnce();
 		expect([...result.files.keys()]).toEqual(["a.zsh"]);
-		expect(result.files.get("a.zsh")?.functions[0].name).toBe("first");
+		expect(result.files.get("a.zsh")?.index.functions[0].name).toBe("first");
 	});
 
 	test("走査中にディレクトリへ置換された項目を除外する", () => {
@@ -180,7 +180,7 @@ function refreshCases() {
 
 		expect(removeFile).toHaveBeenCalledOnce();
 		expect([...result.files.keys()]).toEqual(["a.zsh"]);
-		expect(result.files.get("a.zsh")?.functions[0].name).toBe("first");
+		expect(result.files.get("a.zsh")?.index.functions[0].name).toBe("first");
 	});
 
 	test("同じversionと長さで開き直した文書も内容が変われば再解析する", () => {
@@ -210,11 +210,13 @@ function refreshCases() {
 			],
 		});
 
-		expect(next.files.get("sample.zsh")?.functions[0].name).toBe("other");
+		expect(next.files.get("sample.zsh")?.index.functions[0].name).toBe("other");
 		expect(next.files.get("sample.zsh")).not.toBe(
 			first.files.get("sample.zsh"),
 		);
-		expect(first.files.get("sample.zsh")?.functions[0].name).toBe("first");
+		expect(first.files.get("sample.zsh")?.index.functions[0].name).toBe(
+			"first",
+		);
 		const unchanged = refreshZshHydrator({
 			previous: next,
 			projectRoot: root,
@@ -249,7 +251,7 @@ function refreshCases() {
 		});
 
 		expect(
-			next.files.get("sample.zsh")?.ast.comments.flatMap(directivesOf),
+			next.files.get("sample.zsh")?.syntax.ast.comments.flatMap(directivesOf),
 		).toHaveLength(1);
 	});
 
@@ -301,7 +303,7 @@ function refreshCases() {
 			documents: [],
 		});
 
-		expect(next.files.get("sample.zsh")?.functions[0].name).toBe("other");
+		expect(next.files.get("sample.zsh")?.index.functions[0].name).toBe("other");
 		expect(next.files.get("sample.zsh")).not.toBe(
 			first.files.get("sample.zsh"),
 		);
@@ -359,11 +361,15 @@ function refreshCases() {
 		}
 
 		expect(
-			documentationOf(entry.functions[0].definition)?.parameters,
+			documentationOf(entry.index.functions[0].definition)?.sections.parameters,
 		).toMatchObject([
-			{ kind: "namedParameterDoc", name: "name", optional: true },
+			{
+				kind: "namedParameterDoc",
+				name: "name",
+				annotation: { optional: true },
+			},
 		]);
-		expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
+		expect(entry.syntax.ast.comments.flatMap(directivesOf)).toHaveLength(1);
 		expect(
 			refreshZshHydrator({
 				previous: live,
@@ -388,10 +394,10 @@ function refreshCases() {
 			throw new Error("entry required");
 		}
 
-		expect(next.ast).not.toBe(entry.ast);
-		expect(documentationOf(next.functions[0].definition)).toBeNull();
-		expect(next.ast.comments).toEqual([]);
-		expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
+		expect(next.syntax.ast).not.toBe(entry.syntax.ast);
+		expect(documentationOf(next.index.functions[0].definition)).toBeNull();
+		expect(next.syntax.ast.comments).toEqual([]);
+		expect(entry.syntax.ast.comments.flatMap(directivesOf)).toHaveLength(1);
 		const closed = refreshZshHydrator({
 			previous: refreshed,
 			projectRoot: root,
@@ -400,10 +406,12 @@ function refreshCases() {
 
 		expect(
 			documentationOf(
-				closed.files.get("sample.zsh")?.functions[0].definition ??
-					entry.functions[0].definition,
-			)?.parameters,
-		).toMatchObject([{ kind: "positionalParameterDoc", description: "disk" }]);
+				closed.files.get("sample.zsh")?.index.functions[0].definition ??
+					entry.index.functions[0].definition,
+			)?.sections.parameters,
+		).toMatchObject([
+			{ kind: "positionalParameterDoc", annotation: { description: "disk" } },
+		]);
 	});
 
 	test("新規bufferとdot名を扱い、project外の文書を除外する", () => {
@@ -465,7 +473,7 @@ function refreshCases() {
 			}
 
 			expect(entry).not.toBe(first.files.get(name));
-			expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
+			expect(entry.syntax.ast.comments.flatMap(directivesOf)).toHaveLength(1);
 		}
 	});
 }

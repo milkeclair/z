@@ -77,7 +77,7 @@ function readSublistRest({
 			const token = currentToken(current);
 			const type = logicalOperatorType(token);
 
-			if (current.stopped || !type) {
+			if (current.control.stopped || !type) {
 				return done({ rest: collected, parserState: current });
 			}
 

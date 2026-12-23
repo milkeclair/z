@@ -82,7 +82,7 @@ function mixedCases() {
 			(command) => command.semantic.role === "source",
 		);
 
-		expect(documentationOf(definition)?.description).toMatchObject([
+		expect(documentationOf(definition)?.sections.description).toMatchObject([
 			{ text: "inner function" },
 		]);
 		expect(definition.header.leadingDoc?.comments[1]).toBe(
@@ -113,7 +113,7 @@ function mixedCases() {
 		const definition = Ast.findAll(hydrated, "functionDefinition")[0];
 
 		expect(diagnostics.length).toBeGreaterThan(0);
-		expect(documentationOf(definition)?.description).toMatchObject([
+		expect(documentationOf(definition)?.sections.description).toMatchObject([
 			{ text: "inner function" },
 		]);
 		expect(definition.header.leadingDoc?.comments[0]).toBe(

@@ -124,7 +124,7 @@ function diagnosticInputs(
 	const projectInputs: ReadonlyMap<string, DiagnosticInput> = new Map(
 		[...snapshot.hydrator.files.values()].map(
 			(file): readonly [string, DiagnosticInput] => [
-				pathToFileURL(file.sourceFile).href,
+				pathToFileURL(file.origin.sourceFile).href,
 				{ file, version: null, project: true },
 			],
 		),

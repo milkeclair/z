@@ -437,8 +437,8 @@ function editingCases() {
 				content: edited,
 			});
 
-			expect(outer.lexerDiagnostics).toEqual([]);
-			const word = findAll(outer.ast, "simpleCommand")[0].invocation
+			expect(outer.diagnostics.lexerDiagnostics).toEqual([]);
+			const word = findAll(outer.syntax.ast, "simpleCommand")[0].invocation
 				.arguments[0];
 			const decoded = decodeLiteral(word);
 
@@ -451,7 +451,7 @@ function editingCases() {
 				file: "x",
 				content: literalValue(decoded, 5).text,
 			});
-			const command = findAll(inner.ast, "simpleCommand")[0];
+			const command = findAll(inner.syntax.ast, "simpleCommand")[0];
 
 			if (!command.invocation.commandName) {
 				throw new Error("command expected");
@@ -573,8 +573,8 @@ function nestedCases() {
 					content: previous,
 				});
 
-				expect(file.lexerDiagnostics).toEqual([]);
-				const argument = findAll(file.ast, "simpleCommand")[0].invocation
+				expect(file.diagnostics.lexerDiagnostics).toEqual([]);
+				const argument = findAll(file.syntax.ast, "simpleCommand")[0].invocation
 					.arguments[0];
 				const decoded = decodeLiteral(argument);
 
@@ -589,8 +589,8 @@ function nestedCases() {
 				file: "x",
 				content: text,
 			});
-			const word = findAll(file.ast, "simpleCommand")[0].invocation.commandName
-				?.word;
+			const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
+				.commandName?.word;
 
 			if (!word) {
 				throw new Error("command expected");

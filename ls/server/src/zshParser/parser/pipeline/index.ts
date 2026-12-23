@@ -83,7 +83,7 @@ function readPipelineRest({
 			const token = currentToken(current);
 			const type = pipelineOperatorType(token);
 
-			if (current.stopped || !type) {
+			if (current.control.stopped || !type) {
 				return done({ rest: collected, parserState: current });
 			}
 

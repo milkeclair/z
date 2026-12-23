@@ -23,19 +23,27 @@ import type { CodeSourceMap } from "./sourceMap";
 import { codeRange, createSourceMap, textLineStarts } from "./sourceMap";
 
 export type CodeProgram = {
-	readonly file: ZshFileHydration;
-	readonly root: ZshFileHydration;
-	readonly content: string;
-	readonly lineStarts: readonly number[];
-	readonly word: WordNode;
-	readonly literal: DecodedLiteral;
-	readonly prefix: string;
-	readonly source: CodeSourceMap;
-	readonly localSource: CodeSourceMap;
-	readonly targets: FunctionTargets;
-	readonly parent?: CodeProgram;
-	readonly complete: boolean;
-	readonly depth: number;
+	readonly scope: {
+		readonly file: ZshFileHydration;
+		readonly root: ZshFileHydration;
+		readonly targets: FunctionTargets;
+	};
+	readonly sourceText: {
+		readonly content: string;
+		readonly lineStarts: readonly number[];
+		readonly word: WordNode;
+		readonly literal: DecodedLiteral;
+		readonly prefix: string;
+	};
+	readonly mapping: {
+		readonly source: CodeSourceMap;
+		readonly localSource: CodeSourceMap;
+	};
+	readonly nesting: {
+		readonly parent?: CodeProgram;
+		readonly complete: boolean;
+		readonly depth: number;
+	};
 };
 
 type Pending = {
@@ -92,22 +100,22 @@ type ExpansionContext = {
 };
 
 function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
-	if (!program.complete) {
+	if (!program.nesting.complete) {
 		return [];
 	}
 
-	const child = program.file;
+	const child = program.scope.file;
 	const controls = collectIgnoreControls(child);
 	const syntax = [
-		...child.lexerDiagnostics.map((diagnostic) => ({
+		...child.diagnostics.lexerDiagnostics.map((diagnostic) => ({
 			...diagnostic,
 			source: "z-ls/lexer",
 		})),
-		...child.parserDiagnostics.map((diagnostic) => ({
+		...child.diagnostics.parserDiagnostics.map((diagnostic) => ({
 			...diagnostic,
 			source: "z-ls/parser",
 		})),
-		...child.hydrationDiagnostics.map((diagnostic) => ({
+		...child.diagnostics.hydrationDiagnostics.map((diagnostic) => ({
 			...diagnostic,
 			source: "z-ls/documentation",
 		})),
@@ -129,7 +137,9 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
 						? DiagnosticSeverity.Warning
 						: DiagnosticSeverity.Error,
 				code: diagnostic.kind,
-				range: protocolRange(codeRange(program.source, diagnostic.range)),
+				range: protocolRange(
+					codeRange(program.mapping.source, diagnostic.range),
+				),
 				message: diagnostic.message,
 				source: diagnostic.source,
 			}),
@@ -208,24 +218,30 @@ function expandArgument({
 		? createSourceMap({ word: argument.word, literal: argument.source })
 		: source;
 	const child = createZshFileHydration({
-		sourceFile: root.sourceFile,
-		file: current.file.file + "#code:" + argument.word.range.start.offset,
+		sourceFile: root.origin.sourceFile,
+		file:
+			current.file.origin.file + "#code:" + argument.word.range.start.offset,
 		content: argument.source.text,
 	});
 	const program: CodeProgram = {
-		file: child,
-		root,
-		content: argument.source.text,
-		lineStarts: textLineStarts(argument.source.text),
-		word: argument.word,
-		literal: argument.source,
-		prefix: argument.prefix,
-		source,
-		localSource,
-		targets: programTargets({ file: child, source, name: root.file }),
-		parent: current.program,
-		complete: complete && !argument.source.unterminated,
-		depth: current.depth + 1,
+		scope: {
+			file: child,
+			root,
+			targets: programTargets({ file: child, source, name: root.origin.file }),
+		},
+		sourceText: {
+			content: argument.source.text,
+			lineStarts: textLineStarts(argument.source.text),
+			word: argument.word,
+			literal: argument.source,
+			prefix: argument.prefix,
+		},
+		mapping: { source, localSource },
+		nesting: {
+			parent: current.program,
+			complete: complete && !argument.source.unterminated,
+			depth: current.depth + 1,
+		},
 	};
 	const facts = collectFileFacts(child);
 
@@ -295,8 +311,8 @@ export function analyzeEmbeddedCode({
 			});
 		}
 
-		const sourceMap = current.program?.source;
-		const complete = current.program?.complete ?? true;
+		const sourceMap = current.program?.mapping.source;
+		const complete = current.program?.nesting.complete ?? true;
 		const ignores = sourceMap ? collectIgnoreControls(current.file) : undefined;
 		const analysis = analyzeCalls({
 			snapshot,
