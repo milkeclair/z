@@ -8,7 +8,7 @@ import type { ZshFileHydration } from "../zshHydrator";
 import type { Diagnostics } from "./type";
 
 export function formatDiagnostics(
-	file: ZshFileHydration,
+	file: Pick<ZshFileHydration, "syntax">,
 ): readonly Diagnostics[] {
 	const text = file.syntax.tokens.map((token) => token.value).join("");
 

@@ -19,7 +19,9 @@ const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([
 	["zsh/zselect", ["zselect"]],
 ]);
 
-export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
+export function moduleBuiltins(
+	command: Pick<SimpleCommandNode, "prefix" | "invocation">,
+): readonly string[] {
 	if (
 		command.prefix.precommandModifiers.some(
 			(modifier) =>

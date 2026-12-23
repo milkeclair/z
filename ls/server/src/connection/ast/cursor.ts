@@ -33,7 +33,7 @@ function previousSyntaxToken({
 	content,
 	offset,
 }: {
-	readonly file: ZshFileHydration;
+	readonly file: Pick<ZshFileHydration, "syntax">;
 	readonly content: string;
 	readonly offset: number;
 }): TokenSelection {
@@ -78,7 +78,7 @@ export function cursorAt({
 	inputOffset,
 	programs = [],
 }: {
-	readonly snapshot: FunctionSnapshot;
+	readonly snapshot: Pick<FunctionSnapshot, "documents">;
 	readonly document: TextDocument;
 	readonly inputOffset: number;
 	readonly programs?: readonly CodeProgram[];

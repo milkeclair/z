@@ -34,7 +34,7 @@ function argumentDiagnostics({
 	context,
 	mapRange,
 }: {
-	readonly command: SimpleCommandNode;
+	readonly command: Pick<SimpleCommandNode, "invocation" | "range">;
 	readonly definition: FunctionDefinitionNode;
 	readonly context: ResolutionContext;
 	readonly mapRange: (range: SourceRange) => SourceRange;
@@ -131,7 +131,7 @@ type CallAnalysis = {
 
 /** 埋め込みコードやworkspace外の定義はローカルに保ち、workspaceの参照先には追加しない。 */
 function localDefinitions(
-	snapshot: FunctionSnapshot,
+	snapshot: Pick<FunctionSnapshot, "hydrator">,
 	file: ZshFileHydration,
 ): ReadonlyMap<string, readonly FunctionDefinitionNode[]> {
 	if (snapshot.hydrator.files.get(file.origin.file) === file) {

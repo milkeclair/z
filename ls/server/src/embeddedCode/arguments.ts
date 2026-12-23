@@ -176,7 +176,7 @@ function inspectCodeArgument({
 }
 
 type CodeArgumentsInput = {
-	readonly command: SimpleCommandNode;
+	readonly command: Pick<SimpleCommandNode, "invocation">;
 	readonly target: FunctionDefinitionNode;
 	readonly context: ResolutionContext;
 	readonly maxText?: number;

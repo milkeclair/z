@@ -7,7 +7,7 @@ import {
 
 /** 現在のファイル単位の変換結果を再利用し、hydratorの順序で候補を統合する。 */
 export function projectFunctions(
-	hydrator: ZshHydrator,
+	hydrator: Pick<ZshHydrator, "files">,
 	previous: FileFunctionProjections = new Map(),
 ): FunctionProjection & {
 	readonly fileProjections: FileFunctionProjections;

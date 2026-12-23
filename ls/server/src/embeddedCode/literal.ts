@@ -231,7 +231,7 @@ function readLiteralCharacter(
 
 /** UTF-16の各単位に対応する物理的な範囲を保ち、静的なシェルの引用を取り除く。 */
 export function decodeLiteral(
-	word: WordNode,
+	word: Pick<WordNode, "parts" | "raw">,
 	allowUnterminated = false,
 ): DecodedLiteral | null {
 	if (word.parts.some((part) => part.kind !== "stringLiteral")) {

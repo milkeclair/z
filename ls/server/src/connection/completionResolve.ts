@@ -10,7 +10,7 @@ export function zCompletionResolve({
 	programs = [],
 }: {
 	readonly result: CompletionItem;
-	readonly snapshot: FunctionSnapshot;
+	readonly snapshot: Pick<FunctionSnapshot, "documents" | "targets">;
 	readonly programs?: readonly CodeProgram[];
 }): CompletionItem {
 	const completionData: unknown = result.data;

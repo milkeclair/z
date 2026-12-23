@@ -17,6 +17,6 @@ export function createCommentContext(
 	);
 }
 
-function createCommentNode(token: Token): CommentNode {
+function createCommentNode(token: Pick<Token, "range" | "value">): CommentNode {
 	return { kind: "comment", range: token.range, text: token.value };
 }

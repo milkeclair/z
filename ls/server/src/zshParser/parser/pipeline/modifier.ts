@@ -61,7 +61,7 @@ function skipPipelineModifiers(parserState: ParseState): ParseState {
 }
 
 function pipelineModifierType(
-	token: Token,
+	token: Pick<Token, "kind" | "value">,
 ): PipelineModifierNode["type"] | null {
 	if (token.kind !== "word") {
 		return null;

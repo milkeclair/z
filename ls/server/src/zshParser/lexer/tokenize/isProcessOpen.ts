@@ -1,7 +1,7 @@
 import type { LexicalContext } from "./context";
 
 export function isProcessOpen(
-	context: LexicalContext,
+	context: Pick<LexicalContext, "previous">,
 	offset: number,
 ): boolean {
 	const previous = context.previous;

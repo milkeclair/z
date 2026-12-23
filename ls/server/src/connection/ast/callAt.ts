@@ -1,7 +1,9 @@
 import type { SimpleCommandNode } from "../../zshParser/ast";
 import type { Cursor } from "./cursor";
 
-export function callAt(cursor: Cursor): SimpleCommandNode | null {
+export function callAt(
+	cursor: Pick<Cursor, "position">,
+): SimpleCommandNode | null {
 	for (const node of cursor.position.path.toReversed()) {
 		if (
 			node.kind === "redirect" ||

@@ -85,6 +85,6 @@ export function parseSubshellCommand({
 	}
 }
 
-function isSubshellEnd(token: Token): boolean {
+function isSubshellEnd(token: Pick<Token, "kind" | "metadata">): boolean {
 	return token.kind === "eof" || token.metadata.operatorKind === "rightParen";
 }

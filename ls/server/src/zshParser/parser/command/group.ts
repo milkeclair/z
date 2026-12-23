@@ -90,7 +90,7 @@ export function parseGroupCommand({
 	}
 }
 
-function isGroupEnd(token: Token): boolean {
+function isGroupEnd(token: Pick<Token, "kind" | "metadata">): boolean {
 	return token.kind === "eof" || token.metadata.operatorKind === "rightBrace";
 }
 

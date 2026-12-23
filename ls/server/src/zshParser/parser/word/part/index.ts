@@ -123,7 +123,9 @@ function readExpansionPart(parserState: WordPartState): WordPartState {
 	}
 }
 
-function isEscape(parserState: WordPartState): boolean {
+function isEscape(
+	parserState: Pick<WordPartState, "source" | "scan">,
+): boolean {
 	if (
 		parserState.source.text[parserState.scan.index] !== "\\" ||
 		parserState.scan.quote === "single"

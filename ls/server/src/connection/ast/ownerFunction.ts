@@ -5,7 +5,7 @@ import type { FunctionDefinitionNode } from "../../zshParser/ast";
 import type { Cursor } from "./cursor";
 
 export function ownerFunction(
-	snapshot: FunctionSnapshot,
+	snapshot: Pick<FunctionSnapshot, "targets">,
 	cursor: Cursor,
 ): FunctionTarget | null {
 	const definition = cursor.position.path

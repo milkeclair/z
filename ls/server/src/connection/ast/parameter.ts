@@ -57,7 +57,7 @@ function parameterName(raw: string): string | null {
 }
 
 function argumentByName(
-	target: FunctionTarget,
+	target: Pick<FunctionTarget, "info">,
 	name: string | null,
 ): FuncArg | null {
 	if (name === null) {
@@ -115,7 +115,10 @@ function initializer(word: WordNode): string | null {
 		: "$" + expansion.name.value + suffix;
 }
 
-function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {
+function namedReply(
+	command: SimpleCommandNode,
+	cursor: Pick<Cursor, "position">,
+): string | null {
 	const sublist = cursor.position.path
 		.toReversed()
 		.find(

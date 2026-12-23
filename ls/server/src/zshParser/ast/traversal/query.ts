@@ -232,8 +232,8 @@ function positionScore(node: AstNode, offset: number): PositionScore {
 }
 
 function betterPosition(
-	candidate: PositionFrame,
-	best: PositionFrame,
+	candidate: Pick<PositionFrame, "score" | "depth">,
+	best: Pick<PositionFrame, "score" | "depth">,
 ): boolean {
 	if (candidate.score.owned !== best.score.owned) {
 		return candidate.score.owned;

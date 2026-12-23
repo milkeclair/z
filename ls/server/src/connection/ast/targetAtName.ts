@@ -8,7 +8,7 @@ import type { Cursor } from "./cursor";
 import { inside } from "./inside";
 
 function declarationAt(
-	snapshot: FunctionSnapshot,
+	snapshot: Pick<FunctionSnapshot, "targets">,
 	cursor: Cursor,
 ): FunctionTarget | null {
 	for (const node of cursor.position.path.toReversed()) {

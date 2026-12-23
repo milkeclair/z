@@ -5,7 +5,7 @@ import type { ResolutionContext } from "./commandResolution";
 
 function isExecutablePath(
 	name: string,
-	context: ResolutionContext,
+	context: Pick<ResolutionContext, "projectRoot">,
 ): boolean | null {
 	if (!name.includes("/")) {
 		return null;
@@ -40,7 +40,7 @@ export function isKnownCommand({
 	context,
 }: {
 	readonly name: string;
-	readonly command: SimpleCommandNode;
+	readonly command: Pick<SimpleCommandNode, "prefix">;
 	readonly context: ResolutionContext;
 }): boolean | null {
 	const environment = context.environment;

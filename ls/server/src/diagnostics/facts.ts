@@ -198,7 +198,7 @@ function scopeUsage({
 	definition,
 	depth,
 }: {
-	readonly file: ZshFileHydration;
+	readonly file: Pick<ZshFileHydration, "diagnostics">;
 	readonly definition: FunctionDefinitionNode;
 	readonly depth: number;
 }): Usage {
@@ -342,7 +342,9 @@ function collectNodeFacts({
 	};
 }
 
-function syntaxDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
+function syntaxDiagnostics(
+	file: Pick<ZshFileHydration, "diagnostics">,
+): readonly Diagnostics[] {
 	return [
 		...file.diagnostics.lexerDiagnostics.map(
 			(diagnostic): Diagnostics => ({

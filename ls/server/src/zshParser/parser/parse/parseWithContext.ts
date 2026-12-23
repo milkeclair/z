@@ -33,6 +33,6 @@ export function parseWithContext(
 	};
 }
 
-function isFileEnd(token: Token): boolean {
+function isFileEnd(token: Pick<Token, "kind">): boolean {
 	return token.kind === "eof";
 }

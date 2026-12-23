@@ -23,7 +23,7 @@ type QuoteReadValue = QuotedValue & {
 
 function readQuoted(
 	cursor: Cursor,
-	definition: QuoteDefinition,
+	definition: Pick<QuoteDefinition, "quoteKind">,
 ): ReadResult<QuoteReadValue> {
 	const end = delimitedEnd({
 		text: cursor.text,

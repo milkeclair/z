@@ -149,7 +149,7 @@ function readQuoteBoundary({
 }: {
 	readonly text: string;
 	readonly progress: Progress;
-	readonly frame: Frame;
+	readonly frame: Pick<Frame, "kind">;
 }): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
@@ -206,7 +206,7 @@ function readNestedRegion({
 }: {
 	readonly text: string;
 	readonly progress: Progress;
-	readonly frame: Frame;
+	readonly frame: Pick<Frame, "kind">;
 }): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
@@ -325,7 +325,7 @@ function readExpression({
 }: {
 	readonly text: string;
 	readonly progress: Progress;
-	readonly frame: Frame;
+	readonly frame: Pick<Frame, "kind">;
 }): DelimiterStep | null {
 	const { index } = progress;
 

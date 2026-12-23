@@ -1,6 +1,8 @@
 import type { Token } from "../lexer";
 
-export function isCommandBoundary(token: Token): boolean {
+export function isCommandBoundary(
+	token: Pick<Token, "kind" | "metadata">,
+): boolean {
 	return (
 		token.kind === "eof" ||
 		token.kind === "newline" ||

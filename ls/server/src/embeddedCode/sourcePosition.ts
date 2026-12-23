@@ -4,7 +4,7 @@ import { textPosition } from "./textPosition";
 
 /** 元の記述内のオフセットを、物理的なUTF-16の位置へ変換する。 */
 export function sourcePosition(
-	source: CodeSourceMap,
+	source: Pick<CodeSourceMap, "lineStarts" | "word">,
 	offset: number,
 ): SourcePosition {
 	const local = textPosition(source.lineStarts, offset);

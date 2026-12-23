@@ -6,7 +6,7 @@ export function tokenSlice({
 	startIndex,
 	endIndexExclusive,
 }: {
-	readonly parserState: ParseState;
+	readonly parserState: Pick<ParseState, "input">;
 	readonly startIndex: number;
 	readonly endIndexExclusive: number;
 }): readonly Token[] {

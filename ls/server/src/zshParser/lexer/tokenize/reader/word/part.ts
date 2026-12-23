@@ -7,7 +7,7 @@ export function readWordDone({
 	scanState,
 }: {
 	readonly isWordBoundary: (cursor: Cursor) => boolean;
-	readonly scanState: WordState;
+	readonly scanState: Pick<WordState, "cursor">;
 }): boolean {
 	return eof(scanState.cursor) || isWordBoundary(scanState.cursor);
 }

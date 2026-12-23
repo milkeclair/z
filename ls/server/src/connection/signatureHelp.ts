@@ -30,7 +30,7 @@ function parameterInformation(doc: Result, arg: FuncArg): ParameterInformation {
 }
 
 function signatureInformation(
-	target: FunctionTarget,
+	target: Pick<FunctionTarget, "info">,
 	index: number,
 ): SignatureInformation {
 	const func = target.info;

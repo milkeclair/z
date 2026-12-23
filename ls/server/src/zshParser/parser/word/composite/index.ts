@@ -26,7 +26,7 @@ function readSubstitutionBody({
 }: {
 	readonly raw: string;
 	readonly range: SourceRange;
-	readonly parserState: ParseState;
+	readonly parserState: Pick<ParseState, "input" | "control">;
 	readonly comments: CommentContext;
 }): BodyResult {
 	const prefix = raw[0] === "`" ? 1 : 2;

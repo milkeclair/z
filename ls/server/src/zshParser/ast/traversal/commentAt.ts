@@ -1,7 +1,10 @@
 import { lowerBound } from "../../../util/search";
 import type { CommentNode, FileNode } from "..";
 
-export function commentAt(file: FileNode, offset: number): CommentNode | null {
+export function commentAt(
+	file: Pick<FileNode, "comments">,
+	offset: number,
+): CommentNode | null {
 	if (!Number.isSafeInteger(offset)) {
 		return null;
 	}

@@ -8,7 +8,7 @@ import type { SimpleCommandAccumulator } from "./types";
 
 export function readCommandWord(
 	parts: SimpleCommandAccumulator,
-	token: Token,
+	token: Pick<Token, "value">,
 ): SimpleCommandAccumulator {
 	const modifierType = parts.invocation.commandName
 		? null
@@ -65,7 +65,7 @@ export function readCommandWord(
 }
 
 function acceptsPrecommandModifier(
-	parts: SimpleCommandAccumulator,
+	parts: Pick<SimpleCommandAccumulator, "prefix">,
 	modifierType: NonNullable<ReturnType<typeof precommandModifierType>>,
 ): boolean {
 	return (

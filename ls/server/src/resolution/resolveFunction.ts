@@ -25,7 +25,7 @@ export function resolveFunction({
 	name,
 	cursor,
 }: {
-	readonly snapshot: FunctionSnapshot;
+	readonly snapshot: Pick<FunctionSnapshot, "targets">;
 	readonly name: string;
 	readonly cursor: Pick<Cursor, "file" | "program" | "targets"> & {
 		readonly position: Pick<Cursor["position"], "offset">;

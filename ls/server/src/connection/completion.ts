@@ -133,7 +133,9 @@ const COMMAND_KEYWORDS = new Set([
 	"coproc",
 ]);
 
-function isCommandSeparator(token: Token | null): boolean {
+function isCommandSeparator(
+	token: Pick<Token, "kind" | "metadata"> | null,
+): boolean {
 	return (
 		token?.kind === "newline" ||
 		(token?.kind === "operator" &&
@@ -141,7 +143,7 @@ function isCommandSeparator(token: Token | null): boolean {
 	);
 }
 
-function followsCommandKeyword(cursor: Cursor): boolean {
+function followsCommandKeyword(cursor: Pick<Cursor, "position">): boolean {
 	const token = cursor.position.token;
 
 	return (
@@ -152,7 +154,7 @@ function followsCommandKeyword(cursor: Cursor): boolean {
 	);
 }
 
-function startsSubstitutionBody(cursor: Cursor): boolean {
+function startsSubstitutionBody(cursor: Pick<Cursor, "position">): boolean {
 	const substitution = cursor.position.path.findLast(
 		(node) =>
 			node.kind === "commandSubstitution" ||
@@ -171,7 +173,7 @@ function startsSubstitutionBody(cursor: Cursor): boolean {
 	);
 }
 
-function insideCompoundHeader(cursor: Cursor): boolean {
+function insideCompoundHeader(cursor: Pick<Cursor, "position">): boolean {
 	return cursor.position.path.some((node) => {
 		switch (node.kind) {
 			case "forCommand":

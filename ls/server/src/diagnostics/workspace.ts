@@ -9,7 +9,7 @@ export function workspaceDiagnostics({
 	diagnostics,
 	previousResultIds = [],
 }: {
-	readonly diagnostics: DiagnosticSnapshot;
+	readonly diagnostics: Pick<DiagnosticSnapshot, "files">;
 	readonly previousResultIds?: readonly {
 		readonly uri: string;
 		readonly value: string;

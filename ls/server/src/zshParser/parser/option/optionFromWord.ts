@@ -2,7 +2,7 @@ import type { OptionNode, WordNode } from "../../ast";
 import { createOptionNode } from "./createOptionNode";
 
 export function optionFromWord(
-	word: WordNode,
+	word: Pick<WordNode, "range" | "raw">,
 	value: WordNode | null,
 ): OptionNode {
 	return createOptionNode({

@@ -9,7 +9,7 @@ import type { Cursor } from "./cursor";
 
 /** 内側のローカルな名前を候補へ加え、公開索引は変更しない。 */
 export function candidateNames(
-	snapshot: FunctionSnapshot,
+	snapshot: Pick<FunctionSnapshot, "targets">,
 	cursor: Cursor,
 ): ReadonlySet<string> {
 	type Names = {

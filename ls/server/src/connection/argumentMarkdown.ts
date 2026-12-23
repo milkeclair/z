@@ -8,7 +8,7 @@ export function argumentMarkdown({
 	arg,
 	doc,
 }: {
-	readonly func: Func;
+	readonly func: Pick<Func, "name">;
 	readonly arg: FuncArg;
 	readonly doc: Result;
 }): string {

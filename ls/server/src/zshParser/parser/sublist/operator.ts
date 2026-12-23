@@ -2,7 +2,7 @@ import type { LogicalOperatorNode } from "../../ast";
 import type { Token } from "../../lexer";
 
 export function createLogicalOperator(
-	token: Token,
+	token: Pick<Token, "range">,
 	type: LogicalOperatorNode["type"],
 ): LogicalOperatorNode {
 	return {

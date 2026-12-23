@@ -5,7 +5,7 @@ import { simpleParameter } from "./simpleParameter";
 
 export function uncertainWord(
 	word: WordNode,
-	context: ResolutionContext,
+	context: Pick<ResolutionContext, "environment" | "aliasesByKind">,
 ): boolean {
 	const environment = context.environment;
 	const literal = literalWord(word);

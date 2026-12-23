@@ -10,7 +10,7 @@ import { callAt } from "./callAt";
 import type { Cursor } from "./cursor";
 
 export function activeArgument(
-	target: FunctionTarget,
+	target: Pick<FunctionTarget, "info">,
 	cursor: Cursor,
 ): {
 	readonly argument: FuncArg;

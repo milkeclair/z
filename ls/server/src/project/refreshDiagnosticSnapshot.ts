@@ -104,7 +104,7 @@ function suppressed(
 }
 
 function diagnosticInputs(
-	snapshot: FunctionSnapshot,
+	snapshot: Pick<FunctionSnapshot, "hydrator" | "documents">,
 ): ReadonlyMap<string, DiagnosticInput> {
 	const projectInputs: ReadonlyMap<string, DiagnosticInput> = new Map(
 		[...snapshot.hydrator.files.values()].map(

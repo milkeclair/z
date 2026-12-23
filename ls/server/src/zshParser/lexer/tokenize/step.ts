@@ -113,7 +113,7 @@ function lineToken({
 
 function startsPatternParenthesis(
 	cursor: Cursor,
-	context: LexicalContext,
+	context: Pick<LexicalContext, "previous">,
 ): boolean {
 	const previous = context.previous;
 
@@ -263,7 +263,7 @@ function readShellToken({
 }: {
 	readonly cursor: Cursor;
 	readonly context: LexicalContext;
-	readonly reader: TokenReader;
+	readonly reader: Pick<TokenReader, "operator" | "word">;
 	readonly isWordBoundary: (cursor: Cursor) => boolean;
 }): TokenReadResult {
 	const operator = operatorAt(cursor, context);

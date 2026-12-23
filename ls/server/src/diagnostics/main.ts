@@ -6,7 +6,7 @@ export function validateTextDocument({
 	diagnostics,
 	textDocument,
 }: {
-	readonly diagnostics: DiagnosticSnapshot;
+	readonly diagnostics: Pick<DiagnosticSnapshot, "files">;
 	readonly textDocument: TextDocument;
 }): Diagnostics[] {
 	const file = diagnostics.files.get(textDocument.uri);

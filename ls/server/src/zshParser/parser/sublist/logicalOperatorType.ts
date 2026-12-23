@@ -2,7 +2,7 @@ import type { LogicalOperatorNode } from "../../ast";
 import type { Token } from "../../lexer";
 
 export function logicalOperatorType(
-	token: Token,
+	token: Pick<Token, "metadata">,
 ): LogicalOperatorNode["type"] | null {
 	const type = token.metadata.operatorKind;
 

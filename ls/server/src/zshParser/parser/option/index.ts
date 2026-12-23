@@ -13,7 +13,10 @@ export function optionFromToken(
 	});
 }
 
-function optionRange(token: Token, value: WordNode | null): SourceRange {
+function optionRange(
+	token: Pick<Token, "range">,
+	value: WordNode | null,
+): SourceRange {
 	if (value) {
 		return {
 			start: token.range.start,

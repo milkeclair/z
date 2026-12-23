@@ -112,7 +112,7 @@ function legacyArgument(parameter: ParameterDoc): FuncArg {
 }
 
 function legacyDocumentation(
-	documentation: FunctionDocumentation | null,
+	documentation: Pick<FunctionDocumentation, "sections"> | null,
 ): Result {
 	return {
 		description:

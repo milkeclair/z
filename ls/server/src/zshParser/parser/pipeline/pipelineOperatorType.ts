@@ -2,7 +2,7 @@ import type { PipelineOperatorNode } from "../../ast";
 import type { Token } from "../../lexer";
 
 export function pipelineOperatorType(
-	token: Token,
+	token: Pick<Token, "metadata">,
 ): PipelineOperatorNode["type"] | null {
 	const type = token.metadata.operatorKind;
 

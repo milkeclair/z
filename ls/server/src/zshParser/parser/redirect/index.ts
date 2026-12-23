@@ -114,7 +114,10 @@ function readRedirectFd(parserState: ParseState): Token | null {
 	return startsFdRedirect(parserState) ? currentToken(parserState) : null;
 }
 
-function redirectOperatorRange(fd: Token | null, operator: Token): SourceRange {
+function redirectOperatorRange(
+	fd: Token | null,
+	operator: Pick<Token, "range">,
+): SourceRange {
 	if (!fd) {
 		return operator.range;
 	} else {

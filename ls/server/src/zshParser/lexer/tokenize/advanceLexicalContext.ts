@@ -33,7 +33,7 @@ function braceContextKind({
 	dollar,
 	adjacent,
 }: {
-	readonly context: LexicalContext;
+	readonly context: Pick<LexicalContext, "kind">;
 	readonly dollar: boolean;
 	readonly adjacent: boolean;
 }): LexicalKind {
@@ -51,7 +51,7 @@ function parenthesisContextKind({
 	adjacent,
 }: {
 	readonly context: LexicalContext;
-	readonly token: Token;
+	readonly token: Pick<Token, "range">;
 	readonly dollar: boolean;
 	readonly adjacent: boolean;
 }): LexicalKind {

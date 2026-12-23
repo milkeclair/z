@@ -65,7 +65,10 @@ export function refreshFunctionSnapshot({
 	};
 }
 
-function sameFunctionFiles(left: ZshHydrator, right: ZshHydrator): boolean {
+function sameFunctionFiles(
+	left: Pick<ZshHydrator, "files">,
+	right: Pick<ZshHydrator, "files">,
+): boolean {
 	const before = [...left.files.values()].filter(
 		(entry) => entry.index.functions.length > 0,
 	);

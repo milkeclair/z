@@ -13,8 +13,8 @@ export function isAliasReference({
 	context,
 }: {
 	readonly name: string;
-	readonly word: WordNode;
-	readonly context: ResolutionContext;
+	readonly word: Pick<WordNode, "quoting" | "raw">;
+	readonly context: Pick<ResolutionContext, "environment" | "aliasesByKind">;
 }): boolean {
 	if (word.quoting.quoted || word.raw !== name) {
 		return false;
