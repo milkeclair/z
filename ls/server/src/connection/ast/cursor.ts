@@ -1,6 +1,5 @@
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { CodeProgram } from "../../embeddedCode";
-import { codeOffset } from "../../embeddedCode/codeOffset";
 import type { FunctionSnapshot } from "../../refreshFunctions/main";
 import type { FunctionTargets } from "../../refreshFunctions/target";
 import { again } from "../../util/again";
@@ -11,6 +10,7 @@ import type { ZshFileHydration } from "../../zshHydrator";
 import type { AstNode } from "../../zshParser/ast";
 import { locate } from "../../zshParser/ast/traversal/query";
 import type { Token } from "../../zshParser/lexer";
+import { embeddedPosition } from "./embeddedPosition";
 
 export type Cursor = {
 	readonly file: ZshFileHydration;
@@ -148,40 +148,6 @@ function tokenAtOffset(tokens: readonly Token[], offset: number): Token | null {
 	const token = tokens[index];
 
 	return token && offset >= token.range.start.offset ? token : null;
-}
-
-function embeddedPosition({
-	programs,
-	cached,
-	inputOffset,
-}: {
-	readonly programs: readonly CodeProgram[];
-	readonly cached: { readonly file: ZshFileHydration };
-	readonly inputOffset: number;
-}) {
-	const scoped = programs.reduce<{
-		readonly program: CodeProgram | undefined;
-		readonly offset: number;
-	}>(
-		(previous, candidate) => {
-			if (
-				candidate.scope.root !== cached.file ||
-				(previous.program &&
-					candidate.nesting.depth <= previous.program.nesting.depth)
-			) {
-				return previous;
-			}
-
-			const mapped = codeOffset(candidate.mapping.source, inputOffset);
-
-			return mapped === null
-				? previous
-				: { program: candidate, offset: mapped };
-		},
-		{ program: undefined, offset: inputOffset },
-	);
-
-	return scoped;
 }
 
 function syntaxSelection({

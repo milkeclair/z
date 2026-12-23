@@ -13,9 +13,8 @@ import { done } from "../util/done";
 import { loop } from "../util/loop";
 import type { ZshFileHydration } from "../zshHydrator";
 import type { SimpleCommandNode, WordNode } from "../zshParser/ast";
-import { codeArguments } from "./arguments";
 import { codeRange } from "./codeRange";
-import { expandArgument } from "./expandArgument";
+import { expandTargets } from "./expandTargets";
 import type { DecodedLiteral } from "./literal";
 import { MAX_CODE_TEXT } from "./maxCodeText";
 import type { CodeSourceMap } from "./sourceMap";
@@ -139,47 +138,6 @@ export function analyzeEmbeddedCode({
 			}),
 		);
 	});
-}
-
-function expandTargets({
-	targets,
-	reported,
-	context,
-}: {
-	readonly targets: ReadonlyMap<
-		SimpleCommandNode,
-		import("../zshParser/ast").FunctionDefinitionNode
-	>;
-	readonly reported: AnalysisProgress;
-	readonly context: import("./expandArgument").ExpansionContext;
-}) {
-	const current = context.parentScope.current;
-
-	return [...targets].reduce((progress, [command, target]) => {
-		const batch = codeArguments({
-			command,
-			target,
-			context: current.scope.context,
-			maxText: progress.textBudget,
-			allowUnterminated: true,
-		});
-		const bounded = {
-			programs: progress.programs,
-			pending: progress.pending,
-			diagnostics: progress.diagnostics,
-			textBudget: progress.textBudget - batch.inspected,
-		};
-
-		return batch.arguments.reduce(
-			(previous, argument) =>
-				expandArgument({
-					progress: previous,
-					argument,
-					context,
-				}),
-			bounded,
-		);
-	}, reported);
 }
 
 function analyzeProgram(current: Pending, snapshot: FunctionSnapshot) {
