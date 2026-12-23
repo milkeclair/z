@@ -25,9 +25,7 @@ function newlineCases() {
 				start: { offset: 1, line: 0, character: 1 },
 				end: { offset: 2, line: 1, character: 0 },
 			},
-			quoted: false,
-			quoteKind: "none",
-			operatorKind: null,
+			metadata: { quoted: false, quoteKind: "none", operatorKind: null },
 			sourceFile: "test.zsh",
 		});
 	});
@@ -44,9 +42,7 @@ function newlineCases() {
 				start: { offset: 1, line: 0, character: 1 },
 				end: { offset: 3, line: 1, character: 0 },
 			},
-			quoted: false,
-			quoteKind: "none",
-			operatorKind: null,
+			metadata: { quoted: false, quoteKind: "none", operatorKind: null },
 			sourceFile: "test.zsh",
 		});
 	});
@@ -64,9 +60,7 @@ function checkCarriage() {
 			start: { offset: 1, line: 0, character: 1 },
 			end: { offset: 2, line: 1, character: 0 },
 		},
-		quoted: false,
-		quoteKind: "none",
-		operatorKind: null,
+		metadata: { quoted: false, quoteKind: "none", operatorKind: null },
 		sourceFile: "test.zsh",
 	});
 }

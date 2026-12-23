@@ -31,8 +31,7 @@ export function classify({
 		return add({
 			progress: { ...progress, words: appendItems(progress.words, node.range) },
 			range: node.range,
-			type: wordType(node.quoting.quoted, number),
-			priority: 10,
+			style: { type: wordType(node.quoting.quoted, number), priority: 10 },
 			program,
 			maxSpans,
 		});
@@ -42,8 +41,7 @@ export function classify({
 		return add({
 			progress,
 			range: node.range,
-			type: "function",
-			priority: 30,
+			style: { type: "function", priority: 30 },
 			program,
 			maxSpans,
 		});
@@ -55,8 +53,7 @@ export function classify({
 				add({
 					progress: current,
 					range: name.range,
-					type: "function",
-					priority: 30,
+					style: { type: "function", priority: 30 },
 					program,
 					maxSpans,
 				}),
@@ -72,8 +69,7 @@ export function classify({
 		return add({
 			progress,
 			range: node.range,
-			type: "variable",
-			priority: 40,
+			style: { type: "variable", priority: 40 },
 			program,
 			maxSpans,
 		});
@@ -85,8 +81,7 @@ export function classify({
 		? add({
 				progress,
 				range: node.range,
-				type: "keyword",
-				priority: 20,
+				style: { type: "keyword", priority: 20 },
 				program,
 				maxSpans,
 			})

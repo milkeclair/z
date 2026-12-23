@@ -29,7 +29,9 @@ function checkEscaping() {
 		"run_code code='hel'lo¦",
 		"run_code code=hello¦",
 	]) {
-		const request = createTestProject({ source });
+		const { request, document: requestDocument } = createTestProject({
+			source,
+		});
 		const item = zCompletion(request)?.find(
 			(item) => item.label === "hello world",
 		);
@@ -38,7 +40,7 @@ function checkEscaping() {
 			throw new Error("edit expected");
 		}
 
-		const edited = TextDocument.applyEdits(request.document, [item.textEdit]);
+		const edited = TextDocument.applyEdits(requestDocument, [item.textEdit]);
 		const outer = hydrateFile({
 			sourceFile: "x",
 			file: "x",
@@ -78,7 +80,7 @@ function plainTextCases() {
 	test("通常の文字列ではコード補完を行わない", () => {
 		const source = "print 'gr¦'";
 
-		const request = createTestProject({ source });
+		const { request } = createTestProject({ source });
 
 		const completion = zCompletion(request);
 
@@ -88,7 +90,7 @@ function plainTextCases() {
 	test("許可値の途中ではコード補完を行わない", () => {
 		const source = "run_code code='no¦op'";
 
-		const request = createTestProject({ source });
+		const { request } = createTestProject({ source });
 
 		const completion = zCompletion(request);
 
@@ -98,7 +100,7 @@ function plainTextCases() {
 	test("変数展開の途中ではコード補完を行わない", () => {
 		const source = 'run_code code="$gr¦"';
 
-		const request = createTestProject({ source });
+		const { request } = createTestProject({ source });
 
 		const completion = zCompletion(request);
 
@@ -107,7 +109,7 @@ function plainTextCases() {
 }
 
 function checkCache() {
-	const request = createTestProject({
+	const { request } = createTestProject({
 		source: "run_code code='gr¦eet value'",
 	});
 	const spy = vi.spyOn(Lexer, "tokenize");

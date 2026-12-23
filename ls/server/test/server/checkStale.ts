@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect } from "vitest";
 import {
 	CompletionResolveRequest,
@@ -14,19 +14,19 @@ import { withRequestTimeout } from "./withRequestTimeout";
 
 export async function checkStale({
 	root,
-	definition,
 	client,
 	definitionUri,
 	callerUri,
 	live,
 }: {
 	readonly root: string;
-	readonly definition: string;
+
 	readonly client: Pick<TestClient, "connection" | "documents">;
 	readonly definitionUri: string;
 	readonly callerUri: string;
 	readonly live: import("vscode-languageserver/node").CompletionItem;
 }) {
+	const definition = fileURLToPath(definitionUri);
 	const extra = path.join(root, "extra.zsh");
 	fs.writeFileSync(extra, "z.extra() { : }\n");
 	fs.writeFileSync(definition, "z.saved() { : }\n");

@@ -20,8 +20,7 @@ export type Progress = {
 export type AddInput = {
 	readonly progress: Progress;
 	readonly range: SourceRange;
-	readonly type: TokenType;
-	readonly priority: number;
+	readonly style: { readonly type: TokenType; readonly priority: number };
 	readonly program: CodeProgram;
 	readonly maxSpans: number;
 };
@@ -56,8 +55,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 						? add({
 								progress: current,
 								range,
-								type: "keyword",
-								priority: KEYWORD_PRIORITY,
+								style: { type: "keyword", priority: KEYWORD_PRIORITY },
 								program,
 								maxSpans,
 							})

@@ -46,7 +46,6 @@ async function checkEvents() {
 
 		const extra = await checkStale({
 			root,
-			definition,
 			client,
 			definitionUri,
 			callerUri,

@@ -15,7 +15,7 @@ describe("zCompletion", () => {
 function checkSingleQuote() {
 	const source = "run_code code='gr¦'";
 
-	const request = createTestProject({ source });
+	const { request, document: requestDocument } = createTestProject({ source });
 	const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 	expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -24,10 +24,10 @@ function checkSingleQuote() {
 		throw new Error("edit expected");
 	}
 
-	const start = request.document.offsetAt(item.textEdit.range.start);
-	const end = request.document.offsetAt(item.textEdit.range.end);
+	const start = requestDocument.offsetAt(item.textEdit.range.start);
+	const end = requestDocument.offsetAt(item.textEdit.range.end);
 
-	expect(request.document.getText().slice(start, end)).toBe("gr");
+	expect(requestDocument.getText().slice(start, end)).toBe("gr");
 	expect(
 		zCompletionResolve({
 			result: item,
@@ -42,7 +42,7 @@ function checkSingleQuote() {
 function checkDoubleQuote() {
 	const source = 'run_code code="gr¦"';
 
-	const request = createTestProject({ source });
+	const { request, document: requestDocument } = createTestProject({ source });
 	const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 	expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -51,10 +51,10 @@ function checkDoubleQuote() {
 		throw new Error("edit expected");
 	}
 
-	const start = request.document.offsetAt(item.textEdit.range.start);
-	const end = request.document.offsetAt(item.textEdit.range.end);
+	const start = requestDocument.offsetAt(item.textEdit.range.start);
+	const end = requestDocument.offsetAt(item.textEdit.range.end);
 
-	expect(request.document.getText().slice(start, end)).toBe("gr");
+	expect(requestDocument.getText().slice(start, end)).toBe("gr");
 	expect(
 		zCompletionResolve({
 			result: item,
@@ -69,7 +69,7 @@ function checkDoubleQuote() {
 function checkAnsiQuote() {
 	const source = "run_code code=$'gr¦'";
 
-	const request = createTestProject({ source });
+	const { request, document: requestDocument } = createTestProject({ source });
 	const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 	expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -78,10 +78,10 @@ function checkAnsiQuote() {
 		throw new Error("edit expected");
 	}
 
-	const start = request.document.offsetAt(item.textEdit.range.start);
-	const end = request.document.offsetAt(item.textEdit.range.end);
+	const start = requestDocument.offsetAt(item.textEdit.range.start);
+	const end = requestDocument.offsetAt(item.textEdit.range.end);
 
-	expect(request.document.getText().slice(start, end)).toBe("gr");
+	expect(requestDocument.getText().slice(start, end)).toBe("gr");
 	expect(
 		zCompletionResolve({
 			result: item,
@@ -96,7 +96,7 @@ function checkAnsiQuote() {
 function checkOpenSingle() {
 	const source = "run_code code='gr¦";
 
-	const request = createTestProject({ source });
+	const { request, document: requestDocument } = createTestProject({ source });
 	const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 	expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -105,10 +105,10 @@ function checkOpenSingle() {
 		throw new Error("edit expected");
 	}
 
-	const start = request.document.offsetAt(item.textEdit.range.start);
-	const end = request.document.offsetAt(item.textEdit.range.end);
+	const start = requestDocument.offsetAt(item.textEdit.range.start);
+	const end = requestDocument.offsetAt(item.textEdit.range.end);
 
-	expect(request.document.getText().slice(start, end)).toBe("gr");
+	expect(requestDocument.getText().slice(start, end)).toBe("gr");
 	expect(
 		zCompletionResolve({
 			result: item,

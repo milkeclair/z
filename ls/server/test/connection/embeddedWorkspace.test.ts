@@ -30,7 +30,7 @@ describe("zCompletion", () => {
 });
 
 function checkWorkspace() {
-	const request = createTestProject({
+	const { request, document: requestDocument } = createTestProject({
 		source: "outside_only() { : }; run_code code='out¦side_only'",
 		outside: true,
 	});
@@ -43,7 +43,7 @@ function checkWorkspace() {
 	expect(item).toBeDefined();
 	const definition = zDefinition(request);
 
-	expect(definition?.uri).toBe(request.document.uri);
+	expect(definition?.uri).toBe(requestDocument.uri);
 
 	if (!item) {
 		throw new Error("outside completion required");
@@ -70,7 +70,7 @@ function checkLayered() {
 
 	for (const name of names) {
 		const extra = ["function " + commandInsertion(name) + " { : }\n"];
-		const request = createTestProject({
+		const { request, document: requestDocument } = createTestProject({
 			source: "run_code code=\"run_code code='¦'\"",
 			outside: false,
 			extraDefinitions: extra,
@@ -81,7 +81,7 @@ function checkLayered() {
 			throw new Error("edit expected: " + name);
 		}
 
-		const initial = TextDocument.applyEdits(request.document, [item.textEdit]);
+		const initial = TextDocument.applyEdits(requestDocument, [item.textEdit]);
 		const text = numberRange({ start: 0, end: 2 }).reduce((previous) => {
 			const file = hydrateFile({
 				sourceFile: "x",
@@ -119,14 +119,16 @@ function checkLayered() {
 }
 
 function checkMultiline() {
-	const request = createTestProject({
+	const { request } = createTestProject({
 		source: 'run_code code="gr' + "\\" + '\nee¦t"',
 	});
 
 	const completion = zCompletion(request);
 
 	expect(completion).toEqual([]);
-	const request2 = createTestProject({ source: "run_code code='gr''¦'" });
+	const { request: request2 } = createTestProject({
+		source: "run_code code='gr''¦'",
+	});
 
 	const completion2 = zCompletion(request2);
 

@@ -19,7 +19,7 @@ export function refreshDefinition({
 	readonly version?: number;
 }): DiagnosticState {
 	const changed = TextDocument.create(
-		project.uri,
+		project.definition.uri,
 		"shellscript",
 		version,
 		text,

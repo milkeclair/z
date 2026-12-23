@@ -77,11 +77,13 @@ export function createTestProject({
 
 	return {
 		document,
-		snapshot,
-		programs,
 		definitionUri,
-		params,
-		documents,
-		showPrivateFunctions: true,
+		request: {
+			snapshot,
+			params,
+			documents,
+			showPrivateFunctions: true,
+			programs,
+		},
 	};
 }

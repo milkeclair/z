@@ -15,7 +15,7 @@ function dynamicCases() {
 		const source = `greet "\${key}=val¦ue"`;
 		const index = 0;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -29,7 +29,7 @@ function dynamicCases() {
 		const source = `greet "tw\${key}=val¦ue"`;
 		const index = 0;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -43,7 +43,7 @@ function dynamicCases() {
 		const source = 'greet "hello\nworld" ¦';
 		const index = 1;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -59,7 +59,7 @@ function lineBreakCases() {
 		const source = "greet a " + "\\" + "\n ¦";
 		const index = 1;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -73,7 +73,7 @@ function lineBreakCases() {
 		const source = 'print "$(greet a ¦)"';
 		const index = 1;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -87,7 +87,7 @@ function lineBreakCases() {
 		const source = "print x | greet ¦";
 		const index = 0;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -103,7 +103,7 @@ function separatorCases() {
 		const source = "greet a; greet ¦";
 		const index = 0;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -116,7 +116,7 @@ function separatorCases() {
 	test("改行後の別位置へ署名を持ち越さない", () => {
 		const source = "greet a\n¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -126,7 +126,7 @@ function separatorCases() {
 	test("セミコロン後の別コマンドへ署名を持ち越さない", () => {
 		const source = "greet a; print ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 

@@ -12,9 +12,9 @@ describe("zCompletion", () => {
 });
 
 function checkVersion() {
-	const request = createTestProject("gr¦eet");
+	const { request, document: requestDocument } = createTestProject("gr¦eet");
 	const changedDocument = TextDocument.create(
-		request.document.uri,
+		requestDocument.uri,
 		"shellscript",
 		2,
 		"other",

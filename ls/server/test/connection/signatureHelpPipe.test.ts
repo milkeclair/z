@@ -13,7 +13,7 @@ function pipeCases() {
 	test("パイプ後の別コマンドへ署名を持ち越さない", () => {
 		const source = "greet a | print ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -23,7 +23,7 @@ function pipeCases() {
 	test("コメント内で署名を返さない", () => {
 		const source = "# greet ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -33,7 +33,7 @@ function pipeCases() {
 	test("通常の文字列内で署名を返さない", () => {
 		const source = 'print "greet ¦"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -43,7 +43,7 @@ function pipeCases() {
 	test("リダイレクト先で署名を返さない", () => {
 		const source = "greet a > ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -54,7 +54,7 @@ function pipeCases() {
 function checkComment() {
 	const source = "greet a # ¦";
 
-	const request = createTestProject(source);
+	const { request } = createTestProject(source);
 
 	const signature = zSignatureHelp(request);
 

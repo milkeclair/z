@@ -51,7 +51,12 @@ async function checkMissed() {
 		expect(
 			(await client.documents.items(caller)).map((item) => item.label),
 		).toEqual(["z.added", "z.changed"]);
-		await checkRename({ added, renamed, first, ticks, client, caller });
+		await checkRename({
+			paths: { added, renamed, first },
+			ticks,
+			client,
+			caller,
+		});
 	} finally {
 		await client.close();
 	}
@@ -96,16 +101,16 @@ async function checkUnsaved() {
 }
 
 async function checkRename({
-	added,
-	renamed,
-	first,
+	paths: { added, renamed, first },
 	ticks,
 	client,
 	caller,
 }: {
-	readonly added: string;
-	readonly renamed: string;
-	readonly first: string;
+	readonly paths: {
+		readonly added: string;
+		readonly renamed: string;
+		readonly first: string;
+	};
 	readonly ticks: () => number;
 	readonly client: Pick<TestClient, "documents" | "connection">;
 	readonly caller: string;

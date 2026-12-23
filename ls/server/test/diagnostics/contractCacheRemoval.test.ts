@@ -73,7 +73,10 @@ function checkRelocation() {
 		environment,
 		previous: project.diagnostics,
 	});
-	fs.renameSync(project.filename, path.join(project.root, "z-last.zsh"));
+	fs.renameSync(
+		project.definition.filename,
+		path.join(project.root, "z-last.zsh"),
+	);
 	const movedSnapshot = refreshFunctionSnapshot({
 		projectRoot: project.root,
 		documents: [project.document],
@@ -98,7 +101,10 @@ function checkIdentical() {
 	const environment = environmentReference.read();
 
 	const project = createDiagnosticProject();
-	fs.renameSync(project.filename, path.join(project.root, "moved.zsh"));
+	fs.renameSync(
+		project.definition.filename,
+		path.join(project.root, "moved.zsh"),
+	);
 	const snapshot = refreshFunctionSnapshot({
 		projectRoot: project.root,
 		documents: [project.document],

@@ -6,9 +6,11 @@ export function tokenSummaries(input: string, options?: TokenizeOptions) {
 		kind: token.kind,
 		value: token.value,
 		range: token.range,
-		quoted: token.metadata.quoted,
-		quoteKind: token.metadata.quoteKind,
-		operatorKind: token.metadata.operatorKind ?? null,
+		metadata: {
+			quoted: token.metadata.quoted,
+			quoteKind: token.metadata.quoteKind,
+			operatorKind: token.metadata.operatorKind ?? null,
+		},
 		sourceFile: token.sourceFile,
 	}));
 }

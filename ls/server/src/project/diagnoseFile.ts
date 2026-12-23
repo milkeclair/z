@@ -69,7 +69,7 @@ export function diagnoseFile({
 	});
 
 	return {
-		...input,
+		input,
 		facts,
 		resultId: String(revision),
 		codePrograms: embedded.programs,

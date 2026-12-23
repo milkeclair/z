@@ -14,7 +14,7 @@ function positionalCases() {
 		const source = "greet ¦";
 		const index = 0;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -28,7 +28,7 @@ function positionalCases() {
 		const source = 'greet "hello world" ¦';
 		const index = 1;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -42,7 +42,7 @@ function positionalCases() {
 		const source = 'greet "hello\nworld" ¦';
 		const index = 1;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -58,7 +58,7 @@ function continuationCases() {
 		const source = "greet a " + "\\" + "\n ¦";
 		const index = 1;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -72,7 +72,7 @@ function continuationCases() {
 		const source = "greet one=value ¦";
 		const index = 0;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 
@@ -86,7 +86,7 @@ function continuationCases() {
 		const source = "greet two=val¦ue";
 		const index = 3;
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const signature = zSignatureHelp(request);
 

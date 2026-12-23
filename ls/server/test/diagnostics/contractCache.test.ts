@@ -45,12 +45,12 @@ function checkBody() {
 		project.diagnostics.files.get(project.document.uri)?.resultId,
 	);
 	expect(next.diagnostics.targets).toBe(next.snapshot.targets);
-	expect(next.diagnostics.files.get(project.uri)?.file).toBe(
+	expect(next.diagnostics.files.get(project.definition.uri)?.input.file).toBe(
 		next.snapshot.hydrator.files.get("definitions.zsh"),
 	);
 	expect(
 		next.diagnostics.files
-			.get(project.uri)
+			.get(project.definition.uri)
 			?.items.filter((item) => item.code === "unused-argument"),
 	).toHaveLength(2);
 	parity(next);

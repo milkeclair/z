@@ -6,8 +6,8 @@ function wordSummaries(input: string) {
 		.filter((token) => token.kind === "word")
 		.map((token) => ({
 			value: token.value,
-			quoted: token.quoted,
-			quoteKind: token.quoteKind,
+			quoted: token.metadata.quoted,
+			quoteKind: token.metadata.quoteKind,
 		}));
 }
 

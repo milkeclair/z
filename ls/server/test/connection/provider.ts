@@ -40,12 +40,9 @@ export function createTestProject(source: string, definitions = definition) {
 	};
 
 	return {
-		snapshot,
 		document,
 		definitionUri,
-		params,
-		documents,
-		showPrivateFunctions: true,
+		request: { snapshot, params, documents, showPrivateFunctions: true },
 	};
 }
 

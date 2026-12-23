@@ -7,8 +7,7 @@ import type { AddInput, Progress } from "./spans";
 export function add({
 	progress,
 	range,
-	type,
-	priority,
+	style: { type, priority },
 	program,
 	maxSpans,
 }: AddInput): Progress {

@@ -22,7 +22,7 @@ function nestedCases() {
 	test("入れ子の関数の代入を別名として扱わない", () => {
 		const body = 'nested() { local value=$1 }; print "$val¦ue"';
 
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"# $1: local first\nowner() { " + body + " }\n",
 		);
 
@@ -34,7 +34,7 @@ function nestedCases() {
 	test("パラメータに接尾辞がある代入を別名として扱わない", () => {
 		const body = 'local value=$1suffix; print "$val¦ue"';
 
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"# $1: local first\nowner() { " + body + " }\n",
 		);
 
@@ -48,7 +48,7 @@ function nestedCases() {
 			'local value=$args[option]; print "$val¦ue"',
 			'z.arg.named option "$@" && local value=$REPLY; print "$val¦ue"',
 		]) {
-			const request = createTestProject(
+			const { request } = createTestProject(
 				"# $option: option docs\nowner() { " + body + " }\n",
 			);
 
@@ -62,7 +62,7 @@ function nestedCases() {
 }
 
 function checkFunctionDoc() {
-	const request = createTestProject("run_c¦ode", codeDefinition);
+	const { request } = createTestProject("run_c¦ode", codeDefinition);
 
 	const hover = zHover(request);
 
@@ -87,7 +87,7 @@ function checkFunctionDoc() {
 
 function parameterDocCases() {
 	test("引数hoverと署名にも同じ型と許可値を表示する", () => {
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"run_code behavior=call_ori¦ginal",
 			codeDefinition,
 		);
@@ -112,7 +112,7 @@ function parameterDocCases() {
 	});
 
 	test("位置引数と可変長引数のcode型も表示する", () => {
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"run_c¦ode",
 			"# $1 [code]: command\n# $@ [code | 'noop']: remaining commands\nrun_code() { : }\n",
 		);

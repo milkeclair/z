@@ -15,7 +15,7 @@ function literalCases() {
 	test("文字列の同名テキストから定義へ移動しない", () => {
 		const source = 'print "gr¦eet"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -28,7 +28,7 @@ function literalCases() {
 	test("コメントの同名テキストから定義へ移動しない", () => {
 		const source = "# gr¦eet";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -41,7 +41,7 @@ function literalCases() {
 	test("リダイレクト先の同名テキストから定義へ移動しない", () => {
 		const source = "print > gr¦eet";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -56,7 +56,7 @@ function conditionCases() {
 	test("条件式の同名テキストから定義へ移動しない", () => {
 		const source = "[[ gr¦eet ]]";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -69,7 +69,7 @@ function conditionCases() {
 	test("算術式の同名テキストから定義へ移動しない", () => {
 		const source = "(( gr¦eet ))";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -82,7 +82,7 @@ function conditionCases() {
 	test("代入値の同名テキストから定義へ移動しない", () => {
 		const source = "value=gr¦eet";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -97,7 +97,7 @@ function variableCases() {
 	test("変数の同名テキストから定義へ移動しない", () => {
 		const source = "$gr¦eet";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -110,7 +110,7 @@ function variableCases() {
 	test("command指定の同名テキストから定義へ移動しない", () => {
 		const source = "command gr¦eet";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -123,7 +123,7 @@ function variableCases() {
 	test("builtin指定の同名テキストから定義へ移動しない", () => {
 		const source = "builtin gr¦eet";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 

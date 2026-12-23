@@ -8,12 +8,14 @@ import type { FileFacts } from "./facts";
 import type { Diagnostics } from "./type";
 
 export type FileDiagnostics = {
-	readonly file: ZshFileHydration;
+	readonly input: {
+		readonly file: ZshFileHydration;
+		readonly version: number | null;
+		readonly project: boolean;
+	};
 	readonly facts: FileFacts;
 	readonly items: readonly Diagnostics[];
 	readonly codePrograms: readonly CodeProgram[];
-	readonly version: number | null;
-	readonly project: boolean;
 	readonly resultId: string;
 };
 

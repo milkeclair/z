@@ -21,7 +21,7 @@ function checkLimit() {
 
 	const items = analyzeEmbeddedCode({
 		snapshot: project.snapshot,
-		file: report.file,
+		file: report.input.file,
 		calls: report.facts.calls,
 		context: project.diagnostics.context,
 		limits: { maxText: 20 },

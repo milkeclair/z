@@ -11,5 +11,5 @@ export function validateTextDocument({
 }): Diagnostics[] {
 	const file = diagnostics.files.get(textDocument.uri);
 
-	return file?.version === textDocument.version ? [...file.items] : [];
+	return file?.input.version === textDocument.version ? [...file.items] : [];
 }

@@ -7,8 +7,8 @@ function wordSummaries(input: string) {
 		.filter((token) => token.kind === "word")
 		.map((token) => ({
 			value: token.value,
-			quoted: token.quoted,
-			quoteKind: token.quoteKind,
+			quoted: token.metadata.quoted,
+			quoteKind: token.metadata.quoteKind,
 		}));
 }
 
@@ -50,7 +50,7 @@ function singleCases() {
 			tokenSummaries('"a;b # c"').map((token) => ({
 				kind: token.kind,
 				value: token.value,
-				quoteKind: token.quoteKind,
+				quoteKind: token.metadata.quoteKind,
 			})),
 		).toEqual([
 			{ kind: "word", value: '"a;b # c"', quoteKind: "double" },

@@ -59,7 +59,13 @@ export function createDiagnosticProject(
 		environment: environmentReference.read(),
 	});
 
-	return { root, filename, uri, document, snapshot, diagnostics };
+	return {
+		root,
+		definition: { filename, uri },
+		document,
+		snapshot,
+		diagnostics,
+	};
 }
 
 export type DiagnosticState = {

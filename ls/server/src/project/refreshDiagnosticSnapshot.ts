@@ -53,7 +53,7 @@ export function refreshDiagnosticSnapshot({
 	const facts = new Map(
 		[...inputs].map(([uri, input]) => [
 			uri,
-			previous.files.get(uri)?.file === input.file
+			previous.files.get(uri)?.input.file === input.file
 				? (previous.files.get(uri)?.facts ?? collectFileFacts(input.file))
 				: collectFileFacts(input.file),
 		]),
@@ -84,9 +84,9 @@ export function refreshDiagnosticSnapshot({
 
 			if (
 				cached &&
-				cached.file === input.file &&
-				cached.version === input.version &&
-				cached.project === input.project &&
+				cached.input.file === input.file &&
+				cached.input.version === input.version &&
+				cached.input.project === input.project &&
 				reusableContracts &&
 				previous.context === context
 			) {

@@ -50,7 +50,7 @@ function reuseCases() {
 		const spy = vi.spyOn(Lexer, "tokenize");
 		const items = analyzeEmbeddedCode({
 			snapshot: project.snapshot,
-			file: report.file,
+			file: report.input.file,
 			calls: report.facts.calls,
 			context: project.diagnostics.context,
 			limits,
@@ -77,7 +77,7 @@ function budgetCases() {
 		const spy = vi.spyOn(Lexer, "tokenize");
 		const items = analyzeEmbeddedCode({
 			snapshot: project.snapshot,
-			file: report.file,
+			file: report.input.file,
 			calls: report.facts.calls,
 			context: project.diagnostics.context,
 			limits,

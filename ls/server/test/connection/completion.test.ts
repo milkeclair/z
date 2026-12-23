@@ -14,7 +14,7 @@ function plainCases() {
 	test("引用のないコマンド名全体を置き換える", () => {
 		const source = "gr¦eet";
 
-		const result = zCompletion(createTestProject(source));
+		const result = zCompletion(createTestProject(source).request);
 
 		expect(result).toHaveLength(1);
 		expect(result?.[0]).toMatchObject({
@@ -32,7 +32,7 @@ function plainCases() {
 	test("二重引用されたコマンド名全体を置き換える", () => {
 		const source = '"gr¦eet"';
 
-		const result = zCompletion(createTestProject(source));
+		const result = zCompletion(createTestProject(source).request);
 
 		expect(result).toHaveLength(1);
 		expect(result?.[0]).toMatchObject({
@@ -52,7 +52,7 @@ function quotedCases() {
 	test("単引用されたコマンド名全体を置き換える", () => {
 		const source = "'gr¦eet'";
 
-		const result = zCompletion(createTestProject(source));
+		const result = zCompletion(createTestProject(source).request);
 
 		expect(result).toHaveLength(1);
 		expect(result?.[0]).toMatchObject({
@@ -70,7 +70,7 @@ function quotedCases() {
 	test("空の文書のコマンド位置で補完する", () => {
 		const source = "¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -80,7 +80,7 @@ function quotedCases() {
 	test("字下げの後のコマンド位置で補完する", () => {
 		const source = "  ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -92,7 +92,7 @@ function indentationCases() {
 	test("空行と字下げの後で補完する", () => {
 		const source = "\n  ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -102,7 +102,7 @@ function indentationCases() {
 	test("セミコロンの後の空位置で補完する", () => {
 		const source = "print x; ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -112,7 +112,7 @@ function indentationCases() {
 	test("パイプの後の空位置で補完する", () => {
 		const source = "print x | ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -122,7 +122,7 @@ function indentationCases() {
 	test("論理積の後の空位置で補完する", () => {
 		const source = "true && ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 

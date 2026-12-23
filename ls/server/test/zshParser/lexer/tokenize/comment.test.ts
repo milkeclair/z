@@ -55,7 +55,7 @@ function commentCases() {
 			tokenSummaries(`echo \${#items[@]} && return 1`).map((token) => ({
 				kind: token.kind,
 				value: token.value,
-				operatorKind: token.operatorKind,
+				operatorKind: token.metadata.operatorKind,
 			})),
 		).toEqual([
 			{ kind: "word", value: "echo", operatorKind: null },

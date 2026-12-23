@@ -24,7 +24,7 @@ describe("zCompletion", () => {
 
 function multilineCases() {
 	test("複数行のcommand wordには不正なcompletion editを返さない", () => {
-		const request = createTestProject("gr" + "\\" + "\\ne¦et");
+		const { request } = createTestProject("gr" + "\\" + "\\ne¦et");
 
 		const completion = zCompletion(request);
 
@@ -32,7 +32,7 @@ function multilineCases() {
 	});
 
 	test("substitution内部のcommandを探索する", () => {
-		const request = createTestProject('print "$(gr¦)"');
+		const { request } = createTestProject('print "$(gr¦)"');
 
 		const completion = zCompletion(request);
 
@@ -40,7 +40,7 @@ function multilineCases() {
 	});
 
 	test("静的な引用名を索引化し、挿入時に引用する", () => {
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"¦",
 			"function 'hello world' 'if' { : }\n",
 		);
@@ -58,7 +58,7 @@ function multilineCases() {
 
 function checkGlob() {
 	const quoted = "'a'" + "\\" + "''b'";
-	const request = createTestProject(
+	const { request } = createTestProject(
 		"¦",
 		"function 'hello?' command " + quoted + " { : }",
 	);
@@ -75,7 +75,7 @@ function checkGlob() {
 }
 
 function checkResolve() {
-	const request = createTestProject("gr¦");
+	const { request } = createTestProject("gr¦");
 	const item = zCompletion(request)?.[0];
 
 	if (!item) {
@@ -103,7 +103,8 @@ function checkResolve() {
 }
 
 function checkCached() {
-	const request = createTestProject("gr¦eet");
+	const { request, definitionUri: requestDefinitionUri } =
+		createTestProject("gr¦eet");
 	const spy = vi.spyOn(Lexer, "tokenize");
 
 	for (const _attempt of numberRange({ start: 0, end: 10 })) {
@@ -111,7 +112,7 @@ function checkCached() {
 
 		const definition = zDefinition(request);
 
-		expect(definition?.uri).toBe(request.definitionUri);
+		expect(definition?.uri).toBe(requestDefinitionUri);
 		const hover = zHover(request);
 
 		expect(hover).not.toBeNull();

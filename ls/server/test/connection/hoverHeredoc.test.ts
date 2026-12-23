@@ -20,7 +20,7 @@ function heredocCases() {
 	test("ヒアドキュメント内の同名テキストから定義へ移動しない", () => {
 		const source = "print <<END\ngr¦eet\nEND";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const definition = zDefinition(request);
 
@@ -31,7 +31,7 @@ function heredocCases() {
 	});
 
 	test("複数名の定義から選択した名前そのものへ移動する", () => {
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"# Multi\nfunction first sec¦ond { : }\n",
 			"",
 		);
@@ -48,7 +48,9 @@ function heredocCases() {
 }
 
 function checkNearest() {
-	const request = createTestProject("# Local\ngreet() { : }\ngr¦eet\n");
+	const { request, document: requestDocument } = createTestProject(
+		"# Local\ngreet() { : }\ngr¦eet\n",
+	);
 
 	const hover = zHover(request);
 
@@ -57,7 +59,7 @@ function checkNearest() {
 	});
 	const definition = zDefinition(request);
 
-	expect(definition?.uri).toBe(request.document.uri);
+	expect(definition?.uri).toBe(requestDocument.uri);
 	const item = zCompletion(request)?.[0];
 
 	if (!item) {
@@ -74,7 +76,7 @@ function checkNearest() {
 
 function restCases() {
 	test("restのアスタリスクを表示し、引数がなければsignatureを返さない", () => {
-		const request = createTestProject(
+		const { request } = createTestProject(
 			"helper x ¦",
 			"# $*: all arguments\nhelper() { : }\n",
 		);
@@ -82,7 +84,10 @@ function restCases() {
 		const signature = zSignatureHelp(request);
 
 		expect(signature).toMatchObject({ signatures: [{ label: "helper $*" }] });
-		const request2 = createTestProject("helper ¦", "helper() { : }");
+		const { request: request2 } = createTestProject(
+			"helper ¦",
+			"helper() { : }",
+		);
 
 		const signature2 = zSignatureHelp(request2);
 
@@ -90,7 +95,7 @@ function restCases() {
 	});
 
 	test("呼び出し引数の説明を返す", () => {
-		const request = createTestProject('greet "hello ¦world"');
+		const { request } = createTestProject('greet "hello ¦world"');
 
 		const hover = zHover(request);
 
@@ -102,7 +107,7 @@ function restCases() {
 	test("二重引用された名前付き引数の説明を返す", () => {
 		const source = 'greet "two=val¦ue"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const hover = zHover(request);
 

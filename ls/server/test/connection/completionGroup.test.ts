@@ -14,7 +14,7 @@ function groupCases() {
 	test("グループ冒頭の空位置で補完する", () => {
 		const source = "{ ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -24,7 +24,7 @@ function groupCases() {
 	test("サブシェル冒頭の空位置で補完する", () => {
 		const source = "( ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -34,7 +34,7 @@ function groupCases() {
 	test("ifの条件冒頭で補完する", () => {
 		const source = "if ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -44,7 +44,7 @@ function groupCases() {
 	test("then節の冒頭で補完する", () => {
 		const source = "if true; then ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -56,7 +56,7 @@ function whileCases() {
 	test("whileの条件冒頭で補完する", () => {
 		const source = "while ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -66,7 +66,7 @@ function whileCases() {
 	test("for本体の冒頭で補完する", () => {
 		const source = "for x in y; do ¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -76,7 +76,7 @@ function whileCases() {
 	test("コマンド置換の冒頭で補完する", () => {
 		const source = 'print "$(¦)"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -86,7 +86,7 @@ function whileCases() {
 	test("コマンド置換内の空白後で補完する", () => {
 		const source = 'print "$(  ¦)"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -98,7 +98,7 @@ function argumentsCases() {
 	test("通常の引数では関数候補を出さない", () => {
 		const source = "print gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -108,7 +108,7 @@ function argumentsCases() {
 	test("文字列内では関数候補を出さない", () => {
 		const source = 'print "gr¦"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -118,7 +118,7 @@ function argumentsCases() {
 	test("コメント内では関数候補を出さない", () => {
 		const source = "# gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -128,7 +128,7 @@ function argumentsCases() {
 	test("リダイレクト先では関数候補を出さない", () => {
 		const source = "print > gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 

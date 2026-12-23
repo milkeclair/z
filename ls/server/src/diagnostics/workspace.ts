@@ -17,11 +17,11 @@ export function workspaceDiagnostics({
 }): WorkspaceDiagnosticsReport {
 	const current = [...diagnostics.files].flatMap(
 		([uri, file]): readonly ReportItem[] =>
-			file.project
+			file.input.project
 				? [
 						{
 							uri,
-							version: file.version,
+							version: file.input.version,
 							resultId: file.resultId,
 							kind: DocumentDiagnosticReportKind.Full,
 							items: [...file.items],

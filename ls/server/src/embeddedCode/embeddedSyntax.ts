@@ -15,15 +15,21 @@ export function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
 	const controls = collectIgnoreControls(child);
 	const syntax = [
 		...child.diagnostics.lexerDiagnostics.map((diagnostic) => ({
-			...diagnostic,
+			kind: diagnostic.kind,
+			range: diagnostic.range,
+			message: diagnostic.message,
 			source: "z-ls/lexer",
 		})),
 		...child.diagnostics.parserDiagnostics.map((diagnostic) => ({
-			...diagnostic,
+			kind: diagnostic.kind,
+			range: diagnostic.range,
+			message: diagnostic.message,
 			source: "z-ls/parser",
 		})),
 		...child.diagnostics.hydrationDiagnostics.map((diagnostic) => ({
-			...diagnostic,
+			kind: diagnostic.kind,
+			range: diagnostic.range,
+			message: diagnostic.message,
 			source: "z-ls/documentation",
 		})),
 	];

@@ -6,7 +6,7 @@ function operatorSummaries(input: string) {
 		.filter((token) => token.kind === "operator")
 		.map((token) => ({
 			value: token.value,
-			operatorKind: token.operatorKind,
+			operatorKind: token.metadata.operatorKind,
 		}));
 }
 

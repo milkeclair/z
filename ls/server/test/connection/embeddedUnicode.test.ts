@@ -21,7 +21,9 @@ function unicodeCases() {
 	test("日本語と絵文字を含む複数行のコード内を補完する", () => {
 		const source = "print 日本😀; run_code code='print value\ngr¦'";
 
-		const request = createTestProject({ source });
+		const { request, document: requestDocument } = createTestProject({
+			source,
+		});
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -30,10 +32,10 @@ function unicodeCases() {
 			throw new Error("edit expected");
 		}
 
-		const start = request.document.offsetAt(item.textEdit.range.start);
-		const end = request.document.offsetAt(item.textEdit.range.end);
+		const start = requestDocument.offsetAt(item.textEdit.range.start);
+		const end = requestDocument.offsetAt(item.textEdit.range.end);
 
-		expect(request.document.getText().slice(start, end)).toBe("gr");
+		expect(requestDocument.getText().slice(start, end)).toBe("gr");
 		expect(
 			zCompletionResolve({
 				result: item,
@@ -48,7 +50,7 @@ function unicodeCases() {
 	test("空のコード文字列から候補を返す", () => {
 		const source = "run_code code='¦'";
 
-		const request = createTestProject({ source });
+		const { request } = createTestProject({ source });
 
 		const completion = zCompletion(request);
 
@@ -60,7 +62,7 @@ function insertQuoteCases() {
 	test("引用符を入力した直後から候補を返す", () => {
 		const source = "run_code code='¦";
 
-		const request = createTestProject({ source });
+		const { request } = createTestProject({ source });
 
 		const completion = zCompletion(request);
 
@@ -68,7 +70,7 @@ function insertQuoteCases() {
 	});
 
 	test("コード内のhover・署名・定義を通常の関数へ接続する", () => {
-		const request = createTestProject({
+		const { request, definitionUri: requestDefinitionUri } = createTestProject({
 			source: "run_code code='gr¦eet value'",
 		});
 
@@ -79,8 +81,10 @@ function insertQuoteCases() {
 		});
 		const definition = zDefinition(request);
 
-		expect(definition?.uri).toBe(request.definitionUri);
-		const request2 = createTestProject({ source: "run_code code='greet ¦'" });
+		expect(definition?.uri).toBe(requestDefinitionUri);
+		const { request: request2 } = createTestProject({
+			source: "run_code code='greet ¦'",
+		});
 
 		const signature = zSignatureHelp(request2);
 
@@ -93,7 +97,7 @@ function insertQuoteCases() {
 
 function checkLocalDefinition() {
 	const source = "run_code code='inner() { : }; in¦ner'";
-	const request = createTestProject({ source });
+	const { request, document: requestDocument } = createTestProject({ source });
 
 	const completion = zCompletion(request);
 
@@ -101,10 +105,10 @@ function checkLocalDefinition() {
 	const definition = zDefinition(request);
 
 	expect(definition).toMatchObject({
-		uri: request.document.uri,
+		uri: requestDocument.uri,
 		range: { start: { line: 0, character: source.indexOf("inner") } },
 	});
-	const request2 = createTestProject({
+	const { request: request2 } = createTestProject({
 		source: source.replace("in¦ner", "inner") + "\nin¦ner",
 	});
 

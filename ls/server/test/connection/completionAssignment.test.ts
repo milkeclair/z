@@ -14,7 +14,7 @@ function assignmentCases() {
 	test("代入の値では関数候補を出さない", () => {
 		const source = "value=gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -24,7 +24,7 @@ function assignmentCases() {
 	test("forの列挙値では関数候補を出さない", () => {
 		const source = "for x in gr¦; do :; done";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -34,7 +34,7 @@ function assignmentCases() {
 	test("caseのパターンでは関数候補を出さない", () => {
 		const source = "case x in gr¦) :;; esac";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -44,7 +44,7 @@ function assignmentCases() {
 	test("条件式では関数候補を出さない", () => {
 		const source = "[[ gr¦ ]]";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -56,7 +56,7 @@ function arithmeticCases() {
 	test("算術式では関数候補を出さない", () => {
 		const source = "(( gr¦ ))";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -66,7 +66,7 @@ function arithmeticCases() {
 	test("forのdoの位置では関数候補を出さない", () => {
 		const source = "for x in y\n ¦do :; done";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -76,7 +76,7 @@ function arithmeticCases() {
 	test("caseのパターン開始位置では関数候補を出さない", () => {
 		const source = "case x in\n ¦x) :;; esac";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -86,7 +86,7 @@ function arithmeticCases() {
 	test("builtin指定では関数候補を出さない", () => {
 		const source = "builtin gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -98,7 +98,7 @@ function modifierCases() {
 	test("command指定では関数候補を出さない", () => {
 		const source = "command gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -108,7 +108,7 @@ function modifierCases() {
 	test("ヒアドキュメント本文では関数候補を出さない", () => {
 		const source = "print <<END\ngr¦\nEND";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -118,7 +118,7 @@ function modifierCases() {
 	test("変数参照では関数候補を出さない", () => {
 		const source = "$gr¦";
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -128,7 +128,7 @@ function modifierCases() {
 	test("コマンド置換の引数では関数候補を出さない", () => {
 		const source = 'print "x$(print gr¦)"';
 
-		const request = createTestProject(source);
+		const { request } = createTestProject(source);
 
 		const completion = zCompletion(request);
 

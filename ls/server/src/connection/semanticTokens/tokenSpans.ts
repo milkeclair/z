@@ -98,8 +98,7 @@ export function tokenSpans({
 					? add({
 							progress: previous.rendering,
 							range: token.range,
-							type,
-							priority: priorities[type],
+							style: { type, priority: priorities[type] },
 							program,
 							maxSpans,
 						})
