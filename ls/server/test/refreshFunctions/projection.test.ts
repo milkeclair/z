@@ -38,8 +38,9 @@ function checkChanges() {
 		changedPaths: [],
 	});
 
+	const definitionLine = 4;
 	expect(next.functions[0]).toMatchObject({
-		line: 4,
+		line: definitionLine,
 		args: [
 			{ position: 2, name: "next argument", annotation: { optional: true } },
 		],
@@ -47,7 +48,7 @@ function checkChanges() {
 	});
 	expect(
 		next.targets.get("helper")?.[0].location.nameNode.range.start.line,
-	).toBe(3);
+	).toBe(definitionLine - 1);
 	expect(next.targets.get("helper")?.[0].definition).not.toBe(
 		previous.targets.get("helper")?.[0].definition,
 	);

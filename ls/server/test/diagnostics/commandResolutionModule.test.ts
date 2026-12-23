@@ -80,13 +80,14 @@ function networkCases() {
 	});
 
 	test("読み込み宣言のないmodule builtinは未定義として残す", () => {
+		const builtins = ["zpty", "zselect", "sysread", "zsystem"];
 		const project = createDiagnosticProject({
-			content: "zpty\nzselect\nsysread\nzsystem\n",
+			content: builtins.join("\n") + "\n",
 		});
 
 		const diagnostics = validateTextDocument(project);
 
-		expect(semantic(diagnostics)).toHaveLength(4);
+		expect(semantic(diagnostics)).toHaveLength(builtins.length);
 	});
 }
 

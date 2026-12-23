@@ -16,14 +16,16 @@ export type ZlsSettings = {
 	};
 };
 
-export function zInitialize(params: InitializeParams): {
+type Initialization = {
 	readonly projectRoot: string;
 	readonly workspaceRoot: string;
 	readonly snapshot: FunctionSnapshot;
 
 	readonly settings: ZlsSettings;
 	readonly serverCapabilities: ReturnType<typeof serverCapability>;
-} {
+};
+
+export function zInitialize(params: InitializeParams): Initialization {
 	const settings = initializationSettings(params.initializationOptions);
 	const workspaceRoot = workspaceProjectRoot(params);
 	const projectRoot = configuredProjectRoot(workspaceRoot, settings.zPath);

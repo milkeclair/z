@@ -51,6 +51,14 @@ export type SourceRange = {
 	readonly end: SourcePosition;
 };
 
+type HeredocInfo = {
+	readonly operatorOffset: number;
+	readonly delimiter: string;
+	readonly quoted: boolean;
+	readonly stripTabs: boolean;
+	readonly closed: boolean;
+};
+
 export type Token = {
 	readonly kind: TokenKind;
 	readonly value: string;
@@ -60,13 +68,7 @@ export type Token = {
 		readonly quoted: boolean;
 		readonly quoteKind: QuoteKind;
 		readonly operatorKind?: OperatorKind;
-		readonly hereDoc?: {
-			readonly operatorOffset: number;
-			readonly delimiter: string;
-			readonly quoted: boolean;
-			readonly stripTabs: boolean;
-			readonly closed: boolean;
-		};
+		readonly hereDoc?: HeredocInfo;
 	};
 };
 

@@ -30,19 +30,21 @@ import { MAX_CODE_TEXT } from "./maxCodeText";
 import { type CodeSourceMap, createSourceMap } from "./sourceMap";
 import { textLineStarts } from "./textLineStarts";
 
+type ProgramSource = {
+	readonly content: string;
+	readonly lineStarts: readonly number[];
+	readonly word: WordNode;
+	readonly literal: DecodedLiteral;
+	readonly prefix: string;
+};
+
 export type CodeProgram = {
 	readonly scope: {
 		readonly file: ZshFileHydration;
 		readonly root: ZshFileHydration;
 		readonly targets: FunctionTargets;
 	};
-	readonly sourceText: {
-		readonly content: string;
-		readonly lineStarts: readonly number[];
-		readonly word: WordNode;
-		readonly literal: DecodedLiteral;
-		readonly prefix: string;
-	};
+	readonly sourceText: ProgramSource;
 	readonly mapping: {
 		readonly source: CodeSourceMap;
 		readonly localSource: CodeSourceMap;

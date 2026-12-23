@@ -89,7 +89,8 @@ function checkDescription() {
 		snapshot: next.snapshot,
 	});
 
-	expect(definition?.range.start.line).toBe(4);
+	const editedLine = 4;
+	expect(definition?.range.start.line).toBe(editedLine);
 	parity(next);
 }
 

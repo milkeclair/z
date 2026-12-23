@@ -29,14 +29,16 @@ type Section = {
 	readonly text: ReadonlyArray<string>;
 };
 
+type ParsedSections = {
+	readonly description: ReadonlyArray<DocDescription>;
+	readonly parameters: ReadonlyArray<ParameterDoc>;
+	readonly examples: ReadonlyArray<DocExample>;
+	readonly reply: DocReply | null;
+	readonly returns: DocReturn | null;
+};
+
 type DocumentationProgress = {
-	readonly sections: {
-		readonly description: ReadonlyArray<DocDescription>;
-		readonly parameters: ReadonlyArray<ParameterDoc>;
-		readonly examples: ReadonlyArray<DocExample>;
-		readonly reply: DocReply | null;
-		readonly returns: DocReturn | null;
-	};
+	readonly sections: ParsedSections;
 	readonly diagnostics: ReadonlyArray<HydrationDiagnostic>;
 	readonly exampleComments: ReadonlySet<number>;
 	readonly section: Section | null;

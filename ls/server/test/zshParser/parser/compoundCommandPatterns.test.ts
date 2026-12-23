@@ -100,7 +100,8 @@ function reservedCases() {
 		);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(3);
+		const commandCount = 3;
+		expect(result.ast.body.items).toHaveLength(commandCount);
 		expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
 			kind: "ifCommand",
 			syntax: { raw: "if true; then echo fi; fi" },

@@ -80,19 +80,21 @@ export function foldAst<State>({
 	return result.read();
 }
 
+type FoldInput<State> = {
+	readonly root: AstNode;
+	readonly initial: State;
+	readonly reduce: Reducer<State>;
+	readonly childCursor: (node: AstNode) => ChildCursor | null;
+	readonly seen?: Map<AstNode, true>;
+};
+
 function foldNodes<State>({
 	root,
 	initial,
 	reduce,
 	childCursor,
 	seen,
-}: {
-	readonly root: AstNode;
-	readonly initial: State;
-	readonly reduce: Reducer<State>;
-	readonly childCursor: (node: AstNode) => ChildCursor | null;
-	readonly seen?: Map<AstNode, true>;
-}): State {
+}: FoldInput<State>): State {
 	const progress: FoldProgress<State> = {
 		result: initial,
 		tasks: pushStack({ kind: "node", node: root, depth: 0 }),

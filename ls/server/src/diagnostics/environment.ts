@@ -4,17 +4,19 @@ import { parseShellEnvironment } from "./parseShellEnvironment";
 
 const MAX_OUTPUT_BYTES = 2_097_152;
 
+type ShellSymbols = {
+	readonly commands: ReadonlySet<string>;
+	readonly builtins: ReadonlySet<string>;
+	readonly aliases: ReadonlySet<string>;
+	readonly globalAliases: ReadonlySet<string>;
+	readonly suffixAliases: ReadonlySet<string>;
+	readonly functions: ReadonlySet<string>;
+};
+
 export type ShellEnvironment =
 	| {
 			readonly kind: "available";
-			readonly symbols: {
-				readonly commands: ReadonlySet<string>;
-				readonly builtins: ReadonlySet<string>;
-				readonly aliases: ReadonlySet<string>;
-				readonly globalAliases: ReadonlySet<string>;
-				readonly suffixAliases: ReadonlySet<string>;
-				readonly functions: ReadonlySet<string>;
-			};
+			readonly symbols: ShellSymbols;
 			readonly commandBuiltins: boolean;
 	  }
 	| {

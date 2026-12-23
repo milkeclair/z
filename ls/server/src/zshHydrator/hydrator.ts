@@ -19,13 +19,7 @@ export type ZshHydrator = {
 	readonly diskPaths: ReadonlySet<string>;
 };
 
-export function refreshZshHydrator({
-	previous,
-	projectRoot,
-	documents,
-	options = previous.options,
-	changedPaths,
-}: {
+type RefreshOptions = {
 	readonly options?: HydrationOptions;
 	readonly previous: ZshHydrator;
 	readonly projectRoot: string;
@@ -33,7 +27,15 @@ export function refreshZshHydrator({
 	// バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
 	// 相対パスはprojectRootを基準に解決する。
 	readonly changedPaths?: readonly string[];
-}): ZshHydrator {
+};
+
+export function refreshZshHydrator({
+	previous,
+	projectRoot,
+	documents,
+	options = previous.options,
+	changedPaths,
+}: RefreshOptions): ZshHydrator {
 	if (projectRoot === "") {
 		return { ...EmptyZshHydrator, options };
 	}

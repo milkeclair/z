@@ -6,14 +6,16 @@ type DocNode<Kind extends string> = {
 	readonly raw: string;
 };
 
+type ParameterAnnotation = {
+	readonly optional: boolean;
+	readonly valueType?: "code";
+	readonly literalValues?: readonly string[];
+	readonly description: string;
+	readonly markerRange: SourceRange;
+};
+
 type ParameterBase<Kind extends string> = DocNode<Kind> & {
-	readonly annotation: {
-		readonly optional: boolean;
-		readonly valueType?: "code";
-		readonly literalValues?: readonly string[];
-		readonly description: string;
-		readonly markerRange: SourceRange;
-	};
+	readonly annotation: ParameterAnnotation;
 };
 
 export type PositionalParameterDoc = ParameterBase<"positionalParameterDoc"> & {
@@ -56,13 +58,15 @@ export type HydrationDiagnostic = {
 	readonly message: string;
 };
 
+type DocumentationSections = {
+	readonly description: readonly DocDescription[];
+	readonly parameters: readonly ParameterDoc[];
+	readonly reply: DocReply | null;
+	readonly returns: DocReturn | null;
+	readonly examples: readonly DocExample[];
+};
+
 export type FunctionDocumentation = DocNode<"functionDocumentation"> & {
-	readonly sections: {
-		readonly description: readonly DocDescription[];
-		readonly parameters: readonly ParameterDoc[];
-		readonly reply: DocReply | null;
-		readonly returns: DocReturn | null;
-		readonly examples: readonly DocExample[];
-	};
+	readonly sections: DocumentationSections;
 	readonly diagnostics: readonly HydrationDiagnostic[];
 };

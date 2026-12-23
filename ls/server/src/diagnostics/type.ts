@@ -20,12 +20,14 @@ export type Diagnostics = {
 	readonly source: string;
 };
 
+type WorkspaceReport = {
+	uri: string;
+	version: number | null;
+	resultId?: string;
+	kind: typeof DocumentDiagnosticReportKind.Full;
+	items: readonly Diagnostics[];
+};
+
 export type WorkspaceDiagnosticsReport = {
-	readonly items: readonly {
-		uri: string;
-		version: number | null;
-		resultId?: string;
-		kind: typeof DocumentDiagnosticReportKind.Full;
-		items: readonly Diagnostics[];
-	}[];
+	readonly items: readonly WorkspaceReport[];
 };
