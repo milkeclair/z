@@ -1,12 +1,12 @@
 import type { FuncArg } from "../getFunctions/type";
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
-export function argumentType(arg: Pick<FuncArg, "annotation">): string {
-	if (arg.annotation.valueType !== "code") {
+export function argumentType(annotation: FuncArg["annotation"]): string {
+	if (annotation.valueType !== "code") {
 		return "";
 	}
 
-	const values = (arg.annotation.literalValues ?? []).map(
+	const values = (annotation.literalValues ?? []).map(
 		(value) =>
 			"'" + value.replaceAll("\\", "\\\\").replaceAll("'", "\\'") + "'",
 	);

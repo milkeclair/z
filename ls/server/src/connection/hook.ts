@@ -33,7 +33,7 @@ function formatArgument(
 	}[],
 ): string {
 	const optional = arg.annotation.optional ? "?" : "";
-	const type = argumentType(arg);
+	const type = argumentType(arg.annotation);
 	const annotation = type ? " " + type : "";
 	const argName =
 		arg.isNamed || arg.name === "@" || arg.name === "*"

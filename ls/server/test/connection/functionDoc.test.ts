@@ -13,7 +13,7 @@ describe("argumentType", () => {
 				isNamed: true,
 			};
 
-			const annotation = argumentType(argument);
+			const annotation = argumentType(argument.annotation);
 
 			expect(annotation).toBe("");
 		});
@@ -28,7 +28,7 @@ describe("argumentType", () => {
 				isNamed: true,
 			};
 
-			const annotation = argumentType(argument);
+			const annotation = argumentType(argument.annotation);
 
 			expect(annotation).toBe("[code]");
 		});
@@ -45,7 +45,7 @@ describe("argumentType", () => {
 				isNamed: true,
 			};
 
-			const annotation = argumentType(argument);
+			const annotation = argumentType(argument.annotation);
 
 			expect(annotation).toBe("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
 		});
