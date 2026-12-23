@@ -1,8 +1,8 @@
-import { globSync } from "glob";
 import { castDraft } from "immer";
 import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import { produce } from "../util/collections";
+import { createProjectHydrator } from "./createProjectHydrator";
 import type { HydrationOptions } from "./directive";
 import { EmptyZshHydrator } from "./emptyZshHydrator";
 import { isRegularFile, type ZshHydrationEntry } from "./entry";
@@ -74,49 +74,6 @@ export function refreshZshHydrator({
 	}
 
 	return next;
-}
-
-function createProjectHydrator({
-	previous,
-	projectRoot,
-	documents,
-	options,
-}: {
-	readonly options: HydrationOptions;
-	readonly previous: ZshHydrator;
-	readonly projectRoot: string;
-	readonly documents: readonly DocumentInput[];
-}): ZshHydrator {
-	const diskFiles = globSync("**/*.zsh", {
-		cwd: projectRoot,
-		nodir: true,
-		dot: true,
-		ignore: ["**/.git/**", "**/node_modules/**"],
-	}).toSorted();
-	const diskFileSet = new Set(diskFiles);
-	const documentsByPath = new Map(
-		documents.map((input) => [input.relativePath, input]),
-	);
-	const diskEntries = diskFiles.flatMap((relativePath) => {
-		const document = documentsByPath.get(relativePath);
-		const entry = document
-			? hydrateOpenDocument({ previous, input: document })
-			: hydrateDiskFile({ previous, projectRoot, relativePath });
-
-		return entry ? [entry] : [];
-	});
-	const documentOnlyEntries = documents
-		.filter((document) => !diskFileSet.has(document.relativePath))
-		.map((input) => hydrateOpenDocument({ previous, input }));
-
-	const entries = [...diskEntries, ...documentOnlyEntries];
-
-	return {
-		projectRoot,
-		options,
-		files: new Map(entries.map((entry) => [entry.origin.file, entry])),
-		diskPaths: diskFileSet,
-	};
 }
 
 function updateProjectHydrator({

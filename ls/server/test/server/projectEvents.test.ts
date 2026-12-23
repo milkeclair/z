@@ -4,14 +4,11 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "vitest";
 import {
 	CompletionResolveRequest,
-	DidChangeWatchedFilesNotification,
-	DidCloseTextDocumentNotification,
-	DidSaveTextDocumentNotification,
-	DocumentDiagnosticRequest,
-	FileChangeType,
 	HoverRequest,
 	SignatureHelpRequest,
 } from "vscode-languageserver/node";
+import { checkDeletion } from "./checkDeletion";
+import { checkStale } from "./checkStale";
 import type { TestClient } from "./client";
 import { createLspClient } from "./client";
 import { createProjectDirectory } from "./createProjectDirectory";
@@ -168,108 +165,4 @@ async function checkEdited({
 	expect(signature).toMatchObject({
 		signatures: [{ parameters: [{ documentation: { value: "edited" } }] }],
 	});
-}
-
-async function checkStale({
-	root,
-	definition,
-	client,
-	definitionUri,
-	callerUri,
-	live,
-}: {
-	readonly root: string;
-	readonly definition: string;
-	readonly client: Pick<TestClient, "connection" | "documents">;
-	readonly definitionUri: string;
-	readonly callerUri: string;
-	readonly live: import("vscode-languageserver/node").CompletionItem;
-}) {
-	const extra = path.join(root, "extra.zsh");
-	fs.writeFileSync(extra, "z.extra() { : }\n");
-	fs.writeFileSync(definition, "z.saved() { : }\n");
-	await client.connection.sendNotification(
-		DidSaveTextDocumentNotification.type,
-		{
-			textDocument: { uri: definitionUri },
-		},
-	);
-	await client.connection.sendNotification(
-		DidChangeWatchedFilesNotification.type,
-		{
-			changes: [
-				{ uri: pathToFileURL(extra).href, type: FileChangeType.Created },
-			],
-		},
-	);
-	await client.documents.edit({ uri: callerUri, content: "z.", version: 4 });
-
-	expect(
-		(await client.documents.items(callerUri)).map((item) => item.label),
-	).toEqual(["z.extra", "z.live"]);
-
-	await client.connection.sendNotification(
-		DidCloseTextDocumentNotification.type,
-		{
-			textDocument: { uri: definitionUri },
-		},
-	);
-
-	expect(
-		(await client.documents.items(callerUri)).map((item) => item.label),
-	).toEqual(["z.extra", "z.saved"]);
-	const stale = await withRequestTimeout(
-		client.connection.sendRequest(CompletionResolveRequest.type, live),
-	);
-
-	expect(stale.documentation).toBeUndefined();
-	return extra;
-}
-
-async function checkDeletion({
-	extra,
-	root,
-	client,
-	callerUri,
-}: {
-	readonly extra: string;
-	readonly root: string;
-	readonly client: TestClient;
-	readonly callerUri: string;
-}) {
-	fs.unlinkSync(extra);
-	const watched = path.join(root, "watched.zsh");
-	fs.writeFileSync(watched, "z.watched() { : }\n");
-	await client.connection.sendNotification(
-		DidChangeWatchedFilesNotification.type,
-		{
-			changes: [
-				{ uri: pathToFileURL(extra).href, type: FileChangeType.Deleted },
-				{
-					uri: pathToFileURL(watched).href,
-					type: FileChangeType.Created,
-				},
-			],
-		},
-	);
-
-	expect(
-		(await client.documents.items(callerUri)).map((item) => item.label),
-	).toEqual(["z.saved", "z.watched"]);
-	const diagnostic = await withRequestTimeout(
-		client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-			textDocument: { uri: callerUri },
-		}),
-	);
-
-	expect(diagnostic).toMatchObject({
-		kind: "full",
-		items: expect.any(Array),
-	});
-	await expect
-		.poll(() => client.trace().refreshRequests.length)
-		.toBeGreaterThan(0);
-	expect(client.trace().registrations).toEqual([
-		"workspace/didChangeWatchedFiles",
-	]);
 }

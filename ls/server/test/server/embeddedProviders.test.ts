@@ -4,12 +4,11 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "vitest";
 import {
 	CompletionRequest,
-	CompletionResolveRequest,
-	DefinitionRequest,
-	HoverRequest,
 	SemanticTokensRequest,
-	SignatureHelpRequest,
 } from "vscode-languageserver/node";
+import { checkArgument } from "./checkArgument";
+import { checkLocal } from "./checkLocal";
+import { checkTokens } from "./checkTokens";
 import type { TestClient } from "./client";
 import { createLspClient } from "./client";
 import { createProjectDirectory } from "./createProjectDirectory";
@@ -99,88 +98,6 @@ async function checkCompletions({
 	});
 }
 
-async function checkArgument({
-	client,
-	uri,
-	definitionUri,
-}: {
-	readonly client: Pick<TestClient, "documents" | "connection">;
-	readonly uri: string;
-	readonly definitionUri: string;
-}) {
-	const argumentContent = "run_code code='greet value'\n";
-	await client.documents.edit({ uri, content: argumentContent, version: 2 });
-	const position = {
-		line: 0,
-		character: argumentContent.indexOf("greet") + 2,
-	};
-
-	expect(
-		await withRequestTimeout(
-			client.connection.sendRequest(HoverRequest.type, {
-				textDocument: { uri },
-				position,
-			}),
-		),
-	).toMatchObject({
-		contents: { value: expect.stringContaining("Greeting") },
-	});
-	expect(
-		await withRequestTimeout(
-			client.connection.sendRequest(DefinitionRequest.type, {
-				textDocument: { uri },
-				position,
-			}),
-		),
-	).toMatchObject({ uri: definitionUri });
-	expect(
-		await withRequestTimeout(
-			client.connection.sendRequest(SignatureHelpRequest.type, {
-				textDocument: { uri },
-				position: {
-					line: 0,
-					character: argumentContent.indexOf("value") + 1,
-				},
-			}),
-		),
-	).toMatchObject({
-		signatures: [{ label: "greet $1" }],
-		activeParameter: 0,
-	});
-	return argumentContent;
-}
-
-async function checkTokens({
-	client,
-	uri,
-	argumentContent,
-}: {
-	readonly client: Pick<TestClient, "connection">;
-	readonly uri: string;
-	readonly argumentContent: string;
-}) {
-	expect(
-		await withRequestTimeout(
-			client.connection.sendRequest(HoverRequest.type, {
-				textDocument: { uri },
-				position: {
-					line: 0,
-					character: argumentContent.indexOf("code=") + 1,
-				},
-			}),
-		),
-	).toMatchObject({
-		contents: { value: expect.stringContaining("[code | 'noop']") },
-	});
-	const colors = await withRequestTimeout(
-		client.connection.sendRequest(SemanticTokensRequest.type, {
-			textDocument: { uri },
-		}),
-	);
-
-	expect(colors?.data.length).toBeGreaterThan(0);
-}
-
 async function checkIncomplete(
 	client: Pick<TestClient, "documents" | "connection">,
 	uri: string,
@@ -223,50 +140,6 @@ async function checkIncomplete(
 			}),
 		),
 	).toEqual({ data: [] });
-}
-
-async function checkLocal(
-	client: Pick<TestClient, "documents" | "connection">,
-	uri: string,
-) {
-	const localContent = "run_code code='inner() { : }; inner'\ninner\n";
-	await client.documents.edit({ uri, content: localContent, version: 6 });
-	const innerPosition = {
-		line: 0,
-		character: localContent.lastIndexOf("inner'") + 2,
-	};
-	const localItems = await withRequestTimeout(
-		client.connection.sendRequest(CompletionRequest.type, {
-			textDocument: { uri },
-			position: innerPosition,
-		}),
-	);
-	const localItem = (
-		Array.isArray(localItems) ? localItems : (localItems?.items ?? [])
-	).find((item) => item.label === "inner");
-
-	if (!localItem) {
-		throw new Error("inner completion required");
-	}
-
-	const resolved = await withRequestTimeout(
-		client.connection.sendRequest(CompletionResolveRequest.type, localItem),
-	);
-
-	expect(resolved.detail).not.toContain("#code:");
-	expect(
-		await withRequestTimeout(
-			client.connection.sendRequest(DefinitionRequest.type, {
-				textDocument: { uri },
-				position: innerPosition,
-			}),
-		),
-	).toMatchObject({
-		uri,
-		range: {
-			start: { line: 0, character: localContent.indexOf("inner") },
-		},
-	});
 }
 
 async function checkOuter(client: Pick<TestClient, "connection">, uri: string) {

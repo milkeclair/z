@@ -1,7 +1,4 @@
-import { DiagnosticSeverity } from "vscode-languageserver/node";
 import { literalWord } from "../refreshFunctions/word";
-import { protocolRange } from "../resolution/protocolRange";
-import { addValue } from "../util/addValue";
 import { again } from "../util/again";
 import { appendItems } from "../util/appendItems";
 import { collectArray } from "../util/collectArray";
@@ -10,21 +7,20 @@ import { loop } from "../util/loop";
 import { makeMap } from "../util/makeMap";
 import { makeSet } from "../util/makeSet";
 import { setEntry } from "../util/setEntry";
-import { unionValues } from "../util/unionValues";
 import type { ZshFileHydration } from "../zshHydrator";
-import { documentationOf } from "../zshHydrator/documentationOf";
 import type {
 	AstNode,
 	FunctionDefinitionNode,
 	SimpleCommandNode,
-	WordNode,
 } from "../zshParser/ast";
 import { foldAst } from "../zshParser/ast/traversal/foldAst";
+import { collectDeclarations } from "./collectDeclarations";
 import { formatDiagnostics } from "./format";
-import { identifier } from "./identifier";
-import { moduleBuiltins } from "./modules";
-import { simpleParameter } from "./simpleParameter";
+import { syntaxDiagnostics } from "./syntaxDiagnostics";
 import type { Diagnostics } from "./type";
+import { unusedArguments } from "./unusedArguments";
+import { use } from "./use";
+import { wordUsage } from "./wordUsage";
 
 export type Declarations = {
 	readonly aliasesByKind: {
@@ -42,7 +38,7 @@ export type FileFacts = {
 	readonly declarations: Declarations;
 };
 
-type Usage = {
+export type Usage = {
 	readonly definition: FunctionDefinitionNode;
 	readonly depth: number;
 	readonly references: {
@@ -65,134 +61,6 @@ type FactsProgress = {
 	readonly declarations: Declarations;
 };
 
-function use(usage: Usage, name: string): Usage {
-	if (name === "@" || name === "*") {
-		return { ...usage, references: { ...usage.references, all: true } };
-	}
-
-	return [...name].every((char) => char >= "0" && char <= "9")
-		? {
-				...usage,
-				references: {
-					...usage.references,
-					positions: addValue(usage.references.positions, Number(name)),
-				},
-			}
-		: {
-				...usage,
-				references: {
-					...usage.references,
-					names: addValue(usage.references.names, name),
-				},
-			};
-}
-
-function wordUsage(word: WordNode, usage: Usage): Usage {
-	return word.parts.reduce((previous, part) => {
-		if (part.kind === "variableReference") {
-			const current = use(previous, part.name.value);
-			const rest = word.raw.slice(
-				part.range.end.offset - word.range.start.offset,
-			);
-			const close = rest.indexOf("]");
-
-			return rest.startsWith("[") &&
-				close > 1 &&
-				identifier(rest.slice(1, close))
-				? use(current, rest.slice(1, close))
-				: current;
-		}
-
-		if (part.kind === "parameterExpansion") {
-			const name = simpleParameter(part.raw);
-
-			return name === null
-				? { ...previous, uncertain: true }
-				: use(previous, name);
-		}
-
-		return part.kind === "arithmeticExpansion"
-			? { ...previous, uncertain: true }
-			: previous;
-	}, usage);
-}
-
-function collectDeclarations(
-	command: SimpleCommandNode,
-	sets: Declarations,
-): Declarations {
-	const name =
-		command.invocation.commandName &&
-		literalWord(command.invocation.commandName.word);
-
-	if (name === "autoload") {
-		const names = command.invocation.arguments.flatMap((word) => {
-			const value = literalWord(word);
-
-			return value && !value.startsWith("-") && !value.startsWith("+")
-				? [value.slice(value.lastIndexOf("/") + 1)]
-				: [];
-		});
-
-		return { ...sets, autoloads: unionValues(sets.autoloads, names) };
-	}
-
-	if (name === "zmodload") {
-		return {
-			...sets,
-			builtins: unionValues(sets.builtins, moduleBuiltins(command)),
-		};
-	}
-
-	if (name !== "alias") {
-		return sets;
-	}
-
-	type Target = "aliases" | "globalAliases" | "suffixAliases";
-
-	return command.invocation.arguments.reduce<{
-		readonly target: Target;
-		readonly sets: Declarations;
-	}>(
-		(previous, word) => {
-			const value = literalWord(word);
-
-			if (!value) {
-				return previous;
-			}
-
-			if (value.startsWith("-")) {
-				const target = value.includes("s")
-					? "suffixAliases"
-					: value.includes("g")
-						? "globalAliases"
-						: previous.target;
-
-				return { ...previous, target };
-			}
-
-			const equals = value.indexOf("=");
-
-			return equals > 0
-				? {
-						...previous,
-						sets: {
-							...previous.sets,
-							aliasesByKind: {
-								...previous.sets.aliasesByKind,
-								[previous.target]: addValue(
-									previous.sets.aliasesByKind[previous.target],
-									value.slice(0, equals),
-								),
-							},
-						},
-					}
-				: previous;
-		},
-		{ target: "aliases", sets },
-	).sets;
-}
-
 function scopeUsage({
 	file,
 	definition,
@@ -210,44 +78,6 @@ function scopeUsage({
 			file.diagnostics.parserDiagnostics.length > 0 ||
 			file.diagnostics.lexerDiagnostics.length > 0,
 	};
-}
-
-function unusedArguments(usage: Usage): readonly Diagnostics[] {
-	if (usage.references.all || usage.uncertain) {
-		return [];
-	}
-
-	return (documentationOf(usage.definition)?.sections.parameters ?? []).flatMap(
-		(parameter): readonly Diagnostics[] => {
-			const used =
-				parameter.kind === "positionalParameterDoc"
-					? usage.references.positions.has(parameter.position)
-					: parameter.kind === "namedParameterDoc"
-						? usage.references.names.has(parameter.name)
-						: false;
-
-			if (used) {
-				return [];
-			}
-
-			const name =
-				parameter.kind === "positionalParameterDoc"
-					? "$" + parameter.position
-					: parameter.kind === "namedParameterDoc"
-						? parameter.name
-						: "$" + parameter.parameter;
-
-			return [
-				{
-					severity: DiagnosticSeverity.Warning,
-					code: "unused-argument",
-					range: protocolRange(parameter.annotation.markerRange),
-					message: "Argument '" + name + "' is never used.",
-					source: "z-ls",
-				},
-			];
-		},
-	);
 }
 
 function enterFunctionScope({
@@ -340,40 +170,6 @@ function collectNodeFacts({
 			value: argumentUsage(usage, node),
 		}),
 	};
-}
-
-function syntaxDiagnostics(
-	file: Pick<ZshFileHydration, "diagnostics">,
-): readonly Diagnostics[] {
-	return [
-		...file.diagnostics.lexerDiagnostics.map(
-			(diagnostic): Diagnostics => ({
-				severity: DiagnosticSeverity.Error,
-				code: diagnostic.kind,
-				range: protocolRange(diagnostic.range),
-				message: diagnostic.message,
-				source: "z-ls/lexer",
-			}),
-		),
-		...file.diagnostics.parserDiagnostics.map(
-			(diagnostic): Diagnostics => ({
-				severity: DiagnosticSeverity.Error,
-				code: diagnostic.kind,
-				range: protocolRange(diagnostic.range),
-				message: diagnostic.message,
-				source: "z-ls/parser",
-			}),
-		),
-		...file.diagnostics.hydrationDiagnostics.map(
-			(diagnostic): Diagnostics => ({
-				severity: DiagnosticSeverity.Warning,
-				code: diagnostic.kind,
-				range: protocolRange(diagnostic.range),
-				message: diagnostic.message,
-				source: "z-ls/documentation",
-			}),
-		),
-	];
 }
 
 export function collectFileFacts(file: ZshFileHydration): FileFacts {

@@ -1,22 +1,18 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterEach, expect } from "vitest";
+import { afterEach } from "vitest";
 import {
-	type CompletionItem,
-	CompletionRequest,
 	createProtocolConnection,
-	DidChangeTextDocumentNotification,
-	DidOpenTextDocumentNotification,
-	ExitNotification,
 	InitializedNotification,
 	type InitializeParams,
 	InitializeRequest,
 	type ProtocolConnection,
 	RegistrationRequest,
-	ShutdownRequest,
 } from "vscode-languageserver/node";
 import { createIoState } from "../../src/util/ioState";
+import { closeServer } from "./closeServer";
+import { documentCommands } from "./documentCommands";
 import { temporaryDirectories } from "./temporaryDirectories";
 import { withRequestTimeout } from "./withRequestTimeout";
 
@@ -73,7 +69,7 @@ function startServer({ env, preload }: LspClientOptions) {
 	return { child, trace, exited };
 }
 
-type TestServer = ReturnType<typeof startServer>;
+export type TestServer = ReturnType<typeof startServer>;
 
 function listen({
 	connection,
@@ -136,82 +132,6 @@ async function initialize(
 	await connection.sendNotification(InitializedNotification.type, {});
 
 	return result;
-}
-
-function documentCommands(connection: ProtocolConnection) {
-	return {
-		async open({
-			uri,
-			content,
-			version = 1,
-		}: {
-			readonly uri: string;
-			readonly content: string;
-			readonly version?: number;
-		}) {
-			await connection.sendNotification(DidOpenTextDocumentNotification.type, {
-				textDocument: {
-					uri,
-					version,
-					languageId: "shellscript",
-					text: content,
-				},
-			});
-		},
-		async edit({
-			uri,
-			content,
-			version,
-		}: {
-			readonly uri: string;
-			readonly content: string;
-			readonly version: number;
-		}) {
-			await connection.sendNotification(
-				DidChangeTextDocumentNotification.type,
-				{
-					textDocument: { uri, version },
-					contentChanges: [{ text: content }],
-				},
-			);
-		},
-		async items(uri: string, character = 2): Promise<CompletionItem[]> {
-			const result = await withRequestTimeout(
-				connection.sendRequest(CompletionRequest.type, {
-					textDocument: { uri },
-					position: { line: 0, character },
-				}),
-			);
-
-			return Array.isArray(result) ? result : (result?.items ?? []);
-		},
-	};
-}
-
-async function closeServer(
-	connection: ProtocolConnection,
-	{ child, trace, exited }: TestServer,
-) {
-	try {
-		if (child.exitCode === null) {
-			await withRequestTimeout(connection.sendRequest(ShutdownRequest.type));
-			await connection.sendNotification(ExitNotification.type);
-		}
-
-		const code = await withRequestTimeout(exited);
-		const stderr = trace.read().stderr;
-
-		expect(code, stderr).toBe(0);
-		expect(stderr).toBe("");
-	} finally {
-		connection.dispose();
-
-		if (child.exitCode === null) {
-			child.kill("SIGKILL");
-		}
-
-		await withRequestTimeout(exited);
-	}
 }
 
 export function createLspClient({

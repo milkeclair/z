@@ -1,11 +1,12 @@
-import { isUtf8 } from "node:buffer";
 import { again } from "../util/again";
 import { produce } from "../util/collections";
 import { done } from "../util/done";
 import { loop } from "../util/loop";
 import type { WordNode } from "../zshParser/ast";
-import { ansiEscape } from "../zshParser/lexer/delimiter/ansiEscape";
 import { doubleEscape } from "../zshParser/lexer/delimiter/doubleEscape";
+import { emit } from "./emit";
+import { flushBytes } from "./flushBytes";
+import { readLiteralEscape } from "./readLiteralEscape";
 
 export type SourceSpan = {
 	readonly start: number;
@@ -25,7 +26,7 @@ type EncodedByte = {
 	readonly end: number;
 };
 
-type DecodeProgress = {
+export type DecodeProgress = {
 	readonly index: number;
 	readonly quote: string;
 	readonly text: string;
@@ -35,67 +36,6 @@ type DecodeProgress = {
 		readonly bytes: EncodedByte[];
 	};
 };
-
-function emit({
-	stepState,
-	text,
-	start,
-	end,
-}: {
-	readonly stepState: DecodeProgress;
-	readonly text: string;
-	readonly start: number;
-	readonly end: number;
-}): DecodeProgress {
-	for (const char of text) {
-		const span = { start, end };
-		stepState.buffers.spans.push(span);
-
-		if (char.length === 2) {
-			stepState.buffers.spans.push({ start, end });
-		}
-	}
-
-	return { ...stepState, text: stepState.text + text, contentEnd: end };
-}
-
-function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
-	if (stepState.buffers.bytes.length === 0) {
-		return stepState;
-	}
-
-	try {
-		const bytes = stepState.buffers.bytes;
-		const encoded = Buffer.from(bytes.map((byte) => byte.value));
-		if (!isUtf8(encoded)) {
-			return null;
-		}
-		const text = encoded.toString("utf8");
-		const decoded = [...text].reduce(
-			(progress, char) => {
-				const length = Buffer.byteLength(char, "utf8");
-				const first = bytes[progress.offset];
-				const last = bytes[progress.offset + length - 1];
-
-				return {
-					offset: progress.offset + length,
-					stepState: emit({
-						stepState: progress.stepState,
-						text: char,
-						start: first.start,
-						end: last.end,
-					}),
-				};
-			},
-			{ offset: 0, stepState },
-		);
-
-		bytes.length = 0;
-		return decoded.stepState;
-	} catch {
-		return null;
-	}
-}
 
 type LiteralText = Omit<DecodedLiteral, "spans">;
 
@@ -118,41 +58,6 @@ function finishLiteral(
 		end: flushed.contentEnd,
 		...(stepState.quote ? { unterminated: true } : {}),
 	};
-}
-
-function readLiteralEscape(
-	raw: string,
-	stepState: DecodeProgress,
-): DecodeProgress | null {
-	const { index } = stepState;
-	const escaped = ansiEscape(raw, index);
-
-	if (!escaped.valid) {
-		return null;
-	}
-
-	if (escaped.byte) {
-		stepState.buffers.bytes.push({
-			value: escaped.value.charCodeAt(0),
-			start: index,
-			end: escaped.end,
-		});
-		return { ...stepState, index: escaped.end };
-	}
-
-	const current = flushBytes(stepState);
-
-	return current
-		? {
-				...emit({
-					stepState: current,
-					text: escaped.value,
-					start: index,
-					end: escaped.end,
-				}),
-				index: escaped.end,
-			}
-		: null;
 }
 
 function readLiteralBackslash(

@@ -2,116 +2,28 @@ import { DiagnosticSeverity } from "vscode-languageserver/node";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
 import { literalWord } from "../refreshFunctions/word";
 import { functionCommand } from "../resolution/functionCommand";
-import { namedKey } from "../resolution/namedKey";
 import { protocolRange } from "../resolution/protocolRange";
 import { resolveFunction } from "../resolution/resolveFunction";
-import { addValue } from "../util/addValue";
 import { appendItems } from "../util/appendItems";
 import { collectArray } from "../util/collectArray";
 import { makeMap } from "../util/makeMap";
-import { makeSet } from "../util/makeSet";
-import { mapValues } from "../util/mapValues";
 import { setEntry } from "../util/setEntry";
 import type { ZshFileHydration } from "../zshHydrator";
-import { documentationOf } from "../zshHydrator/documentationOf";
 import type {
 	FunctionDefinitionNode,
 	SimpleCommandNode,
 } from "../zshParser/ast";
 import type { SourceRange } from "../zshParser/lexer";
+import { argumentDiagnostics } from "./argumentDiagnostics";
 import { isAliasReference, type ResolutionContext } from "./commandResolution";
 import type { IgnoreControls } from "./controls";
 import { ignored } from "./ignored";
 import { isKnownCommand } from "./isKnownCommand";
+import { localDefinitions } from "./localDefinitions";
 import type { Diagnostics } from "./type";
 import { uncertainWord } from "./uncertainWord";
 
 export type { ResolutionContext } from "./commandResolution";
-
-function argumentDiagnostics({
-	command,
-	definition,
-	context,
-	mapRange,
-}: {
-	readonly command: Pick<SimpleCommandNode, "invocation" | "range">;
-	readonly definition: FunctionDefinitionNode;
-	readonly context: ResolutionContext;
-	readonly mapRange: (range: SourceRange) => SourceRange;
-}): readonly Diagnostics[] {
-	const parameters = documentationOf(definition)?.sections.parameters ?? [];
-
-	if (
-		!parameters.length ||
-		command.invocation.arguments.some((word) => uncertainWord(word, context))
-	) {
-		return [];
-	}
-
-	const named = new Set(
-		parameters
-			.filter((parameter) => parameter.kind === "namedParameterDoc")
-			.map((parameter) => parameter.name),
-	);
-	const supplied = command.invocation.arguments.reduce(
-		(current, word) => {
-			const key = namedKey(word);
-
-			return key && named.has(key)
-				? { ...current, present: addValue(current.present, key) }
-				: { ...current, positional: current.positional + 1 };
-		},
-		{ present: makeSet<string>(), positional: 0 },
-	);
-	const { present, positional } = supplied;
-	const range = protocolRange(
-		mapRange(command.invocation.commandName?.range ?? command.range),
-	);
-	const missing = parameters.filter(
-		(parameter) =>
-			parameter.kind === "positionalParameterDoc" &&
-			!parameter.annotation.optional &&
-			parameter.position > positional,
-	);
-
-	const positionalDiagnostics: readonly Diagnostics[] = missing.length
-		? [
-				{
-					severity: DiagnosticSeverity.Error,
-					code: "missing-positional-argument",
-					range,
-					source: "z-ls",
-					message:
-						"Missing required argument(s): " +
-						missing
-							.map((parameter) =>
-								parameter.kind === "positionalParameterDoc"
-									? "$" + parameter.position
-									: "",
-							)
-							.join(", "),
-				},
-			]
-		: [];
-	const namedDiagnostics = parameters.flatMap(
-		(parameter): readonly Diagnostics[] =>
-			parameter.kind === "namedParameterDoc" &&
-			!parameter.annotation.optional &&
-			!present.has(parameter.name)
-				? [
-						{
-							severity: DiagnosticSeverity.Error,
-							code: "missing-named-argument",
-							range,
-							source: "z-ls",
-							message: "Missing required named argument: " + parameter.name,
-						},
-					]
-				: [],
-	);
-
-	return [...positionalDiagnostics, ...namedDiagnostics];
-}
 
 export type CallScope = {
 	readonly file: ZshFileHydration;
@@ -128,39 +40,6 @@ type CallAnalysis = {
 	readonly diagnostics: readonly Diagnostics[];
 	readonly targets: ReadonlyMap<SimpleCommandNode, FunctionDefinitionNode>;
 };
-
-/** 埋め込みコードやworkspace外の定義はローカルに保ち、workspaceの参照先には追加しない。 */
-function localDefinitions(
-	snapshot: Pick<FunctionSnapshot, "hydrator">,
-	file: ZshFileHydration,
-): ReadonlyMap<string, readonly FunctionDefinitionNode[]> {
-	if (snapshot.hydrator.files.get(file.origin.file) === file) {
-		return new Map();
-	}
-
-	const grouped = [
-		...makeSet(file.index.functions.map((entry) => entry.definition)),
-	].reduce(
-		(groups, definition) =>
-			definition.header.names.reduce((previous, word) => {
-				const name = literalWord(word);
-
-				return name
-					? setEntry({
-							map: previous,
-							key: name,
-							value: appendItems(
-								previous.get(name) ?? collectArray<FunctionDefinitionNode>(),
-								definition,
-							),
-						})
-					: previous;
-			}, groups),
-		makeMap<string, ReadonlyArray<FunctionDefinitionNode>>(),
-	);
-
-	return new Map(mapValues(grouped, (definitions) => definitions));
-}
 
 /** 既存の前方参照の動作を保ちながら、直前にある最も近い定義を優先する。 */
 function localDefinition({

@@ -1,7 +1,6 @@
 import type { ResolutionContext } from "../diagnostics/calls";
 import { uncertainWord } from "../diagnostics/uncertainWord";
 import { namedKey } from "../resolution/namedKey";
-import { appendItems } from "../util/appendItems";
 import { collectArray } from "../util/collectArray";
 import type { ParameterDoc } from "../zshHydrator/documentation";
 import { documentationOf } from "../zshHydrator/documentationOf";
@@ -10,8 +9,8 @@ import type {
 	SimpleCommandNode,
 	WordNode,
 } from "../zshParser/ast";
-import { type DecodedLiteral, decodeLiteral } from "./literal";
-import { literalValue } from "./literalValue";
+import { inspectCodeArgument } from "./inspectCodeArgument";
+import type { DecodedLiteral } from "./literal";
 import { MAX_CODE_TEXT } from "./maxCodeText";
 
 export type CodeArgument =
@@ -33,14 +32,14 @@ type ParameterIndex = {
 	readonly lastPosition: number;
 };
 
-type ArgumentProgress = {
+export type ArgumentProgress = {
 	readonly position: number;
 	readonly uncertain: boolean;
 	readonly result: ReadonlyArray<CodeArgument>;
 	readonly remaining: number;
 };
 
-type SelectedParameter = {
+export type SelectedParameter = {
 	readonly parameter: ParameterDoc | undefined;
 	readonly prefix: number;
 	readonly position: number;
@@ -109,69 +108,6 @@ function selectParameter({
 		prefix: 0,
 		position,
 		uncertain: uncertainWord(word, context),
-	};
-}
-
-type ArgumentInspection = {
-	readonly word: WordNode;
-	readonly previous: ArgumentProgress;
-	readonly selected: SelectedParameter;
-	readonly context: ResolutionContext;
-	readonly allowUnterminated: boolean;
-};
-
-function inspectCodeArgument({
-	word,
-	previous,
-	selected,
-	context,
-	allowUnterminated,
-}: ArgumentInspection): ArgumentProgress {
-	const current = {
-		...previous,
-		position: selected.position,
-		uncertain: selected.uncertain,
-	};
-	const { parameter, prefix } = selected;
-
-	if (
-		parameter?.annotation.valueType !== "code" ||
-		uncertainWord(word, context)
-	) {
-		return current;
-	}
-
-	if (word.raw.length > current.remaining) {
-		return {
-			...current,
-			result: appendItems(current.result, { kind: "limit", word }),
-		};
-	}
-
-	const bounded = {
-		...current,
-		remaining: current.remaining - word.raw.length,
-	};
-	const decoded = decodeLiteral(word, allowUnterminated);
-
-	if (!decoded) {
-		return bounded;
-	}
-
-	const source = literalValue(decoded, prefix);
-
-	if (parameter.annotation.literalValues?.includes(source.text)) {
-		return bounded;
-	}
-
-	return {
-		...bounded,
-		result: appendItems(bounded.result, {
-			kind: "code",
-			word,
-			source,
-			prefix: decoded.text.slice(0, prefix),
-		}),
 	};
 }
 
