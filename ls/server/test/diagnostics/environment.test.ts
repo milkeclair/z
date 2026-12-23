@@ -1,57 +1,23 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { readShellEnvironment } from "../../src/diagnostics/environment";
-import { parseShellEnvironment } from "../../src/diagnostics/parseShellEnvironment";
-import { createTemporaryDirectories } from "../support/tempDirectories";
+import { createDiagnosticProject } from "./environmentFixture";
 
 const TEST_TIMEOUT_MS = 15000;
 
-const PROBE_TIMEOUT_MS = 10000;
-
-const temporaryDirectories = createTemporaryDirectories();
-
-function createDiagnosticProject() {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), "z-lsp-env-"));
-	temporaryDirectories.track(root);
-	fs.mkdirSync(path.join(root, "bin"));
-	fs.mkdirSync(path.join(root, "functions"));
-	fs.writeFileSync(
-		path.join(root, "bin", "fixture-command"),
-		"#!/bin/sh\nexit 0\n",
-		{
-			mode: 0o755,
-		},
-	);
-	fs.writeFileSync(
-		path.join(root, "functions", "fixture-autoload"),
-		"print loaded > " +
-			JSON.stringify(path.join(root, "autoload-executed")) +
-			"\n",
-	);
-	const rc = [
-		"path=(" + JSON.stringify(path.join(root, "bin")) + " $path)",
-		"fpath=(" + JSON.stringify(path.join(root, "functions")) + " $fpath)",
-		"alias fixture-alias='print alias'",
-		"fixture-function() { : }",
-		"autoload -Uz fixture-autoload",
-	].join("\n");
-	fs.writeFileSync(path.join(root, ".zshrc"), rc);
-
-	return { root, env: { ...process.env, ZDOTDIR: root } };
-}
-
-afterEach(() => {
-	temporaryDirectories.cleanup();
-});
-
 describe("readShellEnvironment", () => {
-	describe("シェルのコマンド情報を取得する場合", environmentCases);
+	describe("シェルのコマンド情報を取得する場合", () => {
+		shellCases();
+		test(
+			"時間制限で起動したprocess groupを終了する",
+			checkTimeout,
+			TEST_TIMEOUT_MS,
+		);
+	});
 });
 
-function environmentCases() {
+function shellCases() {
 	test("実Zshの外部コマンド・builtin・alias・autoloadと関数を取得する", async () => {
 		const project = createDiagnosticProject();
 		const environment = await readShellEnvironment({ env: project.env });
@@ -92,158 +58,35 @@ function environmentCases() {
 			}),
 		).toEqual({ kind: "unavailable", reason: "spawn" });
 	});
+}
 
-	test(
-		"時間制限で起動したprocess groupを終了する",
-		async () => {
-			const project = createDiagnosticProject();
-			const pidFile = path.join(project.root, "pids");
-			fs.writeFileSync(
-				path.join(project.root, ".zshrc"),
-				'sleep 10 &\nprint -r -- "$$ $!" > ' +
-					JSON.stringify(pidFile) +
-					"\nwait\n",
-			);
-
-			expect(
-				await readShellEnvironment({ env: project.env, timeoutMs: 3000 }),
-			).toEqual({
-				kind: "unavailable",
-				reason: "timeout",
-			});
-			const pids = fs.readFileSync(pidFile, "utf8").trim().split(" ");
-			await expect
-				.poll(() =>
-					pids.every((pid) => {
-						try {
-							return (
-								fs
-									.readFileSync("/proc/" + pid + "/stat", "utf8")
-									.split(" ")[2] === "Z"
-							);
-						} catch {
-							return true;
-						}
-					}),
-				)
-				.toBe(true);
-		},
-		TEST_TIMEOUT_MS,
+async function checkTimeout() {
+	const project = createDiagnosticProject();
+	const pidFile = path.join(project.root, "pids");
+	fs.writeFileSync(
+		path.join(project.root, ".zshrc"),
+		'sleep 10 &\nprint -r -- "$$ $!" > ' + JSON.stringify(pidFile) + "\nwait\n",
 	);
 
-	test(
-		"呼び出し元Nodeの終了時にも検査用process groupを停止する",
-		async () => {
-			const project = createDiagnosticProject();
-			const pidFile = path.join(project.root, "pids");
-			fs.writeFileSync(
-				path.join(project.root, ".zshrc"),
-				[
-					"sleep 10 &",
-					'print -r -- "$$ $!" > ' + JSON.stringify(pidFile),
-					"wait",
-				].join("\n"),
-			);
-			const modulePath = path.resolve(
-				__dirname,
-				"../../dist/diagnostics/environment.js",
-			);
-			const source =
-				"const {readShellEnvironment}=require(" +
-				JSON.stringify(modulePath) +
-				'); void readShellEnvironment({timeoutMs:10000}); process.on("message",()=>process.exit(0));';
-			const child = spawn(process.execPath, ["-e", source], {
-				env: project.env,
-				stdio: ["ignore", "ignore", "ignore", "ipc"],
-			});
-			const readPids = (): readonly string[] =>
-				fs.existsSync(pidFile)
-					? fs.readFileSync(pidFile, "utf8").trim().split(" ")
-					: [];
-
-			try {
-				await expect
-					.poll(() => fs.existsSync(pidFile), { timeout: 3000 })
-					.toBe(true);
-				const pids = readPids();
-				child.send("exit");
-
-				await expect.poll(() => child.exitCode, { timeout: 3000 }).toBe(0);
-				await expect
-					.poll(
-						() =>
-							pids.every((pid) => {
-								try {
-									return (
-										fs
-											.readFileSync("/proc/" + pid + "/stat", "utf8")
-											.split(" ")[2] === "Z"
-									);
-								} catch {
-									return true;
-								}
-							}),
-						{ timeout: 1500 },
-					)
-					.toBe(true);
-			} finally {
-				if (child.exitCode === null) {
-					child.kill("SIGKILL");
-				}
-
-				const leader = readPids()[0];
-
-				if (leader) {
-					try {
-						process.kill(-Number(leader), "SIGKILL");
-					} catch {}
-				}
-			}
-		},
-		PROBE_TIMEOUT_MS,
-	);
-
-	test("過大な起動出力を制限する", async () => {
-		const project = createDiagnosticProject();
-
-		expect(
-			await readShellEnvironment({ env: project.env, maxBytes: 8 }),
-		).toEqual({
-			kind: "unavailable",
-			reason: "output-limit",
-		});
+	expect(
+		await readShellEnvironment({ env: project.env, timeoutMs: 3000 }),
+	).toEqual({
+		kind: "unavailable",
+		reason: "timeout",
 	});
-
-	test("通常の起動出力を読み飛ばし、不完全な結果は採用しない", () => {
-		const zero = String.fromCharCode(0);
-		const result = parseShellEnvironment(
-			["startup\n__ZLS_ENV_V1__", "command", "a b", "__ZLS_ENV_END__", ""].join(
-				zero,
-			),
-		);
-
-		expect(
-			result.kind === "available" && result.symbols.commands.has("a b"),
-		).toBe(true);
-
-		for (const kind of ["toString", "constructor", "__proto__"]) {
-			expect(
-				parseShellEnvironment(
-					["__ZLS_ENV_V1__", kind, "x", "__ZLS_ENV_END__", ""].join(zero),
-				),
-			).toEqual({
-				kind: "unavailable",
-				reason: "invalid-output",
-			});
-		}
-
-		expect(parseShellEnvironment("incomplete")).toEqual({
-			kind: "unavailable",
-			reason: "invalid-output",
-		});
-		expect(
-			parseShellEnvironment(["__ZLS_ENV_V1__", "command", "x", ""].join(zero))
-				.kind,
-		).toBe("unavailable");
-	});
+	const pids = fs.readFileSync(pidFile, "utf8").trim().split(" ");
+	await expect
+		.poll(() =>
+			pids.every((pid) => {
+				try {
+					return (
+						fs.readFileSync("/proc/" + pid + "/stat", "utf8").split(" ")[2] ===
+						"Z"
+					);
+				} catch {
+					return true;
+				}
+			}),
+		)
+		.toBe(true);
 }

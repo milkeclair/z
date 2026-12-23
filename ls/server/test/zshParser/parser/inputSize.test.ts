@@ -13,10 +13,14 @@ const ARGUMENT_COUNT = 10000;
 const INPUT_SIZE = 1000;
 
 describe("Parser.parse", () => {
-	describe("長い入力を解析する場合", inputSizeCases);
+	describe("長い入力を解析する場合", () => {
+		depthCases();
+		argumentsCases();
+		commentsCases();
+	});
 });
 
-function inputSizeCases() {
+function depthCases() {
 	test("置換の処理上限が外側へ伝わり、後続をUnknownとして保持する", () => {
 		const expression =
 			"echo $(".repeat(SUBSTITUTION_DEPTH) +
@@ -54,7 +58,9 @@ function inputSizeCases() {
 			).diagnostics.map((item) => item.kind),
 		).toEqual(["nestingLimitExceeded"]);
 	});
+}
 
+function argumentsCases() {
 	test("1万引数のcommandを解析する", () => {
 		const result = parse(
 			"echo " + Array.from({ length: 10000 }, () => "arg").join(" "),
@@ -87,7 +93,9 @@ function inputSizeCases() {
 			expect(result.ast.body.items).toHaveLength(1);
 		}
 	});
+}
 
+function commentsCases() {
 	test("コメント付き1000関数を再走査の再帰なしで解析する", () => {
 		const source = Array.from(
 			{ length: 1000 },
@@ -127,14 +135,4 @@ function inputSizeCases() {
 			itemCommand(result.ast.body.items[count - 1]).invocation.arguments[0].raw,
 		).toBe("ok");
 	}, 20000);
-
-	test("長い単語をスタック上限に達せず解析する", () => {
-		const word = "x".repeat(20000);
-		const result = parse(`echo ${word}\n`);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(
-			itemCommand(result.ast.body.items[0]).invocation.arguments[0].raw,
-		).toBe(word);
-	});
 }

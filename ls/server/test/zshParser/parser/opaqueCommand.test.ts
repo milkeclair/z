@@ -3,10 +3,15 @@ import { commandFromItem } from "./commandFromItem";
 import { parse } from "./helper";
 
 describe("Parser.parse", () => {
-	describe("条件式と算術式を解析する場合", opaqueCommandCases);
+	describe("条件式と算術式を解析する場合", () => {
+		substitutionCases();
+		conditionCases();
+		newlineCases();
+		test("条件コマンドの終端がない場合は専用diagnosticを返す", checkTerminator);
+	});
 });
 
-function opaqueCommandCases() {
+function substitutionCases() {
 	test("置換内部の]]で外側の条件を閉じない", () => {
 		const source = "[[ $( [[ -n x ]] && print x ) == x ]]";
 		const result = parse(source + " && print yes");
@@ -31,7 +36,9 @@ function opaqueCommandCases() {
 			raw: source,
 		});
 	});
+}
 
+function conditionCases() {
 	test("条件コマンドはunknown診断にせずopaqueCommandとして読む", () => {
 		const result = parse("[[ -n $value ]] && echo ok\n");
 		const command = commandFromItem(result.ast.body.items[0]);
@@ -69,7 +76,9 @@ function opaqueCommandCases() {
 			raw: "(( count++ ))",
 		});
 	});
+}
 
+function newlineCases() {
 	test("条件コマンドは改行を含んで終端まで読む", () => {
 		const result = parse("[[ -n $value &&\n  -n $other ]]\n");
 		const command = commandFromItem(result.ast.body.items[0]);
@@ -109,17 +118,17 @@ function opaqueCommandCases() {
 			raw: "(( 1 +\n  2 ))",
 		});
 	});
+}
 
-	test("条件コマンドの終端がない場合は専用diagnosticを返す", () => {
-		const result = parse("[[ -n $value\n");
-		const command = commandFromItem(result.ast.body.items[0]);
+function checkTerminator() {
+	const result = parse("[[ -n $value\n");
+	const command = commandFromItem(result.ast.body.items[0]);
 
-		expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual([
-			"missingConditionEnd",
-		]);
-		expect(command).toMatchObject({
-			kind: "opaqueCommand",
-			expression: { syntax: "condition", close: null },
-		});
+	expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual([
+		"missingConditionEnd",
+	]);
+	expect(command).toMatchObject({
+		kind: "opaqueCommand",
+		expression: { syntax: "condition", close: null },
 	});
 }

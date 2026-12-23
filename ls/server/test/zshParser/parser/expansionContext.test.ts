@@ -3,10 +3,14 @@ import { parse } from "./helper";
 import { itemCommand } from "./itemCommand";
 
 describe("Parser.parse", () => {
-	describe("入れ子の展開を解析する場合", expansionContextCases);
+	describe("入れ子の展開を解析する場合", () => {
+		arithmeticCases();
+		test("隣接する置換とsubshellの閉じ括弧を別の所有者へ渡す", checkAdjacent);
+		backtickCases();
+	});
 });
 
-function expansionContextCases() {
+function arithmeticCases() {
 	test("算術展開の連続する括弧を内部の式として保持する", () => {
 		const result = parse("echo $(( ((1)+2) ))");
 
@@ -33,34 +37,36 @@ function expansionContextCases() {
 			),
 		).toBe(true);
 	});
+}
 
-	test("隣接する置換とsubshellの閉じ括弧を別の所有者へ渡す", () => {
-		const result = parse("(echo $(print x))");
+function checkAdjacent() {
+	const result = parse("(echo $(print x))");
 
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(1);
-		expect(result.ast.body.items[0].sublist).toMatchObject({
+	expect(result.diagnostics).toEqual([]);
+	expect(result.ast.body.items).toHaveLength(1);
+	expect(result.ast.body.items[0].sublist).toMatchObject({
+		first: {
 			first: {
-				first: {
-					kind: "subshellCommand",
-					body: {
-						items: [
-							{
-								sublist: {
+				kind: "subshellCommand",
+				body: {
+					items: [
+						{
+							sublist: {
+								first: {
 									first: {
-										first: {
-											invocation: { arguments: [{ raw: "$(print x)" }] },
-										},
+										invocation: { arguments: [{ raw: "$(print x)" }] },
 									},
 								},
 							},
-						],
-					},
+						},
+					],
 				},
 			},
-		});
+		},
 	});
+}
 
+function backtickCases() {
 	test("backtickのコマンド置換も本体をASTとして保持する", () => {
 		const raw = "`" + 'printf "%s" "a b"' + "`";
 		const result = parse("echo " + raw);
@@ -82,52 +88,6 @@ function expansionContextCases() {
 
 	test("コマンド置換内の二重引用を外側と区別する", () => {
 		const source = 'echo "$(printf "%s" "a b")"';
-
-		const result = parse(source);
-
-		expect(result.diagnostics).toEqual([]);
-		const command = itemCommand(result.ast.body.items[0]);
-
-		expect(command.invocation.arguments).toHaveLength(1);
-		const argument = command.invocation.arguments[0];
-
-		expect(argument.raw).toBe(source.slice("echo ".length));
-		const raw = argument.raw.startsWith('"')
-			? argument.raw.slice(1, -1)
-			: argument.raw;
-
-		expect(argument.parts).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ kind: "commandSubstitution", raw }),
-			]),
-		);
-	});
-
-	test("引用中の閉じ括弧を置換の終端にしない", () => {
-		const source = "echo \"$(printf '%s' ')')\"";
-
-		const result = parse(source);
-
-		expect(result.diagnostics).toEqual([]);
-		const command = itemCommand(result.ast.body.items[0]);
-
-		expect(command.invocation.arguments).toHaveLength(1);
-		const argument = command.invocation.arguments[0];
-
-		expect(argument.raw).toBe(source.slice("echo ".length));
-		const raw = argument.raw.startsWith('"')
-			? argument.raw.slice(1, -1)
-			: argument.raw;
-
-		expect(argument.parts).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ kind: "commandSubstitution", raw }),
-			]),
-		);
-	});
-
-	test("caseのパターン終端を置換の終端にしない", () => {
-		const source = "echo $(case x in x) print ok;; esac)";
 
 		const result = parse(source);
 

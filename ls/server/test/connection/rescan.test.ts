@@ -12,10 +12,13 @@ afterEach(() => {
 });
 
 describe("startPeriodicRescan", () => {
-	describe("定期的に全ファイルを同期する場合", rescanCases);
+	describe("定期的に全ファイルを同期する場合", () => {
+		intervalCases();
+		cancellationCases();
+	});
 });
 
-function rescanCases() {
+function intervalCases() {
 	test("最初の走査を60秒後に行い、その後も60秒間隔で繰り返す", () => {
 		vi.useFakeTimers();
 		const refresh = vi.fn();
@@ -53,7 +56,9 @@ function rescanCases() {
 		expect(report).toHaveBeenCalledTimes(1);
 		stop();
 	});
+}
 
+function cancellationCases() {
 	test("初回前に停止した場合は走査せず、タイマーを解除する", () => {
 		vi.useFakeTimers();
 		const refresh = vi.fn();

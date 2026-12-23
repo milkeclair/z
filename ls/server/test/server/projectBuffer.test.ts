@@ -1,0 +1,103 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, expect, test } from "vitest";
+import {
+	CompletionResolveRequest,
+	DidChangeConfigurationNotification,
+	HoverRequest,
+} from "vscode-languageserver/node";
+import { createLspClient } from "./client";
+import { createProjectDirectory } from "./createProjectDirectory";
+import { withRequestTimeout } from "./withRequestTimeout";
+
+const TEST_TIMEOUT_MS = 15000;
+
+describe("startServer", () => {
+	describe("プロジェクトと文書を同期する場合", () => {
+		test(
+			"一般名の新規buffer・workspace境界と任意capabilityのないクライアントを扱う",
+			checkBuffer,
+			TEST_TIMEOUT_MS,
+		);
+	});
+});
+
+async function checkBuffer() {
+	const root = createProjectDirectory();
+	const uri = pathToFileURL(path.join(root, "new.zsh")).href;
+	const outside = pathToFileURL(
+		path.join(path.dirname(root), "outside.zsh"),
+	).href;
+	const client = createLspClient();
+
+	try {
+		await client.initialize({ projectRoot: root, supportsRefresh: false });
+		await client.open({ uri, content: "# New docs\ngreet() { : }\n" });
+		await client.open({ uri: outside, content: "z.outside() { : }\n" });
+		await client.edit({
+			uri,
+			content: "gre\n# New docs\ngreet() { : }\n",
+			version: 2,
+		});
+		const items = await client.items(uri, 3);
+
+		expect(items.map((item) => item.label)).toEqual(["greet"]);
+		expect(items[0].textEdit).toMatchObject({
+			range: {
+				start: { line: 0, character: 0 },
+				end: { line: 0, character: 3 },
+			},
+			newText: "greet",
+		});
+		const hovered = await withRequestTimeout(
+			client.connection.sendRequest(HoverRequest.type, {
+				textDocument: { uri },
+				position: { line: 0, character: 2 },
+			}),
+		);
+		const resolved = await withRequestTimeout(
+			client.connection.sendRequest(CompletionResolveRequest.type, items[0]),
+		);
+
+		expect(resolved.documentation).toMatchObject({
+			value: expect.stringContaining("New docs"),
+		});
+		expect(hovered).toBeNull();
+		await client.edit({
+			uri,
+			content: "greet\n# New docs\ngreet() { : }\n",
+			version: 3,
+		});
+		const fullHover = await withRequestTimeout(
+			client.connection.sendRequest(HoverRequest.type, {
+				textDocument: { uri },
+				position: { line: 0, character: 2 },
+			}),
+		);
+
+		expect(fullHover).toMatchObject({
+			contents: { value: expect.stringContaining("New docs") },
+		});
+		await client.connection.sendNotification(
+			DidChangeConfigurationNotification.type,
+			{
+				settings: {
+					"z-ls": {
+						zPath: path.join(root, "ignored"),
+						completion: { showPrivateFunctions: true },
+					},
+				},
+			},
+		);
+
+		expect((await client.items(uri, 3)).map((item) => item.label)).toEqual([
+			"greet",
+		]);
+		await new Promise((resolve) => setTimeout(resolve, 650));
+
+		expect(client.registrations).toEqual([]);
+		expect(client.refreshRequests).toEqual([]);
+	} finally {
+		await client.close();
+	}
+}

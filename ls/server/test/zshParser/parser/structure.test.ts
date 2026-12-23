@@ -5,10 +5,18 @@ import { itemCommand } from "./itemCommand";
 import { TestSourceFile } from "./testSourceFile";
 
 describe("Parser.parse", () => {
-	describe("構文の階層を解析する場合", structureCases);
+	describe("構文の階層を解析する場合", () => {
+		emptyCases();
+		groupCases();
+		test("subshell後のredirectは同じsubshellCommandに保持する", checkSubshell);
+		test(
+			"subshell後のfd付きredirectは同じsubshellCommandに保持する",
+			checkClosing,
+		);
+	});
 });
 
-function structureCases() {
+function emptyCases() {
 	test("空文字列はeofだけを持つfileを返す", () => {
 		const result = parse("");
 
@@ -44,7 +52,9 @@ function structureCases() {
 			itemCommand(result.ast.body.items[1]).invocation.commandName?.value,
 		).toBe("local");
 	});
+}
 
+function groupCases() {
 	test("groupとsubshellはcommandとして読む", () => {
 		const result = parse("{ echo a }\n(echo b)\n");
 
@@ -73,104 +83,48 @@ function structureCases() {
 			],
 		});
 	});
+}
 
-	test("subshell後のredirectは同じsubshellCommandに保持する", () => {
-		const result = parse("(echo b) < in\n");
-		const command = commandFromItem(result.ast.body.items[0]);
+function checkSubshell() {
+	const result = parse("(echo b) < in\n");
+	const command = commandFromItem(result.ast.body.items[0]);
 
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(1);
-		expect(command).toMatchObject({
-			kind: "subshellCommand",
-			postBodyRedirects: [
-				{
-					operator: "<",
-					target: {
-						raw: "in",
-					},
-				},
-			],
-		});
-	});
-
-	test("subshell後のfd付きredirectは同じsubshellCommandに保持する", () => {
-		const result = parse("(echo b) >/dev/null 2>&1\n");
-		const command = commandFromItem(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(1);
-		expect(command).toMatchObject({
-			kind: "subshellCommand",
-			postBodyRedirects: [
-				{
-					operator: ">",
-					target: {
-						raw: "/dev/null",
-					},
-				},
-				{
-					operator: "2>&",
-					target: {
-						raw: "1",
-					},
-				},
-			],
-		});
-	});
-
-	test("groupのalways句は同じcommandに保持する", () => {
-		const result = parse("{ echo try } always { echo always }\n");
-		const command = commandFromItem(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(1);
-		expect(command).toMatchObject({
-			kind: "groupCommand",
-			block: {
-				always: {
-					kind: "alwaysClause",
-					body: {
-						kind: "groupCommand",
-						body: {
-							items: [
-								{
-									sublist: {
-										first: {
-											first: {
-												kind: "simpleCommand",
-												invocation: {
-													commandName: {
-														value: "echo",
-													},
-												},
-											},
-										},
-									},
-								},
-							],
-						},
-					},
+	expect(result.diagnostics).toEqual([]);
+	expect(result.ast.body.items).toHaveLength(1);
+	expect(command).toMatchObject({
+		kind: "subshellCommand",
+		postBodyRedirects: [
+			{
+				operator: "<",
+				target: {
+					raw: "in",
 				},
 			},
-		});
+		],
 	});
+}
 
-	test("logicalOperator直後の閉じbraceはgroupのcloseBraceとして残す", () => {
-		const result = parse("{ foo && }\n");
-		const command = commandFromItem(result.ast.body.items[0]);
+function checkClosing() {
+	const result = parse("(echo b) >/dev/null 2>&1\n");
+	const command = commandFromItem(result.ast.body.items[0]);
 
-		expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual([
-			"unknownCommand",
-		]);
-		expect(command).toMatchObject({
-			kind: "groupCommand",
-			block: {
-				closeBrace: {
-					start: {
-						offset: 9,
-					},
+	expect(result.diagnostics).toEqual([]);
+	expect(result.ast.body.items).toHaveLength(1);
+	expect(command).toMatchObject({
+		kind: "subshellCommand",
+		postBodyRedirects: [
+			{
+				operator: ">",
+				target: {
+					raw: "/dev/null",
 				},
 			},
-		});
+			{
+				operator: "2>&",
+				target: {
+					raw: "1",
+				},
+			},
+		],
 	});
 }

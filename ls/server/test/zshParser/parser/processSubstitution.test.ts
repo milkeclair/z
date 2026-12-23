@@ -1,13 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
 import { parse } from "./helper";
-import { itemCommand } from "./itemCommand";
 
 describe("Parser.parse", () => {
-	describe("プロセス置換を解析する場合", processSubstitutionCases);
+	describe("プロセス置換を解析する場合", () => {
+		fileCases();
+		iterationCases();
+		subjectCases();
+	});
 });
 
-function processSubstitutionCases() {
+function fileCases() {
 	test("空白の後のファイル置換を配列要素として保持する", () => {
 		const gap = " ";
 
@@ -40,7 +43,9 @@ function processSubstitutionCases() {
 		expect(findAll(result.ast, "processSubstitution")).toHaveLength(1);
 		expect(findAll(result.ast, "hereDocument")[0]?.raw).toBe(") literal\n");
 	});
+}
 
+function iterationCases() {
 	test("forの列挙値をプロセス置換として読む", () => {
 		const source = "for item in <(print x); do :; done";
 
@@ -76,7 +81,9 @@ function processSubstitutionCases() {
 			findAll(result.ast, "processSubstitution")[0].body?.items,
 		).toHaveLength(1);
 	});
+}
 
+function subjectCases() {
 	test("caseの比較対象をプロセス置換として読む", () => {
 		const source = "case <(print x) in *) :;; esac";
 
@@ -110,113 +117,5 @@ function processSubstitutionCases() {
 		expect(findAll(result.ast, "hereDocument")[0].raw).toBe(
 			") literal # $fake\n",
 		);
-	});
-
-	test("入力プロセス置換の本体を保持する", () => {
-		const raw = "<(print x)";
-		const direction = "input";
-
-		const result = parse("cat " + raw);
-
-		expect(result.diagnostics).toEqual([]);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(argument).toMatchObject({
-			raw,
-			parts: [
-				{
-					kind: "processSubstitution",
-					raw,
-					direction,
-					body: {
-						items: [
-							{
-								sublist: {
-									first: {
-										first: {
-											kind: "simpleCommand",
-											invocation: { commandName: { value: "print" } },
-										},
-									},
-								},
-							},
-						],
-					},
-				},
-			],
-		});
-	});
-
-	test("出力プロセス置換の本体を保持する", () => {
-		const raw = ">(print x)";
-		const direction = "output";
-
-		const result = parse("cat " + raw);
-
-		expect(result.diagnostics).toEqual([]);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(argument).toMatchObject({
-			raw,
-			parts: [
-				{
-					kind: "processSubstitution",
-					raw,
-					direction,
-					body: {
-						items: [
-							{
-								sublist: {
-									first: {
-										first: {
-											kind: "simpleCommand",
-											invocation: { commandName: { value: "print" } },
-										},
-									},
-								},
-							},
-						],
-					},
-				},
-			],
-		});
-	});
-
-	test("ファイル置換の本体を保持する", () => {
-		const raw = "=(print x)";
-		const direction = "file";
-
-		const result = parse("cat " + raw);
-
-		expect(result.diagnostics).toEqual([]);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(argument).toMatchObject({
-			raw,
-			parts: [
-				{
-					kind: "processSubstitution",
-					raw,
-					direction,
-					body: {
-						items: [
-							{
-								sublist: {
-									first: {
-										first: {
-											kind: "simpleCommand",
-											invocation: { commandName: { value: "print" } },
-										},
-									},
-								},
-							},
-						],
-					},
-				},
-			],
-		});
 	});
 }

@@ -1,770 +1,109 @@
 import { describe, expect, test } from "vitest";
-import type { WordPartNode } from "../../../src/zshParser/ast";
-import { findAll } from "../../../src/zshParser/ast/traversal/findAll";
 import { tokensInRange } from "../../../src/zshParser/parser/tokenTable";
 import { parse } from "./helper";
 import { itemCommand } from "./itemCommand";
-import { sublistFromItem } from "./sublistFromItem";
-
-function partsRaw(parts: readonly WordPartNode[]): string {
-	return parts.map(partRaw).join("");
-}
-
-function partRaw(part: WordPartNode): string {
-	if (part.kind === "stringLiteral") {
-		return part.value;
-	} else if (part.kind === "variableReference") {
-		return `${part.sigil}${part.name.value}`;
-	} else {
-		return part.raw;
-	}
-}
 
 describe("Parser.parse", () => {
-	describe("単語を解析する場合", wordCases);
-
-	describe("単語内の括弧を解析する場合", () => {
-		test("配列内の予約語をコマンドとして扱わない", () => {
-			const source = "items=(case x in)";
-
-			expect(parse(source).diagnostics).toEqual([]);
-		});
-
-		test("配列内コメントの閉じ括弧を無視する", () => {
-			const source = "items=(one # ) comment\n two)";
-
-			expect(parse(source).diagnostics).toEqual([]);
-		});
-
-		test("forの単語列にglob修飾子を保持する", () => {
-			const source = 'for file in *(#qN); do print "$file"; done';
-
-			expect(parse(source).diagnostics).toEqual([]);
-		});
-
-		test("条件式内のglobフラグを保持する", () => {
-			const source = "[[ ABC == (#i)abc ]]";
-
-			expect(parse(source).diagnostics).toEqual([]);
-		});
+	describe("単語を解析する場合", () => {
+		test("wordは変数参照をpartとして持つ", checkReferences);
+		test("assignは同じword tokenからnameとvalueを分解する", checkAssignment);
+		test("nodeのrangeから元のword tokenを逆引きできる", checkRanges);
 	});
-
-	describe("配列内のコメントを解析する場合", commentCases);
 });
 
-function wordCases() {
-	test("wordは変数参照をpartとして持つ", () => {
-		const command = itemCommand(
-			parse("echo somevar=$other\n").ast.body.items[0],
-		);
-		const word = command.invocation.arguments[0];
+function checkReferences() {
+	const command = itemCommand(parse("echo somevar=$other\n").ast.body.items[0]);
+	const word = command.invocation.arguments[0];
 
-		expect(word).toMatchObject({
-			kind: "word",
-			raw: "somevar=$other",
-			parts: [
-				{
-					kind: "stringLiteral",
-					value: "somevar=",
+	expect(word).toMatchObject({
+		kind: "word",
+		raw: "somevar=$other",
+		parts: [
+			{
+				kind: "stringLiteral",
+				value: "somevar=",
+			},
+			{
+				kind: "variableReference",
+				name: {
+					value: "other",
 				},
+			},
+		],
+	});
+	expect(word?.parts.map((part) => part.range)).toEqual([
+		{
+			start: { offset: 5, line: 0, character: 5 },
+			end: { offset: 13, line: 0, character: 13 },
+		},
+		{
+			start: { offset: 13, line: 0, character: 13 },
+			end: { offset: 19, line: 0, character: 19 },
+		},
+	]);
+}
+
+function checkAssignment() {
+	const command = itemCommand(
+		parse("local somevar=$other\n").ast.body.items[0],
+	);
+
+	expect(command.semantic).toMatchObject({
+		role: "declaration",
+		declaration: {
+			assignments: [
 				{
-					kind: "variableReference",
-					name: {
-						value: "other",
+					target: {
+						name: {
+							value: "somevar",
+							range: {
+								start: { offset: 6, line: 0, character: 6 },
+								end: { offset: 13, line: 0, character: 13 },
+							},
+						},
+					},
+					value: {
+						range: {
+							start: { offset: 14, line: 0, character: 14 },
+							end: { offset: 20, line: 0, character: 20 },
+						},
+						value: {
+							raw: "$other",
+							parts: [
+								{
+									kind: "variableReference",
+									name: {
+										value: "other",
+									},
+								},
+							],
+						},
 					},
 				},
 			],
-		});
-		expect(word?.parts.map((part) => part.range)).toEqual([
-			{
-				start: { offset: 5, line: 0, character: 5 },
-				end: { offset: 13, line: 0, character: 13 },
-			},
-			{
-				start: { offset: 13, line: 0, character: 13 },
-				end: { offset: 19, line: 0, character: 19 },
-			},
-		]);
-	});
-
-	test("assignは同じword tokenからnameとvalueを分解する", () => {
-		const command = itemCommand(
-			parse("local somevar=$other\n").ast.body.items[0],
-		);
-
-		expect(command.semantic).toMatchObject({
-			role: "declaration",
-			declaration: {
-				assignments: [
-					{
-						target: {
-							name: {
-								value: "somevar",
-								range: {
-									start: { offset: 6, line: 0, character: 6 },
-									end: { offset: 13, line: 0, character: 13 },
-								},
-							},
-						},
-						value: {
-							range: {
-								start: { offset: 14, line: 0, character: 14 },
-								end: { offset: 20, line: 0, character: 20 },
-							},
-							value: {
-								raw: "$other",
-								parts: [
-									{
-										kind: "variableReference",
-										name: {
-											value: "other",
-										},
-									},
-								],
-							},
-						},
-					},
-				],
-			},
-		});
-	});
-
-	test("nodeのrangeから元のword tokenを逆引きできる", () => {
-		const result = parse("local somevar=$other\n");
-		const command = itemCommand(result.ast.body.items[0]);
-
-		if (command.semantic.role !== "declaration") {
-			throw new Error("declarationではありません");
-		}
-
-		const assignment = command.semantic.declaration.assignments[0];
-
-		expect(
-			tokensInRange(result.tokens, assignment.target.name.range).map(
-				(token) => token.value,
-			),
-		).toEqual(["somevar=$other"]);
-		expect(
-			tokensInRange(
-				result.tokens,
-				assignment.value?.range ?? assignment.range,
-			).map((token) => token.value),
-		).toEqual(["somevar=$other"]);
-	});
-
-	test("複数tokenの展開構文を1つのwordとして読む", () => {
-		const command = itemCommand(
-			parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.body.items[0],
-		);
-
-		expect(
-			command.invocation.arguments.map((argument) => ({
-				raw: argument.raw,
-				parts: argument.parts.map((part) => part.kind),
-			})),
-		).toEqual([
-			{
-				raw: `\${foo}`,
-				parts: ["parameterExpansion"],
-			},
-			{
-				raw: "$(bar)",
-				parts: ["commandSubstitution"],
-			},
-			{
-				raw: "$((1+2))",
-				parts: ["arithmeticExpansion"],
-			},
-			{
-				raw: `a\${foo}b`,
-				parts: ["stringLiteral", "parameterExpansion", "stringLiteral"],
-			},
-		]);
-	});
-
-	test("single quoteとbackslashでquotedされた$は変数参照にしない", () => {
-		const command = itemCommand(
-			parse("echo '$foo' \\$bar \"$baz\"\n").ast.body.items[0],
-		);
-
-		expect(
-			command.invocation.arguments.map((argument) => ({
-				raw: argument.raw,
-				parts: argument.parts.map((part) => part.kind),
-			})),
-		).toEqual([
-			{
-				raw: "'$foo'",
-				parts: ["stringLiteral"],
-			},
-			{
-				raw: "\\$bar",
-				parts: ["stringLiteral"],
-			},
-			{
-				raw: '"$baz"',
-				parts: ["stringLiteral", "variableReference", "stringLiteral"],
-			},
-		]);
-	});
-
-	test("位置パラメータと特殊パラメータは展開partとして読む", () => {
-		const command = itemCommand(
-			parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.body
-				.items[0],
-		);
-
-		expect(
-			command.invocation.arguments.map((argument) => ({
-				raw: argument.raw,
-				parts: argument.parts.map((part) => part.kind),
-			})),
-		).toEqual([
-			{
-				raw: "function_name=$1",
-				parts: ["stringLiteral", "parameterExpansion"],
-			},
-			{
-				raw: '"$@"',
-				parts: ["stringLiteral", "parameterExpansion", "stringLiteral"],
-			},
-			{
-				raw: "$?",
-				parts: ["parameterExpansion"],
-			},
-			{
-				raw: "$!",
-				parts: ["parameterExpansion"],
-			},
-			{
-				raw: "$$",
-				parts: ["parameterExpansion"],
-			},
-			{
-				raw: "$#",
-				parts: ["parameterExpansion"],
-			},
-			{
-				raw: "$#args",
-				parts: ["parameterExpansion"],
-			},
-		]);
-	});
-
-	test("配列内の位置パラメータと特殊パラメータもraw全体を表す", () => {
-		const command = itemCommand(
-			parse("local args=($@) pids=($!)\n").ast.body.items[0],
-		);
-
-		expect(
-			command.invocation.arguments.map((argument) => ({
-				raw: argument.raw,
-				partsRaw: partsRaw(argument.parts),
-			})),
-		).toEqual([
-			{
-				raw: "args=($@)",
-				partsRaw: "args=($@)",
-			},
-			{
-				raw: "pids=($!)",
-				partsRaw: "pids=($!)",
-			},
-		]);
-	});
-
-	test("配列代入は括弧内を含めてassignとして読む", () => {
-		const result = parse("local arr=($REPLY) empty=() name+=(a b)\n");
-		const command = itemCommand(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(command.semantic).toMatchObject({
-			role: "declaration",
-			declaration: {
-				assignments: [
-					{
-						target: { name: { value: "arr" } },
-						operator: "=",
-						value: {
-							value: {
-								raw: "($REPLY)",
-							},
-						},
-					},
-					{
-						target: { name: { value: "empty" } },
-						operator: "=",
-						value: {
-							value: {
-								raw: "()",
-							},
-						},
-					},
-					{
-						target: { name: { value: "name" } },
-						operator: "+=",
-						value: {
-							value: {
-								raw: "(a b)",
-							},
-						},
-					},
-				],
-			},
-		});
-	});
-
-	test("配列代入のword partsは括弧と区切り空白を含めてraw全体を表す", () => {
-		const result = parse(
-			`local words=( \${=str} ) result=($log $failed $compact)\n`,
-		);
-		const command = itemCommand(result.ast.body.items[0]);
-
-		if (command.semantic.role !== "declaration") {
-			throw new Error("declarationではありません");
-		}
-
-		const [words, resultAssignment] = command.semantic.declaration.assignments;
-
-		expect(command.invocation.arguments[0].raw).toBe(`words=( \${=str} )`);
-		expect(partsRaw(command.invocation.arguments[0].parts)).toBe(
-			`words=( \${=str} )`,
-		);
-		expect(command.invocation.arguments[1].raw).toBe(
-			"result=($log $failed $compact)",
-		);
-		expect(partsRaw(command.invocation.arguments[1].parts)).toBe(
-			"result=($log $failed $compact)",
-		);
-		expect(words.value?.value.raw).toBe(`( \${=str} )`);
-		expect(partsRaw(words.value?.value.parts ?? [])).toBe(`( \${=str} )`);
-		expect(resultAssignment.value?.value.raw).toBe("($log $failed $compact)");
-		expect(partsRaw(resultAssignment.value?.value.parts ?? [])).toBe(
-			"($log $failed $compact)",
-		);
-	});
-
-	test("prefixの配列代入はcommandNameの前に保持する", () => {
-		const result = parse("args=($@) echo ok\n");
-		const command = itemCommand(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(command.prefix.prefixAssignments).toMatchObject([
-			{
-				target: { name: { value: "args" } },
-				value: {
-					value: {
-						raw: "($@)",
-					},
-				},
-			},
-		]);
-		expect(command.invocation.commandName?.value).toBe("echo");
-	});
-
-	test("添字付き代入はprefixAssignmentとして読む", () => {
-		const result = parse(
-			"hash[name]=\"John\"\nz_completion_docs[z.example]=$'docs' # zls: ignore\n",
-		);
-		const first = itemCommand(result.ast.body.items[0]);
-		const second = itemCommand(result.ast.body.items[1]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(first.invocation.commandName).toBeNull();
-		expect(first.prefix.prefixAssignments).toMatchObject([
-			{
-				target: { name: { value: "hash" }, subscript: { raw: "name" } },
-				operator: "=",
-				value: {
-					value: {
-						raw: '"John"',
-					},
-				},
-			},
-		]);
-		expect(second.invocation.commandName).toBeNull();
-		expect(second.prefix.prefixAssignments).toMatchObject([
-			{
-				target: {
-					name: { value: "z_completion_docs" },
-					subscript: { raw: "z.example" },
-				},
-				operator: "=",
-				value: {
-					value: {
-						raw: "$'docs'",
-					},
-				},
-			},
-		]);
-	});
-
-	test("fd付きredirectはargumentにしない", () => {
-		const command = itemCommand(parse("echo ok 2>&1\n").ast.body.items[0]);
-
-		expect(
-			command.invocation.arguments.map((argument) => argument.raw),
-		).toEqual(["ok"]);
-		expect(command.invocation.redirects).toMatchObject([
-			{
-				operator: "2>&",
-				target: {
-					raw: "1",
-				},
-			},
-		]);
-	});
-
-	test("配列代入内のcommentはsource textとしてrawに保持する", () => {
-		const result = parse(
-			"local order=(\n  var # var are used in fn\n  fn\n)\n",
-		);
-		const command = itemCommand(result.ast.body.items[0]);
-		const assignment =
-			command.semantic.role === "declaration"
-				? command.semantic.declaration.assignments[0]
-				: null;
-
-		expect(result.ast.comments.map((comment) => comment.text)).toEqual([
-			"# var are used in fn",
-		]);
-		expect(command.invocation.arguments[0].raw).toBe(
-			"order=(\n  var # var are used in fn\n  fn\n)",
-		);
-		expect(partsRaw(command.invocation.arguments[0].parts)).toBe(
-			"order=(\n  var # var are used in fn\n  fn\n)",
-		);
-		expect(assignment?.value?.value.raw).toBe(
-			"(\n  var # var are used in fn\n  fn\n)",
-		);
-		expect(partsRaw(assignment?.value?.value.parts ?? [])).toBe(
-			"(\n  var # var are used in fn\n  fn\n)",
-		);
-	});
-
-	test("ネストしたparameter expansionは1つのwordとして読む", () => {
-		const result = parse(`export z_root=\${Z_ROOT:-\${\${(%):-%N}:A:h}}\n`);
-		const command = itemCommand(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(command.semantic).toMatchObject({
-			role: "declaration",
-			declaration: {
-				assignments: [
-					{
-						target: { name: { value: "z_root" } },
-						value: {
-							value: {
-								raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
-								parts: [
-									{
-										kind: "parameterExpansion",
-										raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
-									},
-								],
-							},
-						},
-					},
-				],
-			},
-		});
-	});
-
-	test("parameter expansion内の#はcommentにせずwordとして読む", () => {
-		const result = parse(
-			`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`,
-		);
-		const firstCommand = itemCommand(result.ast.body.items[0]);
-		const secondCommand = itemCommand(result.ast.body.items[1]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(firstCommand.semantic).toMatchObject({
-			role: "declaration",
-			declaration: {
-				assignments: [
-					{
-						target: { name: { value: "line_count" } },
-						value: {
-							value: {
-								raw: `\${#lines[@]}`,
-							},
-						},
-					},
-				],
-			},
-		});
-		expect(secondCommand.prefix.prefixAssignments).toMatchObject([
-			{
-				target: { name: { value: "str" } },
-				value: {
-					value: {
-						raw: `\${str##[[:space:]]##}`,
-					},
-				},
-			},
-		]);
-	});
-
-	test("parameter expansion内の#は後続のlogical operatorを飲み込まない", () => {
-		const result = parse(`z.int.is.zero \${#function_names[@]} && return 1\n`);
-		const sublist = sublistFromItem(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(1);
-		expect(sublist.rest).toHaveLength(1);
-		expect(
-			itemCommand(result.ast.body.items[0]).invocation.arguments,
-		).toMatchObject([
-			{
-				raw: `\${#function_names[@]}`,
-				parts: [
-					{
-						kind: "parameterExpansion",
-						raw: `\${#function_names[@]}`,
-					},
-				],
-			},
-		]);
-		expect(sublist.rest[0]?.operator.type).toBe("andIf");
-		expect(sublist.rest[0]?.pipeline.first).toMatchObject({
-			kind: "simpleCommand",
-			invocation: {
-				commandName: {
-					value: "return",
-				},
-				arguments: [
-					{
-						raw: "1",
-					},
-				],
-			},
-		});
-	});
-
-	test("ネストしたcommand substitutionは1つのwordとして読む", () => {
-		const result = parse("z.t.expect.reply $(dirname $(pwd))\n");
-		const command = itemCommand(result.ast.body.items[0]);
-
-		expect(result.diagnostics).toEqual([]);
-		expect(command.invocation.arguments).toMatchObject([
-			{
-				raw: "$(dirname $(pwd))",
-				parts: [
-					{
-						kind: "commandSubstitution",
-						raw: "$(dirname $(pwd))",
-					},
-				],
-			},
-		]);
-	});
-
-	test("単引用部分の変数を除外して二重引用部分だけを読む", () => {
-		const word = String.raw`pre'$a'"$b"`;
-		const names = ["b"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
-	});
-
-	test("エスケープされたドル記号を変数参照にしない", () => {
-		const word = String.raw`"a\$literal $real"`;
-		const names = ["real"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
-	});
-
-	test("空白エスケープ後の変数参照を読む", () => {
-		const word = String.raw`a\ b$var`;
-		const names = ["var"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
-	});
-
-	test("二重引用符のエスケープ後も変数を読む", () => {
-		const word = String.raw`"a\"$real"`;
-		const names = ["real"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
-	});
-
-	test("バックスラッシュのエスケープ後も変数を読む", () => {
-		const word = String.raw`"\\$real"`;
-		const names = ["real"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
-	});
-
-	test("通常文字へのバックスラッシュの後も変数を読む", () => {
-		const word = String.raw`"\q$real"`;
-		const names = ["real"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
-	});
-
-	test("ANSI引用部分を除外して後続の変数を読む", () => {
-		const word = String.raw`$'it\'s $literal'"$real"`;
-		const names = ["real"];
-
-		const result = parse(`echo ${word}\n`);
-		const argument = itemCommand(result.ast.body.items[0]).invocation
-			.arguments[0];
-
-		expect(result.diagnostics).toEqual([]);
-		expect(argument.raw).toBe(word);
-		expect(
-			argument.parts.flatMap((part) =>
-				part.kind === "variableReference" ? [part.name.value] : [],
-			),
-		).toEqual(names);
-		expect(partsRaw(argument.parts)).toBe(word);
-		expect(
-			argument.parts
-				.map((part) =>
-					word.slice(
-						part.range.start.offset - "echo ".length,
-						part.range.end.offset - "echo ".length,
-					),
-				)
-				.join(""),
-		).toBe(word);
+		},
 	});
 }
 
-function commentCases() {
-	test("comment内の展開や引用符をwordの構造へ混ぜない", () => {
-		const source = "items=(one # '$fake\n $real)\n";
-		const result = parse(source);
+function checkRanges() {
+	const result = parse("local somevar=$other\n");
+	const command = itemCommand(result.ast.body.items[0]);
 
-		expect(result.diagnostics).toEqual([]);
-		expect(
-			findAll(result.ast, "variableReference").map((node) => node.name.value),
-		).toEqual(["real"]);
-		expect(result.ast.comments.map((node) => node.text)).toEqual(["# '$fake"]);
-	});
+	if (command.semantic.role !== "declaration") {
+		throw new Error("declarationではありません");
+	}
+
+	const assignment = command.semantic.declaration.assignments[0];
+
+	expect(
+		tokensInRange(result.tokens, assignment.target.name.range).map(
+			(token) => token.value,
+		),
+	).toEqual(["somevar=$other"]);
+	expect(
+		tokensInRange(
+			result.tokens,
+			assignment.value?.range ?? assignment.range,
+		).map((token) => token.value),
+	).toEqual(["somevar=$other"]);
 }

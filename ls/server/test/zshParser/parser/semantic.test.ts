@@ -3,10 +3,14 @@ import { parse } from "./helper";
 import { itemCommand } from "./itemCommand";
 
 describe("Parser.parse", () => {
-	describe("意味分類を解析する場合", semanticCases);
+	describe("意味分類を解析する場合", () => {
+		sourceCases();
+		test("localはdeclarationのsemanticを持つ", checkDeclaration);
+		builtinCases();
+	});
 });
 
-function semanticCases() {
+function sourceCases() {
 	test("sourceはsourceのsemanticを持つ", () => {
 		const command = itemCommand(parse("source somefile\n").ast.body.items[0]);
 
@@ -35,44 +39,47 @@ function semanticCases() {
 			},
 		});
 	});
+}
 
-	test("localはdeclarationのsemanticを持つ", () => {
-		const command = itemCommand(
-			parse("local somevar=$other name\n").ast.body.items[0],
-		);
+function checkDeclaration() {
+	const command = itemCommand(
+		parse("local somevar=$other name\n").ast.body.items[0],
+	);
 
-		expect(
-			command.invocation.arguments.map((argument) => argument.raw),
-		).toEqual(["somevar=$other", "name"]);
-		expect(command.semantic).toMatchObject({
-			role: "declaration",
-			declaration: {
-				kind: "local",
-				syntaxMode: "reservedWord",
-				assignments: [
-					{
-						kind: "assign",
-						target: {
-							name: {
-								value: "somevar",
-							},
+	expect(command.invocation.arguments.map((argument) => argument.raw)).toEqual([
+		"somevar=$other",
+		"name",
+	]);
+	expect(command.semantic).toMatchObject({
+		role: "declaration",
+		declaration: {
+			kind: "local",
+			syntaxMode: "reservedWord",
+			assignments: [
+				{
+					kind: "assign",
+					target: {
+						name: {
+							value: "somevar",
 						},
+					},
+					value: {
 						value: {
-							value: {
-								raw: "$other",
-							},
+							raw: "$other",
 						},
 					},
-				],
-				names: [
-					{
-						value: "name",
-					},
-				],
-			},
-		});
+				},
+			],
+			names: [
+				{
+					value: "name",
+				},
+			],
+		},
 	});
+}
 
+function builtinCases() {
 	test("builtin経由のtypesetはbuiltinInterfaceのdeclarationになる", () => {
 		const command = itemCommand(
 			parse("builtin typeset foo=bar\n").ast.body.items[0],

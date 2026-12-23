@@ -2,10 +2,17 @@ import { describe, expect, test } from "vitest";
 import { tokenSummaries } from "./tokenSummaries";
 
 describe("Lexer.tokenize", () => {
-	describe("改行を読み取る場合", lineCases);
+	describe("改行を読み取る場合", () => {
+		newlineCases();
+		test("CRをnewlineトークンとして読む", checkCarriage);
+		test(
+			"バックスラッシュとLFをcontinuationトークンとして読む",
+			checkContinuation,
+		);
+	});
 });
 
-function lineCases() {
+function newlineCases() {
 	test("LFをnewlineトークンとして読む", () => {
 		const newline = tokenSummaries("a\nb").find(
 			(token) => token.kind === "newline",
@@ -43,74 +50,74 @@ function lineCases() {
 			sourceFile: "test.zsh",
 		});
 	});
+}
 
-	test("CRをnewlineトークンとして読む", () => {
-		const newline = tokenSummaries("a\rb").find(
-			(token) => token.kind === "newline",
-		);
+function checkCarriage() {
+	const newline = tokenSummaries("a\rb").find(
+		(token) => token.kind === "newline",
+	);
 
-		expect(newline).toEqual({
-			kind: "newline",
-			value: "\r",
+	expect(newline).toEqual({
+		kind: "newline",
+		value: "\r",
+		range: {
+			start: { offset: 1, line: 0, character: 1 },
+			end: { offset: 2, line: 1, character: 0 },
+		},
+		quoted: false,
+		quoteKind: "none",
+		operatorKind: null,
+		sourceFile: "test.zsh",
+	});
+}
+
+function checkContinuation() {
+	expect(
+		tokenSummaries("echo \\\nfoo").map((token) => ({
+			kind: token.kind,
+			value: token.value,
+			range: token.range,
+		})),
+	).toEqual([
+		{
+			kind: "word",
+			value: "echo",
 			range: {
-				start: { offset: 1, line: 0, character: 1 },
-				end: { offset: 2, line: 1, character: 0 },
+				start: { offset: 0, line: 0, character: 0 },
+				end: { offset: 4, line: 0, character: 4 },
 			},
-			quoted: false,
-			quoteKind: "none",
-			operatorKind: null,
-			sourceFile: "test.zsh",
-		});
-	});
-
-	test("バックスラッシュとLFをcontinuationトークンとして読む", () => {
-		expect(
-			tokenSummaries("echo \\\nfoo").map((token) => ({
-				kind: token.kind,
-				value: token.value,
-				range: token.range,
-			})),
-		).toEqual([
-			{
-				kind: "word",
-				value: "echo",
-				range: {
-					start: { offset: 0, line: 0, character: 0 },
-					end: { offset: 4, line: 0, character: 4 },
-				},
+		},
+		{
+			kind: "whitespace",
+			value: " ",
+			range: {
+				start: { offset: 4, line: 0, character: 4 },
+				end: { offset: 5, line: 0, character: 5 },
 			},
-			{
-				kind: "whitespace",
-				value: " ",
-				range: {
-					start: { offset: 4, line: 0, character: 4 },
-					end: { offset: 5, line: 0, character: 5 },
-				},
+		},
+		{
+			kind: "continuation",
+			value: "\\\n",
+			range: {
+				start: { offset: 5, line: 0, character: 5 },
+				end: { offset: 7, line: 1, character: 0 },
 			},
-			{
-				kind: "continuation",
-				value: "\\\n",
-				range: {
-					start: { offset: 5, line: 0, character: 5 },
-					end: { offset: 7, line: 1, character: 0 },
-				},
+		},
+		{
+			kind: "word",
+			value: "foo",
+			range: {
+				start: { offset: 7, line: 1, character: 0 },
+				end: { offset: 10, line: 1, character: 3 },
 			},
-			{
-				kind: "word",
-				value: "foo",
-				range: {
-					start: { offset: 7, line: 1, character: 0 },
-					end: { offset: 10, line: 1, character: 3 },
-				},
+		},
+		{
+			kind: "eof",
+			value: "",
+			range: {
+				start: { offset: 10, line: 1, character: 3 },
+				end: { offset: 10, line: 1, character: 3 },
 			},
-			{
-				kind: "eof",
-				value: "",
-				range: {
-					start: { offset: 10, line: 1, character: 3 },
-					end: { offset: 10, line: 1, character: 3 },
-				},
-			},
-		]);
-	});
+		},
+	]);
 }

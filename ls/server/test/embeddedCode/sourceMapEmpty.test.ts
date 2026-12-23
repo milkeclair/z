@@ -1,0 +1,70 @@
+import { describe, expect, test } from "vitest";
+import { codeOffset } from "../../src/embeddedCode/codeOffset";
+import { codeRange } from "../../src/embeddedCode/codeRange";
+import { decodeLiteral } from "../../src/embeddedCode/literal";
+import { literalValue } from "../../src/embeddedCode/literalValue";
+import { createSourceMap } from "../../src/embeddedCode/sourceMap";
+import { createZshFileHydration } from "../../src/zshHydrator/fileHydration";
+import { findAll } from "../../src/zshParser/ast/traversal/findAll";
+
+describe("codeOffset", () => {
+	describe("空の引用とエスケープ中の位置を区別する場合", () => {
+		test("空の値・未完引用符とescape途中のカーソルを区別する", checkEmpty);
+	});
+});
+
+function checkEmpty() {
+	for (const raw of ["code=''", "code='"]) {
+		const content = "run " + raw;
+		const file = createZshFileHydration({
+			sourceFile: "x",
+			file: "x",
+			content,
+		});
+		const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
+			.arguments[0];
+		const decoded = decodeLiteral(word, true);
+
+		if (!decoded) {
+			throw new Error("literal required");
+		}
+
+		const source = createSourceMap({
+			word,
+			literal: literalValue(decoded, 5),
+		});
+		const point = content.indexOf("'") + 1;
+
+		expect(codeOffset(source, point)).toBe(0);
+		expect(
+			codeRange(source, {
+				start: { offset: 0, line: 0, character: 0 },
+				end: { offset: 0, line: 0, character: 0 },
+			}).start.offset,
+		).toBe(point);
+	}
+
+	const content = "run code=$'\\x67reet'";
+	const file = createZshFileHydration({
+		sourceFile: "x",
+		file: "x",
+		content,
+	});
+	const word = findAll(file.syntax.ast, "simpleCommand")[0].invocation
+		.arguments[0];
+	const decoded = decodeLiteral(word);
+
+	if (!decoded) {
+		throw new Error("literal required");
+	}
+
+	const source = createSourceMap({
+		word,
+		literal: literalValue(decoded, 5),
+	});
+	const start = content.indexOf("\\x67");
+
+	expect(codeOffset(source, start)).toBe(0);
+	expect(codeOffset(source, start + 2)).toBeNull();
+	expect(codeOffset(source, start + 4)).toBe(1);
+}

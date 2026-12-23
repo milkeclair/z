@@ -3,10 +3,14 @@ import { parse } from "./helper";
 import { sublistFromItem } from "./sublistFromItem";
 
 describe("Parser.parse", () => {
-	describe("演算子を解析する場合", operatorCases);
+	describe("演算子を解析する場合", () => {
+		pipelineCases();
+		logicalCases();
+		continuationCases();
+	});
 });
 
-function operatorCases() {
+function pipelineCases() {
 	test("pipelineはoperatorと後続commandをrestに持つ", () => {
 		const sublist = sublistFromItem(
 			parse("foo |& bar | baz\n").ast.body.items[0],
@@ -41,7 +45,9 @@ function operatorCases() {
 			),
 		).toEqual(["bar", "baz"]);
 	});
+}
 
+function logicalCases() {
 	test("logicalOperator直後の改行は後続pipelineの前で継続として読む", () => {
 		const result = parse("foo &&\n  bar ||\n  baz\n");
 		const sublist = sublistFromItem(result.ast.body.items[0]);
@@ -75,7 +81,9 @@ function operatorCases() {
 			),
 		).toEqual(["bar", "baz"]);
 	});
+}
 
+function continuationCases() {
 	test("pipelineModifierは1つだけ保持する", () => {
 		const result = parse("! coproc foo\n");
 		const sublist = sublistFromItem(result.ast.body.items[0]);

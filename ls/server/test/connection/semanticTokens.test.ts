@@ -1,115 +1,25 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-import { afterEach, describe, expect, test } from "vitest";
-import { TextDocument } from "vscode-languageserver-textdocument";
-import { zSemanticTokens } from "../../src/connection/semanticTokens";
-import { emptyShellEnvironment } from "../../src/diagnostics/emptyShellEnvironment";
-import { refreshDiagnosticSnapshot } from "../../src/project/refreshDiagnosticSnapshot";
-import { refreshFunctionSnapshot } from "../../src/refreshFunctions/main";
-import { codeTokenTypes } from "../../src/serverCapability/semanticTokens";
-import { appendItems } from "../../src/util/appendItems";
-import { collectArray } from "../../src/util/collectArray";
+import { describe, expect, test } from "vitest";
 import { numberRange } from "../../src/util/numberRange";
-import { createTemporaryDirectories } from "../support/tempDirectories";
+import { rawTokens } from "./semanticTokensFixture";
+import { tokens } from "./tokens";
 
 const TOKEN_WIDTH = 5;
-
-const TYPE_OFFSET = 3;
 
 const NESTING_DEPTH = 1000;
 
 const SPAN_LIMIT = 50000;
 
-const temporaryDirectories = createTemporaryDirectories();
-
-afterEach(() => {
-	temporaryDirectories.cleanup();
-});
-
-function rawTokens(content: string) {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), "z-code-colors-"));
-	temporaryDirectories.track(root);
-	fs.writeFileSync(
-		path.join(root, "definition.zsh"),
-		"# $code [code | 'noop']: commands\nrun_code() { : }\n",
-	);
-	const document = TextDocument.create(
-		pathToFileURL(path.join(root, "caller.zsh")).href,
-		"shellscript",
-		1,
-		content,
-	);
-	const snapshot = refreshFunctionSnapshot({
-		projectRoot: root,
-		documents: [document],
-	});
-	const diagnostics = refreshDiagnosticSnapshot({
-		snapshot,
-		environment: emptyShellEnvironment(),
-	});
-	const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
-
-	return { document, result: zSemanticTokens({ document, programs }) };
-}
-
-function tokens(content: string) {
-	const { document, result } = rawTokens(content);
-
-	type Decoded = {
-		readonly text: string;
-		readonly type: string;
-		readonly line: number;
-		readonly start: number;
-		readonly end: number;
-	};
-
-	return numberRange({
-		start: 0,
-		end: result.data.length,
-		step: TOKEN_WIDTH,
-	}).reduce(
-		(previous, index) => {
-			const line = previous.line + result.data[index];
-			const character = result.data[index]
-				? result.data[index + 1]
-				: previous.character + result.data[index + 1];
-			const length = result.data[index + 2];
-			const last = previous.tokens.at(-1);
-
-			expect(length).toBeGreaterThan(0);
-
-			if (last?.line === line) {
-				expect(character).toBeGreaterThanOrEqual(last.end);
-			}
-
-			return {
-				line,
-				character,
-				tokens: appendItems(previous.tokens, {
-					text: document.getText({
-						start: { line, character },
-						end: { line, character: character + length },
-					}),
-					type: codeTokenTypes[result.data[index + TYPE_OFFSET]],
-					line,
-					start: character,
-					end: character + length,
-				}),
-			};
-		},
-		{ line: 0, character: 0, tokens: collectArray<Decoded>() },
-	).tokens;
-}
-
 describe("zSemanticTokens", () => {
-	describe("コード引数を色分けする場合", highlightCases);
-
-	describe("解析量の上限を守る場合", budgetCases);
+	describe("コード引数を色分けする場合", () => {
+		syntaxCases();
+		lineEndingsCases();
+	});
+	describe("解析量の上限を守る場合", () => {
+		budgetCases();
+	});
 });
 
-function highlightCases() {
+function syntaxCases() {
 	test("コード内の構文要素を分類し、外側の文字列には適用しない", () => {
 		const result = tokens(
 			"run_code code='if true; then greet \"$value\" 123; # example\nfi'\n",
@@ -139,7 +49,9 @@ function highlightCases() {
 			]),
 		);
 	});
+}
 
+function lineEndingsCases() {
 	test("CRLF・日本語・入れ子・ANSI escapeでも物理的なUTF-16位置へ返す", () => {
 		const source =
 			"print 日本😀;\r\nrun_code code=\"run_code code='greet value'\"\r\n";

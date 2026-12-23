@@ -5,10 +5,13 @@ import { Parser } from "../../../src/zshParser/parser";
 import { astContractViolations } from "./astContractViolations";
 
 describe("Parser.parse", () => {
-	describe("括弧付きのglob引数を解析する場合", globCases);
+	describe("括弧付きのglob引数を解析する場合", () => {
+		parenthesesCases();
+		qualifierCases();
+	});
 });
 
-function globCases() {
+function parenthesesCases() {
 	test("括弧付きパターンを一つの引数にする", () => {
 		const source = "print (foo|bar)";
 		const expected = ["(foo|bar)"];
@@ -42,7 +45,9 @@ function globCases() {
 			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
 		).toEqual([]);
 	});
+}
 
+function qualifierCases() {
 	test("globの修飾子を一つの引数へ含める", () => {
 		const source = "print *(.)";
 		const expected = ["*(.)"];

@@ -13,10 +13,14 @@ function wordSummaries(input: string) {
 }
 
 describe("Lexer.tokenize", () => {
-	describe("引用符を読み取る場合", quoteCases);
+	describe("引用符を読み取る場合", () => {
+		singleCases();
+		doubleCases();
+		test("未終了のドル付き一重引用符はwordと診断を返す", checkAnsi);
+	});
 });
 
-function quoteCases() {
+function singleCases() {
 	test("一重引用符を区切り文字ごとwordとして読む", () => {
 		expect(wordSummaries("'abc'")).toEqual([
 			{ value: "'abc'", quoted: true, quoteKind: "single" },
@@ -53,7 +57,9 @@ function quoteCases() {
 			{ kind: "eof", value: "", quoteKind: "none" },
 		]);
 	});
+}
 
+function doubleCases() {
 	test("未終了の二重引用符はwordと診断を返す", () => {
 		expect(wordSummaries('"x')).toEqual([
 			{ value: '"x', quoted: true, quoteKind: "double" },
@@ -89,22 +95,22 @@ function quoteCases() {
 			},
 		]);
 	});
+}
 
-	test("未終了のドル付き一重引用符はwordと診断を返す", () => {
-		expect(wordSummaries("$'x")).toEqual([
-			{ value: "$'x", quoted: true, quoteKind: "dollarSingle" },
-		]);
-		expect(diagnosticSummaries("$'x")).toEqual([
-			{
-				kind: "unclosedQuote",
-				message: "Unclosed dollarSingle quote.",
-				range: {
-					start: { offset: 0, line: 0, character: 0 },
-					end: { offset: 3, line: 0, character: 3 },
-				},
-				quoteKind: "dollarSingle",
-				sourceFile: "test.zsh",
+function checkAnsi() {
+	expect(wordSummaries("$'x")).toEqual([
+		{ value: "$'x", quoted: true, quoteKind: "dollarSingle" },
+	]);
+	expect(diagnosticSummaries("$'x")).toEqual([
+		{
+			kind: "unclosedQuote",
+			message: "Unclosed dollarSingle quote.",
+			range: {
+				start: { offset: 0, line: 0, character: 0 },
+				end: { offset: 3, line: 0, character: 3 },
 			},
-		]);
-	});
+			quoteKind: "dollarSingle",
+			sourceFile: "test.zsh",
+		},
+	]);
 }
