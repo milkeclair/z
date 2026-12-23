@@ -5,6 +5,10 @@ hydratorは、汎用Zsh AST上の関数ドキュメントと、登録済みの�
 ## ファイルの解析と情報の付加
 
 ```ts
+import { hydrateFile } from "./fileHydration";
+import { documentationOf } from "./documentationOf";
+import { locate } from "../zshParser/ast/traversal/query";
+
 const result = hydrateFile({
 	sourceFile: "/project/example.zsh",
 	file: "example.zsh",
@@ -13,7 +17,7 @@ const result = hydrateFile({
 
 const definition = result.index.functions[0].definition;
 const documentation = documentationOf(definition);
-// documentation?.sections.parameters[0]: positionalParameterDoc, position 1, description "file path"
+// documentation?.sections.parameters[0]: positionalParameterDoc, position 1, annotation.description "file path"
 const location = locate(result.index.query, 3);
 ```
 
@@ -82,6 +86,6 @@ LSP接続はこのAPIを通して、ドキュメントと制御コメントの�
 ## 実装の役割
 
 - `hydrator.ts`: 全走査と差分更新の選択、ファイル順とsnapshot再利用。
-- `inputs.ts`: 開いた文書の選択とプロジェクト内のパス判定。
-- `entry.ts`: ディスク・バッファの読込とfingerprint照合。
-- `documentation`と`directive.ts`: ドキュメントと制御コメントの解釈。
+- `openProjectDocuments.ts` と `inputs.ts`: 開いた文書の選択とプロジェクト内のパス判定。
+- `hydrateDiskFile.ts` と `hydrateOpenDocument.ts`: ディスク・バッファの読込とfingerprint照合。
+- `documentation`と`parseDirective.ts`: ドキュメントと制御コメントの解釈。

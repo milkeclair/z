@@ -25,7 +25,9 @@ npm run forme
 
 クライアント、サーバー、テストをBiomeとTypeScript Compilerで検査します。片方だけを実行する場合は `npm run forme -- typescript/biome` または `npm run forme -- typescript/compiler` を使います。
 
-既存コードにformeの規約違反が残っているため、検査は `npm test` から独立しています。エラーがある場合の終了コードは1です。
+`npm run forme` では、書式や型に加えて関数の複雑さ、モジュール間の依存、未使用コードを検査します。エラーがあれば終了コード1、情報だけなら0を返します。
+
+`forme.json` の `publicEntries` は拡張機能と汎用Lexer・Parser・Hydratorの公開入口です。`modules.public` は他のモジュールや `server/test` から直接利用するファイルを列挙します。
 
 ## 依存関係の変更
 
@@ -39,11 +41,11 @@ npm run forme
 
 Lexer、Parser、AST、文書索引、診断は、入力から次の値を返す関数で構成します。レコード・配列・Map・Setは読み取り専用の型で受け渡します。索引などをまとめて更新する箇所ではImmerのdraftを使い、更新後の値を返します。
 
-走査は配列のmap・reduce、数値範囲の反復、またはutil/loop.tsのloop・again・doneで記述します。loopは深い入力でも呼び出しスタックを増やさず次の状態へ進みます。変数は`const`で宣言し、処理は関数、状態は型を明示した値で表します。
+走査は配列のmap・reduce、数値範囲の反復、または`util` 配下の `loop`・`again`・`done`で記述します。loopは深い入力でも呼び出しスタックを増やさず次の状態へ進みます。変数は`const`で宣言し、処理は関数、状態は型を明示した値で表します。
 
 プロセス、接続、タイマーなどのI/Oはclientとserver、および環境取得・ファイル読込の境界に集めます。イベント間で保持する値はutil/ioState.tsで参照し直し、値の変換は独立した関数に渡します。解析用の状態をこの参照へ持ち込まず、更新前後の値を引数と戻り値で表します。
 
-server.tsは接続を組み立て、server/state.tsが保持する値、server/analysis.tsが解析の予約と反映、server/lifecycle.tsが初期化・設定・文書イベントを扱います。server/providers.tsはLSPの要求を各機能へ渡します。ASTの走査はzshParser/ast/traversal、構文の読み取りはzshParser/parser/command、コメントの解析と索引作成はzshHydrator、色分けの範囲収集・重複解消・出力変換はconnection/semanticTokensに分けています。
+server.tsは接続を組み立て、server/state.tsが保持する値、server/analysis.tsとserver/flushAnalysis.tsが解析の予約と反映、server/lifecycle.tsが初期化・設定・文書イベントを扱います。server/providers.tsはLSPの要求を各機能へ渡します。ASTの走査はzshParser/ast/traversal、構文の読み取りはzshParser/parser/command、コメントの解析と索引作成はzshHydrator、色分けの範囲収集・重複解消・出力変換はconnection/semanticTokensに分けています。
 
 テストは対象関数、条件、期待する動作の順に記述します。Vitestでは条件を入れ子のdescribeで表し、各testを固定の宣言で記述します。入力の準備、対象関数の実行、結果の検証を区切ります。リポジトリ全体の構文検証は、一つの固定テスト内で各ファイルを照合します。
 
