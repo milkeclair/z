@@ -44,9 +44,11 @@ export function createCompositeWord(
 	const literalEnds = new Map(offsets.literalEnds);
 	const processStarts = new Set(offsets.processStarts);
 
+	const range = rangeFromTokens(tokens);
+
 	return {
 		kind: "word",
-		range: rangeFromTokens(tokens),
+		range,
 		raw,
 		quoting: {
 			quoted: tokens.some((token) => token.metadata.quoted),
@@ -57,9 +59,7 @@ export function createCompositeWord(
 			...context,
 			source: {
 				text: raw,
-				range: rangeFromTokens(tokens),
-				quoted: tokens.some((token) => token.metadata.quoted),
-				quoteKind: compositeQuoteKind(tokens),
+				range,
 			},
 			bounds: { start: 0, end: raw.length },
 		}),

@@ -80,9 +80,30 @@ type TokenInput = Omit<Token, "metadata"> & {
 	readonly metadata?: Partial<Token["metadata"]>;
 };
 
-export function createToken({ metadata, ...token }: TokenInput): Token {
-	return {
-		...token,
-		metadata: { quoted: false, quoteKind: "none", ...metadata },
-	};
+// 無引用のトークンごとに同じオブジェクトを作ると、ファイル数に比例して保持ヒープが増える。
+const unquoted = Object.freeze({ quoted: false, quoteKind: "none" } as const);
+
+function tokenMetadata(metadata: TokenInput["metadata"]): Token["metadata"] {
+	if (!metadata) {
+		return unquoted;
+	}
+
+	if (metadata.operatorKind || metadata.hereDoc) {
+		return { ...unquoted, ...metadata };
+	}
+
+	return metadata.quoted ||
+		(metadata.quoteKind && metadata.quoteKind !== "none")
+		? { ...unquoted, ...metadata }
+		: unquoted;
+}
+
+export function createToken({
+	kind,
+	value,
+	sourceFile,
+	range,
+	metadata,
+}: TokenInput): Token {
+	return { kind, value, sourceFile, range, metadata: tokenMetadata(metadata) };
 }

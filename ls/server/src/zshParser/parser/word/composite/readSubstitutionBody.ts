@@ -92,18 +92,18 @@ function substitutionTokens({
 			startOffset: token.range.start.offset + prefix,
 			endOffset: token.range.end.offset + prefix,
 		}),
-		metadata: {
-			...token.metadata,
-			hereDoc: token.metadata.hereDoc
-				? {
+		metadata: token.metadata.hereDoc
+			? {
+					...token.metadata,
+					hereDoc: {
 						...token.metadata.hereDoc,
 						operatorOffset:
 							token.metadata.hereDoc.operatorOffset +
 							range.start.offset +
 							prefix,
-					}
-				: undefined,
-		},
+					},
+				}
+			: token.metadata,
 	}));
 
 	return { tokens, lexed };

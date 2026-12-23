@@ -35,7 +35,7 @@ export function wordFromSlice({
 				endOffset: end,
 			}),
 		raw,
-		quoting: { quoted: word.quoting.quoted, quoteKind: word.quoting.quoteKind },
+		quoting: word.quoting,
 		parts,
 	};
 }

@@ -8,8 +8,6 @@ import { createStringLiteral } from "./createStringLiteral";
 import { readWordPart } from "./readWordPart";
 import type { WordPartState, WordSegment } from "./types";
 
-export type { WordSegment } from "./types";
-
 export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
 	const initial: WordPartState = {
 		...segment,
