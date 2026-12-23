@@ -1,0 +1,8 @@
+{
+  "typescript": {
+    "engines": ["biome", "compiler"],
+    "project": "tsconfig.forme.json",
+    "entries": ["server/src/server.ts"],
+    "publicEntries": ["client/src/extension.ts"]
+  }
+}

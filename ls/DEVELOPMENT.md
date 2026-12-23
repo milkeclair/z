@@ -15,6 +15,18 @@ npm test -- --maxWorkers=2
 
 リポジトリのCIでも、Zshライブラリのテストと同じソースビルド版のZshを使って検証します。Nodeのセットアップでは`package-lock.json`をキーにnpmのダウンロードをキャッシュし、毎回`npm ci`で固定済みの依存関係を導入します。
 
+## forme による検査
+
+`npm ci` の後、`ls` ディレクトリで実行します。
+
+```sh
+npm run forme
+```
+
+クライアント、サーバー、テストをBiomeとTypeScript Compilerで検査します。片方だけを実行する場合は `npm run forme -- typescript/biome` または `npm run forme -- typescript/compiler` を使います。
+
+既存コードにformeの規約違反が残っているため、検査は `npm test` から独立しています。エラーがある場合の終了コードは1です。
+
 ## 依存関係の変更
 
 `package.json`を変更する場合は`package-lock.json`もコミットします。依存関係を意図して変更するときは`npm install`でlockfileを更新し、クリーンな導入状態で前述の検証を実行します。
