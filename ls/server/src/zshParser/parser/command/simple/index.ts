@@ -15,18 +15,18 @@ import {
 	tokenSlice,
 } from "../../state";
 import {
-	isParenthesizedWordStart,
-	isProcessSubstitutionStart,
+	startsParenthesizedWord,
+	startsProcessSubstitution,
 } from "../../word/composite/token";
-import { createSimpleCommandSemantic } from "./semantic";
+import { createCommandSemantic } from "./semantic";
 import type { SimpleCommandAccumulator } from "./types";
-import { readSimpleCommandWord } from "./word";
+import { readCommandWord } from "./word";
 
 export function parseSimpleCommand(
 	parserState: ParseState,
 ): NodeResult<SimpleCommandNode> {
 	const startState = skipTrivia(parserState);
-	const accumulator = readSimpleCommandAccumulator({
+	const accumulator = collectCommandParts({
 		parserState: startState,
 		startIndex: startState.index,
 		syntaxEndIndex: startState.index,
@@ -54,13 +54,13 @@ export function parseSimpleCommand(
 			commandName: accumulator.commandName,
 			arguments: accumulator.arguments,
 			redirects: accumulator.redirects,
-			semantic: createSimpleCommandSemantic(accumulator),
+			semantic: createCommandSemantic(accumulator),
 		},
 		parserState: accumulator.parserState,
 	};
 }
 
-function readSimpleCommandAccumulator(
+function collectCommandParts(
 	accumulator: SimpleCommandAccumulator,
 ): SimpleCommandAccumulator {
 	const initial = {
@@ -93,7 +93,7 @@ function readSimpleCommandAccumulator(
 			});
 		}
 
-		const parts = readNextCommandPart(current, token);
+		const parts = readCommandPart(current, token);
 
 		return again({
 			parts,
@@ -104,7 +104,7 @@ function readSimpleCommandAccumulator(
 	});
 }
 
-function readNextCommandPart(
+function readCommandPart(
 	current: SimpleCommandAccumulator,
 	token: Token,
 ): SimpleCommandAccumulator {
@@ -114,17 +114,17 @@ function readNextCommandPart(
 
 	if (
 		token.kind === "word" ||
-		isProcessSubstitutionStart(
+		startsProcessSubstitution(
 			current.parserState.tokens,
 			current.parserState.index,
 		) ||
 		(current.commandName !== null &&
-			isParenthesizedWordStart(
+			startsParenthesizedWord(
 				current.parserState.tokens,
 				current.parserState.index,
 			))
 	) {
-		return readSimpleCommandWord(current, token);
+		return readCommandWord(current, token);
 	}
 
 	return readUnexpectedToken(current, token);

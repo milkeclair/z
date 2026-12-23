@@ -4,7 +4,7 @@ import { advance, current, eof, position } from "../../../cursor";
 import type { SourcePosition } from "../../../token";
 import { quoteKind } from "../../../token";
 import { readQuote } from "../quote";
-import { createUnclosedQuoteDiagnostic } from "./diagnostic";
+import { unclosedQuoteDiagnostic } from "./diagnostic";
 import { readBackslash } from "./escape";
 import type { WordState } from "./state";
 
@@ -35,7 +35,7 @@ function readQuotedPart({
 			...nextState,
 			diagnostics: [
 				...scanState.diagnostics,
-				createUnclosedQuoteDiagnostic({
+				unclosedQuoteDiagnostic({
 					sourceFile,
 					start: quoteStart,
 					end: position(quotedPart.cursor),

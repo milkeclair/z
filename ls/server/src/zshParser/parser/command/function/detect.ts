@@ -6,15 +6,13 @@ import { isAssignmentPrefix } from "../../word";
 
 const FunctionKeyword = "function";
 
-export function isFunctionDefinitionStart(parserState: ParseState): boolean {
+export function startsFunctionDefinition(parserState: ParseState): boolean {
 	const token = currentToken(parserState);
 
 	if (isFunctionKeyword(token)) {
 		return true;
 	} else {
-		return (
-			shCompatibleHeaderEndIndex(parserState.tokens, parserState.index) !== null
-		);
+		return shellHeaderEnd(parserState.tokens, parserState.index) !== null;
 	}
 }
 
@@ -24,7 +22,7 @@ export function isFunctionKeyword(token: Token): boolean {
 	);
 }
 
-function shCompatibleHeaderEndIndex(
+function shellHeaderEnd(
 	tokens: readonly Token[],
 	startIndex: number,
 ): number | null {
@@ -37,13 +35,13 @@ function shCompatibleHeaderEndIndex(
 	if (names.count === 0) {
 		return null;
 	} else {
-		const openIndex = nextInlineSyntaxIndex(tokens, names.index);
+		const openIndex = nextInlineSyntax(tokens, names.index);
 		const openParen = tokens[openIndex];
 
 		if (openParen?.operatorKind !== "leftParen") {
 			return null;
 		} else {
-			const closeIndex = nextInlineSyntaxIndex(tokens, openIndex + 1);
+			const closeIndex = nextInlineSyntax(tokens, openIndex + 1);
 			const closeParen = tokens[closeIndex];
 
 			if (closeParen?.operatorKind === "rightParen") {
@@ -67,21 +65,21 @@ function readNamePreview({
 	readonly count: number;
 	readonly index: number;
 } {
-	const initial = { index: nextInlineSyntaxIndex(tokens, index), count };
+	const initial = { index: nextInlineSyntax(tokens, index), count };
 
 	return loop(initial, (current) => {
 		const token = tokens[current.index];
 
-		return token && isFunctionNameCandidate(token)
+		return token && resemblesFunctionName(token)
 			? again({
-					index: nextInlineSyntaxIndex(tokens, current.index + 1),
+					index: nextInlineSyntax(tokens, current.index + 1),
 					count: current.count + 1,
 				})
 			: done(current);
 	});
 }
 
-function isFunctionNameCandidate(token: Token): boolean {
+function resemblesFunctionName(token: Token): boolean {
 	return (
 		token.kind === "word" &&
 		!isFunctionKeyword(token) &&
@@ -89,10 +87,7 @@ function isFunctionNameCandidate(token: Token): boolean {
 	);
 }
 
-function nextInlineSyntaxIndex(
-	tokens: readonly Token[],
-	index: number,
-): number {
+function nextInlineSyntax(tokens: readonly Token[], index: number): number {
 	return loop(index, (cursor) =>
 		tokens[cursor]?.kind === "whitespace" ||
 		tokens[cursor]?.kind === "continuation"

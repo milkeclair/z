@@ -10,7 +10,7 @@ import { rangeFromTokens } from "../../range";
 import { createWordParts } from "../part";
 import type { WordContext } from "../part/types";
 
-export function createCompositeWordNode(
+export function createCompositeWord(
 	tokens: readonly Token[],
 	context: WordContext = {},
 ): WordNode {

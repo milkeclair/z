@@ -8,7 +8,7 @@ import {
 	WorkspaceDiagnosticRequest,
 } from "vscode-languageserver/node";
 import {
-	createPeriodicLspClient,
+	createPeriodicClient,
 	createProjectDirectory,
 	withRequestTimeout,
 } from "./client";
@@ -25,7 +25,7 @@ function rescanCases() {
 		const renamed = path.join(root, "renamed.zsh");
 		const caller = pathToFileURL(path.join(root, "caller.zsh")).href;
 		fs.writeFileSync(first, "z.original() { : }\n");
-		const { client, ticks } = createPeriodicLspClient(root);
+		const { client, ticks } = createPeriodicClient(root);
 
 		try {
 			await client.initialize({ projectRoot: root, supportsRefresh: true });
@@ -78,7 +78,7 @@ function rescanCases() {
 		const uri = pathToFileURL(filename).href;
 		const caller = pathToFileURL(path.join(root, "caller.zsh")).href;
 		fs.writeFileSync(filename, "z.disk() { : }\n");
-		const { client, ticks } = createPeriodicLspClient(root);
+		const { client, ticks } = createPeriodicClient(root);
 
 		try {
 			await client.initialize({ projectRoot: root, supportsRefresh: true });
@@ -113,7 +113,7 @@ function rescanCases() {
 		fs.writeFileSync(path.join(first, "first.zsh"), "z.first() { : }\n");
 		fs.writeFileSync(path.join(second, "second.zsh"), "z.second() { : }\n");
 		const caller = pathToFileURL(path.join(first, "caller.zsh")).href;
-		const { client, ticks } = createPeriodicLspClient(first);
+		const { client, ticks } = createPeriodicClient(first);
 
 		try {
 			await client.initialize({

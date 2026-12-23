@@ -1,11 +1,11 @@
 import type { CommandNameNode, WordNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import { readWordNode } from "../../word/composite";
-import { createAssignNodeFromWord } from "./assign";
-import { precommandModifierType, readPrecommandModifierNode } from "./modifier";
+import { assignmentFromWord } from "./assign";
+import { precommandModifierType, readPrecommandModifier } from "./modifier";
 import type { SimpleCommandAccumulator } from "./types";
 
-export function readSimpleCommandWord(
+export function readCommandWord(
 	parts: SimpleCommandAccumulator,
 	token: Token,
 ): SimpleCommandAccumulator {
@@ -13,13 +13,10 @@ export function readSimpleCommandWord(
 		? null
 		: precommandModifierType(token.value);
 	const word = readWordNode(parts.parserState);
-	const assignment = createAssignNodeFromWord(word.node);
+	const assignment = assignmentFromWord(word.node);
 
-	if (modifierType && canReadPrecommandModifier(parts, modifierType)) {
-		const modifier = readPrecommandModifierNode(
-			parts.parserState,
-			modifierType,
-		);
+	if (modifierType && acceptsPrecommandModifier(parts, modifierType)) {
+		const modifier = readPrecommandModifier(parts.parserState, modifierType);
 
 		return {
 			...parts,
@@ -39,7 +36,7 @@ export function readSimpleCommandWord(
 			...parts,
 			parserState: word.parserState,
 			syntaxEndIndex: word.parserState.index,
-			commandName: createCommandNameNode(word.node),
+			commandName: createCommandName(word.node),
 		};
 	} else {
 		return {
@@ -51,14 +48,14 @@ export function readSimpleCommandWord(
 	}
 }
 
-function canReadPrecommandModifier(
+function acceptsPrecommandModifier(
 	parts: SimpleCommandAccumulator,
 	modifierType: NonNullable<ReturnType<typeof precommandModifierType>>,
 ): boolean {
 	return modifierType !== "nocorrect" || parts.precommandModifiers.length === 0;
 }
 
-function createCommandNameNode(word: WordNode): CommandNameNode {
+function createCommandName(word: WordNode): CommandNameNode {
 	return {
 		kind: "commandName",
 		range: word.range,

@@ -9,7 +9,7 @@ export function isHorizontalWhitespace(char: string): boolean {
 
 export function isNewline(cursor: Cursor): boolean {
 	return (
-		startsWith(cursor, SpecialCharacters.carriageReturnLineFeed) ||
+		startsWith(cursor, SpecialCharacters.crlf) ||
 		current(cursor) === SpecialCharacters.lineFeed ||
 		current(cursor) === SpecialCharacters.carriageReturn
 	);

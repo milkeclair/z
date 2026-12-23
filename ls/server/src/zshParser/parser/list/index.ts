@@ -20,13 +20,13 @@ export function parseList(
 ): NodeResult<ListNode> {
 	const context: ParserContext = {
 		parseNestedList: (nestedState, nestedEnd) =>
-			parseListWithContext(nestedState, nestedEnd, context),
+			parseNestedList(nestedState, nestedEnd, context),
 	};
 
-	return parseListWithContext(parserState, isEnd, context);
+	return parseNestedList(parserState, isEnd, context);
 }
 
-function parseListWithContext(
+function parseNestedList(
 	parserState: ParseState,
 	isEnd: ListEnd,
 	context: ParserContext,

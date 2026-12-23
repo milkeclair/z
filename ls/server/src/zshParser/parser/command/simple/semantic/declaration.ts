@@ -8,17 +8,17 @@ import type {
 	VariableNameNode,
 	WordNode,
 } from "../../../../ast";
-import { createOptionNodeFromWord } from "../../../option";
+import { optionFromWord } from "../../../option";
 import { rangeWithinText } from "../../../range";
-import { createVariableNameNode, isVariableName } from "../../../word";
-import { createAssignNodeFromWord } from "../assign";
-import type { SimpleCommandSemanticInput } from "../types";
+import { createVariableName, isVariableName } from "../../../word";
+import { assignmentFromWord } from "../assign";
+import type { CommandSemanticInput } from "../types";
 
 const Empty = "";
 const Dash = "-";
 
 export function createDeclarationSemantic(
-	parts: SimpleCommandSemanticInput,
+	parts: CommandSemanticInput,
 ): SimpleCommandSemantic | null {
 	const kind = declarationKind(parts.commandName?.value ?? Empty);
 
@@ -39,7 +39,7 @@ export function createDeclarationSemantic(
 }
 
 function declarationSyntaxMode(
-	parts: SimpleCommandSemanticInput,
+	parts: CommandSemanticInput,
 ): DeclarationSyntaxMode {
 	if (hasPrecommandModifier(parts, "builtin")) {
 		return "builtinInterface";
@@ -49,7 +49,7 @@ function declarationSyntaxMode(
 }
 
 function hasPrecommandModifier(
-	parts: SimpleCommandSemanticInput,
+	parts: CommandSemanticInput,
 	type: PrecommandModifierType,
 ): boolean {
 	return parts.precommandModifiers.some((modifier) => modifier.type === type);
@@ -57,14 +57,14 @@ function hasPrecommandModifier(
 
 function createDeclarationOption(word: WordNode): readonly OptionNode[] {
 	if (word.raw.startsWith(Dash) && word.raw !== Dash) {
-		return [createOptionNodeFromWord(word, null)];
+		return [optionFromWord(word, null)];
 	} else {
 		return [];
 	}
 }
 
 function createDeclarationAssignment(word: WordNode): readonly AssignNode[] {
-	const assignment = createAssignNodeFromWord(word);
+	const assignment = assignmentFromWord(word);
 
 	if (assignment) {
 		return [assignment];
@@ -74,9 +74,9 @@ function createDeclarationAssignment(word: WordNode): readonly AssignNode[] {
 }
 
 function createDeclarationName(word: WordNode): readonly VariableNameNode[] {
-	if (isVariableName(word.raw) && !createAssignNodeFromWord(word)) {
+	if (isVariableName(word.raw) && !assignmentFromWord(word)) {
 		return [
-			createVariableNameNode({
+			createVariableName({
 				value: word.raw,
 				range: rangeWithinText(word.range, word.raw, 0, word.raw.length),
 			}),

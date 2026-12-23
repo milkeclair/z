@@ -6,7 +6,7 @@ import type {
 	WordNode,
 } from "../../../ast";
 import type { SourceRange, Token } from "../../../lexer";
-import { createOptionNodeFromToken } from "../../option";
+import { optionFromToken } from "../../option";
 import type { ParseState } from "../../state";
 import {
 	addDiagnostic,
@@ -28,13 +28,13 @@ type HeaderResult = {
 
 export function readFunctionHeader(parserState: ParseState): HeaderResult {
 	if (isFunctionKeyword(currentToken(parserState))) {
-		return readFunctionKeywordHeader(parserState);
+		return readKeywordHeader(parserState);
 	} else {
-		return readShCompatibleHeader(parserState);
+		return readShellHeader(parserState);
 	}
 }
 
-function readFunctionKeywordHeader(parserState: ParseState): HeaderResult {
+function readKeywordHeader(parserState: ParseState): HeaderResult {
 	const afterKeyword = skipTrivia(advanceState(parserState));
 	const options = readFunctionOptions({
 		parserState: afterKeyword,
@@ -85,7 +85,7 @@ function readFunctionOptions({
 					current: skipTrivia(advanceState(progress.current)),
 					collected: appendItems(
 						progress.collected,
-						createOptionNodeFromToken(token, null),
+						optionFromToken(token, null),
 					),
 				})
 			: done({ options: progress.collected, parserState: progress.current });
@@ -177,7 +177,7 @@ function readCloseParen(
 	}
 }
 
-function readShCompatibleHeader(parserState: ParseState): HeaderResult {
+function readShellHeader(parserState: ParseState): HeaderResult {
 	const names = readFunctionNames({
 		parserState,
 		names: [],

@@ -101,7 +101,7 @@ function finishLiteral(
 	};
 }
 
-function readAnsiLiteralEscape(
+function readLiteralEscape(
 	raw: string,
 	stepState: DecodeProgress,
 ): DecodeProgress | null {
@@ -174,7 +174,7 @@ function readLiteralCharacter(
 	}
 
 	if (quote === "ansi" && char === "\\")
-		return readAnsiLiteralEscape(raw, stepState);
+		return readLiteralEscape(raw, stepState);
 
 	const current = flushBytes(stepState);
 

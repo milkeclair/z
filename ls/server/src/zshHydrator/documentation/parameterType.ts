@@ -14,7 +14,7 @@ type ChoiceProgress = {
 };
 
 /** code型と許可値を読み、閉じ角括弧の次の位置を返す。 */
-export function parseCodeParameterType(
+export function parseCodeType(
 	text: string,
 	start: number,
 ): CodeTypeAnnotation | null {

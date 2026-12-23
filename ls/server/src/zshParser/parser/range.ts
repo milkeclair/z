@@ -35,14 +35,14 @@ export function rangeFromTokens(
 
 export function rangeWithinToken(
 	token: Token,
-	startOffsetInToken: number,
-	endOffsetInToken: number,
+	tokenStartOffset: number,
+	tokenEndOffset: number,
 ): SourceRange {
 	return rangeWithinText(
 		token.range,
 		token.value,
-		startOffsetInToken,
-		endOffsetInToken,
+		tokenStartOffset,
+		tokenEndOffset,
 	);
 }
 

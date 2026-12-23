@@ -1,6 +1,6 @@
 import type { OpaqueCommandNode } from "../../../ast";
 import { enclosingRange, rangeFromTokens, textForRange } from "../../range";
-import { readPostCommandRedirects } from "../../redirect";
+import { readTrailingRedirects } from "../../redirect";
 import type { NodeResult, ParseState } from "../../state";
 import {
 	addDiagnostic,
@@ -8,14 +8,14 @@ import {
 	currentToken,
 	tokenSlice,
 } from "../../state";
-import { findLineBoundaryIndex, findOperatorEndIndex } from "./scan";
+import { findLineBoundary, findOperatorEnd } from "./scan";
 
-export function parseOpaqueCommandIfStart({
+export function parseOpaqueCommand({
 	parserState,
-	readPostBodyRedirects,
+	readBodyRedirects,
 }: {
 	readonly parserState: ParseState;
-	readonly readPostBodyRedirects: boolean;
+	readonly readBodyRedirects: boolean;
 }): NodeResult<OpaqueCommandNode> | null {
 	const open = currentToken(parserState);
 
@@ -27,7 +27,7 @@ export function parseOpaqueCommandIfStart({
 	}
 
 	const condition = open.operatorKind === "conditionStart";
-	const endIndex = findOperatorEndIndex({
+	const endIndex = findOperatorEnd({
 		tokens: parserState.tokens,
 		index: parserState.index + 1,
 		endOperatorKind: condition ? "conditionEnd" : "arithmeticEnd",
@@ -43,15 +43,12 @@ export function parseOpaqueCommandIfStart({
 							: "Missing closing )) for arithmetic command",
 						tokens: [open],
 					}),
-					index: findLineBoundaryIndex(
-						parserState.tokens,
-						parserState.index + 1,
-					),
+					index: findLineBoundary(parserState.tokens, parserState.index + 1),
 				}
 			: advanceState(parserState, endIndex - parserState.index + 1);
 	const post =
-		endIndex !== null && readPostBodyRedirects
-			? readPostCommandRedirects(next)
+		endIndex !== null && readBodyRedirects
+			? readTrailingRedirects(next)
 			: { parserState: next, redirects: [] };
 	const tokens = tokenSlice(
 		post.parserState,

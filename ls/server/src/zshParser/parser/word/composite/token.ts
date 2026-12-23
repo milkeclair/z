@@ -2,7 +2,7 @@ import { collectArray } from "../../../../util/collections";
 import { again, done, loop } from "../../../../util/loop";
 import type { Token } from "../../../lexer";
 import { areAdjacentTokens } from "../../range";
-import { findNestedOperatorEnd, readExpansionAfterWord } from "./expansion";
+import { nestedOperatorEnd, readFollowingExpansion } from "./expansion";
 
 type TokenReadResult = {
 	readonly tokens: readonly Token[];
@@ -13,7 +13,7 @@ type TokenSegment = TokenReadResult & {
 	readonly finished?: true;
 };
 
-export function isProcessSubstitutionStart(
+export function startsProcessSubstitution(
 	tokens: readonly Token[],
 	index: number,
 ): boolean {
@@ -29,13 +29,13 @@ export function isProcessSubstitutionStart(
 }
 
 /** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
-export function isParenthesizedWordStart(
+export function startsParenthesizedWord(
 	tokens: readonly Token[],
 	index: number,
 ): boolean {
 	return (
 		tokens[index]?.operatorKind === "leftParen" &&
-		findNestedOperatorEnd({
+		nestedOperatorEnd({
 			tokens,
 			index,
 			depth: 0,
@@ -55,9 +55,9 @@ function readWordSegment(
 		return null;
 	}
 
-	if (isProcessSubstitutionStart(tokens, index)) {
+	if (startsProcessSubstitution(tokens, index)) {
 		const end =
-			findNestedOperatorEnd({
+			nestedOperatorEnd({
 				tokens,
 				index: index + 1,
 				depth: 0,
@@ -69,7 +69,7 @@ function readWordSegment(
 	}
 
 	if (token.operatorKind === "leftParen") {
-		const end = findNestedOperatorEnd({
+		const end = nestedOperatorEnd({
 			tokens,
 			index,
 			depth: 0,
@@ -86,7 +86,7 @@ function readWordSegment(
 		return null;
 	}
 
-	const expansion = readExpansionAfterWord(tokens, index);
+	const expansion = readFollowingExpansion(tokens, index);
 	const next = tokens[index + 1];
 
 	if (expansion) {
@@ -102,7 +102,7 @@ function readWordSegment(
 		(next.operatorKind === "leftParen" || next.operatorKind === "leftBrace")
 	) {
 		const brace = next.operatorKind === "leftBrace";
-		const end = findNestedOperatorEnd({
+		const end = nestedOperatorEnd({
 			tokens,
 			index: index + 1,
 			depth: 0,
@@ -149,7 +149,7 @@ export function readWordTokens({
 		const adjacent = previous && next && areAdjacentTokens(previous, next);
 		const continued =
 			next?.kind === "word" ||
-			isProcessSubstitutionStart(tokens, segment.nextIndex);
+			startsProcessSubstitution(tokens, segment.nextIndex);
 
 		return !segment.finished && adjacent && continued
 			? again({ index: segment.nextIndex, parts })

@@ -16,7 +16,7 @@ function createOptionNode({ range, name, value }: OptionNodeInput): OptionNode {
 	};
 }
 
-export function createOptionNodeFromToken(
+export function optionFromToken(
 	token: Token,
 	value: WordNode | null,
 ): OptionNode {
@@ -27,7 +27,7 @@ export function createOptionNodeFromToken(
 	});
 }
 
-export function createOptionNodeFromWord(
+export function optionFromWord(
 	word: WordNode,
 	value: WordNode | null,
 ): OptionNode {

@@ -8,12 +8,12 @@ import type { NodeResult, ParseState } from "../state";
 import {
 	advanceState,
 	currentToken,
-	skipLineContinuingTrivia,
+	skipContinuedTrivia,
 	skipTrivia,
 	tokenSlice,
 } from "../state";
 import { readPipelineModifier } from "./modifier";
-import { createPipelineOperatorNode, pipelineOperatorType } from "./operator";
+import { createPipelineOperator, pipelineOperatorType } from "./operator";
 import { readPipelineTiming } from "./timing";
 
 type PipelineRestResult = {
@@ -89,14 +89,14 @@ function readPipelineRest({
 			}
 
 			const parsed = parseCommand({
-				parserState: skipLineContinuingTrivia(advanceState(current)),
+				parserState: skipContinuedTrivia(advanceState(current)),
 				context,
 			});
 
 			return again({
 				current: skipTrivia(parsed.parserState),
 				collected: appendItems(collected, {
-					operator: createPipelineOperatorNode(token, type),
+					operator: createPipelineOperator(token, type),
 					command: parsed.node,
 				}),
 			});

@@ -28,7 +28,7 @@ export type ExpansionReadResult = {
 	readonly nextIndex: number;
 };
 
-export function wordSegmentFromToken({
+export function tokenSegment({
 	token,
 	start,
 	end,

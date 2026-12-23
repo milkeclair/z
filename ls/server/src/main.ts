@@ -4,13 +4,13 @@ import {
 	zDefinition,
 	zHover,
 	zInitialize,
-	zSettingsFromConfigurationNotification,
+	configurationSettings,
 	zSignatureHelp,
 } from "./connection/main";
 import { validateTextDocument } from "./diagnostics/main";
 import { workspaceDiagnostics } from "./diagnostics/workspace";
 import { Document } from "./document/main";
-import { extractZFunctions, getAllZFunctions } from "./getFunctions/main";
+import { extractZFunctions, listZFunctions } from "./getFunctions/main";
 import { Func } from "./getFunctions/type";
 import {
 	createFunctionSnapshot,
@@ -24,7 +24,7 @@ export {
 	Document,
 	extractZFunctions,
 	Func,
-	getAllZFunctions,
+	listZFunctions,
 	refreshFunctionSnapshot,
 	refreshFunctions,
 	serverCapability,
@@ -35,6 +35,6 @@ export {
 	zDefinition,
 	zHover,
 	zInitialize,
-	zSettingsFromConfigurationNotification,
+	configurationSettings,
 	zSignatureHelp,
 };

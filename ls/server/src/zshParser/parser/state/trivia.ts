@@ -30,6 +30,6 @@ export function skipInlineTrivia(parserState: ParseState): ParseState {
 	return skip(parserState, false, false);
 }
 
-export function skipLineContinuingTrivia(parserState: ParseState): ParseState {
+export function skipContinuedTrivia(parserState: ParseState): ParseState {
 	return skip(parserState, true, true);
 }

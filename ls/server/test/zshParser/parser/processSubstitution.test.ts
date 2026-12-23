@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { findAll } from "../../../src/zshParser/ast";
-import { parse, simpleCommandFromItem } from "./helper";
+import { parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("プロセス置換を解析する場合", processSubstitutionCases);
@@ -118,8 +118,7 @@ function processSubstitutionCases() {
 		const result = parse("cat " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(argument).toMatchObject({
 			raw,
@@ -154,8 +153,7 @@ function processSubstitutionCases() {
 		const result = parse("cat " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(argument).toMatchObject({
 			raw,
@@ -190,8 +188,7 @@ function processSubstitutionCases() {
 		const result = parse("cat " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(argument).toMatchObject({
 			raw,

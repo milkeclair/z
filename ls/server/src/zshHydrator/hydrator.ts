@@ -12,9 +12,9 @@ import {
 } from "./entry";
 import type { HydratedFunction } from "./fileHydration";
 import {
-	collectOpenProjectDocuments,
+	openProjectDocuments,
 	type DocumentInput,
-	isTrackedDiskPath,
+	isTrackedPath,
 	relativeProjectPath,
 } from "./inputs";
 
@@ -66,12 +66,12 @@ export function refreshZshHydrator({
 	const compatible =
 		previous.projectRoot === projectRoot &&
 		JSON.stringify(previous.options) === JSON.stringify(options);
-	const inputs = collectOpenProjectDocuments(projectRoot, documents);
+	const inputs = openProjectDocuments(projectRoot, documents);
 	const prior = compatible ? previous : { ...EmptyZshHydrator, options };
 	const next =
 		changedPaths !== undefined && compatible
-			? updateHydratorFromInputs(prior, inputs, changedPaths)
-			: createHydratorFromInputs({
+			? updateProjectHydrator(prior, inputs, changedPaths)
+			: createProjectHydrator({
 					previous: prior,
 					projectRoot,
 					options,
@@ -101,7 +101,7 @@ export function functionsFromZshHydrator(
 	return [...hydrator.files.values()].flatMap((entry) => [...entry.functions]);
 }
 
-function createHydratorFromInputs({
+function createProjectHydrator({
 	previous,
 	projectRoot,
 	documents,
@@ -144,7 +144,7 @@ function createHydratorFromInputs({
 	};
 }
 
-function updateHydratorFromInputs(
+function updateProjectHydrator(
 	previous: ZshHydrator,
 	documents: readonly DocumentInput[],
 	changedPaths: readonly string[],
@@ -170,10 +170,7 @@ function updateHydratorFromInputs(
 				const document = open.get(filename);
 
 				if (document) {
-					if (
-						isTrackedDiskPath(filename) &&
-						isRegularFile(document.absolutePath)
-					) {
+					if (isTrackedPath(filename) && isRegularFile(document.absolutePath)) {
 						draft.diskPaths.add(filename);
 					} else {
 						draft.diskPaths.delete(filename);
@@ -182,7 +179,7 @@ function updateHydratorFromInputs(
 					continue;
 				}
 
-				const entry = isTrackedDiskPath(filename)
+				const entry = isTrackedPath(filename)
 					? hydrateDiskFile({
 							previous,
 							projectRoot: previous.projectRoot,

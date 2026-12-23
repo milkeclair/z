@@ -9,7 +9,7 @@ import { rangeWithinText } from "../../range";
 import type { NodeResult, ParseState } from "../../state";
 import { advanceState } from "../../state";
 import { createWordNode } from "..";
-import { createCompositeWordNode } from "./node";
+import { createCompositeWord } from "./node";
 import { readWordTokens } from "./token";
 
 type BodyResult = {
@@ -93,7 +93,7 @@ export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 	const syntax =
 		result.tokens.length === 1
 			? createWordNode(result.tokens[0])
-			: createCompositeWordNode(result.tokens);
+			: createCompositeWord(result.tokens);
 	const parsed = syntax.parts.reduce(
 		(previous, part) => {
 			if (

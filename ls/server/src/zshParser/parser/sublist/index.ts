@@ -8,11 +8,11 @@ import type { NodeResult, ParseState } from "../state";
 import {
 	advanceState,
 	currentToken,
-	skipLineContinuingTrivia,
+	skipContinuedTrivia,
 	skipTrivia,
 	tokenSlice,
 } from "../state";
-import { createLogicalOperatorNode, logicalOperatorType } from "./operator";
+import { createLogicalOperator, logicalOperatorType } from "./operator";
 
 type SublistRestResult = {
 	readonly rest: readonly SublistContinuation[];
@@ -82,14 +82,14 @@ function readSublistRest({
 			}
 
 			const parsed = parsePipeline({
-				parserState: skipLineContinuingTrivia(advanceState(current)),
+				parserState: skipContinuedTrivia(advanceState(current)),
 				context,
 			});
 
 			return again({
 				current: skipTrivia(parsed.parserState),
 				collected: appendItems(collected, {
-					operator: createLogicalOperatorNode(token, type),
+					operator: createLogicalOperator(token, type),
 					pipeline: parsed.node,
 				}),
 			});

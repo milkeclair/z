@@ -15,11 +15,11 @@ export function readListTerminator(
 			parserState,
 		};
 	} else {
-		return createListTerminatorNode(parserState, type);
+		return createListTerminator(parserState, type);
 	}
 }
 
-function createListTerminatorNode(
+function createListTerminator(
 	parserState: ParseState,
 	type: ListTerminatorType,
 ): NodeResult<ListTerminatorNode> {

@@ -11,14 +11,14 @@ type SpecialCharacterSet = {
 	readonly tab: string;
 	readonly lineFeed: string;
 	readonly carriageReturn: string;
-	readonly carriageReturnLineFeed: string;
+	readonly crlf: string;
 	readonly backslash: string;
 	readonly backslashLineFeed: string;
 	readonly dollar: string;
 	readonly hash: string;
 	readonly singleQuote: string;
 	readonly doubleQuote: string;
-	readonly dollarSingleQuoteStart: string;
+	readonly ansiQuoteStart: string;
 };
 
 export const SpecialCharacters: SpecialCharacterSet = {
@@ -27,14 +27,14 @@ export const SpecialCharacters: SpecialCharacterSet = {
 	tab: "\t",
 	lineFeed: "\n",
 	carriageReturn: "\r",
-	carriageReturnLineFeed: "\r\n",
+	crlf: "\r\n",
 	backslash: "\\",
 	backslashLineFeed: "\\\n",
 	dollar: "$",
 	hash: "#",
 	singleQuote: "'",
 	doubleQuote: '"',
-	dollarSingleQuoteStart: "$'",
+	ansiQuoteStart: "$'",
 };
 
 export const Operators: readonly OperatorDefinition[] = [

@@ -23,9 +23,9 @@ export const DoubleQuoteDefinition: QuoteDefinition = {
 	escapeBackslash: true,
 };
 
-export const DollarSingleQuoteDefinition: QuoteDefinition = {
+export const AnsiQuoteDefinition: QuoteDefinition = {
 	quoteKind: "dollarSingle",
-	start: SpecialCharacters.dollarSingleQuoteStart,
+	start: SpecialCharacters.ansiQuoteStart,
 	end: SpecialCharacters.singleQuote,
 	escapeBackslash: true,
 };

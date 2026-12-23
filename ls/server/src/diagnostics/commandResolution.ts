@@ -63,7 +63,7 @@ function isExecutablePath(
 	}
 }
 
-export function isKnownShellCommand(
+export function isKnownCommand(
 	name: string,
 	command: SimpleCommandNode,
 	context: ResolutionContext,

@@ -10,7 +10,7 @@ type CommentSearchResult = {
 	readonly index: number;
 };
 
-export function createLeadingDocBlock({
+export function createLeadingDocs({
 	tokens,
 	context,
 	targetIndex,
@@ -21,7 +21,7 @@ export function createLeadingDocBlock({
 	readonly targetIndex: number;
 	readonly targetRange: SourceRange;
 }): DocBlockNode | null {
-	const comments = collectLeadingCommentTokens({
+	const comments = collectLeadingComments({
 		tokens,
 		index: targetIndex - 1,
 		comments: [],
@@ -47,7 +47,7 @@ export function createLeadingDocBlock({
 	}
 }
 
-function collectLeadingCommentTokens({
+function collectLeadingComments({
 	tokens,
 	index,
 	comments,
@@ -140,7 +140,7 @@ function findPreviousComment({
 
 	if (
 		token?.kind === "comment" &&
-		hasOnlyTriviaBeforeCommentOnLine(tokens, result.index - 1)
+		followsOnlyTrivia(tokens, result.index - 1)
 	) {
 		return {
 			comment: token,
@@ -151,10 +151,7 @@ function findPreviousComment({
 	}
 }
 
-function hasOnlyTriviaBeforeCommentOnLine(
-	tokens: readonly Token[],
-	index: number,
-): boolean {
+function followsOnlyTrivia(tokens: readonly Token[], index: number): boolean {
 	const cursor = skipBackwardTrivia({
 		tokens,
 		index,

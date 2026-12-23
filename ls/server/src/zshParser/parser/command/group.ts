@@ -2,7 +2,7 @@ import type { AlwaysClauseNode, GroupCommandNode } from "../../ast";
 import type { Token } from "../../lexer";
 import type { ParserContext } from "../context";
 import { enclosingRange, rangeFromTokens } from "../range";
-import { readPostCommandRedirects } from "../redirect";
+import { readTrailingRedirects } from "../redirect";
 import type { NodeResult, ParseState } from "../state";
 import {
 	addDiagnostic,
@@ -18,11 +18,11 @@ import { skipCommandTerm } from "./term";
 export function parseGroupCommand({
 	parserState,
 	context,
-	readPostBodyRedirects,
+	readBodyRedirects,
 }: {
 	readonly parserState: ParseState;
 	readonly context: ParserContext;
-	readonly readPostBodyRedirects: boolean;
+	readonly readBodyRedirects: boolean;
 }): NodeResult<GroupCommandNode> {
 	const openBrace = currentToken(parserState);
 	const startIndex = parserState.index;
@@ -35,10 +35,10 @@ export function parseGroupCommand({
 		const always = readAlwaysClause({
 			parserState: nextState,
 			context,
-			readPostBodyRedirects,
+			readBodyRedirects,
 		});
-		const postBodyRedirects = readPostBodyRedirects
-			? readPostCommandRedirects(always.parserState)
+		const postBodyRedirects = readBodyRedirects
+			? readTrailingRedirects(always.parserState)
 			: {
 					redirects: [],
 					parserState: always.parserState,
@@ -95,11 +95,11 @@ function isGroupEnd(token: Token): boolean {
 function readAlwaysClause({
 	parserState,
 	context,
-	readPostBodyRedirects,
+	readBodyRedirects,
 }: {
 	readonly parserState: ParseState;
 	readonly context: ParserContext;
-	readonly readPostBodyRedirects: boolean;
+	readonly readBodyRedirects: boolean;
 }): NodeResult<AlwaysClauseNode | null> {
 	const current = skipInlineTrivia(parserState);
 	const token = currentToken(current);
@@ -122,7 +122,7 @@ function readAlwaysClause({
 			const body = parseCommand({
 				parserState: bodyState,
 				context,
-				readPostBodyRedirects,
+				readBodyRedirects,
 			});
 
 			if (body.node.kind !== "groupCommand" && body.node.kind !== "unknown") {

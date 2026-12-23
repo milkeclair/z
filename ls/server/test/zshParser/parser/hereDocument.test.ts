@@ -6,7 +6,7 @@ import {
 } from "../../../src/zshParser/ast";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { astContractViolations } from "./astContractViolations";
-import { parse, simpleCommandFromItem } from "./helper";
+import { parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("ヒアドキュメントを解析する場合", hereDocumentCases);
@@ -101,7 +101,7 @@ function hereDocumentCases() {
 				[],
 			);
 			expect(parsed.ast.body.items).toHaveLength(2);
-			const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
+			const commandNode = itemCommand(parsed.ast.body.items[0]);
 
 			if (nested) {
 				expect(
@@ -146,7 +146,7 @@ function hereDocumentCases() {
 				[],
 			);
 			expect(parsed.ast.body.items).toHaveLength(2);
-			const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
+			const commandNode = itemCommand(parsed.ast.body.items[0]);
 
 			if (nested) {
 				expect(
@@ -191,7 +191,7 @@ function hereDocumentCases() {
 				[],
 			);
 			expect(parsed.ast.body.items).toHaveLength(2);
-			const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
+			const commandNode = itemCommand(parsed.ast.body.items[0]);
 
 			if (nested) {
 				expect(
@@ -236,7 +236,7 @@ function hereDocumentCases() {
 				[],
 			);
 			expect(parsed.ast.body.items).toHaveLength(2);
-			const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
+			const commandNode = itemCommand(parsed.ast.body.items[0]);
 
 			if (nested) {
 				expect(
@@ -775,7 +775,7 @@ function hereDocumentCases() {
 		expect(lexed.diagnostics).toEqual([]);
 		expect(parsed.ast.body.items).toHaveLength(2);
 		expect(
-			simpleCommandFromItem(parsed.ast.body.items[0]).redirects[0].hereDocument,
+			itemCommand(parsed.ast.body.items[0]).redirects[0].hereDocument,
 		).toMatchObject({
 			delimiter: "EOF",
 			raw: "\tbody\n",
@@ -826,7 +826,7 @@ function hereDocumentCases() {
 		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual(
 			[],
 		);
-		const outer = simpleCommandFromItem(parsed.ast.body.items[0]);
+		const outer = itemCommand(parsed.ast.body.items[0]);
 
 		expect(outer.redirects[0].hereDocument?.raw).toBe("outer\n");
 		expect(outer.arguments[0].parts).toMatchObject([
@@ -854,12 +854,11 @@ function hereDocumentCases() {
 		const parsed = parse(source);
 
 		expect(parsed.diagnostics).toEqual([]);
+		expect(itemCommand(parsed.ast.body.items[0]).arguments[0].raw).toBe(
+			"$(printf x\n)",
+		);
 		expect(
-			simpleCommandFromItem(parsed.ast.body.items[0]).arguments[0].raw,
-		).toBe("$(printf x\n)");
-		expect(
-			simpleCommandFromItem(parsed.ast.body.items[0]).redirects[0].hereDocument
-				?.raw,
+			itemCommand(parsed.ast.body.items[0]).redirects[0].hereDocument?.raw,
 		).toBe("body\n");
 		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual(
 			[],
@@ -876,9 +875,7 @@ function hereDocumentCases() {
 			"# trailing",
 		]);
 		expect(
-			simpleCommandFromItem(parsed.ast.body.items[1]).arguments.map(
-				(word) => word.raw,
-			),
+			itemCommand(parsed.ast.body.items[1]).arguments.map((word) => word.raw),
 		).toEqual(["ok"]);
 	});
 
@@ -994,8 +991,7 @@ function hereDocumentCases() {
 		const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
 
 		expect(result.diagnostics).toEqual([]);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(argument.raw).toBe('"$(cat <<EOF\n) literal\nEOF\n)"');
 		expect(
@@ -1034,9 +1030,7 @@ function hereDocumentCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(2);
 		expect(result.ast.comments).toEqual([]);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).redirects[0],
-		).toMatchObject({
+		expect(itemCommand(result.ast.body.items[0]).redirects[0]).toMatchObject({
 			operator: "<<",
 			hereDocument: {
 				kind: "hereDocument",
@@ -1051,7 +1045,7 @@ function hereDocumentCases() {
 
 	test("同じ行の複数here-documentを出現順に対応させる", () => {
 		const result = parse("cat <<A <<-B\none\nA\n\ttwo\n\tB\n");
-		const redirects = simpleCommandFromItem(result.ast.body.items[0]).redirects;
+		const redirects = itemCommand(result.ast.body.items[0]).redirects;
 
 		expect(result.diagnostics).toEqual([]);
 		expect(redirects.map((node) => node.hereDocument?.raw)).toEqual([
@@ -1070,7 +1064,7 @@ function hereDocumentCases() {
 		const result = parse("cat <<EOF\nbody\n");
 
 		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).redirects[0].hereDocument,
+			itemCommand(result.ast.body.items[0]).redirects[0].hereDocument,
 		).toMatchObject({ raw: "body\n", close: null });
 	});
 }

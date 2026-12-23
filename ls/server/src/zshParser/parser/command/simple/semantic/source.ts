@@ -1,11 +1,11 @@
 import type { SimpleCommandSemantic } from "../../../../ast";
-import type { SimpleCommandSemanticInput } from "../types";
+import type { CommandSemanticInput } from "../types";
 
 const Dot = ".";
 const Source = "source";
 
 export function createSourceSemantic(
-	parts: SimpleCommandSemanticInput,
+	parts: CommandSemanticInput,
 ): SimpleCommandSemantic | null {
 	const value = parts.commandName?.value;
 

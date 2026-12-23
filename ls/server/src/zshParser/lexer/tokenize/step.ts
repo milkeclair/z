@@ -206,7 +206,7 @@ function readNext({
 		}
 	}
 
-	return readWordOrOperator({
+	return readShellToken({
 		cursor,
 		reader,
 		isWordBoundary,
@@ -237,7 +237,7 @@ function operatorAt(
 	return found;
 }
 
-function readWordOrOperator({
+function readShellToken({
 	cursor,
 	context,
 	reader,

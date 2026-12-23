@@ -2,7 +2,7 @@ import { numberRange } from "../../../util/collections";
 import type { LoopStep } from "../../../util/loop";
 import { again, done, loop } from "../../../util/loop";
 import { pushStack, type Stack } from "../../../util/stack";
-import { doubleEscape, hereDocEnd, removeHereDocQuotes } from "./heredoc";
+import { doubleEscape, hereDocEnd, unquoteDelimiter } from "./heredoc";
 
 export type DelimiterKind =
 	| "single"
@@ -72,7 +72,7 @@ function replace(progress: Progress, frame: Frame, index: number): Progress {
 	return { index, frames: pushStack(frame, progress.frames?.next ?? null) };
 }
 
-function pendingHereDocEnd(
+function pendingHeredocEnd(
 	text: string,
 	start: number,
 	requests: readonly HereDoc[],
@@ -267,7 +267,7 @@ function readHereDocument(
 	}
 
 	if (char === "\n" && frame.hereDocs?.length) {
-		const ending = pendingHereDocEnd(text, index + 1, frame.hereDocs);
+		const ending = pendingHeredocEnd(text, index + 1, frame.hereDocs);
 
 		return ending === null
 			? done(null)
@@ -283,7 +283,7 @@ function readHereDocument(
 	return null;
 }
 
-function readConditionOrArithmetic(
+function readExpression(
 	text: string,
 	progress: Progress,
 	frame: Frame,
@@ -467,7 +467,7 @@ function readDelimiterStep(
 		readSubstitutionStart(text, progress) ??
 		readNestedRegion(text, progress, frame) ??
 		readHereDocument(text, progress, frame, mode) ??
-		readConditionOrArithmetic(text, progress, frame) ??
+		readExpression(text, progress, frame) ??
 		readParenthesis(text, progress, frame) ??
 		readShellSeparator(text, progress, frame) ??
 		readShellWord(text, progress, frame)
@@ -499,7 +499,7 @@ export function hereDocDelimiter(
 	readonly delimiter: string;
 	readonly quoted: boolean;
 } {
-	return removeHereDocQuotes(raw, stripTabs, (start) =>
+	return unquoteDelimiter(raw, stripTabs, (start) =>
 		delimitedEnd(raw, start + 1, "paren", "hereDocWord"),
 	);
 }

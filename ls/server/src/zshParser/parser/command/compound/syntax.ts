@@ -7,12 +7,12 @@ import {
 	currentToken,
 	skipTrivia,
 } from "../../state";
-import { isProcessSubstitutionStart } from "../../word/composite/token";
+import { startsProcessSubstitution } from "../../word/composite/token";
 
 export function isWordStart(parserState: ParseState): boolean {
 	return (
 		currentToken(parserState).kind === "word" ||
-		isProcessSubstitutionStart(parserState.tokens, parserState.index)
+		startsProcessSubstitution(parserState.tokens, parserState.index)
 	);
 }
 

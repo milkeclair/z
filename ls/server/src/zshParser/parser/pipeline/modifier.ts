@@ -33,12 +33,12 @@ export function readPipelineModifier(
 				range: token.range,
 				type,
 			},
-			parserState: skipExtraPipelineModifiers(advanceState(current)),
+			parserState: skipPipelineModifiers(advanceState(current)),
 		};
 	}
 }
 
-function skipExtraPipelineModifiers(parserState: ParseState): ParseState {
+function skipPipelineModifiers(parserState: ParseState): ParseState {
 	return loop(skipTrivia(parserState), (current) => {
 		const token = currentToken(current);
 

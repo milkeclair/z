@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parse, simpleCommandFromItem } from "./helper";
+import { parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("長い入力を解析する場合", inputSizeCases);
@@ -43,9 +43,7 @@ function inputSizeCases() {
 		);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).arguments,
-		).toHaveLength(10000);
+		expect(itemCommand(result.ast.body.items[0]).arguments).toHaveLength(10000);
 	});
 
 	test("過度な文法の入れ子を処理上限診断と部分ASTへ変換する", () => {
@@ -90,9 +88,9 @@ function inputSizeCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(count);
 		expect(result.ast.eof.range.start.offset).toBe(source.length);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[count - 1]).arguments[0].raw,
-		).toBe("ok");
+		expect(itemCommand(result.ast.body.items[count - 1]).arguments[0].raw).toBe(
+			"ok",
+		);
 	}, 20000);
 
 	test("10000行の入力をスタック上限に達せず解析する", () => {
@@ -104,9 +102,9 @@ function inputSizeCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(count);
 		expect(result.ast.eof.range.start.offset).toBe(source.length);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[count - 1]).arguments[0].raw,
-		).toBe("ok");
+		expect(itemCommand(result.ast.body.items[count - 1]).arguments[0].raw).toBe(
+			"ok",
+		);
 	}, 20000);
 
 	test("長い単語をスタック上限に達せず解析する", () => {
@@ -114,8 +112,6 @@ function inputSizeCases() {
 		const result = parse(`echo ${word}\n`);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).arguments[0].raw,
-		).toBe(word);
+		expect(itemCommand(result.ast.body.items[0]).arguments[0].raw).toBe(word);
 	});
 }

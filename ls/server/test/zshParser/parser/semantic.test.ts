@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parse, simpleCommandFromItem } from "./helper";
+import { parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("意味分類を解析する場合", semanticCases);
@@ -7,9 +7,7 @@ describe("Parser.parse", () => {
 
 function semanticCases() {
 	test("sourceはsourceのsemanticを持つ", () => {
-		const command = simpleCommandFromItem(
-			parse("source somefile\n").ast.body.items[0],
-		);
+		const command = itemCommand(parse("source somefile\n").ast.body.items[0]);
 
 		expect(command.semantic).toMatchObject({
 			role: "source",
@@ -24,9 +22,7 @@ function semanticCases() {
 	});
 
 	test("dotはsourceのsemanticを持つ", () => {
-		const command = simpleCommandFromItem(
-			parse(". ./somefile\n").ast.body.items[0],
-		);
+		const command = itemCommand(parse(". ./somefile\n").ast.body.items[0]);
 
 		expect(command.semantic).toMatchObject({
 			role: "source",
@@ -40,7 +36,7 @@ function semanticCases() {
 	});
 
 	test("localはdeclarationのsemanticを持つ", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("local somevar=$other name\n").ast.body.items[0],
 		);
 
@@ -76,7 +72,7 @@ function semanticCases() {
 	});
 
 	test("builtin経由のtypesetはbuiltinInterfaceのdeclarationになる", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("builtin typeset foo=bar\n").ast.body.items[0],
 		);
 
@@ -93,7 +89,7 @@ function semanticCases() {
 	});
 
 	test("command経由のtypesetはdeclarationにしない", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("command typeset foo=bar\n").ast.body.items[0],
 		);
 

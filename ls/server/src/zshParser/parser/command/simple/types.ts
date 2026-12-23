@@ -7,7 +7,7 @@ import type {
 } from "../../../ast";
 import type { ParseState } from "../../state";
 
-export type SimpleCommandSemanticInput = {
+export type CommandSemanticInput = {
 	readonly precommandModifiers: readonly PrecommandModifierNode[];
 	readonly prefixAssignments: readonly AssignNode[];
 	readonly commandName: CommandNameNode | null;
@@ -15,7 +15,7 @@ export type SimpleCommandSemanticInput = {
 	readonly redirects: readonly RedirectNode[];
 };
 
-export type SimpleCommandAccumulator = SimpleCommandSemanticInput & {
+export type SimpleCommandAccumulator = CommandSemanticInput & {
 	readonly parserState: ParseState;
 	readonly startIndex: number;
 	readonly syntaxEndIndex: number;

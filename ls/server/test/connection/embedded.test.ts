@@ -38,7 +38,7 @@ const definitions = [
 	"",
 ].join("\n");
 
-function createLanguageFeatureRequest(
+function createTestProject(
 	source: string,
 	outside = false,
 	extraDefinitions: readonly string[] = [],
@@ -104,7 +104,7 @@ function editingCases() {
 	test("単引用のコード内を元文書へ補完する", () => {
 		const source = "run_code code='gr¦'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -128,7 +128,7 @@ function editingCases() {
 	test("二重引用のコード内を元文書へ補完する", () => {
 		const source = 'run_code code="gr¦"';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -152,7 +152,7 @@ function editingCases() {
 	test("ANSI引用のコード内を元文書へ補完する", () => {
 		const source = "run_code code=$'gr¦'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -176,7 +176,7 @@ function editingCases() {
 	test("閉じていない単引用のコード内を補完する", () => {
 		const source = "run_code code='gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -200,7 +200,7 @@ function editingCases() {
 	test("閉じていない二重引用のコード内を補完する", () => {
 		const source = 'run_code code="gr¦';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -224,7 +224,7 @@ function editingCases() {
 	test("閉じていないANSI引用のコード内を補完する", () => {
 		const source = "run_code code=$'gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -248,7 +248,7 @@ function editingCases() {
 	test("引数全体を引用したコード内を補完する", () => {
 		const source = "run_code 'code=gr¦'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -272,7 +272,7 @@ function editingCases() {
 	test("入れ子のコード引数内を補完する", () => {
 		const source = "run_code code=\"run_code code='gr¦'\"";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -296,7 +296,7 @@ function editingCases() {
 	test("日本語と絵文字を含む複数行のコード内を補完する", () => {
 		const source = "print 日本😀; run_code code='print value\ngr¦'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 		const item = zCompletion(request)?.find((item) => item.label === "greet");
 
 		expect(item).toMatchObject({ textEdit: { newText: "greet" } });
@@ -320,7 +320,7 @@ function editingCases() {
 	test("空のコード文字列から候補を返す", () => {
 		const source = "run_code code='¦'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -330,7 +330,7 @@ function editingCases() {
 	test("引用符を入力した直後から候補を返す", () => {
 		const source = "run_code code='¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -338,9 +338,7 @@ function editingCases() {
 	});
 
 	test("コード内のhover・署名・定義を通常の関数へ接続する", () => {
-		const request = createLanguageFeatureRequest(
-			"run_code code='gr¦eet value'",
-		);
+		const request = createTestProject("run_code code='gr¦eet value'");
 
 		const hover = zHover(request);
 
@@ -350,7 +348,7 @@ function editingCases() {
 		const definition = zDefinition(request);
 
 		expect(definition?.uri).toBe(request.definitionUri);
-		const request2 = createLanguageFeatureRequest("run_code code='greet ¦'");
+		const request2 = createTestProject("run_code code='greet ¦'");
 
 		const signature = zSignatureHelp(request2);
 
@@ -362,7 +360,7 @@ function editingCases() {
 
 	test("内側の定義を補完・解決し、元の文字列位置へ定義ジャンプする", () => {
 		const source = "run_code code='inner() { : }; in¦ner'";
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -373,7 +371,7 @@ function editingCases() {
 			uri: request.document.uri,
 			range: { start: { line: 0, character: source.indexOf("inner") } },
 		});
-		const request2 = createLanguageFeatureRequest(
+		const request2 = createTestProject(
 			source.replace("in¦ner", "inner") + "\nin¦ner",
 		);
 
@@ -390,7 +388,7 @@ function editingCases() {
 			"run_code code='hel'lo¦",
 			"run_code code=hello¦",
 		]) {
-			const request = createLanguageFeatureRequest(source);
+			const request = createTestProject(source);
 			const item = zCompletion(request)?.find(
 				(item) => item.label === "hello world",
 			);
@@ -432,7 +430,7 @@ function editingCases() {
 	test("通常の文字列ではコード補完を行わない", () => {
 		const source = "print 'gr¦'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -442,7 +440,7 @@ function editingCases() {
 	test("許可値の途中ではコード補完を行わない", () => {
 		const source = "run_code code='no¦op'";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -452,7 +450,7 @@ function editingCases() {
 	test("変数展開の途中ではコード補完を行わない", () => {
 		const source = 'run_code code="$gr¦"';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -460,9 +458,7 @@ function editingCases() {
 	});
 
 	test("編集中の要求で同じ埋め込みASTを再利用する", () => {
-		const request = createLanguageFeatureRequest(
-			"run_code code='gr¦eet value'",
-		);
+		const request = createTestProject("run_code code='gr¦eet value'");
 		const spy = vi.spyOn(Lexer, "tokenize");
 
 		for (const _attempt of numberRange(0, 5)) {
@@ -478,7 +474,7 @@ function editingCases() {
 
 function nestedCases() {
 	test("workspace外の文書にある定義を、そのコード内だけで解決する", () => {
-		const request = createLanguageFeatureRequest(
+		const request = createTestProject(
 			"outside_only() { : }; run_code code='out¦side_only'",
 			true,
 		);
@@ -515,7 +511,7 @@ function nestedCases() {
 
 		for (const name of names) {
 			const extra = ["function " + commandInsertion(name) + " { : }\n"];
-			const request = createLanguageFeatureRequest(
+			const request = createTestProject(
 				"run_code code=\"run_code code='¦'\"",
 				false,
 				extra,
@@ -562,14 +558,14 @@ function nestedCases() {
 	});
 
 	test("物理的に複数行になる補完編集やカーソルを含まない範囲を返さない", () => {
-		const request = createLanguageFeatureRequest(
+		const request = createTestProject(
 			'run_code code="gr' + String.fromCharCode(92) + '\nee¦t"',
 		);
 
 		const completion = zCompletion(request);
 
 		expect(completion).toEqual([]);
-		const request2 = createLanguageFeatureRequest("run_code code='gr''¦'");
+		const request2 = createTestProject("run_code code='gr''¦'");
 
 		const completion2 = zCompletion(request2);
 

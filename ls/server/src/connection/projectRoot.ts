@@ -18,7 +18,7 @@ export function workspaceProjectRoot(params: InitializeParams): string {
 	);
 }
 
-export function projectRootFromSettings(
+export function configuredProjectRoot(
 	workspaceRoot: string,
 	fallback: string,
 ): string {

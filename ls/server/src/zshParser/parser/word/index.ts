@@ -2,19 +2,19 @@ import type { WordNode } from "../../ast";
 import type { Token } from "../../lexer";
 import { rangeWithinText } from "../range";
 import type { WordSegment } from "./part";
-import { createWordParts, wordSegmentFromToken } from "./part";
+import { createWordParts, tokenSegment } from "./part";
 import type { WordContext } from "./part/types";
 
 export type { AssignmentSyntax } from "./assignmentPrefix";
 export { isAssignmentPrefix, readAssignmentSyntax } from "./assignmentPrefix";
-export { createWordNodeFromWordSlice } from "./slice";
-export { createVariableNameNode, isVariableName } from "./variableName";
+export { wordFromSlice } from "./slice";
+export { createVariableName, isVariableName } from "./variableName";
 
 export function createWordNode(
 	token: Token,
 	context: WordContext = {},
 ): WordNode {
-	return createWordNodeFromTokenSegment({
+	return wordFromToken({
 		token,
 		...context,
 		start: 0,
@@ -22,7 +22,7 @@ export function createWordNode(
 	});
 }
 
-function createWordNodeFromTokenSegment({
+function wordFromToken({
 	token,
 	start,
 	end,
@@ -32,13 +32,13 @@ function createWordNodeFromTokenSegment({
 	readonly start: number;
 	readonly end: number;
 }): WordNode {
-	return createWordNodeFromTextSegment({
-		...createTokenWordSegment({ token, start, end }),
+	return wordFromText({
+		...createTokenSegment({ token, start, end }),
 		...context,
 	});
 }
 
-function createWordNodeFromTextSegment(segment: WordSegment): WordNode {
+function wordFromText(segment: WordSegment): WordNode {
 	const raw = segment.text.slice(segment.start, segment.end);
 
 	return {
@@ -56,7 +56,7 @@ function createWordNodeFromTextSegment(segment: WordSegment): WordNode {
 	};
 }
 
-function createTokenWordSegment({
+function createTokenSegment({
 	token,
 	start,
 	end,
@@ -65,7 +65,7 @@ function createTokenWordSegment({
 	readonly start: number;
 	readonly end: number;
 }): WordSegment {
-	return wordSegmentFromToken({
+	return tokenSegment({
 		token,
 		start,
 		end,

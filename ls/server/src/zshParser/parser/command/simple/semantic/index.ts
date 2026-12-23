@@ -1,10 +1,10 @@
 import type { SimpleCommandSemantic } from "../../../../ast";
-import type { SimpleCommandSemanticInput } from "../types";
+import type { CommandSemanticInput } from "../types";
 import { createDeclarationSemantic } from "./declaration";
 import { createSourceSemantic } from "./source";
 
-export function createSimpleCommandSemantic(
-	parts: SimpleCommandSemanticInput,
+export function createCommandSemantic(
+	parts: CommandSemanticInput,
 ): SimpleCommandSemantic {
 	const source = createSourceSemantic(parts);
 

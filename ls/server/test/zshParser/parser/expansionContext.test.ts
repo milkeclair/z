@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parse, simpleCommandFromItem } from "./helper";
+import { parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("入れ子の展開を解析する場合", expansionContextCases);
@@ -10,9 +10,7 @@ function expansionContextCases() {
 		const result = parse("echo $(( ((1)+2) ))");
 
 		expect(result.diagnostics).toEqual([]);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).arguments[0],
-		).toMatchObject({
+		expect(itemCommand(result.ast.body.items[0]).arguments[0]).toMatchObject({
 			raw: "$(( ((1)+2) ))",
 			parts: [{ kind: "arithmeticExpansion", raw: "$(( ((1)+2) ))" }],
 		});
@@ -62,9 +60,7 @@ function expansionContextCases() {
 		const result = parse("echo " + raw);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).arguments[0],
-		).toMatchObject({
+		expect(itemCommand(result.ast.body.items[0]).arguments[0]).toMatchObject({
 			raw,
 			parts: [
 				{
@@ -82,7 +78,7 @@ function expansionContextCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(command.arguments).toHaveLength(1);
 		const argument = command.arguments[0];
@@ -105,7 +101,7 @@ function expansionContextCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(command.arguments).toHaveLength(1);
 		const argument = command.arguments[0];
@@ -128,7 +124,7 @@ function expansionContextCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(command.arguments).toHaveLength(1);
 		const argument = command.arguments[0];

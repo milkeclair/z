@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parse, simpleCommandFromItem } from "./helper";
+import { parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("コマンド修飾子を解析する場合", modifierCases);
@@ -10,7 +10,7 @@ describe("Parser.parse", () => {
 
 			expect(result.diagnostics).toEqual([]);
 			expect(
-				simpleCommandFromItem(result.ast.body.items[0]).precommandModifiers,
+				itemCommand(result.ast.body.items[0]).precommandModifiers,
 			).toMatchObject([
 				{
 					type: "exec",
@@ -36,7 +36,7 @@ describe("Parser.parse", () => {
 
 function modifierCases() {
 	test("commandのoptionはmodifierに入りcommandNameから除外する", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("command -p typeset foo=bar\n").ast.body.items[0],
 		);
 
@@ -59,7 +59,7 @@ function modifierCases() {
 	});
 
 	test("execの-aは値を持つoptionとして読む", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("exec -cl -a shell zsh\n").ast.body.items[0],
 		);
 
@@ -84,7 +84,7 @@ function modifierCases() {
 	});
 
 	test("nocorrectは他のprecommand modifierの後ではcommandNameとして読む", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("command nocorrect echo ok\n").ast.body.items[0],
 		);
 

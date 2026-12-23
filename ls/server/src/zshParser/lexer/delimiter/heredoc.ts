@@ -145,7 +145,7 @@ function flushDelimiter(scanState: DelimiterProgress): DelimiterProgress {
 	};
 }
 
-function readAnsiDelimiterEscape(
+function readDelimiterEscape(
 	raw: string,
 	scanState: DelimiterProgress,
 ): DelimiterProgress {
@@ -234,7 +234,7 @@ function readDelimiterCharacter(
 	}
 
 	if (quote === "ansi" && char === "\\")
-		return readAnsiDelimiterEscape(raw, scanState);
+		return readDelimiterEscape(raw, scanState);
 
 	const current = flushDelimiter(scanState);
 
@@ -265,7 +265,7 @@ function readDelimiterCharacter(
 }
 
 /** 展開を文字列のまま保ち、ヒアドキュメントの終端名から引用を取り除く。 */
-export function removeHereDocQuotes(
+export function unquoteDelimiter(
 	raw: string,
 	stripTabs: boolean,
 	commandEnd: (start: number) => number | null,

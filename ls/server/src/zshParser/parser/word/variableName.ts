@@ -6,7 +6,7 @@ import type { SourceRange } from "../../lexer";
 const Empty = "";
 const Underscore = "_";
 
-export function createVariableNameNode({
+export function createVariableName({
 	value,
 	range,
 }: {

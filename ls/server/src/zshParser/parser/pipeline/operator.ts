@@ -1,7 +1,7 @@
 import type { PipelineOperatorNode } from "../../ast";
 import type { Token } from "../../lexer";
 
-export function createPipelineOperatorNode(
+export function createPipelineOperator(
 	token: Token,
 	type: PipelineOperatorNode["type"],
 ): PipelineOperatorNode {

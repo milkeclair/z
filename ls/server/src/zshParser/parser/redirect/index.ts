@@ -11,7 +11,7 @@ import {
 	skipInlineTrivia,
 } from "../state";
 import { readWordNode } from "../word/composite";
-import { isProcessSubstitutionStart } from "../word/composite/token";
+import { startsProcessSubstitution } from "../word/composite/token";
 
 type RedirectsReadResult = {
 	readonly redirects: readonly RedirectNode[];
@@ -26,12 +26,12 @@ export function isRedirectStart(parserState: ParseState): boolean {
 	const token = currentToken(parserState);
 
 	return (
-		!isProcessSubstitutionStart(parserState.tokens, parserState.index) &&
-		(token.operatorKind === "redirect" || isFdRedirectStart(parserState))
+		!startsProcessSubstitution(parserState.tokens, parserState.index) &&
+		(token.operatorKind === "redirect" || startsFdRedirect(parserState))
 	);
 }
 
-export function readPostCommandRedirects(
+export function readTrailingRedirects(
 	parserState: ParseState,
 ): RedirectsReadResult {
 	const initial = {
@@ -73,11 +73,11 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 
 	if (
 		targetToken.kind === "word" ||
-		isProcessSubstitutionStart(afterOperator.tokens, afterOperator.index)
+		startsProcessSubstitution(afterOperator.tokens, afterOperator.index)
 	) {
 		const target =
 			operator.value === "<<" || operator.value === "<<-"
-				? readHereDocumentDelimiter(afterOperator)
+				? readHeredocDelimiter(afterOperator)
 				: readWordNode(afterOperator);
 		const nextState = target.parserState;
 		const bodyToken =
@@ -147,10 +147,10 @@ export function readRedirectNode(parserState: ParseState): RedirectReadResult {
 }
 
 function readRedirectFd(parserState: ParseState): Token | null {
-	return isFdRedirectStart(parserState) ? currentToken(parserState) : null;
+	return startsFdRedirect(parserState) ? currentToken(parserState) : null;
 }
 
-function isFdRedirectStart(parserState: ParseState): boolean {
+function startsFdRedirect(parserState: ParseState): boolean {
 	const token = currentToken(parserState);
 	const next = currentToken(advanceState(parserState));
 
@@ -181,9 +181,7 @@ function isAsciiDigit(char: string): boolean {
 	return char >= "0" && char <= "9";
 }
 
-function readHereDocumentDelimiter(
-	parserState: ParseState,
-): NodeResult<WordNode> {
+function readHeredocDelimiter(parserState: ParseState): NodeResult<WordNode> {
 	const token = currentToken(parserState);
 
 	return {

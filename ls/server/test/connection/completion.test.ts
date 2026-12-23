@@ -27,10 +27,7 @@ const definition = [
 	"",
 ].join("\n");
 
-function createLanguageFeatureRequest(
-	source: string,
-	definitions = definition,
-) {
+function createTestProject(source: string, definitions = definition) {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), "z-provider-"));
 	temporaryDirectories.track(root);
 	const definitionUri = pathToFileURL(path.join(root, "日本語 name.zsh")).href;
@@ -84,7 +81,7 @@ function cursorCases() {
 	test("引用のないコマンド名全体を置き換える", () => {
 		const source = "gr¦eet";
 
-		const result = zCompletion(createLanguageFeatureRequest(source));
+		const result = zCompletion(createTestProject(source));
 
 		expect(result).toHaveLength(1);
 		expect(result?.[0]).toMatchObject({
@@ -102,7 +99,7 @@ function cursorCases() {
 	test("二重引用されたコマンド名全体を置き換える", () => {
 		const source = '"gr¦eet"';
 
-		const result = zCompletion(createLanguageFeatureRequest(source));
+		const result = zCompletion(createTestProject(source));
 
 		expect(result).toHaveLength(1);
 		expect(result?.[0]).toMatchObject({
@@ -120,7 +117,7 @@ function cursorCases() {
 	test("単引用されたコマンド名全体を置き換える", () => {
 		const source = "'gr¦eet'";
 
-		const result = zCompletion(createLanguageFeatureRequest(source));
+		const result = zCompletion(createTestProject(source));
 
 		expect(result).toHaveLength(1);
 		expect(result?.[0]).toMatchObject({
@@ -138,7 +135,7 @@ function cursorCases() {
 	test("空の文書のコマンド位置で補完する", () => {
 		const source = "¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -148,7 +145,7 @@ function cursorCases() {
 	test("字下げの後のコマンド位置で補完する", () => {
 		const source = "  ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -158,7 +155,7 @@ function cursorCases() {
 	test("空行と字下げの後で補完する", () => {
 		const source = "\n  ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -168,7 +165,7 @@ function cursorCases() {
 	test("セミコロンの後の空位置で補完する", () => {
 		const source = "print x; ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -178,7 +175,7 @@ function cursorCases() {
 	test("パイプの後の空位置で補完する", () => {
 		const source = "print x | ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -188,7 +185,7 @@ function cursorCases() {
 	test("論理積の後の空位置で補完する", () => {
 		const source = "true && ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -198,7 +195,7 @@ function cursorCases() {
 	test("グループ冒頭の空位置で補完する", () => {
 		const source = "{ ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -208,7 +205,7 @@ function cursorCases() {
 	test("サブシェル冒頭の空位置で補完する", () => {
 		const source = "( ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -218,7 +215,7 @@ function cursorCases() {
 	test("ifの条件冒頭で補完する", () => {
 		const source = "if ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -228,7 +225,7 @@ function cursorCases() {
 	test("then節の冒頭で補完する", () => {
 		const source = "if true; then ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -238,7 +235,7 @@ function cursorCases() {
 	test("whileの条件冒頭で補完する", () => {
 		const source = "while ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -248,7 +245,7 @@ function cursorCases() {
 	test("for本体の冒頭で補完する", () => {
 		const source = "for x in y; do ¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -258,7 +255,7 @@ function cursorCases() {
 	test("コマンド置換の冒頭で補完する", () => {
 		const source = 'print "$(¦)"';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -268,7 +265,7 @@ function cursorCases() {
 	test("コマンド置換内の空白後で補完する", () => {
 		const source = 'print "$(  ¦)"';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -278,7 +275,7 @@ function cursorCases() {
 	test("通常の引数では関数候補を出さない", () => {
 		const source = "print gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -288,7 +285,7 @@ function cursorCases() {
 	test("文字列内では関数候補を出さない", () => {
 		const source = 'print "gr¦"';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -298,7 +295,7 @@ function cursorCases() {
 	test("コメント内では関数候補を出さない", () => {
 		const source = "# gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -308,7 +305,7 @@ function cursorCases() {
 	test("リダイレクト先では関数候補を出さない", () => {
 		const source = "print > gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -318,7 +315,7 @@ function cursorCases() {
 	test("代入の値では関数候補を出さない", () => {
 		const source = "value=gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -328,7 +325,7 @@ function cursorCases() {
 	test("forの列挙値では関数候補を出さない", () => {
 		const source = "for x in gr¦; do :; done";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -338,7 +335,7 @@ function cursorCases() {
 	test("caseのパターンでは関数候補を出さない", () => {
 		const source = "case x in gr¦) :;; esac";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -348,7 +345,7 @@ function cursorCases() {
 	test("条件式では関数候補を出さない", () => {
 		const source = "[[ gr¦ ]]";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -358,7 +355,7 @@ function cursorCases() {
 	test("算術式では関数候補を出さない", () => {
 		const source = "(( gr¦ ))";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -368,7 +365,7 @@ function cursorCases() {
 	test("forのdoの位置では関数候補を出さない", () => {
 		const source = "for x in y\n ¦do :; done";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -378,7 +375,7 @@ function cursorCases() {
 	test("caseのパターン開始位置では関数候補を出さない", () => {
 		const source = "case x in\n ¦x) :;; esac";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -388,7 +385,7 @@ function cursorCases() {
 	test("builtin指定では関数候補を出さない", () => {
 		const source = "builtin gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -398,7 +395,7 @@ function cursorCases() {
 	test("command指定では関数候補を出さない", () => {
 		const source = "command gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -408,7 +405,7 @@ function cursorCases() {
 	test("ヒアドキュメント本文では関数候補を出さない", () => {
 		const source = "print <<END\ngr¦\nEND";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -418,7 +415,7 @@ function cursorCases() {
 	test("変数参照では関数候補を出さない", () => {
 		const source = "$gr¦";
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -428,7 +425,7 @@ function cursorCases() {
 	test("コマンド置換の引数では関数候補を出さない", () => {
 		const source = 'print "x$(print gr¦)"';
 
-		const request = createLanguageFeatureRequest(source);
+		const request = createTestProject(source);
 
 		const completion = zCompletion(request);
 
@@ -436,7 +433,7 @@ function cursorCases() {
 	});
 
 	test("複数行のcommand wordには不正なcompletion editを返さない", () => {
-		const request = createLanguageFeatureRequest(
+		const request = createTestProject(
 			"gr" + String.fromCharCode(92) + "\\ne¦et",
 		);
 
@@ -446,7 +443,7 @@ function cursorCases() {
 	});
 
 	test("substitution内部のcommandを探索する", () => {
-		const request = createLanguageFeatureRequest('print "$(gr¦)"');
+		const request = createTestProject('print "$(gr¦)"');
 
 		const completion = zCompletion(request);
 
@@ -454,7 +451,7 @@ function cursorCases() {
 	});
 
 	test("静的な引用名を索引化し、挿入時に引用する", () => {
-		const request = createLanguageFeatureRequest(
+		const request = createTestProject(
 			"¦",
 			"function 'hello world' 'if' { : }\n",
 		);
@@ -471,7 +468,7 @@ function cursorCases() {
 
 	test("glob・引用符・modifier名はリテラルとして挿入する", () => {
 		const quoted = "'a'" + String.fromCharCode(92) + "''b'";
-		const request = createLanguageFeatureRequest(
+		const request = createTestProject(
 			"¦",
 			"function 'hello?' command " + quoted + " { : }",
 		);
@@ -488,7 +485,7 @@ function cursorCases() {
 	});
 
 	test("resolveは現在のsnapshotの文書情報を使い、入力itemを変更しない", () => {
-		const request = createLanguageFeatureRequest("gr¦");
+		const request = createTestProject("gr¦");
 		const item = zCompletion(request)?.[0];
 
 		if (!item) {
@@ -515,7 +512,7 @@ function cursorCases() {
 
 function cachedCases() {
 	test("要求処理は文書を再解析せず、同じsnapshotを参照する", () => {
-		const request = createLanguageFeatureRequest("gr¦eet");
+		const request = createTestProject("gr¦eet");
 		const spy = vi.spyOn(Lexer, "tokenize");
 
 		for (const _attempt of numberRange(0, 10)) {
@@ -538,7 +535,7 @@ function cachedCases() {
 	});
 
 	test("未反映のversionには古いASTを返さない", () => {
-		const request = createLanguageFeatureRequest("gr¦eet");
+		const request = createTestProject("gr¦eet");
 		const changedDocument = TextDocument.create(
 			request.document.uri,
 			"shellscript",

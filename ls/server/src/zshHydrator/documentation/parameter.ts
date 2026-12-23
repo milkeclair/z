@@ -2,7 +2,7 @@ import { horizontalWhitespaceEnd, textWhileEnd } from "../../util/text";
 import type { CommentNode } from "../../zshParser/ast";
 import { rangeWithinText } from "../../zshParser/parser/range";
 import { commentPayload } from "../directive";
-import { parseCodeParameterType } from "./parameterType";
+import { parseCodeType } from "./parameterType";
 import type { ParameterDoc } from "./types";
 
 function isDigit(char: string): boolean {
@@ -51,7 +51,7 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
 		markerEnd + (optional ? 1 : 0),
 	);
 	const annotation =
-		text[beforeType] === "[" ? parseCodeParameterType(text, beforeType) : null;
+		text[beforeType] === "[" ? parseCodeType(text, beforeType) : null;
 	const cursor = annotation
 		? horizontalWhitespaceEnd(text, annotation.end)
 		: beforeType;

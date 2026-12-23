@@ -6,7 +6,7 @@ import type {
 } from "../../../ast";
 import type { Token } from "../../../lexer";
 import { enclosingRange, rangeFromTokens } from "../../range";
-import { readPostCommandRedirects } from "../../redirect";
+import { readTrailingRedirects } from "../../redirect";
 import type { NodeResult, ParseState } from "../../state";
 import {
 	addDiagnostic,
@@ -15,13 +15,13 @@ import {
 	tokenSlice,
 } from "../../state";
 import { skipCommandTerm } from "../term";
-import { isFunctionDefinitionStart } from "./detect";
-import { createLeadingDocBlock } from "./docBlock";
+import { startsFunctionDefinition } from "./detect";
+import { createLeadingDocs } from "./docBlock";
 import { readFunctionHeader } from "./header";
 
 type ParseCommand = (parserState: ParseState) => NodeResult<CommandNode>;
 
-export { isFunctionDefinitionStart };
+export { startsFunctionDefinition };
 
 export function parseFunctionDefinition({
 	parserState,
@@ -37,7 +37,7 @@ export function parseFunctionDefinition({
 		parserState: skipCommandTerm(header.parserState),
 		parseBodyCommand,
 	});
-	const postBodyRedirects = readPostCommandRedirects(body.parserState);
+	const postBodyRedirects = readTrailingRedirects(body.parserState);
 
 	const tokens = tokenSlice(
 		postBodyRedirects.parserState,
@@ -48,7 +48,7 @@ export function parseFunctionDefinition({
 		rangeFromTokens(tokens, body.node.range),
 		[body.node, ...postBodyRedirects.redirects],
 	);
-	const leadingDoc = createLeadingDocBlock({
+	const leadingDoc = createLeadingDocs({
 		context: postBodyRedirects.parserState.comments,
 		tokens: postBodyRedirects.parserState.tokens,
 		targetIndex: startIndex,
@@ -87,13 +87,13 @@ function readFunctionBody({
 		token.kind === "newline" ||
 		token.operatorKind === "semicolon"
 	) {
-		return createMissingFunctionBody(current, token);
+		return missingFunctionBody(current, token);
 	} else {
 		return parseBodyCommand(current);
 	}
 }
 
-function createMissingFunctionBody(
+function missingFunctionBody(
 	parserState: ParseState,
 	token: Token,
 ): NodeResult<UnknownNode> {

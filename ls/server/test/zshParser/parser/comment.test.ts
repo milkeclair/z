@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { tokensInRange } from "../../../src/zshParser/parser";
-import { commandFromItem, parse, simpleCommandFromItem } from "./helper";
+import { commandFromItem, parse, itemCommand } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("コメントを解析する場合", commentCases);
@@ -9,7 +9,7 @@ describe("Parser.parse", () => {
 function commentCases() {
 	test("commentはfileに保持しcommandの構造からは除外する", () => {
 		const result = parse("# doc\necho foo # inline\n");
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.ast.comments.map((comment) => comment.text)).toEqual([
 			"# doc",

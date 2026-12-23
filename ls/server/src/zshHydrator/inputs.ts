@@ -26,7 +26,7 @@ export function relativeProjectPath(
 		: null;
 }
 
-export function isTrackedDiskPath(relative: string): boolean {
+export function isTrackedPath(relative: string): boolean {
 	return !relative
 		.split(path.sep)
 		.some((segment) => segment === ".git" || segment === "node_modules");
@@ -42,12 +42,12 @@ function documentList(
 	}
 }
 
-export function collectOpenProjectDocuments(
+export function openProjectDocuments(
 	projectRoot: string,
 	documents: readonly TextDocument[] | TextDocuments<TextDocument>,
 ): readonly DocumentInput[] {
 	return documentList(documents).flatMap((document) => {
-		const absolutePath = filePathFromUri(document.uri);
+		const absolutePath = pathFromUri(document.uri);
 		const relativePath = absolutePath
 			? relativeProjectPath(projectRoot, absolutePath)
 			: null;
@@ -66,7 +66,7 @@ export function collectOpenProjectDocuments(
 	});
 }
 
-function filePathFromUri(uri: string): string | null {
+function pathFromUri(uri: string): string | null {
 	try {
 		return fileURLToPath(uri);
 	} catch {

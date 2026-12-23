@@ -17,7 +17,7 @@ import {
 import { numberRange } from "../../src/util/collections";
 import {
 	createLspClient,
-	createObservedLspClient,
+	createObservedClient,
 	createProjectDirectory,
 	withRequestTimeout,
 } from "./client";
@@ -33,7 +33,7 @@ function analysisCases() {
 		const uri = pathToFileURL(filename).href;
 		const caller = pathToFileURL(path.join(root, "caller.zsh")).href;
 		fs.writeFileSync(filename, "greet_old() { : }\n");
-		const { client, parsed } = createObservedLspClient(root);
+		const { client, parsed } = createObservedClient(root);
 
 		try {
 			await client.initialize({ projectRoot: root, supportsRefresh: true });
@@ -69,7 +69,7 @@ function analysisCases() {
 		const filename = path.join(root, "definitions.zsh");
 		const uri = pathToFileURL(filename).href;
 		fs.writeFileSync(filename, "old() { : }\n");
-		const { client, parsed } = createObservedLspClient(root);
+		const { client, parsed } = createObservedClient(root);
 
 		try {
 			await client.initialize({ projectRoot: root, supportsRefresh: false });
@@ -246,7 +246,7 @@ function analysisCases() {
 		const filename = path.join(root, "definitions.zsh");
 		const uri = pathToFileURL(filename).href;
 		fs.writeFileSync(filename, "old() { : }\n");
-		const { client, parsed } = createObservedLspClient(root);
+		const { client, parsed } = createObservedClient(root);
 
 		try {
 			await client.initialize({ projectRoot: root, supportsRefresh: false });

@@ -206,7 +206,7 @@ export function createLspClient({
 	};
 }
 
-export function createObservedLspClient(root: string) {
+export function createObservedClient(root: string) {
 	const filename = path.join(root, "parsed.jsonl");
 	const preload = path.join(root, "observe.cjs");
 	fs.writeFileSync(filename, "");
@@ -239,7 +239,7 @@ export function createObservedLspClient(root: string) {
 	};
 }
 
-export function createPeriodicLspClient(root: string) {
+export function createPeriodicClient(root: string) {
 	const filename = path.join(root, "ticks.log");
 	const preload = path.join(root, "periodic-clock.cjs");
 	fs.writeFileSync(filename, "");

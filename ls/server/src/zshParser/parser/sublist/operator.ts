@@ -1,7 +1,7 @@
 import type { LogicalOperatorNode } from "../../ast";
 import type { Token } from "../../lexer";
 
-export function createLogicalOperatorNode(
+export function createLogicalOperator(
 	token: Token,
 	type: LogicalOperatorNode["type"],
 ): LogicalOperatorNode {

@@ -2,7 +2,7 @@ import type { CodeProgram } from "../embeddedCode";
 import type { FunctionSnapshot } from "../refreshFunctions/main";
 import { targetRange } from "../refreshFunctions/target";
 import { type CompletionItem, MarkupKind } from "../vscode_type";
-import { commentToMarkDown } from "./hook";
+import { commentMarkdown } from "./hook";
 
 export function zCompletionResolve(
 	result: CompletionItem,
@@ -49,7 +49,7 @@ export function zCompletionResolve(
 		detail: target.info.file + ":" + target.info.line,
 		documentation: {
 			kind: MarkupKind.Markdown,
-			value: commentToMarkDown(
+			value: commentMarkdown(
 				target.info.documentation,
 				target.name,
 				target.info.args,

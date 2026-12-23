@@ -45,7 +45,7 @@ function formatArgument(
 	return `- \`$${argName}${optional}${annotation}:\` ${description}`;
 }
 
-function commentToMarkDown(
+function commentMarkdown(
 	comment: Result,
 	funcName: string,
 	args: readonly FuncArg[] = [],
@@ -87,4 +87,4 @@ function commentToMarkDown(
 	].join("\n");
 }
 
-export { commentToMarkDown };
+export { commentMarkdown };

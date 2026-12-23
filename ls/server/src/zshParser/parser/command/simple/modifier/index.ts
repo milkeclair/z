@@ -10,11 +10,11 @@ import type {
 	PrecommandModifierType,
 } from "../../../../ast";
 import type { Token } from "../../../../lexer";
-import { createOptionNodeFromToken } from "../../../option";
+import { optionFromToken } from "../../../option";
 import type { NodeResult, ParseState } from "../../../state";
 import { advanceState, currentToken, skipInlineTrivia } from "../../../state";
 import { readWordNode } from "../../../word/composite";
-import { isProcessSubstitutionStart } from "../../../word/composite/token";
+import { startsProcessSubstitution } from "../../../word/composite/token";
 
 const Dash = "-";
 
@@ -36,7 +36,7 @@ export function precommandModifierType(
 	}
 }
 
-export function readPrecommandModifierNode(
+export function readPrecommandModifier(
 	parserState: ParseState,
 	type: PrecommandModifierType,
 ): NodeResult<PrecommandModifierNode> {
@@ -100,14 +100,14 @@ function createPrecommandOption(
 		return null;
 	} else if (type === "command" && isCommandOption(token.value)) {
 		return {
-			node: createOptionNodeFromToken(token, null),
+			node: optionFromToken(token, null),
 			parserState: advanceState(parserState),
 		};
-	} else if (type === "exec" && isExecValueOption(token.value)) {
-		return createExecValueOption(token, parserState);
-	} else if (type === "exec" && isExecFlagOption(token.value)) {
+	} else if (type === "exec" && takesExecValue(token.value)) {
+		return execValueOption(token, parserState);
+	} else if (type === "exec" && acceptsExecFlag(token.value)) {
 		return {
-			node: createOptionNodeFromToken(token, null),
+			node: optionFromToken(token, null),
 			parserState: advanceState(parserState),
 		};
 	} else {
@@ -115,7 +115,7 @@ function createPrecommandOption(
 	}
 }
 
-function createExecValueOption(
+function execValueOption(
 	token: Token,
 	parserState: ParseState,
 ): NodeResult<OptionNode> {
@@ -124,17 +124,17 @@ function createExecValueOption(
 
 	if (
 		valueToken.kind === "word" ||
-		isProcessSubstitutionStart(valueState.tokens, valueState.index)
+		startsProcessSubstitution(valueState.tokens, valueState.index)
 	) {
 		const value = readWordNode(valueState);
 
 		return {
-			node: createOptionNodeFromToken(token, value.node),
+			node: optionFromToken(token, value.node),
 			parserState: value.parserState,
 		};
 	} else {
 		return {
-			node: createOptionNodeFromToken(token, null),
+			node: optionFromToken(token, null),
 			parserState: advanceState(parserState),
 		};
 	}
@@ -157,35 +157,24 @@ function precommandModifierRange(
 }
 
 function isCommandOption(value: string): boolean {
-	return (
-		value.length > 1 &&
-		value[0] === Dash &&
-		containsOnlyCommandOptionChars(value, 1)
-	);
+	return value.length > 1 && value[0] === Dash && hasCommandFlags(value, 1);
 }
 
-function isExecValueOption(value: string): boolean {
+function takesExecValue(value: string): boolean {
 	return value === "-a";
 }
 
-function isExecFlagOption(value: string): boolean {
-	return (
-		value.length > 1 &&
-		value[0] === Dash &&
-		containsOnlyExecFlagOptionChars(value, 1)
-	);
+function acceptsExecFlag(value: string): boolean {
+	return value.length > 1 && value[0] === Dash && hasExecFlags(value, 1);
 }
 
-function containsOnlyCommandOptionChars(value: string, index: number): boolean {
+function hasCommandFlags(value: string, index: number): boolean {
 	return numberRange(index, value.length).every((cursor) =>
 		"pvV".includes(value[cursor]),
 	);
 }
 
-function containsOnlyExecFlagOptionChars(
-	value: string,
-	index: number,
-): boolean {
+function hasExecFlags(value: string, index: number): boolean {
 	return numberRange(index, value.length).every((cursor) =>
 		"cl".includes(value[cursor]),
 	);

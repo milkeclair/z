@@ -19,7 +19,7 @@ import type { CodeArgument } from "./arguments";
 import { codeArguments } from "./arguments";
 import type { DecodedLiteral } from "./literal";
 import type { CodeSourceMap } from "./sourceMap";
-import { codeRange, createCodeSourceMap, textLineStarts } from "./sourceMap";
+import { codeRange, createSourceMap, textLineStarts } from "./sourceMap";
 
 export type CodeProgram = {
 	readonly file: ZshFileHydration;
@@ -187,9 +187,9 @@ function expandArgument(
 			: progress;
 	}
 
-	const source = createCodeSourceMap(argument.word, argument.source, sourceMap);
+	const source = createSourceMap(argument.word, argument.source, sourceMap);
 	const localSource = sourceMap
-		? createCodeSourceMap(argument.word, argument.source)
+		? createSourceMap(argument.word, argument.source)
 		: source;
 	const child = createZshFileHydration({
 		sourceFile: root.sourceFile,

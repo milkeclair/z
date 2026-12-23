@@ -23,7 +23,7 @@ export function extractZFunctions(content: string): FuncContent[] {
 	});
 }
 
-export function getAllZFunctions(projectRoot: string): Func[] {
+export function listZFunctions(projectRoot: string): Func[] {
 	return globSync("**/*.zsh", { cwd: projectRoot }).flatMap((file) => {
 		const content = fs.readFileSync(path.join(projectRoot, file), "utf-8");
 

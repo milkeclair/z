@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { WordPartNode } from "../../../src/zshParser/ast";
 import { findAll } from "../../../src/zshParser/ast";
 import { tokensInRange } from "../../../src/zshParser/parser";
-import { parse, simpleCommandFromItem, sublistFromItem } from "./helper";
+import { parse, itemCommand, sublistFromItem } from "./helper";
 
 function partsRaw(parts: readonly WordPartNode[]): string {
 	return parts.map(partRaw).join("");
@@ -52,7 +52,7 @@ describe("Parser.parse", () => {
 
 function wordCases() {
 	test("wordは変数参照をpartとして持つ", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("echo somevar=$other\n").ast.body.items[0],
 		);
 		const word = command.arguments[0];
@@ -86,7 +86,7 @@ function wordCases() {
 	});
 
 	test("assignは同じword tokenからnameとvalueを分解する", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("local somevar=$other\n").ast.body.items[0],
 		);
 
@@ -127,7 +127,7 @@ function wordCases() {
 
 	test("nodeのrangeから元のword tokenを逆引きできる", () => {
 		const result = parse("local somevar=$other\n");
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		if (command.semantic.role !== "declaration") {
 			throw new Error("declarationではありません");
@@ -149,7 +149,7 @@ function wordCases() {
 	});
 
 	test("複数tokenの展開構文を1つのwordとして読む", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("echo ${foo} $(bar) $((1+2)) a${foo}b\n").ast.body.items[0],
 		);
 
@@ -179,7 +179,7 @@ function wordCases() {
 	});
 
 	test("single quoteとbackslashでquotedされた$は変数参照にしない", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("echo '$foo' \\$bar \"$baz\"\n").ast.body.items[0],
 		);
 
@@ -205,7 +205,7 @@ function wordCases() {
 	});
 
 	test("位置パラメータと特殊パラメータは展開partとして読む", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.body
 				.items[0],
 		);
@@ -248,7 +248,7 @@ function wordCases() {
 	});
 
 	test("配列内の位置パラメータと特殊パラメータもraw全体を表す", () => {
-		const command = simpleCommandFromItem(
+		const command = itemCommand(
 			parse("local args=($@) pids=($!)\n").ast.body.items[0],
 		);
 
@@ -271,7 +271,7 @@ function wordCases() {
 
 	test("配列代入は括弧内を含めてassignとして読む", () => {
 		const result = parse("local arr=($REPLY) empty=() name+=(a b)\n");
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
 		expect(command.semantic).toMatchObject({
@@ -314,7 +314,7 @@ function wordCases() {
 		const result = parse(
 			"local words=( ${=str} ) result=($log $failed $compact)\n",
 		);
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		if (command.semantic.role !== "declaration") {
 			throw new Error("declarationではありません");
@@ -338,7 +338,7 @@ function wordCases() {
 
 	test("prefixの配列代入はcommandNameの前に保持する", () => {
 		const result = parse("args=($@) echo ok\n");
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
 		expect(command.prefixAssignments).toMatchObject([
@@ -358,8 +358,8 @@ function wordCases() {
 		const result = parse(
 			"hash[name]=\"John\"\nz_completion_docs[z.example]=$'docs' # zls: ignore\n",
 		);
-		const first = simpleCommandFromItem(result.ast.body.items[0]);
-		const second = simpleCommandFromItem(result.ast.body.items[1]);
+		const first = itemCommand(result.ast.body.items[0]);
+		const second = itemCommand(result.ast.body.items[1]);
 
 		expect(result.diagnostics).toEqual([]);
 		expect(first.commandName).toBeNull();
@@ -391,9 +391,7 @@ function wordCases() {
 	});
 
 	test("fd付きredirectはargumentにしない", () => {
-		const command = simpleCommandFromItem(
-			parse("echo ok 2>&1\n").ast.body.items[0],
-		);
+		const command = itemCommand(parse("echo ok 2>&1\n").ast.body.items[0]);
 
 		expect(command.arguments.map((argument) => argument.raw)).toEqual(["ok"]);
 		expect(command.redirects).toMatchObject([
@@ -410,7 +408,7 @@ function wordCases() {
 		const result = parse(
 			"local order=(\n  var # var are used in fn\n  fn\n)\n",
 		);
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 		const assignment =
 			command.semantic.role === "declaration"
 				? command.semantic.declaration.assignments[0]
@@ -435,7 +433,7 @@ function wordCases() {
 
 	test("ネストしたparameter expansionは1つのwordとして読む", () => {
 		const result = parse("export z_root=${Z_ROOT:-${${(%):-%N}:A:h}}\n");
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
 		expect(command.semantic).toMatchObject({
@@ -465,8 +463,8 @@ function wordCases() {
 		const result = parse(
 			"local line_count=${#lines[@]}\nstr=${str##[[:space:]]##}\n",
 		);
-		const firstCommand = simpleCommandFromItem(result.ast.body.items[0]);
-		const secondCommand = simpleCommandFromItem(result.ast.body.items[1]);
+		const firstCommand = itemCommand(result.ast.body.items[0]);
+		const secondCommand = itemCommand(result.ast.body.items[1]);
 
 		expect(result.diagnostics).toEqual([]);
 		expect(firstCommand.semantic).toMatchObject({
@@ -503,9 +501,7 @@ function wordCases() {
 		expect(result.diagnostics).toEqual([]);
 		expect(result.ast.body.items).toHaveLength(1);
 		expect(sublist.rest).toHaveLength(1);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).arguments,
-		).toMatchObject([
+		expect(itemCommand(result.ast.body.items[0]).arguments).toMatchObject([
 			{
 				raw: "${#function_names[@]}",
 				parts: [
@@ -532,7 +528,7 @@ function wordCases() {
 
 	test("ネストしたcommand substitutionは1つのwordとして読む", () => {
 		const result = parse("z.t.expect.reply $(dirname $(pwd))\n");
-		const command = simpleCommandFromItem(result.ast.body.items[0]);
+		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
 		expect(command.arguments).toMatchObject([
@@ -553,8 +549,7 @@ function wordCases() {
 		const names = ["b"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -578,8 +573,7 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -603,8 +597,7 @@ function wordCases() {
 		const names = ["var"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -628,8 +621,7 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -653,8 +645,7 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -678,8 +669,7 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);
@@ -703,8 +693,7 @@ function wordCases() {
 		const names = ["real"];
 
 		const result = parse(`echo ${word}\n`);
-		const argument = simpleCommandFromItem(result.ast.body.items[0])
-			.arguments[0];
+		const argument = itemCommand(result.ast.body.items[0]).arguments[0];
 
 		expect(result.diagnostics).toEqual([]);
 		expect(argument.raw).toBe(word);

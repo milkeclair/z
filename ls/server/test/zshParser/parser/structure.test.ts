@@ -1,10 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-	commandFromItem,
-	parse,
-	simpleCommandFromItem,
-	TestSourceFile,
-} from "./helper";
+import { commandFromItem, parse, itemCommand, TestSourceFile } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("構文の階層を解析する場合", structureCases);
@@ -37,12 +32,12 @@ function structureCases() {
 		expect(
 			result.ast.body.items.map((item) => item.terminator?.type ?? null),
 		).toEqual(["newline", "newline"]);
-		expect(
-			simpleCommandFromItem(result.ast.body.items[0]).commandName?.value,
-		).toBe("source");
-		expect(
-			simpleCommandFromItem(result.ast.body.items[1]).commandName?.value,
-		).toBe("local");
+		expect(itemCommand(result.ast.body.items[0]).commandName?.value).toBe(
+			"source",
+		);
+		expect(itemCommand(result.ast.body.items[1]).commandName?.value).toBe(
+			"local",
+		);
 	});
 
 	test("groupとsubshellはcommandとして読む", () => {

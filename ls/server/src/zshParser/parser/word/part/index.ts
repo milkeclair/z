@@ -6,7 +6,7 @@ import { readExpansion } from "./expansion";
 import type { WordPartState, WordSegment } from "./types";
 
 export type { WordSegment } from "./types";
-export { wordSegmentFromToken } from "./types";
+export { tokenSegment } from "./types";
 
 export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
 	const initial: WordPartState = {
@@ -21,7 +21,7 @@ export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
 		current.index < current.end ? again(readWordPart(current)) : done(current),
 	);
 
-	return appendLiteralIfNeeded(parserState);
+	return appendPendingLiteral(parserState);
 }
 
 function readWordPart(parserState: WordPartState): WordPartState {
@@ -77,10 +77,7 @@ function readExpansionPart(parserState: WordPartState): WordPartState {
 			...parserState,
 			index: expansion.nextIndex,
 			literalStart: expansion.nextIndex,
-			parts: appendItems(
-				appendLiteralBeforeExpansion(parserState),
-				expansion.node,
-			),
+			parts: appendItems(appendLeadingLiteral(parserState), expansion.node),
 		};
 	} else {
 		return { ...parserState, index: parserState.index + 1 };
@@ -108,7 +105,7 @@ function isEscape(parserState: WordPartState): boolean {
 	}
 }
 
-function appendLiteralIfNeeded(
+function appendPendingLiteral(
 	parserState: WordPartState,
 ): ReadonlyArray<WordPartNode> {
 	if (
@@ -117,7 +114,7 @@ function appendLiteralIfNeeded(
 	) {
 		return appendItems(
 			parserState.parts,
-			createStringLiteralNode({
+			createStringLiteral({
 				...parserState,
 				start: parserState.literalStart,
 				end: parserState.index,
@@ -128,13 +125,13 @@ function appendLiteralIfNeeded(
 	}
 }
 
-function appendLiteralBeforeExpansion(
+function appendLeadingLiteral(
 	parserState: WordPartState,
 ): ReadonlyArray<WordPartNode> {
 	if (parserState.literalStart < parserState.index) {
 		return appendItems(
 			parserState.parts,
-			createStringLiteralNode({
+			createStringLiteral({
 				...parserState,
 				start: parserState.literalStart,
 				end: parserState.index,
@@ -145,7 +142,7 @@ function appendLiteralBeforeExpansion(
 	}
 }
 
-function createStringLiteralNode(segment: WordSegment): StringLiteralNode {
+function createStringLiteral(segment: WordSegment): StringLiteralNode {
 	return {
 		kind: "stringLiteral",
 		range: rangeWithinText(

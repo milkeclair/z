@@ -37,7 +37,7 @@ function delimiterForOperator(kind: Token["operatorKind"]): DelimiterKind {
 	}
 }
 
-export function readExpansionAfterWord(
+export function readFollowingExpansion(
 	tokens: readonly Token[],
 	index: number,
 ): ExpansionAfterWord | null {
@@ -59,7 +59,7 @@ export function readExpansionAfterWord(
 		return null;
 	}
 
-	const endIndex = findDelimitedTokenEnd(
+	const endIndex = delimitedTokenEnd(
 		tokens,
 		index + 1,
 		delimiterForOperator(next.operatorKind),
@@ -70,7 +70,7 @@ export function readExpansionAfterWord(
 		: { kind, tokens: tokens.slice(index + 1, endIndex + 1), endIndex };
 }
 
-export function findNestedOperatorEnd({
+export function nestedOperatorEnd({
 	tokens,
 	index,
 	startOperatorKind,
@@ -83,14 +83,14 @@ export function findNestedOperatorEnd({
 	readonly startOperatorKind: NonNullable<Token["operatorKind"]>;
 	readonly endOperatorKind: NonNullable<Token["operatorKind"]>;
 }): number | null {
-	return findDelimitedTokenEnd(
+	return delimitedTokenEnd(
 		tokens,
 		index,
 		lexicalKind ?? delimiterForOperator(startOperatorKind),
 	);
 }
 
-function findDelimitedTokenEnd(
+function delimitedTokenEnd(
 	tokens: readonly Token[],
 	index: number,
 	kind: DelimiterKind,

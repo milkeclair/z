@@ -5,7 +5,7 @@ import {
 } from "../refreshFunctions/main";
 import { serverCapability } from "../serverCapability/main";
 import type { InitializeParams } from "../vscode_type";
-import { projectRootFromSettings, workspaceProjectRoot } from "./projectRoot";
+import { configuredProjectRoot, workspaceProjectRoot } from "./projectRoot";
 
 export type ZLsSettings = {
 	readonly zPath: string;
@@ -15,7 +15,7 @@ export type ZLsSettings = {
 };
 
 const DEFAULT_Z_PATH = "~/.z";
-const DEFAULT_SHOW_PRIVATE_FUNCTIONS = false;
+const SHOW_PRIVATE_DEFAULT = false;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -57,9 +57,7 @@ function readBoolean(
 	return typeof child === "boolean" ? child : defaultValue;
 }
 
-export function zSettingsFromInitializationOptions(
-	value: unknown,
-): ZLsSettings {
+export function initializationSettings(value: unknown): ZLsSettings {
 	const completion = readObject(value, "completion");
 
 	return {
@@ -68,20 +66,18 @@ export function zSettingsFromInitializationOptions(
 			showPrivateFunctions: readBoolean(
 				completion,
 				"showPrivateFunctions",
-				DEFAULT_SHOW_PRIVATE_FUNCTIONS,
+				SHOW_PRIVATE_DEFAULT,
 			),
 		},
 	};
 }
 
-export function zSettingsFromConfigurationNotification(
-	value: unknown,
-): ZLsSettings {
+export function configurationSettings(value: unknown): ZLsSettings {
 	if (!isRecord(value)) {
-		return zSettingsFromInitializationOptions({});
+		return initializationSettings({});
 	}
 
-	return zSettingsFromInitializationOptions(value["z-ls"]);
+	return initializationSettings(value["z-ls"]);
 }
 
 export function zInitialize(params: InitializeParams): {
@@ -92,11 +88,9 @@ export function zInitialize(params: InitializeParams): {
 	readonly settings: ZLsSettings;
 	readonly serverCapabilities: ReturnType<typeof serverCapability>;
 } {
-	const settings = zSettingsFromInitializationOptions(
-		params.initializationOptions,
-	);
+	const settings = initializationSettings(params.initializationOptions);
 	const workspaceRoot = workspaceProjectRoot(params);
-	const projectRoot = projectRootFromSettings(workspaceRoot, settings.zPath);
+	const projectRoot = configuredProjectRoot(workspaceRoot, settings.zPath);
 	const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [] });
 
 	return {

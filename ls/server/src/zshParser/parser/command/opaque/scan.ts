@@ -2,7 +2,7 @@ import { again, done, loop } from "../../../../util/loop";
 import type { OperatorKind, Token } from "../../../lexer";
 import { delimitedEnd } from "../../../lexer/delimiter";
 
-export function findOperatorEndIndex({
+export function findOperatorEnd({
 	tokens,
 	index,
 	endOperatorKind,
@@ -43,7 +43,7 @@ export function findOperatorEndIndex({
 	});
 }
 
-export function findLineBoundaryIndex(
+export function findLineBoundary(
 	tokens: readonly Token[],
 	index: number,
 ): number {

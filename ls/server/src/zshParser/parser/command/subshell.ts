@@ -2,7 +2,7 @@ import type { SubshellCommandNode } from "../../ast";
 import type { Token } from "../../lexer";
 import type { ParserContext } from "../context";
 import { enclosingRange, rangeFromTokens } from "../range";
-import { readPostCommandRedirects } from "../redirect";
+import { readTrailingRedirects } from "../redirect";
 import type { NodeResult, ParseState } from "../state";
 import {
 	addDiagnostic,
@@ -15,11 +15,11 @@ import {
 export function parseSubshellCommand({
 	parserState,
 	context,
-	readPostBodyRedirects,
+	readBodyRedirects,
 }: {
 	readonly parserState: ParseState;
 	readonly context: ParserContext;
-	readonly readPostBodyRedirects: boolean;
+	readonly readBodyRedirects: boolean;
 }): NodeResult<SubshellCommandNode> {
 	const openParen = currentToken(parserState);
 	const startIndex = parserState.index;
@@ -32,8 +32,8 @@ export function parseSubshellCommand({
 
 	if (closeToken.operatorKind === "rightParen") {
 		const nextState = advanceState(closeState);
-		const postBodyRedirects = readPostBodyRedirects
-			? readPostCommandRedirects(nextState)
+		const postBodyRedirects = readBodyRedirects
+			? readTrailingRedirects(nextState)
 			: {
 					redirects: [],
 					parserState: nextState,

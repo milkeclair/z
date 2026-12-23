@@ -3,11 +3,7 @@ import type { VariableReferenceNode } from "../../../ast";
 import { delimitedEnd } from "../../../lexer/delimiter";
 import { rangeWithinText } from "../../range";
 import { createExpansionNode } from "../expansionNode";
-import {
-	createVariableNameNode,
-	isNameStart,
-	readNameEnd,
-} from "../variableName";
+import { createVariableName, isNameStart, readNameEnd } from "../variableName";
 import type { ExpansionReadResult, WordPartState } from "./types";
 
 const Empty = "";
@@ -92,8 +88,7 @@ export function readExpansion(
 		return readCommandSubstitution(parserState);
 	} else {
 		return (
-			readSpecialParameterExpansion(parserState) ??
-			readVariableReference(parserState)
+			readSpecialParameter(parserState) ?? readVariableReference(parserState)
 		);
 	}
 }
@@ -210,7 +205,7 @@ function readVariableReference(
 			index: nameStart + 1,
 			max: parserState.end,
 		});
-		const name = createVariableNameNode({
+		const name = createVariableName({
 			value: parserState.text.slice(nameStart, nameEnd),
 			range: rangeWithinText(
 				parserState.range,
@@ -237,7 +232,7 @@ function readVariableReference(
 	}
 }
 
-function readSpecialParameterExpansion(
+function readSpecialParameter(
 	parserState: WordPartState,
 ): ExpansionReadResult | null {
 	const parameterStart = parserState.index + Dollar.length;

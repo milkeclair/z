@@ -14,7 +14,7 @@ import {
 	tokenSlice,
 } from "../../state";
 import { readWordNode } from "../../word/composite";
-import { findLineBoundaryIndex, findOperatorEndIndex } from "../opaque/scan";
+import { findLineBoundary, findOperatorEnd } from "../opaque/scan";
 import {
 	endAt,
 	isWord,
@@ -61,7 +61,7 @@ function readRepeatHeader(parserState: ParseState): LoopHeader {
 
 function readArithmeticHeader(parserState: ParseState): LoopHeader {
 	const start = parserState.index;
-	const end = findOperatorEndIndex({
+	const end = findOperatorEnd({
 		tokens: parserState.tokens,
 		index: parserState.index + 1,
 		endOperatorKind: "arithmeticEnd",
@@ -79,7 +79,7 @@ function readArithmeticHeader(parserState: ParseState): LoopHeader {
 		...diagnosed,
 		index:
 			end === null
-				? findLineBoundaryIndex(parserState.tokens, parserState.index + 1)
+				? findLineBoundary(parserState.tokens, parserState.index + 1)
 				: end + 1,
 	};
 	const tokens = tokenSlice(current, start, current.index);

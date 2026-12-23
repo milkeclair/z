@@ -9,7 +9,7 @@ import { createTemporaryDirectories } from "../support/tempDirectories";
 
 const temporaryDirectories = createTemporaryDirectories();
 
-function createLanguageFeatureRequest(): string {
+function createTestProject(): string {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), "z-initialize-"));
 	temporaryDirectories.track(root);
 
@@ -35,8 +35,8 @@ describe("zInitialize", () => {
 
 function initializeCases() {
 	test("workspaceフォルダをzPathより優先して一般名の関数を取得する", () => {
-		const root = createLanguageFeatureRequest();
-		const legacy = createLanguageFeatureRequest();
+		const root = createTestProject();
+		const legacy = createTestProject();
 		fs.writeFileSync(path.join(root, "sample.zsh"), "greet() { : }\n");
 		fs.writeFileSync(path.join(legacy, "legacy.zsh"), "z.legacy() { : }\n");
 		const result = initialize({
@@ -53,7 +53,7 @@ function initializeCases() {
 	});
 
 	test("rootUriと旧rootPathをローカルルートとして扱う", () => {
-		const root = createLanguageFeatureRequest();
+		const root = createTestProject();
 
 		expect(initialize({ rootUri: pathToFileURL(root).href }).projectRoot).toBe(
 			root,
@@ -65,7 +65,7 @@ function initializeCases() {
 	});
 
 	test("workspaceのない既存クライアントは設定したzPathへフォールバックする", () => {
-		const root = createLanguageFeatureRequest();
+		const root = createTestProject();
 		fs.writeFileSync(path.join(root, "sample.zsh"), "z.legacy() { : }\n");
 		const result = initialize({ initializationOptions: { zPath: root } });
 

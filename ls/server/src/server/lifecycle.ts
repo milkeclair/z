@@ -2,11 +2,11 @@ import type {
 	DidChangeConfigurationParams,
 	InitializeParams,
 } from "vscode-languageserver/node";
-import { projectRootFromSettings } from "../connection/projectRoot";
+import { configuredProjectRoot } from "../connection/projectRoot";
 import { startPeriodicRescan } from "../connection/rescan";
 import { readShellEnvironment } from "../diagnostics/environment";
 import { refreshDiagnosticSnapshot } from "../diagnostics/snapshot";
-import { zInitialize, zSettingsFromConfigurationNotification } from "../main";
+import { zInitialize, configurationSettings } from "../main";
 import { DidChangeWatchedFilesNotification } from "../vscode_type";
 import {
 	flushAnalysis,
@@ -109,14 +109,14 @@ function applyConfiguration(
 ) {
 	const { serverState } = context;
 
-	const settings = zSettingsFromConfigurationNotification(params.settings);
+	const settings = configurationSettings(params.settings);
 	serverState.update((previous) => ({
 		...previous,
 		showPrivateFunctions: settings.completion.showPrivateFunctions,
 	}));
 	refreshAll(
 		context,
-		projectRootFromSettings(serverState.read().workspaceRoot, settings.zPath),
+		configuredProjectRoot(serverState.read().workspaceRoot, settings.zPath),
 	);
 }
 

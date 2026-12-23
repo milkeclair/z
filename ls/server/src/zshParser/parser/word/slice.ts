@@ -4,7 +4,7 @@ import type { StringLiteralNode, WordNode, WordPartNode } from "../../ast";
 import type { SourceRange } from "../../lexer";
 import { rangeWithinText } from "../range";
 
-export function createWordNodeFromWordSlice({
+export function wordFromSlice({
 	word,
 	start,
 	end,
@@ -21,12 +21,12 @@ export function createWordNodeFromWordSlice({
 		end,
 		collected: [],
 	});
-	const raw = parts.map(rawFromWordPart).join("");
+	const raw = parts.map(rawPartText).join("");
 
 	return {
 		kind: "word",
 		range:
-			rangeFromWordParts(parts) ??
+			wordPartsRange(parts) ??
 			rangeWithinText(word.range, word.raw, start, end),
 		raw,
 		quoted: word.quoted,
@@ -59,7 +59,7 @@ function sliceWordParts({
 			return done(current.parts);
 		}
 
-		const length = rawFromWordPart(part).length;
+		const length = rawPartText(part).length;
 		const sliced = sliceWordPart({
 			part,
 			start: Math.max(start, current.offset) - current.offset,
@@ -83,7 +83,7 @@ function sliceWordPart({
 	readonly start: number;
 	readonly end: number;
 }): WordPartNode | null {
-	const raw = rawFromWordPart(part);
+	const raw = rawPartText(part);
 
 	if (end <= start) {
 		return null;
@@ -104,9 +104,7 @@ function sliceWordPart({
 	}
 }
 
-function rangeFromWordParts(
-	parts: readonly WordPartNode[],
-): SourceRange | null {
+function wordPartsRange(parts: readonly WordPartNode[]): SourceRange | null {
 	const first = parts[0];
 	const last = parts[parts.length - 1];
 
@@ -120,7 +118,7 @@ function rangeFromWordParts(
 	}
 }
 
-function rawFromWordPart(part: WordPartNode): string {
+function rawPartText(part: WordPartNode): string {
 	if (part.kind === "stringLiteral") {
 		return part.value;
 	} else if (part.kind === "variableReference") {

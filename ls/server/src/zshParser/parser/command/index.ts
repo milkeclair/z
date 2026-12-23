@@ -5,9 +5,9 @@ import type { NodeResult, ParseState } from "../state";
 import { addDiagnostic, currentToken, skipTrivia } from "../state";
 import { enterNesting } from "../state/nesting";
 import { isCompoundStart, parseCompoundCommand } from "./compound";
-import { isFunctionDefinitionStart, parseFunctionDefinition } from "./function";
+import { startsFunctionDefinition, parseFunctionDefinition } from "./function";
 import { parseGroupCommand } from "./group";
-import { parseOpaqueCommandIfStart } from "./opaque";
+import { parseOpaqueCommand } from "./opaque";
 import { parseSimpleCommand } from "./simple";
 import { parseSubshellCommand } from "./subshell";
 import { createUnknownCommand } from "./unknown";
@@ -15,7 +15,7 @@ import { createUnknownCommand } from "./unknown";
 export function parseCommand(input: {
 	readonly parserState: ParseState;
 	readonly context: ParserContext;
-	readonly readPostBodyRedirects?: boolean;
+	readonly readBodyRedirects?: boolean;
 }): NodeResult<CommandNode> {
 	const parserState = skipTrivia(input.parserState);
 	const nesting = enterNesting(parserState.nesting);
@@ -61,11 +61,11 @@ export function parseCommand(input: {
 function parseCommandInside({
 	parserState,
 	context,
-	readPostBodyRedirects = true,
+	readBodyRedirects = true,
 }: {
 	readonly parserState: ParseState;
 	readonly context: ParserContext;
-	readonly readPostBodyRedirects?: boolean;
+	readonly readBodyRedirects?: boolean;
 }): NodeResult<CommandNode> {
 	const current = skipTrivia(parserState);
 	const token = currentToken(current);
@@ -90,38 +90,38 @@ function parseCommandInside({
 			token,
 			`Unexpected token in command: ${token.value}`,
 		);
-	} else if (isFunctionDefinitionStart(current)) {
+	} else if (startsFunctionDefinition(current)) {
 		return parseFunctionDefinition({
 			parserState: current,
 			parseBodyCommand: (bodyState) =>
 				parseCommand({
 					parserState: bodyState,
 					context,
-					readPostBodyRedirects: false,
+					readBodyRedirects: false,
 				}),
 		});
 	} else if (token.operatorKind === "leftBrace") {
 		return parseGroupCommand({
 			parserState: current,
 			context,
-			readPostBodyRedirects,
+			readBodyRedirects,
 		});
 	} else if (token.operatorKind === "leftParen") {
 		return parseSubshellCommand({
 			parserState: current,
 			context,
-			readPostBodyRedirects,
+			readBodyRedirects,
 		});
 	} else if (isCompoundStart(token)) {
 		return parseCompoundCommand({
 			parserState: current,
 			context,
-			readPostBodyRedirects,
+			readBodyRedirects,
 		});
 	} else {
-		const opaqueCommand = parseOpaqueCommandIfStart({
+		const opaqueCommand = parseOpaqueCommand({
 			parserState: current,
-			readPostBodyRedirects,
+			readBodyRedirects,
 		});
 
 		if (opaqueCommand) {

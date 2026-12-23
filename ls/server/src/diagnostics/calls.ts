@@ -23,7 +23,7 @@ import type {
 import type { SourceRange } from "../zshParser/lexer";
 import {
 	isAliasReference,
-	isKnownShellCommand,
+	isKnownCommand,
 	type ResolutionContext,
 } from "./commandResolution";
 import type { IgnoreControls } from "./controls";
@@ -295,7 +295,7 @@ export function analyzeCalls(
 		}
 
 		const unknown =
-			isKnownShellCommand(name, command, context) === false &&
+			isKnownCommand(name, command, context) === false &&
 			(!options.ignores ||
 				!ignored(options.ignores, word.range.start.line, "undefined-command"));
 

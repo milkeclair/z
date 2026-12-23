@@ -60,7 +60,7 @@ export function readIfBody(
 	};
 }
 
-export function readConditionalLoopBody(
+export function readLoopBody(
 	parserState: ParseState,
 	context: ParserContext,
 	kind: "whileCommand" | "untilCommand",

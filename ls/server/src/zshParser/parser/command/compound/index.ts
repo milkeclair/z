@@ -2,7 +2,7 @@ import type { CommandNode, CompoundCommandNode, ListNode } from "../../../ast";
 import type { Token } from "../../../lexer";
 import type { ParserContext } from "../../context";
 import { enclosingRange, rangeFromTokens, textForRange } from "../../range";
-import { readPostCommandRedirects } from "../../redirect";
+import { readTrailingRedirects } from "../../redirect";
 import type { NodeResult, ParseState } from "../../state";
 import {
 	advanceState,
@@ -12,9 +12,9 @@ import {
 } from "../../state";
 import { readWordNode } from "../../word/composite";
 import { parseCommand } from "..";
-import { findLineBoundaryIndex } from "../opaque/scan";
+import { findLineBoundary } from "../opaque/scan";
 import { readCaseBody } from "./case";
-import { readConditionalLoopBody, readIfBody } from "./conditional";
+import { readLoopBody, readIfBody } from "./conditional";
 import { readIterationBody } from "./iteration";
 import { isWord, isWordStart, skipCommandTerm, takeKeyword } from "./syntax";
 import type { CompoundContents } from "./types";
@@ -39,11 +39,11 @@ export function isCompoundStart(token: Token): boolean {
 export function parseCompoundCommand({
 	parserState,
 	context,
-	readPostBodyRedirects,
+	readBodyRedirects,
 }: {
 	readonly parserState: ParseState;
 	readonly context: ParserContext;
-	readonly readPostBodyRedirects: boolean;
+	readonly readBodyRedirects: boolean;
 }): NodeResult<CompoundCommandNode> {
 	const syntax = currentToken(parserState).value;
 	const closeWord =
@@ -62,14 +62,14 @@ export function parseCompoundCommand({
 		const count = readWordNode(skipTrivia(advanceState(parserState)));
 
 		if (!isWord(currentToken(skipCommandTerm(count.parserState)), "do")) {
-			return parseShortRepeat(parserState, context, readPostBodyRedirects);
+			return parseShortRepeat(parserState, context, readBodyRedirects);
 		}
 	}
 
 	const result = parseCompoundWithin(
 		parserState,
 		context,
-		readPostBodyRedirects,
+		readBodyRedirects,
 		closeWord,
 	);
 
@@ -77,7 +77,7 @@ export function parseCompoundCommand({
 		return result;
 	}
 
-	const boundary = findLineBoundaryIndex(parserState.tokens, parserState.index);
+	const boundary = findLineBoundary(parserState.tokens, parserState.index);
 
 	if (parserState.tokens[boundary]?.kind === "eof") {
 		return result;
@@ -96,7 +96,7 @@ export function parseCompoundCommand({
 	const recovered = parseCompoundWithin(
 		window,
 		context,
-		readPostBodyRedirects,
+		readBodyRedirects,
 		closeWord,
 	);
 
@@ -150,10 +150,10 @@ function parseShortRepeat(
 	const result = parseCommand({
 		parserState: skipTrivia(count.parserState),
 		context,
-		readPostBodyRedirects: false,
+		readBodyRedirects: false,
 	});
 	const post = redirects
-		? readPostCommandRedirects(result.parserState)
+		? readTrailingRedirects(result.parserState)
 		: { parserState: result.parserState, redirects: [] };
 	const tokens = tokenSlice(
 		post.parserState,
@@ -192,9 +192,9 @@ function readCompoundContents(
 		case "if":
 			return readIfBody(parserState, context, open);
 		case "while":
-			return readConditionalLoopBody(parserState, context, "whileCommand");
+			return readLoopBody(parserState, context, "whileCommand");
 		case "until":
-			return readConditionalLoopBody(parserState, context, "untilCommand");
+			return readLoopBody(parserState, context, "untilCommand");
 		case "case":
 			return readCaseBody(parserState, context);
 		default:
@@ -217,7 +217,7 @@ function parseCompoundWithin(
 	);
 	const close = takeKeyword(contents.parserState, closeWord);
 	const post = redirects
-		? readPostCommandRedirects(close.parserState)
+		? readTrailingRedirects(close.parserState)
 		: { parserState: close.parserState, redirects: [] };
 	const tokens = tokenSlice(
 		post.parserState,
