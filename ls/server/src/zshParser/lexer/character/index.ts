@@ -14,7 +14,6 @@ type SpecialCharacterSet = {
 	readonly crlf: string;
 	readonly backslash: string;
 	readonly backslashLineFeed: string;
-	readonly dollar: string;
 	readonly hash: string;
 	readonly singleQuote: string;
 	readonly doubleQuote: string;
@@ -30,7 +29,6 @@ export const SpecialCharacters: SpecialCharacterSet = {
 	crlf: "\r\n",
 	backslash: "\\",
 	backslashLineFeed: "\\\n",
-	dollar: "$",
 	hash: "#",
 	singleQuote: "'",
 	doubleQuote: '"',

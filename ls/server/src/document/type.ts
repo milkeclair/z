@@ -1,6 +1,3 @@
-export type Section =
-	"description" | "parameters" | "reply" | "return" | "example";
-
 export type Result = {
 	readonly description: string;
 	readonly parameters: readonly {

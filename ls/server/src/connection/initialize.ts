@@ -69,7 +69,7 @@ function readBoolean({
 	return typeof child === "boolean" ? child : defaultValue;
 }
 
-export function initializationSettings(value: unknown): ZLsSettings {
+function initializationSettings(value: unknown): ZLsSettings {
 	const completion = readObject(value, "completion");
 
 	return {

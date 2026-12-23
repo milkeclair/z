@@ -16,5 +16,3 @@ export type Func = {
 	readonly line: number;
 	readonly args: readonly FuncArg[];
 };
-
-export type FuncContent = Omit<Func, "file">;
