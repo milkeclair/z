@@ -66,8 +66,8 @@
     "clean": "rm -rf client/dist server/dist client/tsconfig.tsbuildinfo server/tsconfig.tsbuildinfo",
     "vscode:prepublish": "npm run b",
     "package": "npm ci && vsce package",
-    "format": "oxfmt --write client/src server/src server/test",
-    "format:check": "oxfmt --check client/src server/src server/test",
+    "format": "biome format --write client/src server/src server/test",
+    "format:check": "biome format client/src server/src server/test",
     "lint": "oxlint --deny-warnings client/src server/src server/test",
     "forme": "forme check"
   },
@@ -84,7 +84,6 @@
     "@types/node": "^26.6.6",
     "@types/vscode": "^1.146.0",
     "@vscode/vsce": "^4.1.1",
-    "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "7.1.2",
     "vitest": "^5.1.0"

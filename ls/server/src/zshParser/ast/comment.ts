@@ -1,5 +1,5 @@
-import type { BaseNode } from './base';
+import type { BaseNode } from "./base";
 
-export type CommentNode = BaseNode<'comment'> & {
-  readonly text: string;
+export type CommentNode = BaseNode<"comment"> & {
+	readonly text: string;
 };

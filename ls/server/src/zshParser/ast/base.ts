@@ -1,6 +1,6 @@
-import type { SourceRange } from '../lexer';
+import type { SourceRange } from "../lexer";
 
 export type BaseNode<Kind extends string> = {
-  readonly kind: Kind;
-  readonly range: SourceRange;
+	readonly kind: Kind;
+	readonly range: SourceRange;
 };

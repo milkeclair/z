@@ -1,6 +1,6 @@
 {
-  "extends": ["@milkeclair/forme/biome"],
-  "files": {
-    "includes": ["client/src/**", "server/src/**", "server/test/**"]
-  }
+	"extends": ["@milkeclair/forme/biome"],
+	"files": {
+		"includes": ["client/src/**", "server/src/**", "server/test/**"]
+	}
 }

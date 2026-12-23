@@ -1,199 +1,228 @@
-import { globSync } from 'glob';
-import { castDraft } from 'immer';
-import { produce } from '../util/collections';
+import { globSync } from "glob";
+import { castDraft } from "immer";
+import { produce } from "../util/collections";
 
-import type { TextDocument, TextDocuments } from '../vscode_type';
-import type { HydrationOptions } from './directive';
+import type { TextDocument, TextDocuments } from "../vscode_type";
+import type { HydrationOptions } from "./directive";
 import {
-  hydrateDiskFile,
-  hydrateOpenDocument,
-  isRegularFile,
-  type ZshHydrationEntry,
-} from './entry';
-import { type HydratedFunction } from './fileHydration';
+	hydrateDiskFile,
+	hydrateOpenDocument,
+	isRegularFile,
+	type ZshHydrationEntry,
+} from "./entry";
+import type { HydratedFunction } from "./fileHydration";
 import {
-  collectOpenProjectDocuments,
-  isTrackedDiskPath,
-  relativeProjectPath,
-  type DocumentInput,
-} from './inputs';
+	collectOpenProjectDocuments,
+	type DocumentInput,
+	isTrackedDiskPath,
+	relativeProjectPath,
+} from "./inputs";
 
 export type ZshHydrator = {
-  readonly projectRoot: string;
-  readonly options: HydrationOptions;
-  readonly files: ReadonlyMap<string, ZshHydrationEntry>;
-  readonly diskPaths: ReadonlySet<string>;
+	readonly projectRoot: string;
+	readonly options: HydrationOptions;
+	readonly files: ReadonlyMap<string, ZshHydrationEntry>;
+	readonly diskPaths: ReadonlySet<string>;
 };
 
 export const EmptyZshHydrator: ZshHydrator = {
-  projectRoot: '',
-  options: {},
-  files: new Map(),
-  diskPaths: new Set(),
+	projectRoot: "",
+	options: {},
+	files: new Map(),
+	diskPaths: new Set(),
 };
 
 export function createZshHydrator(
-  projectRoot: string,
-  options: HydrationOptions = {},
+	projectRoot: string,
+	options: HydrationOptions = {},
 ): ZshHydrator {
-  return refreshZshHydrator({
-    previous: EmptyZshHydrator,
-    projectRoot,
-    documents: [],
-    options,
-  });
+	return refreshZshHydrator({
+		previous: EmptyZshHydrator,
+		projectRoot,
+		documents: [],
+		options,
+	});
 }
 
 export function refreshZshHydrator({
-  previous,
-  projectRoot,
-  documents,
-  options = previous.options,
-  changedPaths,
+	previous,
+	projectRoot,
+	documents,
+	options = previous.options,
+	changedPaths,
 }: {
-  readonly options?: HydrationOptions;
-  readonly previous: ZshHydrator;
-  readonly projectRoot: string;
-  readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
-  // バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
-  // 相対パスはprojectRootを基準に解決する。
-  readonly changedPaths?: readonly string[];
+	readonly options?: HydrationOptions;
+	readonly previous: ZshHydrator;
+	readonly projectRoot: string;
+	readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
+	// バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
+	// 相対パスはprojectRootを基準に解決する。
+	readonly changedPaths?: readonly string[];
 }): ZshHydrator {
-  if (projectRoot === '') {
-    return { ...EmptyZshHydrator, options };
-  }
+	if (projectRoot === "") {
+		return { ...EmptyZshHydrator, options };
+	}
 
-  const compatible =
-    previous.projectRoot === projectRoot &&
-    JSON.stringify(previous.options) === JSON.stringify(options);
-  const inputs = collectOpenProjectDocuments(projectRoot, documents);
-  const prior = compatible ? previous : { ...EmptyZshHydrator, options };
-  const next =
-    changedPaths !== undefined && compatible
-      ? updateHydratorFromInputs(prior, inputs, changedPaths)
-      : createHydratorFromInputs({ previous: prior, projectRoot, options, documents: inputs });
-  const priorPaths = [...previous.files.keys()];
+	const compatible =
+		previous.projectRoot === projectRoot &&
+		JSON.stringify(previous.options) === JSON.stringify(options);
+	const inputs = collectOpenProjectDocuments(projectRoot, documents);
+	const prior = compatible ? previous : { ...EmptyZshHydrator, options };
+	const next =
+		changedPaths !== undefined && compatible
+			? updateHydratorFromInputs(prior, inputs, changedPaths)
+			: createHydratorFromInputs({
+					previous: prior,
+					projectRoot,
+					options,
+					documents: inputs,
+				});
+	const priorPaths = [...previous.files.keys()];
 
-  if (
-    compatible &&
-    next.diskPaths.size === previous.diskPaths.size &&
-    [...next.diskPaths].every((file) => previous.diskPaths.has(file)) &&
-    next.files.size === previous.files.size &&
-    [...next.files].every(
-      ([file, entry], index) => priorPaths[index] === file && previous.files.get(file) === entry,
-    )
-  ) {
-    return previous;
-  }
+	if (
+		compatible &&
+		next.diskPaths.size === previous.diskPaths.size &&
+		[...next.diskPaths].every((file) => previous.diskPaths.has(file)) &&
+		next.files.size === previous.files.size &&
+		[...next.files].every(
+			([file, entry], index) =>
+				priorPaths[index] === file && previous.files.get(file) === entry,
+		)
+	) {
+		return previous;
+	}
 
-  return next;
+	return next;
 }
 
-export function functionsFromZshHydrator(hydrator: ZshHydrator): readonly HydratedFunction[] {
-  return [...hydrator.files.values()].flatMap((entry) => [...entry.functions]);
+export function functionsFromZshHydrator(
+	hydrator: ZshHydrator,
+): readonly HydratedFunction[] {
+	return [...hydrator.files.values()].flatMap((entry) => [...entry.functions]);
 }
 
 function createHydratorFromInputs({
-  previous,
-  projectRoot,
-  documents,
-  options,
+	previous,
+	projectRoot,
+	documents,
+	options,
 }: {
-  readonly options: HydrationOptions;
-  readonly previous: ZshHydrator;
-  readonly projectRoot: string;
-  readonly documents: readonly DocumentInput[];
+	readonly options: HydrationOptions;
+	readonly previous: ZshHydrator;
+	readonly projectRoot: string;
+	readonly documents: readonly DocumentInput[];
 }): ZshHydrator {
-  const diskFiles = globSync('**/*.zsh', {
-    cwd: projectRoot,
-    nodir: true,
-    dot: true,
-    ignore: ['**/.git/**', '**/node_modules/**'],
-  }).toSorted();
-  const diskFileSet = new Set(diskFiles);
-  const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));
-  const diskEntries = diskFiles.flatMap((relativePath) => {
-    const document = documentsByPath.get(relativePath);
-    const entry = document
-      ? hydrateOpenDocument({ previous, input: document })
-      : hydrateDiskFile({ previous, projectRoot, relativePath });
+	const diskFiles = globSync("**/*.zsh", {
+		cwd: projectRoot,
+		nodir: true,
+		dot: true,
+		ignore: ["**/.git/**", "**/node_modules/**"],
+	}).toSorted();
+	const diskFileSet = new Set(diskFiles);
+	const documentsByPath = new Map(
+		documents.map((input) => [input.relativePath, input]),
+	);
+	const diskEntries = diskFiles.flatMap((relativePath) => {
+		const document = documentsByPath.get(relativePath);
+		const entry = document
+			? hydrateOpenDocument({ previous, input: document })
+			: hydrateDiskFile({ previous, projectRoot, relativePath });
 
-    return entry ? [entry] : [];
-  });
-  const documentOnlyEntries = documents
-    .filter((document) => !diskFileSet.has(document.relativePath))
-    .map((input) => hydrateOpenDocument({ previous, input }));
-  const entries = [...diskEntries, ...documentOnlyEntries];
+		return entry ? [entry] : [];
+	});
+	const documentOnlyEntries = documents
+		.filter((document) => !diskFileSet.has(document.relativePath))
+		.map((input) => hydrateOpenDocument({ previous, input }));
 
-  return {
-    projectRoot,
-    options,
-    files: new Map(entries.map((entry) => [entry.file, entry])),
-    diskPaths: diskFileSet,
-  };
+	const entries = [...diskEntries, ...documentOnlyEntries];
+
+	return {
+		projectRoot,
+		options,
+		files: new Map(entries.map((entry) => [entry.file, entry])),
+		diskPaths: diskFileSet,
+	};
 }
 
 function updateHydratorFromInputs(
-  previous: ZshHydrator,
-  documents: readonly DocumentInput[],
-  changedPaths: readonly string[],
+	previous: ZshHydrator,
+	documents: readonly DocumentInput[],
+	changedPaths: readonly string[],
 ): ZshHydrator {
-  const open = new Map(documents.map((input) => [input.relativePath, input]));
-  const changed = changedPaths
-    .map((filename) => relativeProjectPath(previous.projectRoot, filename))
-    .filter((filename): filename is string => filename !== null);
-  const closed = [...previous.files].flatMap(([filename, entry]) =>
-    entry.fingerprint.kind === 'document' && !open.has(filename) ? [filename] : [],
-  );
-  const added = documents
-    .filter((input) => !previous.files.has(input.relativePath))
-    .map((input) => input.relativePath);
-  const pending = new Set([...changed, ...closed, ...added]);
-  const disk = produce({ files: previous.files, diskPaths: previous.diskPaths }, (draft) => {
-    for (const filename of pending) {
-      const document = open.get(filename);
+	const open = new Map(documents.map((input) => [input.relativePath, input]));
+	const changed = changedPaths
+		.map((filename) => relativeProjectPath(previous.projectRoot, filename))
+		.filter((filename): filename is string => filename !== null);
+	const closed = [...previous.files].flatMap(([filename, entry]) =>
+		entry.fingerprint.kind === "document" && !open.has(filename)
+			? [filename]
+			: [],
+	);
+	const added = documents
+		.filter((input) => !previous.files.has(input.relativePath))
+		.map((input) => input.relativePath);
+	const pending = new Set([...changed, ...closed, ...added]);
 
-      if (document) {
-        if (isTrackedDiskPath(filename) && isRegularFile(document.absolutePath)) {
-          draft.diskPaths.add(filename);
-        } else {
-          draft.diskPaths.delete(filename);
-        }
+	const disk = produce(
+		{ files: previous.files, diskPaths: previous.diskPaths },
+		(draft) => {
+			for (const filename of pending) {
+				const document = open.get(filename);
 
-        continue;
-      }
+				if (document) {
+					if (
+						isTrackedDiskPath(filename) &&
+						isRegularFile(document.absolutePath)
+					) {
+						draft.diskPaths.add(filename);
+					} else {
+						draft.diskPaths.delete(filename);
+					}
 
-      const entry = isTrackedDiskPath(filename)
-        ? hydrateDiskFile({ previous, projectRoot: previous.projectRoot, relativePath: filename })
-        : null;
+					continue;
+				}
 
-      if (entry) {
-        draft.files.set(filename, castDraft(entry));
-        draft.diskPaths.add(filename);
-      } else {
-        draft.files.delete(filename);
-        draft.diskPaths.delete(filename);
-      }
-    }
+				const entry = isTrackedDiskPath(filename)
+					? hydrateDiskFile({
+							previous,
+							projectRoot: previous.projectRoot,
+							relativePath: filename,
+						})
+					: null;
 
-    for (const input of documents) {
-      draft.files.set(input.relativePath, castDraft(hydrateOpenDocument({ previous, input })));
-    }
-  });
-  const diskEntries = [...disk.diskPaths].toSorted().flatMap((filename) => {
-    const entry = disk.files.get(filename);
+				if (entry) {
+					draft.files.set(filename, castDraft(entry));
+					draft.diskPaths.add(filename);
+				} else {
+					draft.files.delete(filename);
+					draft.diskPaths.delete(filename);
+				}
+			}
 
-    return entry ? [entry] : [];
-  });
-  const openEntries = documents.flatMap((input) => {
-    const entry = disk.files.get(input.relativePath);
+			for (const input of documents) {
+				draft.files.set(
+					input.relativePath,
+					castDraft(hydrateOpenDocument({ previous, input })),
+				);
+			}
+		},
+	);
+	const diskEntries = [...disk.diskPaths].toSorted().flatMap((filename) => {
+		const entry = disk.files.get(filename);
 
-    return entry && !disk.diskPaths.has(input.relativePath) ? [entry] : [];
-  });
+		return entry ? [entry] : [];
+	});
+	const openEntries = documents.flatMap((input) => {
+		const entry = disk.files.get(input.relativePath);
 
-  return {
-    ...previous,
-    diskPaths: disk.diskPaths,
-    files: new Map([...diskEntries, ...openEntries].map((entry) => [entry.file, entry])),
-  };
+		return entry && !disk.diskPaths.has(input.relativePath) ? [entry] : [];
+	});
+
+	return {
+		...previous,
+		diskPaths: disk.diskPaths,
+		files: new Map(
+			[...diskEntries, ...openEntries].map((entry) => [entry.file, entry]),
+		),
+	};
 }

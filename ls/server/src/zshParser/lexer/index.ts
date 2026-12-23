@@ -1,18 +1,25 @@
-import { tokenize } from './tokenize';
+import { tokenize } from "./tokenize";
 
 export const Lexer = {
-  tokenize,
+	tokenize,
 };
 
-export { advance, createCursor, current, eof, position, startsWith } from './cursor';
-export type { Cursor } from './cursor';
-export type { LexerDiagnostic } from './diagnostic';
+export type { Cursor } from "./cursor";
+export {
+	advance,
+	createCursor,
+	current,
+	eof,
+	position,
+	startsWith,
+} from "./cursor";
+export type { LexerDiagnostic } from "./diagnostic";
 export type {
-  OperatorKind,
-  QuoteKind,
-  SourcePosition,
-  SourceRange,
-  Token,
-  TokenizeOptions,
-} from './token';
-export type { TokenizeResult } from './tokenize';
+	OperatorKind,
+	QuoteKind,
+	SourcePosition,
+	SourceRange,
+	Token,
+	TokenizeOptions,
+} from "./token";
+export type { TokenizeResult } from "./tokenize";

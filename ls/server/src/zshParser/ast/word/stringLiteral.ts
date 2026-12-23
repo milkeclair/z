@@ -1,5 +1,5 @@
-import type { BaseNode } from '../base';
+import type { BaseNode } from "../base";
 
-export type StringLiteralNode = BaseNode<'stringLiteral'> & {
-  readonly value: string;
+export type StringLiteralNode = BaseNode<"stringLiteral"> & {
+	readonly value: string;
 };

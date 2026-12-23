@@ -1,3 +1,3 @@
-import type { BaseNode } from './base';
+import type { BaseNode } from "./base";
 
-export type EofNode = BaseNode<'eof'>;
+export type EofNode = BaseNode<"eof">;

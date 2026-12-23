@@ -6,9 +6,9 @@ hydratorは、汎用Zsh AST上の関数ドキュメントと、登録済みの�
 
 ```ts
 const result = createZshFileHydration({
-  sourceFile: '/project/example.zsh',
-  file: 'example.zsh',
-  content: '# $1: file path\nhelper() { print "$1" }\n',
+	sourceFile: "/project/example.zsh",
+	file: "example.zsh",
+	content: '# $1: file path\nhelper() { print "$1" }\n',
 });
 
 const definition = result.functions[0].definition;
@@ -56,10 +56,10 @@ mock() { : }
 
 ```ts
 const result = createZshFileHydration({
-  sourceFile: '/project/example.zsh',
-  file: 'example.zsh',
-  content: 'helper() { : } # custom: ignore rule\n',
-  options: { directiveNamespaces: ['custom'] },
+	sourceFile: "/project/example.zsh",
+	file: "example.zsh",
+	content: "helper() { : } # custom: ignore rule\n",
+	options: { directiveNamespaces: ["custom"] },
 });
 const directives = directivesOf(result.ast.comments[0]);
 ```

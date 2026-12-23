@@ -1,19 +1,15 @@
-import type { BaseNode } from './base';
-import type { SublistNode } from './sublist';
-import type { UnknownNode } from './unknown';
+import type { BaseNode } from "./base";
+import type { SublistNode } from "./sublist";
+import type { UnknownNode } from "./unknown";
 
-export type ListItemNode = BaseNode<'listItem'> & {
-  readonly sublist: SublistNode | UnknownNode;
-  readonly terminator: ListTerminatorNode | null;
+export type ListItemNode = BaseNode<"listItem"> & {
+	readonly sublist: SublistNode | UnknownNode;
+	readonly terminator: ListTerminatorNode | null;
 };
 
 export type ListTerminatorType =
-  | 'newline'
-  | 'semicolon'
-  | 'background'
-  | 'backgroundPipe'
-  | 'backgroundBang';
+	"newline" | "semicolon" | "background" | "backgroundPipe" | "backgroundBang";
 
-export type ListTerminatorNode = BaseNode<'terminator'> & {
-  readonly type: ListTerminatorType;
+export type ListTerminatorNode = BaseNode<"terminator"> & {
+	readonly type: ListTerminatorType;
 };

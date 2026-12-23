@@ -1,6 +1,6 @@
-import type { BaseNode } from './base';
-import type { ParserDiagnosticKind } from './diagnostic';
+import type { BaseNode } from "./base";
+import type { ParserDiagnosticKind } from "./diagnostic";
 
-export type UnknownNode = BaseNode<'unknown'> & {
-  readonly reason: ParserDiagnosticKind;
+export type UnknownNode = BaseNode<"unknown"> & {
+	readonly reason: ParserDiagnosticKind;
 };

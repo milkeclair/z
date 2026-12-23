@@ -1,6 +1,6 @@
-import type { BaseNode } from '../base';
-import type { WordNode } from './word';
+import type { BaseNode } from "../base";
+import type { WordNode } from "./word";
 
-export type VariableValueNode = BaseNode<'variableValue'> & {
-  readonly value: WordNode;
+export type VariableValueNode = BaseNode<"variableValue"> & {
+	readonly value: WordNode;
 };

@@ -1,28 +1,31 @@
-import type { DiagnosticSeverity, DocumentDiagnosticReportKind } from '../vscode_type';
+import type {
+	DiagnosticSeverity,
+	DocumentDiagnosticReportKind,
+} from "../vscode_type";
 
 export type Diagnostics = {
-  readonly severity: DiagnosticSeverity;
-  readonly code?: string;
-  readonly range: {
-    readonly start: {
-      readonly line: number;
-      readonly character: number;
-    };
-    readonly end: {
-      readonly line: number;
-      readonly character: number;
-    };
-  };
-  readonly message: string;
-  readonly source: string;
+	readonly severity: DiagnosticSeverity;
+	readonly code?: string;
+	readonly range: {
+		readonly start: {
+			readonly line: number;
+			readonly character: number;
+		};
+		readonly end: {
+			readonly line: number;
+			readonly character: number;
+		};
+	};
+	readonly message: string;
+	readonly source: string;
 };
 
 export type WorkspaceDiagnosticsReport = {
-  readonly items: readonly {
-    uri: string;
-    version: number | null;
-    resultId?: string;
-    kind: typeof DocumentDiagnosticReportKind.Full;
-    items: readonly Diagnostics[];
-  }[];
+	readonly items: readonly {
+		uri: string;
+		version: number | null;
+		resultId?: string;
+		kind: typeof DocumentDiagnosticReportKind.Full;
+		items: readonly Diagnostics[];
+	}[];
 };

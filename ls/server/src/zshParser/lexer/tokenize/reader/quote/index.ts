@@ -1,1 +1,1 @@
-export { readQuote } from './read';
+export { readQuote } from "./read";

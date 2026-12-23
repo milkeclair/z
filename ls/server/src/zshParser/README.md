@@ -5,20 +5,20 @@ Lexer、Parser、ASTのユーティリティは、Language Serverの接続から
 ## ソースの解析
 
 ```ts
-import { Lexer } from './lexer';
-import { Parser } from './parser';
-import { findAll, createQueryContext, locate } from './ast';
+import { Lexer } from "./lexer";
+import { Parser } from "./parser";
+import { findAll, createQueryContext, locate } from "./ast";
 
 const source = 'if ready; then helper() { print "$1" }; fi\n';
-const lexed = Lexer.tokenize(source, { sourceFile: 'example.zsh' });
-const parsed = Parser.parse(lexed.tokens, { path: 'example.zsh' });
+const lexed = Lexer.tokenize(source, { sourceFile: "example.zsh" });
+const parsed = Parser.parse(lexed.tokens, { path: "example.zsh" });
 
-const functions = findAll(parsed.ast, 'functionDefinition');
+const functions = findAll(parsed.ast, "functionDefinition");
 const names = functions.flatMap((node) => node.names.map((name) => name.raw));
 // names: ['helper']
 
 const query = createQueryContext(parsed.ast);
-const location = locate(query, source.indexOf('helper'));
+const location = locate(query, source.indexOf("helper"));
 ```
 
 LexerとParserの診断は別々に返します。未完成の入力に対しても、部分的なノードと診断を保持します。

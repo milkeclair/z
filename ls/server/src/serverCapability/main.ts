@@ -1,32 +1,32 @@
-import { codeTokenTypes } from '../connection/semanticTokens';
-import { InitializeResult, TextDocumentSyncKind } from '../vscode_type';
+import { codeTokenTypes } from "../connection/semanticTokens";
+import { type InitializeResult, TextDocumentSyncKind } from "../vscode_type";
 
 export function serverCapability(): InitializeResult {
-  return {
-    capabilities: {
-      textDocumentSync: {
-        openClose: true,
-        change: TextDocumentSyncKind.Incremental,
-        save: true,
-      },
-      completionProvider: {
-        resolveProvider: true,
-        triggerCharacters: ['.'],
-      },
-      semanticTokensProvider: {
-        legend: { tokenTypes: [...codeTokenTypes], tokenModifiers: [] },
-        full: true,
-      },
-      hoverProvider: true,
-      signatureHelpProvider: {
-        triggerCharacters: [' '],
-        retriggerCharacters: [' '],
-      },
-      definitionProvider: true,
-      diagnosticProvider: {
-        interFileDependencies: true,
-        workspaceDiagnostics: true,
-      },
-    },
-  };
+	return {
+		capabilities: {
+			textDocumentSync: {
+				openClose: true,
+				change: TextDocumentSyncKind.Incremental,
+				save: true,
+			},
+			completionProvider: {
+				resolveProvider: true,
+				triggerCharacters: ["."],
+			},
+			semanticTokensProvider: {
+				legend: { tokenTypes: [...codeTokenTypes], tokenModifiers: [] },
+				full: true,
+			},
+			hoverProvider: true,
+			signatureHelpProvider: {
+				triggerCharacters: [" "],
+				retriggerCharacters: [" "],
+			},
+			definitionProvider: true,
+			diagnosticProvider: {
+				interFileDependencies: true,
+				workspaceDiagnostics: true,
+			},
+		},
+	};
 }
