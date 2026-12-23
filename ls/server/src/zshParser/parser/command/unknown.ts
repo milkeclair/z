@@ -3,14 +3,19 @@ import type { Token } from "../../lexer";
 import type { NodeResult, ParseState } from "../state";
 import { addDiagnostic, advanceState } from "../state";
 
-export function createUnknownCommand(
-	parserState: ParseState,
-	token: Token,
-	message: string,
-	options: {
+export function createUnknownCommand({
+	parserState,
+	token,
+	message,
+	options = {},
+}: {
+	readonly parserState: ParseState;
+	readonly token: Token;
+	readonly message: string;
+	readonly options?: {
 		readonly consume?: boolean;
-	} = {},
-): NodeResult<UnknownNode> {
+	};
+}): NodeResult<UnknownNode> {
 	const diagnosed = addDiagnostic({
 		parserState,
 		kind: "unknownCommand",

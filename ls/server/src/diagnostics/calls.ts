@@ -66,12 +66,17 @@ export function uncertainWord(
 	);
 }
 
-function argumentDiagnostics(
-	command: SimpleCommandNode,
-	definition: FunctionDefinitionNode,
-	context: ResolutionContext,
-	mapRange: (range: SourceRange) => SourceRange,
-): readonly Diagnostics[] {
+function argumentDiagnostics({
+	command,
+	definition,
+	context,
+	mapRange,
+}: {
+	readonly command: SimpleCommandNode;
+	readonly definition: FunctionDefinitionNode;
+	readonly context: ResolutionContext;
+	readonly mapRange: (range: SourceRange) => SourceRange;
+}): readonly Diagnostics[] {
 	const parameters = documentationOf(definition)?.parameters ?? [];
 
 	if (
@@ -179,14 +184,14 @@ function localDefinitions(
 				const name = literalWord(word);
 
 				return name
-					? setEntry(
-							previous,
-							name,
-							appendItems(
+					? setEntry({
+							map: previous,
+							key: name,
+							value: appendItems(
 								previous.get(name) ?? collectArray<FunctionDefinitionNode>(),
 								definition,
 							),
-						)
+						})
 					: previous;
 			}, groups),
 		makeMap<string, ReadonlyArray<FunctionDefinitionNode>>(),
@@ -196,11 +201,15 @@ function localDefinitions(
 }
 
 /** 既存の前方参照の動作を保ちながら、直前にある最も近い定義を優先する。 */
-function localDefinition(
-	definitions: ReadonlyMap<string, readonly FunctionDefinitionNode[]>,
-	name: string,
-	offset: number,
-) {
+function localDefinition({
+	definitions,
+	name,
+	offset,
+}: {
+	readonly definitions: ReadonlyMap<string, readonly FunctionDefinitionNode[]>;
+	readonly name: string;
+	readonly offset: number;
+}) {
 	const candidates = definitions.get(name) ?? [];
 
 	return (
@@ -211,13 +220,21 @@ function localDefinition(
 }
 
 /** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
-export function analyzeCalls(
-	snapshot: FunctionSnapshot,
-	file: ZshFileHydration,
-	commands: readonly SimpleCommandNode[],
-	context: ResolutionContext,
-	options: CallAnalysisOptions = {},
-): CallAnalysis {
+type AnalyzeCallsInput = {
+	readonly snapshot: FunctionSnapshot;
+	readonly file: ZshFileHydration;
+	readonly commands: readonly SimpleCommandNode[];
+	readonly context: ResolutionContext;
+	readonly options?: CallAnalysisOptions;
+};
+
+export function analyzeCalls({
+	snapshot,
+	file,
+	commands,
+	context,
+	options = {},
+}: AnalyzeCallsInput): CallAnalysis {
 	const local = localDefinitions(snapshot, file);
 	const scopes = (options.scopes ?? []).map((scope) => ({
 		...scope,
@@ -253,19 +270,33 @@ export function analyzeCalls(
 				),
 		);
 
-		if (inspect || isAliasReference(name, word, context)) {
+		if (inspect || isAliasReference({ name, word, context })) {
 			return previous;
 		}
 
 		const inherited = scopes
-			.map((scope) => localDefinition(scope.definitions, name, scope.offset))
+			.map((scope) =>
+				localDefinition({
+					definitions: scope.definitions,
+					name,
+					offset: scope.offset,
+				}),
+			)
 			.find((target) => target !== undefined);
 		const target = functionCommand(command)
-			? (localDefinition(local, name, word.range.start.offset) ??
+			? (localDefinition({
+					definitions: local,
+					name,
+					offset: word.range.start.offset,
+				}) ??
 				inherited ??
-				resolveFunction(snapshot, name, {
-					file: origin?.file ?? file,
-					offset: origin?.offset ?? word.range.start.offset,
+				resolveFunction({
+					snapshot,
+					name,
+					cursor: {
+						file: origin?.file ?? file,
+						offset: origin?.offset ?? word.range.start.offset,
+					},
 				})?.definition)
 			: null;
 
@@ -273,20 +304,29 @@ export function analyzeCalls(
 			const diagnostics = incomplete
 				? previous.diagnostics
 				: previous.diagnostics.concat(
-						argumentDiagnostics(command, target, context, mapRange).filter(
+						argumentDiagnostics({
+							command,
+							definition: target,
+							context,
+							mapRange,
+						}).filter(
 							(diagnostic) =>
 								!options.ignores ||
-								!ignored(
-									options.ignores,
-									word.range.start.line,
-									diagnostic.code,
-								),
+								!ignored({
+									controls: options.ignores,
+									line: word.range.start.line,
+									code: diagnostic.code,
+								}),
 						),
 					);
 
 			return {
 				diagnostics,
-				targets: setEntry(previous.targets, command, target),
+				targets: setEntry({
+					map: previous.targets,
+					key: command,
+					value: target,
+				}),
 			};
 		}
 
@@ -295,9 +335,13 @@ export function analyzeCalls(
 		}
 
 		const unknown =
-			isKnownCommand(name, command, context) === false &&
+			isKnownCommand({ name, command, context }) === false &&
 			(!options.ignores ||
-				!ignored(options.ignores, word.range.start.line, "undefined-command"));
+				!ignored({
+					controls: options.ignores,
+					line: word.range.start.line,
+					code: "undefined-command",
+				}));
 
 		return unknown
 			? {
@@ -324,5 +368,5 @@ export function callDiagnostics(
 	commands: readonly SimpleCommandNode[],
 	context: ResolutionContext,
 ): readonly Diagnostics[] {
-	return analyzeCalls(snapshot, file, commands, context).diagnostics;
+	return analyzeCalls({ snapshot, file, commands, context }).diagnostics;
 }

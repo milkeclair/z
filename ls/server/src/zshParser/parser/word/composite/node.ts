@@ -25,7 +25,11 @@ export function createCompositeWord(
 					token.kind === "comment" ||
 					token.kind === "hereDocBody" ||
 					token.kind === "hereDocEnd"
-						? setEntry(previous.literalEnds, previous.offset, end)
+						? setEntry({
+								map: previous.literalEnds,
+								key: previous.offset,
+								value: end,
+							})
 						: previous.literalEnds,
 				processStarts:
 					token.kind === "word" && token.value === "="

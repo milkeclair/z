@@ -36,14 +36,23 @@ type Progress = {
 	readonly remaining: number;
 };
 
-function add(
-	progress: Progress,
-	range: SourceRange,
-	type: TokenType,
-	priority: number,
-	program: CodeProgram,
-	maxSpans: number,
-): Progress {
+type AddInput = {
+	readonly progress: Progress;
+	readonly range: SourceRange;
+	readonly type: TokenType;
+	readonly priority: number;
+	readonly program: CodeProgram;
+	readonly maxSpans: number;
+};
+
+function add({
+	progress,
+	range,
+	type,
+	priority,
+	program,
+	maxSpans,
+}: AddInput): Progress {
 	if (progress.remaining <= 0 || progress.spans.length >= maxSpans) {
 		return progress;
 	}
@@ -81,35 +90,54 @@ function add(
 	};
 }
 
-function classify(
-	progress: Progress,
-	node: AstNode,
-	program: CodeProgram,
-	maxSpans: number,
-): Progress {
+function classify({
+	progress,
+	node,
+	program,
+	maxSpans,
+}: {
+	readonly progress: Progress;
+	readonly node: AstNode;
+	readonly program: CodeProgram;
+	readonly maxSpans: number;
+}): Progress {
 	if (node.kind === "word") {
 		const number =
 			node.raw.length > 0 &&
 			[...node.raw].every((char) => char >= "0" && char <= "9");
 
-		return add(
-			{ ...progress, words: appendItems(progress.words, node.range) },
-			node.range,
-			node.quoted ? "string" : number ? "number" : "parameter",
-			10,
+		return add({
+			progress: { ...progress, words: appendItems(progress.words, node.range) },
+			range: node.range,
+			type: node.quoted ? "string" : number ? "number" : "parameter",
+			priority: 10,
 			program,
 			maxSpans,
-		);
+		});
 	}
 
 	if (node.kind === "commandName") {
-		return add(progress, node.range, "function", 30, program, maxSpans);
+		return add({
+			progress,
+			range: node.range,
+			type: "function",
+			priority: 30,
+			program,
+			maxSpans,
+		});
 	}
 
 	if (node.kind === "functionDefinition") {
 		return node.names.reduce(
 			(current, name) =>
-				add(current, name.range, "function", 30, program, maxSpans),
+				add({
+					progress: current,
+					range: name.range,
+					type: "function",
+					priority: 30,
+					program,
+					maxSpans,
+				}),
 			progress,
 		);
 	}
@@ -119,13 +147,27 @@ function classify(
 		node.kind === "parameterExpansion" ||
 		node.kind === "variableName"
 	) {
-		return add(progress, node.range, "variable", 40, program, maxSpans);
+		return add({
+			progress,
+			range: node.range,
+			type: "variable",
+			priority: 40,
+			program,
+			maxSpans,
+		});
 	}
 
 	return node.kind === "precommandModifier" ||
 		node.kind === "pipelineModifier" ||
 		node.kind === "pipelineTiming"
-		? add(progress, node.range, "keyword", 20, program, maxSpans)
+		? add({
+				progress,
+				range: node.range,
+				type: "keyword",
+				priority: 20,
+				program,
+				maxSpans,
+			})
 		: progress;
 }
 
@@ -136,20 +178,41 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 		remaining: program.content.length * 8,
 	};
 	const syntax = foldAst(program.file.ast, initial, (progress, node) => {
-		const classified = classify(progress, node, program, maxSpans);
+		const classified = classify({ progress, node, program, maxSpans });
 		const keyword =
 			"keyword" in node
-				? add(classified, node.keyword, "keyword", 20, program, maxSpans)
+				? add({
+						progress: classified,
+						range: node.keyword,
+						type: "keyword",
+						priority: 20,
+						program,
+						maxSpans,
+					})
 				: classified;
 		const closed =
 			"keyword" in node && "close" in node && node.close
-				? add(keyword, node.close, "keyword", 20, program, maxSpans)
+				? add({
+						progress: keyword,
+						range: node.close,
+						type: "keyword",
+						priority: 20,
+						program,
+						maxSpans,
+					})
 				: keyword;
 
 		return {
 			traversal:
 				"thenKeyword" in node && node.thenKeyword
-					? add(closed, node.thenKeyword, "keyword", 20, program, maxSpans)
+					? add({
+							progress: closed,
+							range: node.thenKeyword,
+							type: "keyword",
+							priority: 20,
+							program,
+							maxSpans,
+						})
 					: closed,
 		};
 	});
@@ -157,11 +220,15 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 	return syntax;
 }
 
-function tokenSpans(
-	program: CodeProgram,
-	syntax: Progress,
-	maxSpans: number,
-): readonly Span[] {
+function tokenSpans({
+	program,
+	syntax,
+	maxSpans,
+}: {
+	readonly program: CodeProgram;
+	readonly syntax: Progress;
+	readonly maxSpans: number;
+}): readonly Span[] {
 	const sortedWords = syntax.words.toSorted(
 		(left, right) => left.start.offset - right.start.offset,
 	);
@@ -197,14 +264,14 @@ function tokenSpans(
 				wordIndex: covered.index,
 				coveredEnd: covered.end,
 				rendering: type
-					? add(
-							previous.rendering,
-							token.range,
+					? add({
+							progress: previous.rendering,
+							range: token.range,
 							type,
-							type === "comment" ? 50 : type === "operator" ? 10 : 20,
+							priority: type === "comment" ? 50 : type === "operator" ? 10 : 20,
 							program,
 							maxSpans,
-						)
+						})
 					: previous.rendering,
 			};
 		},
@@ -225,5 +292,5 @@ export function programSpans(
 		return syntax.spans;
 	}
 
-	return tokenSpans(program, syntax, maxSpans);
+	return tokenSpans({ program, syntax, maxSpans });
 }

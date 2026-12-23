@@ -39,11 +39,11 @@ export function parseFunctionDefinition({
 	});
 	const postBodyRedirects = readTrailingRedirects(body.parserState);
 
-	const tokens = tokenSlice(
-		postBodyRedirects.parserState,
+	const tokens = tokenSlice({
+		parserState: postBodyRedirects.parserState,
 		startIndex,
-		postBodyRedirects.parserState.index,
-	);
+		endIndexExclusive: postBodyRedirects.parserState.index,
+	});
 	const functionRange = enclosingRange(
 		rangeFromTokens(tokens, body.node.range),
 		[body.node, ...postBodyRedirects.redirects],

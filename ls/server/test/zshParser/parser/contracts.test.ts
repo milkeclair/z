@@ -16,16 +16,20 @@ function contractsCases() {
 			node.kind === "word" ? { ...node, raw: node.raw + "broken" } : node,
 		);
 
-		expect(astContractViolations(rawBroken, parsed.tokens, source)).toContain(
-			"rawRange:word",
-		);
+		expect(
+			astContractViolations({ ast: rawBroken, tokens: parsed.tokens, source }),
+		).toContain("rawRange:word");
 		const partsBroken = mapAst(parsed.ast, (node) =>
 			node.kind === "word" ? { ...node, parts: [] } : node,
 		);
 
-		expect(astContractViolations(partsBroken, parsed.tokens, source)).toContain(
-			"wordParts",
-		);
+		expect(
+			astContractViolations({
+				ast: partsBroken,
+				tokens: parsed.tokens,
+				source,
+			}),
+		).toContain("wordParts");
 	});
 
 	test("既知の座標・token欠落を検出する", () => {
@@ -39,23 +43,27 @@ function contractsCases() {
 			},
 		};
 
-		expect(astContractViolations(broken, parsed.tokens, source)).toContain(
-			"nodeRange:file",
-		);
 		expect(
-			astContractViolations(parsed.ast, parsed.tokens.slice(1), source),
+			astContractViolations({ ast: broken, tokens: parsed.tokens, source }),
+		).toContain("nodeRange:file");
+		expect(
+			astContractViolations({
+				ast: parsed.ast,
+				tokens: parsed.tokens.slice(1),
+				source,
+			}),
 		).toContain("tokenCoverage");
-		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual(
-			[],
-		);
+		expect(
+			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
+		).toEqual([]);
 	});
 
 	test("既知のunsupported構文のunknownも検出する", () => {
 		const source = "}";
 		const parsed = Parser.parse(Lexer.tokenize(source).tokens);
 
-		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toContain(
-			"unknown",
-		);
+		expect(
+			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
+		).toContain("unknown");
 	});
 }

@@ -530,13 +530,13 @@ function editingCases() {
 		}
 
 		const spy = vi.spyOn(Lexer, "tokenize");
-		const items = analyzeEmbeddedCode(
-			project.snapshot,
-			report.file,
-			report.facts.calls,
-			project.diagnostics.context,
+		const items = analyzeEmbeddedCode({
+			snapshot: project.snapshot,
+			file: report.file,
+			calls: report.facts.calls,
+			context: project.diagnostics.context,
 			limits,
-		).diagnostics;
+		}).diagnostics;
 
 		expect(items).toMatchObject([{ code: "embedded-analysis-limit" }]);
 		expect(spy).not.toHaveBeenCalled();
@@ -555,13 +555,13 @@ function editingCases() {
 		}
 
 		const spy = vi.spyOn(Lexer, "tokenize");
-		const items = analyzeEmbeddedCode(
-			project.snapshot,
-			report.file,
-			report.facts.calls,
-			project.diagnostics.context,
+		const items = analyzeEmbeddedCode({
+			snapshot: project.snapshot,
+			file: report.file,
+			calls: report.facts.calls,
+			context: project.diagnostics.context,
 			limits,
-		).diagnostics;
+		}).diagnostics;
 
 		expect(items).toMatchObject([{ code: "embedded-analysis-limit" }]);
 		expect(spy).not.toHaveBeenCalled();
@@ -613,13 +613,13 @@ function editingCases() {
 			throw new Error("caller report expected");
 		}
 
-		const items = analyzeEmbeddedCode(
-			project.snapshot,
-			report.file,
-			report.facts.calls,
-			project.diagnostics.context,
-			{ maxText: 20 },
-		).diagnostics;
+		const items = analyzeEmbeddedCode({
+			snapshot: project.snapshot,
+			file: report.file,
+			calls: report.facts.calls,
+			context: project.diagnostics.context,
+			limits: { maxText: 20 },
+		}).diagnostics;
 
 		expect(
 			items.filter((item) => item.code === "embedded-analysis-limit"),

@@ -38,11 +38,11 @@ export function parseSubshellCommand({
 					redirects: [],
 					parserState: nextState,
 				};
-		const tokens = tokenSlice(
-			postBodyRedirects.parserState,
+		const tokens = tokenSlice({
+			parserState: postBodyRedirects.parserState,
 			startIndex,
-			postBodyRedirects.parserState.index,
-		);
+			endIndexExclusive: postBodyRedirects.parserState.index,
+		});
 
 		return {
 			node: {
@@ -65,7 +65,11 @@ export function parseSubshellCommand({
 			message: "Missing closing parenthesis for subshell command",
 			tokens: [openParen],
 		});
-		const tokens = tokenSlice(diagnosed, startIndex, diagnosed.index);
+		const tokens = tokenSlice({
+			parserState: diagnosed,
+			startIndex,
+			endIndexExclusive: diagnosed.index,
+		});
 
 		return {
 			node: {

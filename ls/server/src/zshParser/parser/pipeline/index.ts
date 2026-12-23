@@ -42,11 +42,11 @@ export function parsePipeline({
 		context,
 		rest: [],
 	});
-	const tokens = tokenSlice(
-		rest.parserState,
+	const tokens = tokenSlice({
+		parserState: rest.parserState,
 		startIndex,
-		rest.parserState.index,
-	);
+		endIndexExclusive: rest.parserState.index,
+	});
 
 	return {
 		node: {

@@ -88,12 +88,17 @@ function wordToken(result: ReturnType<TokenReader["word"]>): TokenReadResult {
 	};
 }
 
-function lineToken(
-	kind: "continuation" | "newline",
-	cursor: Cursor,
-	result: ReadResult<string>,
-	sourceFile: string,
-): TokenReadResult {
+function lineToken({
+	kind,
+	cursor,
+	result,
+	sourceFile,
+}: {
+	readonly kind: "continuation" | "newline";
+	readonly cursor: Cursor;
+	readonly result: ReadResult<string>;
+	readonly sourceFile: string;
+}): TokenReadResult {
 	const token = createToken({
 		kind,
 		value: result.value,
@@ -129,11 +134,11 @@ function readNext({
 	isWordBoundary,
 }: TokenizeStepInput): TokenReadResult {
 	if (scanState.context.readHereDocs) {
-		const result = readHereDocuments(
-			scanState.cursor,
-			scanState.context.pendingHereDocs,
+		const result = readHereDocuments({
+			cursor: scanState.cursor,
+			requests: scanState.context.pendingHereDocs,
 			sourceFile,
-		);
+		});
 
 		return {
 			cursor: result.cursor,
@@ -164,16 +169,21 @@ function readNext({
 	}
 
 	if (isContinuation(cursor)) {
-		return lineToken(
-			"continuation",
+		return lineToken({
+			kind: "continuation",
 			cursor,
-			reader.continuation(cursor),
+			result: reader.continuation(cursor),
 			sourceFile,
-		);
+		});
 	}
 
 	if (isNewline(cursor)) {
-		return lineToken("newline", cursor, reader.newline(cursor), sourceFile);
+		return lineToken({
+			kind: "newline",
+			cursor,
+			result: reader.newline(cursor),
+			sourceFile,
+		});
 	}
 
 	if (isHorizontalWhitespace(current(cursor))) {
@@ -188,7 +198,11 @@ function readNext({
 	}
 
 	if (startsPatternParenthesis(cursor, scanState.context)) {
-		const end = delimitedEnd(cursor.text, start.offset, "patternParen");
+		const end = delimitedEnd({
+			text: cursor.text,
+			start: start.offset,
+			kind: "patternParen",
+		});
 
 		if (end !== null) {
 			const result = advance(cursor, end - start.offset);

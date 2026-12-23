@@ -71,11 +71,15 @@ function escaped(text: string, quote: Quote): string {
 }
 
 /** 入れ子の各引用を順番に通し、補完編集を元文書の範囲と文字列へ戻す。 */
-export function codeEdit(
-	program: CodeProgram,
-	range: SourceRange,
-	newText: string,
-): {
+export function codeEdit({
+	program,
+	range,
+	newText,
+}: {
+	readonly program: CodeProgram;
+	readonly range: SourceRange;
+	readonly newText: string;
+}): {
 	readonly range: SourceRange;
 	readonly newText: string;
 } {

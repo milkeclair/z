@@ -23,12 +23,17 @@ function createSnapshotFixture(
 	return root;
 }
 
-function document(
-	root: string,
-	file: string,
-	version: number,
-	content: string,
-) {
+function document({
+	root,
+	file,
+	version,
+	content,
+}: {
+	readonly root: string;
+	readonly file: string;
+	readonly version: number;
+	readonly content: string;
+}) {
 	return TextDocument.create(
 		pathToFileURL(path.join(root, file)).href,
 		"shellscript",
@@ -55,12 +60,12 @@ function projectionCases() {
 			projectRoot: root,
 			documents: [],
 		});
-		const opened = document(
+		const opened = document({
 			root,
-			"a.zsh",
-			1,
-			"\n# New description\n# $2?: next argument\nhelper() { : }\n",
-		);
+			file: "a.zsh",
+			version: 1,
+			content: "\n# New description\n# $2?: next argument\nhelper() { : }\n",
+		});
 		const next = refreshFunctionSnapshot({
 			projectRoot: root,
 			previous,
@@ -114,7 +119,14 @@ function projectionCases() {
 			projectRoot: root,
 			previous,
 			changedPaths: [],
-			documents: [document(root, "a.zsh", 1, "renamed() { : }\n")],
+			documents: [
+				document({
+					root,
+					file: "a.zsh",
+					version: 1,
+					content: "renamed() { : }\n",
+				}),
+			],
 		});
 
 		expect(next.targets.get("helper")).toHaveLength(1);
@@ -135,18 +147,23 @@ function projectionCases() {
 			"a.zsh": "# Disk\nhelper() { : }\n",
 			"b.zsh": "stable() { : }\n",
 		});
-		const opened = document(root, "a.zsh", 1, "# Buffer\nhelper() { : }\n");
+		const opened = document({
+			root,
+			file: "a.zsh",
+			version: 1,
+			content: "# Buffer\nhelper() { : }\n",
+		});
 		const previous = refreshFunctionSnapshot({
 			projectRoot: root,
 			documents: [opened],
 		});
 		fs.writeFileSync(path.join(root, "a.zsh"), "# Saved\nhelper() { : }\n");
-		const savedDocument = document(
+		const savedDocument = document({
 			root,
-			"a.zsh",
-			2,
-			"# Saved\nhelper() { : }\n",
-		);
+			file: "a.zsh",
+			version: 2,
+			content: "# Saved\nhelper() { : }\n",
+		});
 		const saved = refreshFunctionSnapshot({
 			projectRoot: root,
 			previous,
@@ -210,7 +227,14 @@ function projectionCases() {
 			projectRoot: root,
 			previous,
 			changedPaths: [],
-			documents: [document(root, "b.zsh", 1, "edited() { : }\n")],
+			documents: [
+				document({
+					root,
+					file: "b.zsh",
+					version: 1,
+					content: "edited() { : }\n",
+				}),
+			],
 		});
 
 		expect(next.functions[0]).toBe(previous.functions[0]);
@@ -291,12 +315,12 @@ function projectionCases() {
 				previous,
 				changedPaths: [],
 				documents: [
-					document(
+					document({
 						root,
-						"a.zsh",
+						file: "a.zsh",
 						version,
-						"# edit " + version + "\nhelper() { : }\n",
-					),
+						content: "# edit " + version + "\nhelper() { : }\n",
+					}),
 				],
 			});
 

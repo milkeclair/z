@@ -36,7 +36,9 @@ export function tokenize(
 		context: createLexicalContext(),
 	};
 
-	const chunks = Array.from(readTokens(initial, sourceFile, reader));
+	const chunks = Array.from(
+		readTokens({ scanState: initial, sourceFile, reader }),
+	);
 
 	return {
 		tokens: chunks.flatMap((chunk) => chunk.tokens),
@@ -44,11 +46,15 @@ export function tokenize(
 	};
 }
 
-function* readTokens(
-	scanState: TokenizeState,
-	sourceFile: string,
-	reader: ReturnType<typeof Reader>,
-): Generator<TokenizeResult> {
+function* readTokens({
+	scanState,
+	sourceFile,
+	reader,
+}: {
+	readonly scanState: TokenizeState;
+	readonly sourceFile: string;
+	readonly reader: ReturnType<typeof Reader>;
+}): Generator<TokenizeResult> {
 	while (!eof(scanState.cursor) || scanState.context.readHereDocs) {
 		scanState = readTokenizeStep({
 			scanState,
@@ -71,16 +77,20 @@ function* readTokens(
 			}),
 		],
 		diagnostics: Array.from(
-			unclosedHereDocuments(scanState.context, sourceFile, end),
+			unclosedHereDocuments({ context: scanState.context, sourceFile, end }),
 		),
 	};
 }
 
-function* unclosedHereDocuments(
-	context: LexicalContext | null,
-	sourceFile: string,
-	end: ReturnType<typeof position>,
-): Generator<LexerDiagnostic> {
+function* unclosedHereDocuments({
+	context,
+	sourceFile,
+	end,
+}: {
+	readonly context: LexicalContext | null;
+	readonly sourceFile: string;
+	readonly end: ReturnType<typeof position>;
+}): Generator<LexerDiagnostic> {
 	while (context) {
 		for (const request of context.pendingHereDocs) {
 			yield {

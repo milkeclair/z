@@ -4,11 +4,15 @@ import { targetRange } from "../refreshFunctions/target";
 import { type CompletionItem, MarkupKind } from "../vscode_type";
 import { commentMarkdown } from "./hook";
 
-export function zCompletionResolve(
-	result: CompletionItem,
-	snapshot: FunctionSnapshot,
-	programs: readonly CodeProgram[] = [],
-): CompletionItem {
+export function zCompletionResolve({
+	result,
+	snapshot,
+	programs = [],
+}: {
+	readonly result: CompletionItem;
+	readonly snapshot: FunctionSnapshot;
+	readonly programs?: readonly CodeProgram[];
+}): CompletionItem {
 	const completionData: unknown = result.data;
 
 	if (
@@ -49,11 +53,11 @@ export function zCompletionResolve(
 		detail: target.info.file + ":" + target.info.line,
 		documentation: {
 			kind: MarkupKind.Markdown,
-			value: commentMarkdown(
-				target.info.documentation,
-				target.name,
-				target.info.args,
-			),
+			value: commentMarkdown({
+				comment: target.info.documentation,
+				funcName: target.name,
+				args: target.info.args,
+			}),
 		},
 	};
 }

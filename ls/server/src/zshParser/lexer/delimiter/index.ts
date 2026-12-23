@@ -50,11 +50,15 @@ function move(progress: Progress, index: number): Progress {
 	return { ...progress, index };
 }
 
-function open(
-	progress: Progress,
-	kind: DelimiterKind,
-	width: number,
-): Progress {
+function open({
+	progress,
+	kind,
+	width,
+}: {
+	readonly progress: Progress;
+	readonly kind: DelimiterKind;
+	readonly width: number;
+}): Progress {
 	return {
 		index: progress.index + width,
 		frames: pushStack(frameOf(kind), progress.frames),
@@ -68,15 +72,27 @@ function close(progress: Progress, width: number): Progress {
 	};
 }
 
-function replace(progress: Progress, frame: Frame, index: number): Progress {
+function replace({
+	progress,
+	frame,
+	index,
+}: {
+	readonly progress: Progress;
+	readonly frame: Frame;
+	readonly index: number;
+}): Progress {
 	return { index, frames: pushStack(frame, progress.frames?.next ?? null) };
 }
 
-function pendingHeredocEnd(
-	text: string,
-	start: number,
-	requests: readonly HereDoc[],
-): number | null {
+function pendingHeredocEnd({
+	text,
+	start,
+	requests,
+}: {
+	readonly text: string;
+	readonly start: number;
+	readonly requests: readonly HereDoc[];
+}): number | null {
 	return loop<
 		{
 			readonly index: number;
@@ -90,7 +106,7 @@ function pendingHeredocEnd(
 			return done(scanState.offset);
 		}
 
-		const ending = hereDocEnd(text, scanState.offset, request);
+		const ending = hereDocEnd({ text, start: scanState.offset, request });
 
 		return ending
 			? again({ index: scanState.index + 1, offset: ending.end })
@@ -124,11 +140,15 @@ function nextCases(frame: Frame, word: string): readonly CasePhase[] {
 	return frame.cases;
 }
 
-function readQuoteBoundary(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-): DelimiterStep | null {
+function readQuoteBoundary({
+	text,
+	progress,
+	frame,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+}): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
 
@@ -165,23 +185,27 @@ function readSubstitutionStart(
 	if (char === "$" && next === "(") {
 		return again(
 			text[index + 2] === "("
-				? open(progress, "arithmetic", 3)
-				: open(progress, "paren", 2),
+				? open({ progress, kind: "arithmetic", width: 3 })
+				: open({ progress, kind: "paren", width: 2 }),
 		);
 	}
 
 	if (char === "$" && next === "{") {
-		return again(open(progress, "brace", 2));
+		return again(open({ progress, kind: "brace", width: 2 }));
 	}
 
 	return null;
 }
 
-function readNestedRegion(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-): DelimiterStep | null {
+function readNestedRegion({
+	text,
+	progress,
+	frame,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+}): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
 	const next = text[index + 1];
@@ -189,7 +213,7 @@ function readNestedRegion(
 	if (frame.kind === "double") {
 		return again(
 			char === backtick
-				? open(progress, "backtick", 1)
+				? open({ progress, kind: "backtick", width: 1 })
 				: move(progress, index + 1),
 		);
 	}
@@ -202,28 +226,28 @@ function readNestedRegion(
 			char === ">" ||
 			(char === "=" && (index === 0 || " =\t\r\n(".includes(text[index - 1]))))
 	) {
-		return again(open(progress, "paren", 2));
+		return again(open({ progress, kind: "paren", width: 2 }));
 	}
 
 	if (char === "$" && next === "'") {
-		return again(open(progress, "dollarSingle", 2));
+		return again(open({ progress, kind: "dollarSingle", width: 2 }));
 	}
 
 	if (char === "'") {
-		return again(open(progress, "single", 1));
+		return again(open({ progress, kind: "single", width: 1 }));
 	}
 
 	if (char === '"') {
-		return again(open(progress, "double", 1));
+		return again(open({ progress, kind: "double", width: 1 }));
 	}
 
 	if (char === backtick) {
-		return again(open(progress, "backtick", 1));
+		return again(open({ progress, kind: "backtick", width: 1 }));
 	}
 
 	if (frame.kind === "brace") {
 		if (char === "{") {
-			return again(open(progress, "brace", 1));
+			return again(open({ progress, kind: "brace", width: 1 }));
 		}
 
 		return again(char === "}" ? close(progress, 1) : move(progress, index + 1));
@@ -232,12 +256,17 @@ function readNestedRegion(
 	return null;
 }
 
-function readHereDocument(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-	mode: DelimiterMode,
-): DelimiterStep | null {
+function readHereDocument({
+	text,
+	progress,
+	frame,
+	mode,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+	readonly mode: DelimiterMode;
+}): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
 
@@ -257,37 +286,45 @@ function readHereDocument(
 			};
 
 			return again(
-				replace(
+				replace({
 					progress,
-					{ ...frame, hereDocs: [...(frame.hereDocs ?? []), request] },
-					header.end,
-				),
+					frame: { ...frame, hereDocs: [...(frame.hereDocs ?? []), request] },
+					index: header.end,
+				}),
 			);
 		}
 	}
 
 	if (char === "\n" && frame.hereDocs?.length) {
-		const ending = pendingHeredocEnd(text, index + 1, frame.hereDocs);
+		const ending = pendingHeredocEnd({
+			text,
+			start: index + 1,
+			requests: frame.hereDocs,
+		});
 
 		return ending === null
 			? done(null)
 			: again(
-					replace(
+					replace({
 						progress,
-						{ ...frame, hereDocs: [], commandStart: true },
-						ending,
-					),
+						frame: { ...frame, hereDocs: [], commandStart: true },
+						index: ending,
+					}),
 				);
 	}
 
 	return null;
 }
 
-function readExpression(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-): DelimiterStep | null {
+function readExpression({
+	text,
+	progress,
+	frame,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+}): DelimiterStep | null {
 	const { index } = progress;
 
 	if (frame.kind === "condition" && text.startsWith("]]", index)) {
@@ -299,7 +336,7 @@ function readExpression(
 	}
 
 	if (frame.kind !== "condition" && text.startsWith("[[", index)) {
-		return again(open(progress, "condition", 2));
+		return again(open({ progress, kind: "condition", width: 2 }));
 	}
 
 	if (
@@ -308,17 +345,21 @@ function readExpression(
 		frame.kind !== "patternParen" &&
 		frame.kind !== "arrayParen"
 	) {
-		return again(open(progress, "arithmetic", 2));
+		return again(open({ progress, kind: "arithmetic", width: 2 }));
 	}
 
 	return null;
 }
 
-function readParenthesis(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-): DelimiterStep | null {
+function readParenthesis({
+	text,
+	progress,
+	frame,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+}): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
 
@@ -333,21 +374,21 @@ function readParenthesis(
 				? "patternParen"
 				: "paren";
 
-		return again(open(progress, nested, 1));
+		return again(open({ progress, kind: nested, width: 1 }));
 	}
 
 	if (char === ")") {
 		return again(
 			phase === "pattern"
-				? replace(
+				? replace({
 						progress,
-						{
+						frame: {
 							...frame,
 							cases: [...frame.cases.slice(0, -1), "body"],
 							commandStart: true,
 						},
-						index + 1,
-					)
+						index: index + 1,
+					})
 				: close(progress, 1),
 		);
 	}
@@ -355,11 +396,15 @@ function readParenthesis(
 	return null;
 }
 
-function readShellSeparator(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-): DelimiterStep | null {
+function readShellSeparator({
+	text,
+	progress,
+	frame,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+}): DelimiterStep | null {
 	const { index } = progress;
 	const char = text[index];
 
@@ -384,21 +429,25 @@ function readShellSeparator(
 			text.startsWith(";|", index))
 	) {
 		return again(
-			replace(
+			replace({
 				progress,
-				{
+				frame: {
 					...frame,
 					cases: [...frame.cases.slice(0, -1), "pattern"],
 					commandStart: true,
 				},
-				index + 2,
-			),
+				index: index + 2,
+			}),
 		);
 	}
 
 	if (";\n|&".includes(char)) {
 		return again(
-			replace(progress, { ...frame, commandStart: true }, index + 1),
+			replace({
+				progress,
+				frame: { ...frame, commandStart: true },
+				index: index + 1,
+			}),
 		);
 	}
 
@@ -409,11 +458,15 @@ function readShellSeparator(
 	return null;
 }
 
-function readShellWord(
-	text: string,
-	progress: Progress,
-	frame: Frame,
-): DelimiterStep {
+function readShellWord({
+	text,
+	progress,
+	frame,
+}: {
+	readonly text: string;
+	readonly progress: Progress;
+	readonly frame: Frame;
+}): DelimiterStep {
 	const { index } = progress;
 
 	const end =
@@ -430,9 +483,9 @@ function readShellWord(
 	const word = text.slice(index, end);
 
 	return again(
-		replace(
+		replace({
 			progress,
-			{
+			frame: {
 				...frame,
 				cases: nextCases(frame, word),
 				commandStart: [
@@ -446,16 +499,20 @@ function readShellWord(
 					"!",
 				].includes(word),
 			},
-			end,
-		),
+			index: end,
+		}),
 	);
 }
 
-function readDelimiterStep(
-	text: string,
-	mode: DelimiterMode,
-	progress: Progress,
-): DelimiterStep {
+function readDelimiterStep({
+	text,
+	mode,
+	progress,
+}: {
+	readonly text: string;
+	readonly mode: DelimiterMode;
+	readonly progress: Progress;
+}): DelimiterStep {
 	const frame = progress.frames?.value;
 
 	if (!frame) return done(Math.min(progress.index, text.length));
@@ -463,24 +520,29 @@ function readDelimiterStep(
 	if (progress.index >= text.length) return done(null);
 
 	return (
-		readQuoteBoundary(text, progress, frame) ??
+		readQuoteBoundary({ text, progress, frame }) ??
 		readSubstitutionStart(text, progress) ??
-		readNestedRegion(text, progress, frame) ??
-		readHereDocument(text, progress, frame, mode) ??
-		readExpression(text, progress, frame) ??
-		readParenthesis(text, progress, frame) ??
-		readShellSeparator(text, progress, frame) ??
-		readShellWord(text, progress, frame)
+		readNestedRegion({ text, progress, frame }) ??
+		readHereDocument({ text, progress, frame, mode }) ??
+		readExpression({ text, progress, frame }) ??
+		readParenthesis({ text, progress, frame }) ??
+		readShellSeparator({ text, progress, frame }) ??
+		readShellWord({ text, progress, frame })
 	);
 }
 
 /** 対応する区切りまで字句領域を読み、終端の直後の位置を返す。EOFならnullを返す。 */
-export function delimitedEnd(
-	text: string,
-	start: number,
-	kind: DelimiterKind,
-	mode: DelimiterMode = "shell",
-): number | null {
+export function delimitedEnd({
+	text,
+	start,
+	kind,
+	mode = "shell",
+}: {
+	readonly text: string;
+	readonly start: number;
+	readonly kind: DelimiterKind;
+	readonly mode?: DelimiterMode;
+}): number | null {
 	const width =
 		kind === "arithmetic" || kind === "condition" || kind === "dollarSingle"
 			? 2
@@ -488,7 +550,7 @@ export function delimitedEnd(
 
 	return loop<Progress, number | null>(
 		{ index: start + width, frames: pushStack(frameOf(kind)) },
-		(progress) => readDelimiterStep(text, mode, progress),
+		(progress) => readDelimiterStep({ text, mode, progress }),
 	);
 }
 
@@ -499,9 +561,17 @@ export function hereDocDelimiter(
 	readonly delimiter: string;
 	readonly quoted: boolean;
 } {
-	return unquoteDelimiter(raw, stripTabs, (start) =>
-		delimitedEnd(raw, start + 1, "paren", "hereDocWord"),
-	);
+	return unquoteDelimiter({
+		raw,
+		stripTabs,
+		commandEnd: (start) =>
+			delimitedEnd({
+				text: raw,
+				start: start + 1,
+				kind: "paren",
+				mode: "hereDocWord",
+			}),
+	});
 }
 
 function skipHeaderWhitespace(text: string, start: number): number {
@@ -552,12 +622,12 @@ function headerWordEnd(text: string, start: number): number | null {
 			char === "$" &&
 			(text[index + 1] === "(" || text[index + 1] === "{")
 		) {
-			const end = delimitedEnd(
+			const end = delimitedEnd({
 				text,
-				index + 1,
-				text[index + 1] === "(" ? "paren" : "brace",
-				"hereDocWord",
-			);
+				start: index + 1,
+				kind: text[index + 1] === "(" ? "paren" : "brace",
+				mode: "hereDocWord",
+			});
 
 			return end === null ? done(null) : again({ ...scanState, index: end });
 		}

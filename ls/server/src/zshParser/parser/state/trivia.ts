@@ -2,11 +2,15 @@ import { again, done, loop } from "../../../util/loop";
 import { advanceState, currentToken } from "./cursor";
 import type { ParseState } from "./types";
 
-function skip(
-	parserState: ParseState,
-	comments: boolean,
-	lines: boolean,
-): ParseState {
+function skip({
+	parserState,
+	comments,
+	lines,
+}: {
+	readonly parserState: ParseState;
+	readonly comments: boolean;
+	readonly lines: boolean;
+}): ParseState {
 	return loop(parserState, (current) => {
 		const token = currentToken(current);
 		const trivia =
@@ -23,13 +27,13 @@ function skip(
 }
 
 export function skipTrivia(parserState: ParseState): ParseState {
-	return skip(parserState, true, false);
+	return skip({ parserState, comments: true, lines: false });
 }
 
 export function skipInlineTrivia(parserState: ParseState): ParseState {
-	return skip(parserState, false, false);
+	return skip({ parserState, comments: false, lines: false });
 }
 
 export function skipContinuedTrivia(parserState: ParseState): ParseState {
-	return skip(parserState, true, true);
+	return skip({ parserState, comments: true, lines: true });
 }

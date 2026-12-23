@@ -30,12 +30,17 @@ type DecodeProgress = {
 	readonly bytes: EncodedByte[];
 };
 
-function emit(
-	stepState: DecodeProgress,
-	text: string,
-	start: number,
-	end: number,
-): DecodeProgress {
+function emit({
+	stepState,
+	text,
+	start,
+	end,
+}: {
+	readonly stepState: DecodeProgress;
+	readonly text: string;
+	readonly start: number;
+	readonly end: number;
+}): DecodeProgress {
 	for (const char of text) {
 		const span = { start, end };
 		stepState.spans.push(span);
@@ -65,7 +70,12 @@ function flushBytes(stepState: DecodeProgress): DecodeProgress | null {
 
 				return {
 					offset: progress.offset + length,
-					stepState: emit(progress.stepState, char, first.start, last.end),
+					stepState: emit({
+						stepState: progress.stepState,
+						text: char,
+						start: first.start,
+						end: last.end,
+					}),
 				};
 			},
 			{ offset: 0, stepState },
@@ -125,7 +135,12 @@ function readLiteralEscape(
 
 	return current
 		? {
-				...emit(current, escaped.value, index, escaped.end),
+				...emit({
+					stepState: current,
+					text: escaped.value,
+					start: index,
+					end: escaped.end,
+				}),
 				index: escaped.end,
 			}
 		: null;
@@ -152,10 +167,16 @@ function readLiteralBackslash(
 			return { ...current, index: index + 3 };
 		}
 
-		return { ...emit(current, next, index, index + 2), index: index + 2 };
+		return {
+			...emit({ stepState: current, text: next, start: index, end: index + 2 }),
+			index: index + 2,
+		};
 	}
 
-	return { ...emit(current, char, index, index + 1), index: index + 1 };
+	return {
+		...emit({ stepState: current, text: char, start: index, end: index + 1 }),
+		index: index + 1,
+	};
 }
 
 function readLiteralCharacter(
@@ -192,7 +213,10 @@ function readLiteralCharacter(
 		return { ...current, index: index + 1, quote: char, contentEnd: index + 1 };
 	}
 
-	return { ...emit(current, char, index, index + 1), index: index + 1 };
+	return {
+		...emit({ stepState: current, text: char, start: index, end: index + 1 }),
+		index: index + 1,
+	};
 }
 
 /** UTF-16の各単位に対応する物理的な範囲を保ち、静的なシェルの引用を取り除く。 */

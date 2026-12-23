@@ -62,16 +62,20 @@ export function parseCompoundCommand({
 		const count = readWordNode(skipTrivia(advanceState(parserState)));
 
 		if (!isWord(currentToken(skipCommandTerm(count.parserState)), "do")) {
-			return parseShortRepeat(parserState, context, readBodyRedirects);
+			return parseShortRepeat({
+				parserState,
+				context,
+				redirects: readBodyRedirects,
+			});
 		}
 	}
 
-	const result = parseCompoundWithin(
+	const result = parseCompoundWithin({
 		parserState,
 		context,
-		readBodyRedirects,
+		redirects: readBodyRedirects,
 		closeWord,
-	);
+	});
 
 	if (result.node.close !== null || result.parserState.stopped) {
 		return result;
@@ -93,12 +97,12 @@ export function parseCompoundCommand({
 		tokens: [...parserState.tokens.slice(0, boundary), eof],
 		eof,
 	};
-	const recovered = parseCompoundWithin(
-		window,
+	const recovered = parseCompoundWithin({
+		parserState: window,
 		context,
-		readBodyRedirects,
+		redirects: readBodyRedirects,
 		closeWord,
-	);
+	});
 
 	return {
 		node: recovered.node,
@@ -140,11 +144,15 @@ function listFromCommand(command: CommandNode): ListNode {
 	};
 }
 
-function parseShortRepeat(
-	parserState: ParseState,
-	context: ParserContext,
-	redirects: boolean,
-): NodeResult<CompoundCommandNode> {
+function parseShortRepeat({
+	parserState,
+	context,
+	redirects,
+}: {
+	readonly parserState: ParseState;
+	readonly context: ParserContext;
+	readonly redirects: boolean;
+}): NodeResult<CompoundCommandNode> {
 	const keyword = currentToken(parserState);
 	const count = readWordNode(skipTrivia(advanceState(parserState)));
 	const result = parseCommand({
@@ -155,11 +163,11 @@ function parseShortRepeat(
 	const post = redirects
 		? readTrailingRedirects(result.parserState)
 		: { parserState: result.parserState, redirects: [] };
-	const tokens = tokenSlice(
-		post.parserState,
-		parserState.index,
-		post.parserState.index,
-	);
+	const tokens = tokenSlice({
+		parserState: post.parserState,
+		startIndex: parserState.index,
+		endIndexExclusive: post.parserState.index,
+	});
 
 	const headerRange = rangeFromTokens(tokens, keyword.range);
 	const range = enclosingRange(headerRange, [result.node, ...post.redirects]);
@@ -182,48 +190,63 @@ function parseShortRepeat(
 	};
 }
 
-function readCompoundContents(
-	parserState: ParseState,
-	context: ParserContext,
-	open: Token,
-	closeWord: string,
-): NodeResult<CompoundContents> {
+function readCompoundContents({
+	parserState,
+	context,
+	open,
+	closeWord,
+}: {
+	readonly parserState: ParseState;
+	readonly context: ParserContext;
+	readonly open: Token;
+	readonly closeWord: string;
+}): NodeResult<CompoundContents> {
 	switch (open.value) {
 		case "if":
-			return readIfBody(parserState, context, open);
+			return readIfBody({ parserState, context, open });
 		case "while":
-			return readLoopBody(parserState, context, "whileCommand");
+			return readLoopBody({ parserState, context, kind: "whileCommand" });
 		case "until":
-			return readLoopBody(parserState, context, "untilCommand");
+			return readLoopBody({ parserState, context, kind: "untilCommand" });
 		case "case":
 			return readCaseBody(parserState, context);
 		default:
-			return readIterationBody(parserState, context, open.value, closeWord);
+			return readIterationBody({
+				parserState,
+				context,
+				syntax: open.value,
+				closeWord,
+			});
 	}
 }
 
-function parseCompoundWithin(
-	parserState: ParseState,
-	context: ParserContext,
-	redirects: boolean,
-	closeWord: string,
-): NodeResult<CompoundCommandNode> {
+function parseCompoundWithin({
+	parserState,
+	context,
+	redirects,
+	closeWord,
+}: {
+	readonly parserState: ParseState;
+	readonly context: ParserContext;
+	readonly redirects: boolean;
+	readonly closeWord: string;
+}): NodeResult<CompoundCommandNode> {
 	const open = currentToken(parserState);
-	const contents = readCompoundContents(
-		advanceState(parserState),
+	const contents = readCompoundContents({
+		parserState: advanceState(parserState),
 		context,
 		open,
 		closeWord,
-	);
+	});
 	const close = takeKeyword(contents.parserState, closeWord);
 	const post = redirects
 		? readTrailingRedirects(close.parserState)
 		: { parserState: close.parserState, redirects: [] };
-	const tokens = tokenSlice(
-		post.parserState,
-		parserState.index,
-		post.parserState.index,
-	);
+	const tokens = tokenSlice({
+		parserState: post.parserState,
+		startIndex: parserState.index,
+		endIndexExclusive: post.parserState.index,
+	});
 
 	const headerRange = rangeFromTokens(tokens, open.range);
 	const range = enclosingRange(headerRange, post.redirects);

@@ -218,11 +218,15 @@ function collectDeclarations(
 	).sets;
 }
 
-function scopeUsage(
-	file: ZshFileHydration,
-	definition: FunctionDefinitionNode,
-	depth: number,
-): Usage {
+function scopeUsage({
+	file,
+	definition,
+	depth,
+}: {
+	readonly file: ZshFileHydration;
+	readonly definition: FunctionDefinitionNode;
+	readonly depth: number;
+}): Usage {
 	return {
 		definition,
 		depth,
@@ -272,12 +276,17 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
 	);
 }
 
-function enterFunctionScope(
-	file: ZshFileHydration,
-	previous: FactsProgress,
-	node: AstNode,
-	depth: number,
-): FactsProgress {
+function enterFunctionScope({
+	file,
+	previous,
+	node,
+	depth,
+}: {
+	readonly file: ZshFileHydration;
+	readonly previous: FactsProgress;
+	readonly node: AstNode;
+	readonly depth: number;
+}): FactsProgress {
 	const active = loop(previous.active, (scopes) => {
 		const last = scopes.at(-1);
 
@@ -290,11 +299,11 @@ function enterFunctionScope(
 			? {
 					...previous,
 					active: appendItems(active, { definition: node, depth }),
-					usages: setEntry(
-						previous.usages,
-						node,
-						scopeUsage(file, node, depth),
-					),
+					usages: setEntry({
+						map: previous.usages,
+						key: node,
+						value: scopeUsage({ file, definition: node, depth }),
+					}),
 				}
 			: { ...previous, active };
 
@@ -318,13 +327,18 @@ function argumentUsage(usage: Usage, node: AstNode): Usage {
 	return uncertain ? { ...words, uncertain: true } : words;
 }
 
-function collectNodeFacts(
-	file: ZshFileHydration,
-	previous: FactsProgress,
-	node: AstNode,
-	depth: number,
-): FactsProgress {
-	const scoped = enterFunctionScope(file, previous, node, depth);
+function collectNodeFacts({
+	file,
+	previous,
+	node,
+	depth,
+}: {
+	readonly file: ZshFileHydration;
+	readonly previous: FactsProgress;
+	readonly node: AstNode;
+	readonly depth: number;
+}): FactsProgress {
+	const scoped = enterFunctionScope({ file, previous, node, depth });
 
 	const current = scoped.active.at(-1);
 	const declared: FactsProgress =
@@ -343,11 +357,11 @@ function collectNodeFacts(
 
 	return {
 		...declared,
-		usages: setEntry(
-			declared.usages,
-			usage.definition,
-			argumentUsage(usage, node),
-		),
+		usages: setEntry({
+			map: declared.usages,
+			key: usage.definition,
+			value: argumentUsage(usage, node),
+		}),
 	};
 }
 
@@ -398,7 +412,7 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
 	};
 
 	const facts = foldAst(file.ast, initial, (previous, node, depth) => ({
-		traversal: collectNodeFacts(file, previous, node, depth),
+		traversal: collectNodeFacts({ file, previous, node, depth }),
 	}));
 
 	const base: readonly Diagnostics[] = [

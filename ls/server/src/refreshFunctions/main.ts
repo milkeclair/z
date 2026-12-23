@@ -47,7 +47,11 @@ export function refreshFunctionSnapshot({
 		documents: inputs,
 		changedPaths,
 	});
-	const open = documentSnapshots(inputs, hydrator, previous.documents);
+	const open = documentSnapshots({
+		documents: inputs,
+		hydrator,
+		previous: previous.documents,
+	});
 
 	if (previous.hydrator === hydrator && open === previous.documents) {
 		return previous;

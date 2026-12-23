@@ -50,11 +50,15 @@ const MAX_CODE_DEPTH = 32;
 const MAX_CODE_TEXT = 1024 * 1024;
 
 /** 内側の定義を公開索引へ加えず、表示位置だけを元のファイルへ対応付ける。 */
-function programTargets(
-	file: ZshFileHydration,
-	source: CodeSourceMap,
-	name: string,
-): FunctionTargets {
+function programTargets({
+	file,
+	source,
+	name,
+}: {
+	readonly file: ZshFileHydration;
+	readonly source: CodeSourceMap;
+	readonly name: string;
+}): FunctionTargets {
 	return new Map(
 		[...projectFileFunctions(file).targets].map(([key, targets]) => [
 			key,
@@ -112,7 +116,11 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
 	return syntax
 		.filter(
 			(diagnostic) =>
-				!ignored(controls, diagnostic.range.start.line, diagnostic.kind),
+				!ignored({
+					controls,
+					line: diagnostic.range.start.line,
+					code: diagnostic.kind,
+				}),
 		)
 		.map(
 			(diagnostic): Diagnostics => ({
@@ -152,22 +160,26 @@ function inheritedContext(
 	};
 }
 
-function expandArgument(
-	progress: AnalysisProgress,
-	argument: CodeArgument,
-	context: ExpansionContext,
-): AnalysisProgress {
+function expandArgument({
+	progress,
+	argument,
+	context,
+}: {
+	readonly progress: AnalysisProgress;
+	readonly argument: CodeArgument;
+	readonly context: ExpansionContext;
+}): AnalysisProgress {
 	const { current, root, maxDepth, complete, sourceMap, ignores } = context;
 
 	if (argument.kind === "limit" || current.depth >= maxDepth) {
 		const report =
 			complete &&
 			(!ignores ||
-				!ignored(
-					ignores,
-					argument.word.range.start.line,
-					"embedded-analysis-limit",
-				));
+				!ignored({
+					controls: ignores,
+					line: argument.word.range.start.line,
+					code: "embedded-analysis-limit",
+				}));
 
 		return report
 			? {
@@ -187,9 +199,13 @@ function expandArgument(
 			: progress;
 	}
 
-	const source = createSourceMap(argument.word, argument.source, sourceMap);
+	const source = createSourceMap({
+		word: argument.word,
+		literal: argument.source,
+		parent: sourceMap,
+	});
 	const localSource = sourceMap
-		? createSourceMap(argument.word, argument.source)
+		? createSourceMap({ word: argument.word, literal: argument.source })
 		: source;
 	const child = createZshFileHydration({
 		sourceFile: root.sourceFile,
@@ -206,7 +222,7 @@ function expandArgument(
 		prefix: argument.prefix,
 		source,
 		localSource,
-		targets: programTargets(child, source, root.file),
+		targets: programTargets({ file: child, source, name: root.file }),
 		parent: current.program,
 		complete: complete && !argument.source.unterminated,
 		depth: current.depth + 1,
@@ -234,16 +250,24 @@ function expandArgument(
 }
 
 /** 明示スタックと文字数上限を共有し、診断と編集に使う埋め込みASTを一度だけ生成する。 */
-export function analyzeEmbeddedCode(
-	snapshot: FunctionSnapshot,
-	file: ZshFileHydration,
-	calls: readonly SimpleCommandNode[],
-	context: ResolutionContext,
-	limits: {
+type AnalyzeEmbeddedCodeInput = {
+	readonly snapshot: FunctionSnapshot;
+	readonly file: ZshFileHydration;
+	readonly calls: readonly SimpleCommandNode[];
+	readonly context: ResolutionContext;
+	readonly limits?: {
 		readonly maxDepth?: number;
 		readonly maxText?: number;
-	} = {},
-): {
+	};
+};
+
+export function analyzeEmbeddedCode({
+	snapshot,
+	file,
+	calls,
+	context,
+	limits = {},
+}: AnalyzeEmbeddedCodeInput): {
 	readonly diagnostics: readonly Diagnostics[];
 	readonly programs: readonly CodeProgram[];
 } {
@@ -274,19 +298,19 @@ export function analyzeEmbeddedCode(
 		const sourceMap = current.program?.source;
 		const complete = current.program?.complete ?? true;
 		const ignores = sourceMap ? collectIgnoreControls(current.file) : undefined;
-		const analysis = analyzeCalls(
+		const analysis = analyzeCalls({
 			snapshot,
-			current.file,
-			current.calls,
-			current.context,
-			{
+			file: current.file,
+			commands: current.calls,
+			context: current.context,
+			options: {
 				scopes: current.scopes,
 				mapRange: sourceMap
 					? (range) => codeRange(sourceMap, range)
 					: undefined,
 				ignores,
 			},
-		);
+		});
 		const reported: AnalysisProgress = {
 			...stepState,
 			pending: stepState.pending.slice(0, -1),
@@ -310,13 +334,17 @@ export function analyzeEmbeddedCode(
 
 			return batch.arguments.reduce(
 				(previous, argument) =>
-					expandArgument(previous, argument, {
-						root: file,
-						current,
-						maxDepth,
-						sourceMap,
-						complete,
-						ignores,
+					expandArgument({
+						progress: previous,
+						argument,
+						context: {
+							root: file,
+							current,
+							maxDepth,
+							sourceMap,
+							complete,
+							ignores,
+						},
 					}),
 				bounded,
 			);

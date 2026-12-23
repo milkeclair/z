@@ -13,14 +13,22 @@ export type HereDocRequest = {
 	readonly stripTabs: boolean;
 };
 export { hereDocDelimiter } from "../delimiter";
-export function readHereDocuments(
-	cursor: Cursor,
-	requests: readonly HereDocRequest[],
-	sourceFile: string,
-) {
+export function readHereDocuments({
+	cursor,
+	requests,
+	sourceFile,
+}: {
+	readonly cursor: Cursor;
+	readonly requests: readonly HereDocRequest[];
+	readonly sourceFile: string;
+}) {
 	const result = requests.reduce(
 		(progress, request) => {
-			const parsed = readHereDocument(progress.cursor, request, sourceFile);
+			const parsed = readHereDocument({
+				cursor: progress.cursor,
+				request,
+				sourceFile,
+			});
 
 			return {
 				cursor: parsed.cursor,
@@ -42,17 +50,25 @@ export function readHereDocuments(
 	};
 }
 
-function readHereDocument(
-	cursor: Cursor,
-	request: HereDocRequest,
-	sourceFile: string,
-): {
+function readHereDocument({
+	cursor,
+	request,
+	sourceFile,
+}: {
+	readonly cursor: Cursor;
+	readonly request: HereDocRequest;
+	readonly sourceFile: string;
+}): {
 	readonly cursor: Cursor;
 	readonly tokens: readonly Token[];
 	readonly diagnostics: readonly LexerDiagnostic[];
 } {
 	const start = position(cursor);
-	const endingRange = hereDocEnd(cursor.text, start.offset, request);
+	const endingRange = hereDocEnd({
+		text: cursor.text,
+		start: start.offset,
+		request,
+	});
 	const delimiterStart = endingRange?.start ?? -1;
 	const delimiterEnd = endingRange?.end ?? cursor.text.length;
 	const bodyEnd = delimiterStart < 0 ? cursor.text.length : delimiterStart;

@@ -145,12 +145,12 @@ function appendLeadingLiteral(
 function createStringLiteral(segment: WordSegment): StringLiteralNode {
 	return {
 		kind: "stringLiteral",
-		range: rangeWithinText(
-			segment.range,
-			segment.text,
-			segment.start,
-			segment.end,
-		),
+		range: rangeWithinText({
+			range: segment.range,
+			text: segment.text,
+			startOffset: segment.start,
+			endOffset: segment.end,
+		}),
 		value: segment.text.slice(segment.start, segment.end),
 	};
 }

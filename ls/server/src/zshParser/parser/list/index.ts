@@ -20,28 +20,32 @@ export function parseList(
 ): NodeResult<ListNode> {
 	const context: ParserContext = {
 		parseNestedList: (nestedState, nestedEnd) =>
-			parseNestedList(nestedState, nestedEnd, context),
+			parseNestedList({ parserState: nestedState, isEnd: nestedEnd, context }),
 	};
 
-	return parseNestedList(parserState, isEnd, context);
+	return parseNestedList({ parserState, isEnd, context });
 }
 
-function parseNestedList(
-	parserState: ParseState,
-	isEnd: ListEnd,
-	context: ParserContext,
-): NodeResult<ListNode> {
+function parseNestedList({
+	parserState,
+	isEnd,
+	context,
+}: {
+	readonly parserState: ParseState;
+	readonly isEnd: ListEnd;
+	readonly context: ParserContext;
+}): NodeResult<ListNode> {
 	const startIndex = parserState.index;
 	const result = parseListItems({
 		parserState,
 		context,
 		isEnd,
 	});
-	const tokens = tokenSlice(
-		result.parserState,
+	const tokens = tokenSlice({
+		parserState: result.parserState,
 		startIndex,
-		result.parserState.index,
-	);
+		endIndexExclusive: result.parserState.index,
+	});
 
 	return {
 		node: {

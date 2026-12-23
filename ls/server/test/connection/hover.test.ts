@@ -353,7 +353,8 @@ describe("zHover", () => {
 			}
 
 			expect(
-				zCompletionResolve(item, request.snapshot).documentation,
+				zCompletionResolve({ result: item, snapshot: request.snapshot })
+					.documentation,
 			).toMatchObject({
 				value: expect.stringContaining("Local"),
 			});
@@ -580,7 +581,8 @@ describe("zHover", () => {
 			}
 
 			expect(
-				zCompletionResolve(item, request.snapshot).documentation,
+				zCompletionResolve({ result: item, snapshot: request.snapshot })
+					.documentation,
 			).toMatchObject({
 				value: expect.stringContaining("$behavior? [code | 'call_original']:"),
 			});

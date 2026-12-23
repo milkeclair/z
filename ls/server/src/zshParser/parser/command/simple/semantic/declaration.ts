@@ -78,7 +78,12 @@ function createDeclarationName(word: WordNode): readonly VariableNameNode[] {
 		return [
 			createVariableName({
 				value: word.raw,
-				range: rangeWithinText(word.range, word.raw, 0, word.raw.length),
+				range: rangeWithinText({
+					range: word.range,
+					text: word.raw,
+					startOffset: 0,
+					endOffset: word.raw.length,
+				}),
 			}),
 		];
 	} else {

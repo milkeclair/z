@@ -133,10 +133,13 @@ describe("decodeLiteral", () => {
 			}
 
 			const source = literalValue(decoded, 5);
-			const range = codeRange(createSourceMap(input.word, source), {
-				start: { offset: 0, line: 0, character: 0 },
-				end: { offset: 7, line: 0, character: 7 },
-			});
+			const range = codeRange(
+				createSourceMap({ word: input.word, literal: source }),
+				{
+					start: { offset: 0, line: 0, character: 0 },
+					end: { offset: 7, line: 0, character: 7 },
+				},
+			);
 
 			expect(input.content.slice(range.start.offset, range.end.offset)).toBe(
 				"missing",
@@ -153,10 +156,13 @@ describe("decodeLiteral", () => {
 			}
 
 			const start = decoded.text.indexOf("missing");
-			const range = codeRange(createSourceMap(input.word, decoded), {
-				start: { offset: start, line: 1, character: 0 },
-				end: { offset: start + 7, line: 1, character: 7 },
-			});
+			const range = codeRange(
+				createSourceMap({ word: input.word, literal: decoded }),
+				{
+					start: { offset: start, line: 1, character: 0 },
+					end: { offset: start + 7, line: 1, character: 7 },
+				},
+			);
 
 			expect(input.content.slice(range.start.offset, range.end.offset)).toBe(
 				String.raw`\x6dissing`,

@@ -82,7 +82,11 @@ function readArithmeticHeader(parserState: ParseState): LoopHeader {
 				? findLineBoundary(parserState.tokens, parserState.index + 1)
 				: end + 1,
 	};
-	const tokens = tokenSlice(current, start, current.index);
+	const tokens = tokenSlice({
+		parserState: current,
+		startIndex: start,
+		endIndexExclusive: current.index,
+	});
 
 	const arithmetic: ArithmeticExpansionNode = {
 		kind: "arithmeticExpansion",
@@ -211,12 +215,17 @@ function readVariableHeader(
 	return { ...base, parserState: next, words: values.words };
 }
 
-export function readIterationBody(
-	parserState: ParseState,
-	context: ParserContext,
-	syntax: string,
-	closeWord: string,
-): NodeResult<CompoundContents> {
+export function readIterationBody({
+	parserState,
+	context,
+	syntax,
+	closeWord,
+}: {
+	readonly parserState: ParseState;
+	readonly context: ParserContext;
+	readonly syntax: string;
+	readonly closeWord: string;
+}): NodeResult<CompoundContents> {
 	const current = skipTrivia(parserState);
 	const header =
 		syntax === "repeat"
@@ -280,7 +289,7 @@ function arithmeticSeparatorCount(text: string): number {
 						: "paren";
 
 			return again({
-				index: delimitedEnd(text, index + 1, kind) ?? text.length,
+				index: delimitedEnd({ text, start: index + 1, kind }) ?? text.length,
 				count,
 			});
 		}
@@ -301,7 +310,7 @@ function arithmeticSeparatorCount(text: string): number {
 							: "backtick";
 
 			return again({
-				index: delimitedEnd(text, index, kind) ?? text.length,
+				index: delimitedEnd({ text, start: index, kind }) ?? text.length,
 				count,
 			});
 		}

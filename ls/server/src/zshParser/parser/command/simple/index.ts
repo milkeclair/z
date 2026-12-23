@@ -36,11 +36,11 @@ export function parseSimpleCommand(
 		arguments: [],
 		redirects: [],
 	});
-	const tokens = tokenSlice(
-		accumulator.parserState,
-		accumulator.startIndex,
-		accumulator.syntaxEndIndex,
-	);
+	const tokens = tokenSlice({
+		parserState: accumulator.parserState,
+		startIndex: accumulator.startIndex,
+		endIndexExclusive: accumulator.syntaxEndIndex,
+	});
 
 	return {
 		node: {

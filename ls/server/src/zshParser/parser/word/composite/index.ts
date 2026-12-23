@@ -18,24 +18,29 @@ type BodyResult = {
 	readonly diagnostics: readonly ParserDiagnostic[];
 };
 
-function readSubstitutionBody(
-	raw: string,
-	range: SourceRange,
-	parserState: ParseState,
-	comments: CommentContext,
-): BodyResult {
+function readSubstitutionBody({
+	raw,
+	range,
+	parserState,
+	comments,
+}: {
+	readonly raw: string;
+	readonly range: SourceRange;
+	readonly parserState: ParseState;
+	readonly comments: CommentContext;
+}): BodyResult {
 	const prefix = raw.charCodeAt(0) === 96 ? 1 : 2;
 	const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ")");
 	const content = raw.slice(prefix, closed ? -1 : undefined);
 	const lexed = Lexer.tokenize(content, { sourceFile: parserState.sourceFile });
 	const tokens = lexed.tokens.map((token) => ({
 		...token,
-		range: rangeWithinText(
+		range: rangeWithinText({
 			range,
-			raw,
-			token.range.start.offset + prefix,
-			token.range.end.offset + prefix,
-		),
+			text: raw,
+			startOffset: token.range.start.offset + prefix,
+			endOffset: token.range.end.offset + prefix,
+		}),
 		hereDoc: token.hereDoc
 			? {
 					...token.hereDoc,
@@ -58,12 +63,12 @@ function readSubstitutionBody(
 			kind: "unexpectedToken",
 			message: diagnostic.message,
 			sourceFile: parserState.sourceFile,
-			range: rangeWithinText(
+			range: rangeWithinText({
 				range,
-				raw,
-				diagnostic.range.start.offset + prefix,
-				diagnostic.range.end.offset + prefix,
-			),
+				text: raw,
+				startOffset: diagnostic.range.start.offset + prefix,
+				endOffset: diagnostic.range.end.offset + prefix,
+			}),
 		}),
 	);
 	const closing: readonly ParserDiagnostic[] = closed
@@ -103,12 +108,12 @@ export function readWordNode(parserState: ParseState): NodeResult<WordNode> {
 				return { ...previous, parts: appendItems(previous.parts, part) };
 			}
 
-			const body = readSubstitutionBody(
-				part.raw,
-				part.range,
+			const body = readSubstitutionBody({
+				raw: part.raw,
+				range: part.range,
 				parserState,
-				previous.comments,
-			);
+				comments: previous.comments,
+			});
 
 			return {
 				parts: appendItems(previous.parts, { ...part, body: body.body }),

@@ -11,11 +11,15 @@ import type {
 	Token,
 } from "../../../src/zshParser/lexer";
 
-export function astContractViolations(
-	ast: FileNode,
-	tokens: readonly Token[],
-	source: string,
-): readonly string[] {
+export function astContractViolations({
+	ast,
+	tokens,
+	source,
+}: {
+	readonly ast: FileNode;
+	readonly tokens: readonly Token[];
+	readonly source: string;
+}): readonly string[] {
 	const lines = [
 		0,
 		...numberRange(0, source.length)

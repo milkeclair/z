@@ -197,11 +197,15 @@ function readDelimiterBackslash(
 	};
 }
 
-function readDelimiterCharacter(
-	raw: string,
-	commandEnd: (start: number) => number | null,
-	scanState: DelimiterProgress,
-): DelimiterProgress {
+function readDelimiterCharacter({
+	raw,
+	commandEnd,
+	scanState,
+}: {
+	readonly raw: string;
+	readonly commandEnd: (start: number) => number | null;
+	readonly scanState: DelimiterProgress;
+}): DelimiterProgress {
 	const { index, quote } = scanState;
 	const char = raw[index];
 
@@ -265,11 +269,15 @@ function readDelimiterCharacter(
 }
 
 /** 展開を文字列のまま保ち、ヒアドキュメントの終端名から引用を取り除く。 */
-export function unquoteDelimiter(
-	raw: string,
-	stripTabs: boolean,
-	commandEnd: (start: number) => number | null,
-): {
+export function unquoteDelimiter({
+	raw,
+	stripTabs,
+	commandEnd,
+}: {
+	readonly raw: string;
+	readonly stripTabs: boolean;
+	readonly commandEnd: (start: number) => number | null;
+}): {
 	readonly delimiter: string;
 	readonly quoted: boolean;
 } {
@@ -285,7 +293,7 @@ export function unquoteDelimiter(
 		(scanState) =>
 			scanState.index >= raw.length
 				? done(flushDelimiter(scanState))
-				: again(readDelimiterCharacter(raw, commandEnd, scanState)),
+				: again(readDelimiterCharacter({ raw, commandEnd, scanState })),
 	);
 
 	return {
@@ -308,11 +316,15 @@ type LogicalLine = {
 	readonly physicalStart: boolean;
 };
 
-function logicalLine(
-	text: string,
-	start: number,
-	request: HereDocRequest,
-): LogicalLine {
+function logicalLine({
+	text,
+	start,
+	request,
+}: {
+	readonly text: string;
+	readonly start: number;
+	readonly request: HereDocRequest;
+}): LogicalLine {
 	return loop<LogicalLine, LogicalLine>(
 		{ index: start, line: "", physicalStart: true },
 		(scanState) => {
@@ -350,11 +362,15 @@ function logicalLine(
 }
 
 /** ソース全文を保ちながら、論理的な終端行に対応する物理的な範囲を見つける。 */
-export function hereDocEnd(
-	text: string,
-	start: number,
-	request: HereDocRequest,
-): {
+export function hereDocEnd({
+	text,
+	start,
+	request,
+}: {
+	readonly text: string;
+	readonly start: number;
+	readonly request: HereDocRequest;
+}): {
 	readonly start: number;
 	readonly end: number;
 } | null {
@@ -369,7 +385,7 @@ export function hereDocEnd(
 			return done(null);
 		}
 
-		const line = logicalLine(text, index, request);
+		const line = logicalLine({ text, start: index, request });
 		const next =
 			text[line.index] === "\r" && text[line.index + 1] === "\n"
 				? line.index + 2

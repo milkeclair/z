@@ -154,11 +154,15 @@ function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {
 	return previous.arguments[0] ? literalWord(previous.arguments[0]) : null;
 }
 
-function aliasArgument(
-	target: FunctionTarget,
-	cursor: Cursor,
-	name: string,
-): FuncArg | null {
+function aliasArgument({
+	target,
+	cursor,
+	name,
+}: {
+	readonly target: FunctionTarget;
+	readonly cursor: Cursor;
+	readonly name: string;
+}): FuncArg | null {
 	const allowed = new Set(cursor.path);
 
 	type AliasState = {
@@ -264,11 +268,11 @@ export function parameterArgument(
 						(index > 0 && char >= "0" && char <= "9"),
 				);
 
-			return identifier ? aliasArgument(target, cursor, name) : null;
+			return identifier ? aliasArgument({ target, cursor, name }) : null;
 		}
 
 		if (node.kind === "variableReference") {
-			return aliasArgument(target, cursor, node.name.value);
+			return aliasArgument({ target, cursor, name: node.name.value });
 		}
 	}
 

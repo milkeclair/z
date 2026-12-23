@@ -58,7 +58,10 @@ describe("codeOffset", () => {
 					throw new Error("literal required");
 				}
 
-				const source = createSourceMap(word, literalValue(decoded, 5));
+				const source = createSourceMap({
+					word,
+					literal: literalValue(decoded, 5),
+				});
 				const point = content.indexOf("'") + 1;
 
 				expect(codeOffset(source, point)).toBe(0);
@@ -83,7 +86,10 @@ describe("codeOffset", () => {
 				throw new Error("literal required");
 			}
 
-			const source = createSourceMap(word, literalValue(decoded, 5));
+			const source = createSourceMap({
+				word,
+				literal: literalValue(decoded, 5),
+			});
 			const start = content.indexOf("\\x67");
 
 			expect(codeOffset(source, start)).toBe(0);
@@ -134,7 +140,11 @@ function mappingCases() {
 			const value = literalValue(decoded, 5);
 
 			return {
-				source: createSourceMap(word, value, previous.source),
+				source: createSourceMap({
+					word,
+					literal: value,
+					parent: previous.source,
+				}),
 				file: createZshFileHydration({
 					sourceFile: "x",
 					file: "x",
@@ -173,7 +183,7 @@ function quoteCases() {
 			throw new Error("literal required");
 		}
 
-		const source = createSourceMap(word, literalValue(decoded, 5));
+		const source = createSourceMap({ word, literal: literalValue(decoded, 5) });
 		const range = {
 			start: { offset: 0, line: 0, character: 0 },
 			end: { offset: 5, line: 0, character: 5 },

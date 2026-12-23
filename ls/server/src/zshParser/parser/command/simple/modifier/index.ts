@@ -76,11 +76,11 @@ function readPrecommandOptions({
 
 	return loop<typeof initial, OptionsResult>(initial, (progress) => {
 		const candidate = skipInlineTrivia(progress.current);
-		const option = createPrecommandOption(
+		const option = createPrecommandOption({
 			type,
-			currentToken(candidate),
-			candidate,
-		);
+			token: currentToken(candidate),
+			parserState: candidate,
+		});
 
 		return option
 			? again({
@@ -91,11 +91,15 @@ function readPrecommandOptions({
 	});
 }
 
-function createPrecommandOption(
-	type: PrecommandModifierType,
-	token: Token,
-	parserState: ParseState,
-): NodeResult<OptionNode> | null {
+function createPrecommandOption({
+	type,
+	token,
+	parserState,
+}: {
+	readonly type: PrecommandModifierType;
+	readonly token: Token;
+	readonly parserState: ParseState;
+}): NodeResult<OptionNode> | null {
 	if (token.kind !== "word") {
 		return null;
 	} else if (type === "command" && isCommandOption(token.value)) {

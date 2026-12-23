@@ -101,12 +101,17 @@ function finishSection(
 	}
 }
 
-function readComment(
-	docState: DocumentationProgress,
-	comment: CommentNode,
-	source: string,
-	options: HydrationOptions,
-): DocumentationProgress {
+function readComment({
+	docState,
+	comment,
+	source,
+	options,
+}: {
+	readonly docState: DocumentationProgress;
+	readonly comment: CommentNode;
+	readonly source: string;
+	readonly options: HydrationOptions;
+}): DocumentationProgress {
 	const info = commentPayload(comment);
 	const payload = info.text;
 	const header = sectionHeader(payload);
@@ -219,7 +224,7 @@ export function parseFunctionDocumentation(
 		section: null,
 	};
 	const parsed = block.comments.reduce(
-		(docState, comment) => readComment(docState, comment, source, options),
+		(docState, comment) => readComment({ docState, comment, source, options }),
 		initial,
 	);
 	const result = finishSection(parsed, source);

@@ -23,11 +23,15 @@ function sourcePath(uri: string): string | null {
 	}
 }
 
-function snapshotForDocument(
-	document: TextDocument,
-	hydrator: ZshHydrator,
-	previous: DocumentSnapshots,
-): readonly (readonly [string, DocumentSnapshot])[] {
+function snapshotForDocument({
+	document,
+	hydrator,
+	previous,
+}: {
+	readonly document: TextDocument;
+	readonly hydrator: ZshHydrator;
+	readonly previous: DocumentSnapshots;
+}): readonly (readonly [string, DocumentSnapshot])[] {
 	const sourceFile = sourcePath(document.uri);
 
 	if (!sourceFile?.endsWith(".zsh")) {
@@ -74,14 +78,18 @@ function snapshotForDocument(
 	];
 }
 
-export function documentSnapshots(
-	documents: readonly TextDocument[],
-	hydrator: ZshHydrator,
-	previous: DocumentSnapshots,
-): DocumentSnapshots {
+export function documentSnapshots({
+	documents,
+	hydrator,
+	previous,
+}: {
+	readonly documents: readonly TextDocument[];
+	readonly hydrator: ZshHydrator;
+	readonly previous: DocumentSnapshots;
+}): DocumentSnapshots {
 	const next: DocumentSnapshots = new Map(
 		documents.flatMap((document) =>
-			snapshotForDocument(document, hydrator, previous),
+			snapshotForDocument({ document, hydrator, previous }),
 		),
 	);
 

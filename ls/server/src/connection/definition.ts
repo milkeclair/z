@@ -16,12 +16,12 @@ export function zDefinition({
 		return null;
 	}
 
-	const cursor = cursorAt(
+	const cursor = cursorAt({
 		snapshot,
 		document,
-		document.offsetAt(params.position),
+		inputOffset: document.offsetAt(params.position),
 		programs,
-	);
+	});
 	const match = cursor && targetAtName(snapshot, cursor);
 
 	return match

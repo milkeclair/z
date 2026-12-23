@@ -492,17 +492,20 @@ function cursorCases() {
 			throw new Error("completion required");
 		}
 
-		const resolved = zCompletionResolve(item, request.snapshot);
+		const resolved = zCompletionResolve({
+			result: item,
+			snapshot: request.snapshot,
+		});
 
 		expect(item.documentation).toBeUndefined();
 		expect(resolved.documentation).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
 		expect(
-			zCompletionResolve(
-				{ label: "greet", data: { uri: 1 } },
-				request.snapshot,
-			),
+			zCompletionResolve({
+				result: { label: "greet", data: { uri: 1 } },
+				snapshot: request.snapshot,
+			}),
 		).toEqual({
 			label: "greet",
 			data: { uri: 1 },
@@ -527,7 +530,7 @@ function cachedCases() {
 			zSignatureHelp(request);
 
 			if (item) {
-				zCompletionResolve(item, request.snapshot);
+				zCompletionResolve({ result: item, snapshot: request.snapshot });
 			}
 		}
 

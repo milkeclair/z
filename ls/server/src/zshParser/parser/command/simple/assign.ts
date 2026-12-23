@@ -14,12 +14,12 @@ export function assignmentFromWord(word: WordNode): AssignNode | null {
 	} else {
 		const name = createVariableName({
 			value: word.raw.slice(parts.nameStart, parts.nameEnd),
-			range: rangeWithinText(
-				word.range,
-				word.raw,
-				parts.nameStart,
-				parts.nameEnd,
-			),
+			range: rangeWithinText({
+				range: word.range,
+				text: word.raw,
+				startOffset: parts.nameStart,
+				endOffset: parts.nameEnd,
+			}),
 		});
 		const subscript = createSubscriptWord({
 			word,

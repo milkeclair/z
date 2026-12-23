@@ -33,7 +33,15 @@ function readObject(value: unknown, key: string): UnknownRecord {
 	return isRecord(child) ? child : {};
 }
 
-function readString(value: unknown, key: string, defaultValue: string): string {
+function readString({
+	value,
+	key,
+	defaultValue,
+}: {
+	readonly value: unknown;
+	readonly key: string;
+	readonly defaultValue: string;
+}): string {
 	if (!isRecord(value)) {
 		return defaultValue;
 	}
@@ -43,11 +51,15 @@ function readString(value: unknown, key: string, defaultValue: string): string {
 	return typeof child === "string" ? child : defaultValue;
 }
 
-function readBoolean(
-	value: unknown,
-	key: string,
-	defaultValue: boolean,
-): boolean {
+function readBoolean({
+	value,
+	key,
+	defaultValue,
+}: {
+	readonly value: unknown;
+	readonly key: string;
+	readonly defaultValue: boolean;
+}): boolean {
 	if (!isRecord(value)) {
 		return defaultValue;
 	}
@@ -61,13 +73,13 @@ export function initializationSettings(value: unknown): ZLsSettings {
 	const completion = readObject(value, "completion");
 
 	return {
-		zPath: readString(value, "zPath", DEFAULT_Z_PATH),
+		zPath: readString({ value, key: "zPath", defaultValue: DEFAULT_Z_PATH }),
 		completion: {
-			showPrivateFunctions: readBoolean(
-				completion,
-				"showPrivateFunctions",
-				SHOW_PRIVATE_DEFAULT,
-			),
+			showPrivateFunctions: readBoolean({
+				value: completion,
+				key: "showPrivateFunctions",
+				defaultValue: SHOW_PRIVATE_DEFAULT,
+			}),
 		},
 	};
 }

@@ -45,11 +45,15 @@ function formatArgument(
 	return `- \`$${argName}${optional}${annotation}:\` ${description}`;
 }
 
-function commentMarkdown(
-	comment: Result,
-	funcName: string,
-	args: readonly FuncArg[] = [],
-): string {
+function commentMarkdown({
+	comment,
+	funcName,
+	args = [],
+}: {
+	readonly comment: Result;
+	readonly funcName: string;
+	readonly args?: readonly FuncArg[];
+}): string {
 	const description = comment.description
 		? [...comment.description.split("\n").map((line) => line + "  "), ""]
 		: [];

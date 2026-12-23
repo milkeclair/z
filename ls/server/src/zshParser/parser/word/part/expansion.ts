@@ -21,22 +21,22 @@ export function readExpansion(
 ): ExpansionReadResult | null {
 	if (parserState.text.charCodeAt(parserState.index) === 96) {
 		const end =
-			delimitedEnd(
-				parserState.text.slice(0, parserState.end),
-				parserState.index,
-				"backtick",
-			) ?? parserState.end;
+			delimitedEnd({
+				text: parserState.text.slice(0, parserState.end),
+				start: parserState.index,
+				kind: "backtick",
+			}) ?? parserState.end;
 
 		return {
 			node: createExpansionNode({
 				kind: "commandSubstitution",
 				raw: parserState.text.slice(parserState.index, end),
-				range: rangeWithinText(
-					parserState.range,
-					parserState.text,
-					parserState.index,
-					end,
-				),
+				range: rangeWithinText({
+					range: parserState.range,
+					text: parserState.text,
+					startOffset: parserState.index,
+					endOffset: end,
+				}),
 				readBody: parserState.readBody,
 			}),
 			nextIndex: end,
@@ -51,18 +51,18 @@ export function readExpansion(
 			parserState.processStarts?.has(parserState.index))
 	) {
 		const end =
-			delimitedEnd(
-				parserState.text.slice(0, parserState.end),
-				parserState.index + 1,
-				"paren",
-			) ?? parserState.end;
+			delimitedEnd({
+				text: parserState.text.slice(0, parserState.end),
+				start: parserState.index + 1,
+				kind: "paren",
+			}) ?? parserState.end;
 		const raw = parserState.text.slice(parserState.index, end);
-		const range = rangeWithinText(
-			parserState.range,
-			parserState.text,
-			parserState.index,
-			end,
-		);
+		const range = rangeWithinText({
+			range: parserState.range,
+			text: parserState.text,
+			startOffset: parserState.index,
+			endOffset: end,
+		});
 
 		return {
 			node: {
@@ -109,12 +109,12 @@ function readParameterExpansion(
 		node: createExpansionNode({
 			readBody: parserState.readBody,
 			kind: "parameterExpansion",
-			range: rangeWithinText(
-				parserState.range,
-				parserState.text,
-				parserState.index,
-				end,
-			),
+			range: rangeWithinText({
+				range: parserState.range,
+				text: parserState.text,
+				startOffset: parserState.index,
+				endOffset: end,
+			}),
 			raw: parserState.text.slice(parserState.index, end),
 		}),
 		nextIndex: end,
@@ -125,22 +125,22 @@ function readArithmeticExpansion(
 	parserState: WordPartState,
 ): ExpansionReadResult {
 	const end =
-		delimitedEnd(
-			parserState.text.slice(0, parserState.end),
-			parserState.index + 1,
-			"arithmetic",
-		) ?? parserState.end;
+		delimitedEnd({
+			text: parserState.text.slice(0, parserState.end),
+			start: parserState.index + 1,
+			kind: "arithmetic",
+		}) ?? parserState.end;
 
 	return {
 		node: createExpansionNode({
 			readBody: parserState.readBody,
 			kind: "arithmeticExpansion",
-			range: rangeWithinText(
-				parserState.range,
-				parserState.text,
-				parserState.index,
-				end,
-			),
+			range: rangeWithinText({
+				range: parserState.range,
+				text: parserState.text,
+				startOffset: parserState.index,
+				endOffset: end,
+			}),
 			raw: parserState.text.slice(parserState.index, end),
 		}),
 		nextIndex: end,
@@ -163,12 +163,12 @@ function readCommandSubstitution(
 		node: createExpansionNode({
 			readBody: parserState.readBody,
 			kind: "commandSubstitution",
-			range: rangeWithinText(
-				parserState.range,
-				parserState.text,
-				parserState.index,
-				end,
-			),
+			range: rangeWithinText({
+				range: parserState.range,
+				text: parserState.text,
+				startOffset: parserState.index,
+				endOffset: end,
+			}),
 			raw: parserState.text.slice(parserState.index, end),
 		}),
 		nextIndex: end,
@@ -187,7 +187,7 @@ function findMatchingCharacter({
 	readonly open: string;
 }): number | null {
 	const kind = open === LeftBrace ? "brace" : "paren";
-	const end = delimitedEnd(text.slice(0, max), index, kind);
+	const end = delimitedEnd({ text: text.slice(0, max), start: index, kind });
 
 	return end === null ? null : end - 1;
 }
@@ -207,23 +207,23 @@ function readVariableReference(
 		});
 		const name = createVariableName({
 			value: parserState.text.slice(nameStart, nameEnd),
-			range: rangeWithinText(
-				parserState.range,
-				parserState.text,
-				nameStart,
-				nameEnd,
-			),
+			range: rangeWithinText({
+				range: parserState.range,
+				text: parserState.text,
+				startOffset: nameStart,
+				endOffset: nameEnd,
+			}),
 		});
 
 		return {
 			node: {
 				kind: "variableReference",
-				range: rangeWithinText(
-					parserState.range,
-					parserState.text,
-					parserState.index,
-					nameEnd,
-				),
+				range: rangeWithinText({
+					range: parserState.range,
+					text: parserState.text,
+					startOffset: parserState.index,
+					endOffset: nameEnd,
+				}),
 				sigil: "$",
 				name,
 			} satisfies VariableReferenceNode,
@@ -249,12 +249,12 @@ function readSpecialParameter(
 			node: createExpansionNode({
 				readBody: parserState.readBody,
 				kind: "parameterExpansion",
-				range: rangeWithinText(
-					parserState.range,
-					parserState.text,
-					parserState.index,
-					end,
-				),
+				range: rangeWithinText({
+					range: parserState.range,
+					text: parserState.text,
+					startOffset: parserState.index,
+					endOffset: end,
+				}),
 				raw: parserState.text.slice(parserState.index, end),
 			}),
 			nextIndex: end,

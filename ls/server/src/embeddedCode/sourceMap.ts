@@ -19,11 +19,15 @@ export type CodeSourceMap = {
 };
 
 /** 入れ子の位置対応を元の単語内のオフセットへ平坦化し、変換関数の再帰的な連鎖を避ける。 */
-export function createSourceMap(
-	word: WordNode,
-	literal: DecodedLiteral,
-	parent?: CodeSourceMap,
-): CodeSourceMap {
+export function createSourceMap({
+	word,
+	literal,
+	parent,
+}: {
+	readonly word: WordNode;
+	readonly literal: DecodedLiteral;
+	readonly parent?: CodeSourceMap;
+}): CodeSourceMap {
 	if (parent) {
 		const spans = literal.spans.map((span) => {
 			const start = word.range.start.offset + span.start;
@@ -143,9 +147,13 @@ export function codeRanges(
 			if (last && span.start <= last.end) {
 				return again({
 					index: progress.index + 1,
-					spans: replaceItem(progress.spans, -1, {
-						...last,
-						end: Math.max(last.end, span.end),
+					spans: replaceItem({
+						values: progress.spans,
+						index: -1,
+						value: {
+							...last,
+							end: Math.max(last.end, span.end),
+						},
 					}),
 				});
 			}

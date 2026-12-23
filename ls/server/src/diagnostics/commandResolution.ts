@@ -9,11 +9,15 @@ export type ResolutionContext = Declarations & {
 	readonly projectRoot: string;
 };
 
-export function isAliasReference(
-	name: string,
-	word: WordNode,
-	context: ResolutionContext,
-): boolean {
+export function isAliasReference({
+	name,
+	word,
+	context,
+}: {
+	readonly name: string;
+	readonly word: WordNode;
+	readonly context: ResolutionContext;
+}): boolean {
 	if (word.quoted || word.raw !== name) {
 		return false;
 	}
@@ -63,11 +67,15 @@ function isExecutablePath(
 	}
 }
 
-export function isKnownCommand(
-	name: string,
-	command: SimpleCommandNode,
-	context: ResolutionContext,
-): boolean | null {
+export function isKnownCommand({
+	name,
+	command,
+	context,
+}: {
+	readonly name: string;
+	readonly command: SimpleCommandNode;
+	readonly context: ResolutionContext;
+}): boolean | null {
 	const environment = context.environment;
 
 	if (environment.kind !== "available") {

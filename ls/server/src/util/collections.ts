@@ -25,11 +25,15 @@ export function appendItems<Value>(
 	return [...values, ...added];
 }
 
-export function replaceItem<Value>(
-	values: readonly Value[],
-	index: number,
-	value: Value,
-): readonly Value[] {
+export function replaceItem<Value>({
+	values,
+	index,
+	value,
+}: {
+	readonly values: readonly Value[];
+	readonly index: number;
+	readonly value: Value;
+}): readonly Value[] {
 	return values.with(index, value);
 }
 
@@ -43,11 +47,15 @@ export function makeSet<Value>(values?: Iterable<Value>): ReadonlySet<Value> {
 	return new Set(values);
 }
 
-export function setEntry<Key, Value>(
-	map: ReadonlyMap<Key, Value>,
-	key: Key,
-	value: Value,
-): ReadonlyMap<Key, Value> {
+export function setEntry<Key, Value>({
+	map,
+	key,
+	value,
+}: {
+	readonly map: ReadonlyMap<Key, Value>;
+	readonly key: Key;
+	readonly value: Value;
+}): ReadonlyMap<Key, Value> {
 	return produce(map, (draft) => {
 		draft.set(castDraft(key), castDraft(value));
 	});

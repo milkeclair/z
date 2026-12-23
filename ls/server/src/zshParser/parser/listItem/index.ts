@@ -19,11 +19,11 @@ export function parseListItem({
 		context,
 	});
 	const terminator = readListTerminator(skipTrivia(sublist.parserState));
-	const tokens = tokenSlice(
-		terminator.parserState,
+	const tokens = tokenSlice({
+		parserState: terminator.parserState,
 		startIndex,
-		terminator.parserState.index,
-	);
+		endIndexExclusive: terminator.parserState.index,
+	});
 
 	return {
 		node: {

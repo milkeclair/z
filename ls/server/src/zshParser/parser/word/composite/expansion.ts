@@ -59,11 +59,11 @@ export function readFollowingExpansion(
 		return null;
 	}
 
-	const endIndex = delimitedTokenEnd(
+	const endIndex = delimitedTokenEnd({
 		tokens,
-		index + 1,
-		delimiterForOperator(next.operatorKind),
-	);
+		index: index + 1,
+		kind: delimiterForOperator(next.operatorKind),
+	});
 
 	return endIndex === null
 		? null
@@ -83,23 +83,27 @@ export function nestedOperatorEnd({
 	readonly startOperatorKind: NonNullable<Token["operatorKind"]>;
 	readonly endOperatorKind: NonNullable<Token["operatorKind"]>;
 }): number | null {
-	return delimitedTokenEnd(
+	return delimitedTokenEnd({
 		tokens,
 		index,
-		lexicalKind ?? delimiterForOperator(startOperatorKind),
-	);
+		kind: lexicalKind ?? delimiterForOperator(startOperatorKind),
+	});
 }
 
-function delimitedTokenEnd(
-	tokens: readonly Token[],
-	index: number,
-	kind: DelimiterKind,
-): number | null {
+function delimitedTokenEnd({
+	tokens,
+	index,
+	kind,
+}: {
+	readonly tokens: readonly Token[];
+	readonly index: number;
+	readonly kind: DelimiterKind;
+}): number | null {
 	const text = tokens
 		.slice(index)
 		.map((token) => token.value)
 		.join("");
-	const end = delimitedEnd(text, 0, kind);
+	const end = delimitedEnd({ text, start: 0, kind });
 
 	if (end === null) {
 		return null;

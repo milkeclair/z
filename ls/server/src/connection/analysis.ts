@@ -3,11 +3,15 @@ export type PendingAnalysis = {
 	readonly changedPaths: readonly string[] | undefined;
 };
 
-export function queueAnalysis(
-	previous: PendingAnalysis | null,
-	changedPaths: readonly string[] | undefined,
-	now: number,
-): PendingAnalysis {
+export function queueAnalysis({
+	previous,
+	changedPaths,
+	now,
+}: {
+	readonly previous: PendingAnalysis | null;
+	readonly changedPaths: readonly string[] | undefined;
+	readonly now: number;
+}): PendingAnalysis {
 	return {
 		since: previous?.since ?? now,
 		changedPaths:

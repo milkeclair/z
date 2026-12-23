@@ -23,11 +23,11 @@ function readQuoted(
 	cursor: Cursor,
 	definition: QuoteDefinition,
 ): ReadResult<QuoteReadValue> {
-	const end = delimitedEnd(
-		cursor.text,
-		cursor.position.offset,
-		definition.quoteKind,
-	);
+	const end = delimitedEnd({
+		text: cursor.text,
+		start: cursor.position.offset,
+		kind: definition.quoteKind,
+	});
 	const result = advance(
 		cursor,
 		(end ?? cursor.text.length) - cursor.position.offset,

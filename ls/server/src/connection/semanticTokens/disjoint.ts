@@ -28,12 +28,17 @@ function visibleSpan(active: ActiveSpans): Span | undefined {
 	);
 }
 
-function appendSpan(
-	spans: Span[],
-	selected: Span | undefined,
-	start: number,
-	end: number,
-): void {
+function appendSpan({
+	spans,
+	selected,
+	start,
+	end,
+}: {
+	readonly spans: Span[];
+	readonly selected: Span | undefined;
+	readonly start: number;
+	readonly end: number;
+}): void {
 	if (!selected || end <= start) {
 		return;
 	}
@@ -48,11 +53,15 @@ function appendSpan(
 	spans.push({ ...selected, start, end });
 }
 
-function applyBoundaryEvents(
-	events: readonly BoundaryEvent[],
-	index: number,
-	active: Map<number, Span>,
-): number {
+function applyBoundaryEvents({
+	events,
+	index,
+	active,
+}: {
+	readonly events: readonly BoundaryEvent[];
+	readonly index: number;
+	readonly active: Map<number, Span>;
+}): number {
 	const offset = events[index].offset;
 
 	while (events[index]?.offset === offset) {
@@ -88,13 +97,17 @@ export function disjoint(spans: readonly Span[]): readonly Span[] {
 
 			if (!event) return done(undefined);
 
-			appendSpan(
-				draft.spans,
-				visibleSpan(draft.active),
-				progress.offset,
-				event.offset,
-			);
-			const index = applyBoundaryEvents(events, progress.index, draft.active);
+			appendSpan({
+				spans: draft.spans,
+				selected: visibleSpan(draft.active),
+				start: progress.offset,
+				end: event.offset,
+			});
+			const index = applyBoundaryEvents({
+				events,
+				index: progress.index,
+				active: draft.active,
+			});
 
 			return again({ offset: event.offset, index });
 		});

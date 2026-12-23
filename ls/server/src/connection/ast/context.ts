@@ -29,11 +29,15 @@ function closest(
 	);
 }
 
-export function resolveFunction(
-	snapshot: FunctionSnapshot,
-	name: string,
-	cursor: Pick<Cursor, "file" | "offset" | "program" | "targets">,
-): FunctionTarget | null {
+export function resolveFunction({
+	snapshot,
+	name,
+	cursor,
+}: {
+	readonly snapshot: FunctionSnapshot;
+	readonly name: string;
+	readonly cursor: Pick<Cursor, "file" | "offset" | "program" | "targets">;
+}): FunctionTarget | null {
 	type Search = {
 		readonly program: CodeProgram | undefined;
 		readonly offset: number;
@@ -173,7 +177,7 @@ export function calledFunction(
 
 	const name = literalWord(command.commandName.word);
 
-	return name ? resolveFunction(snapshot, name, cursor) : null;
+	return name ? resolveFunction({ snapshot, name, cursor }) : null;
 }
 
 export function targetAtName(

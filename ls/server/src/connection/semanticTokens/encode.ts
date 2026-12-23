@@ -8,13 +8,21 @@ type Encoded = {
 	readonly lastCharacter: number;
 };
 
-function encodeSpan(
-	document: TextDocument,
-	content: string,
-	span: Span,
-	initial: Encoded,
-	encodedTokens: number[],
-): Encoded {
+type EncodeSpanInput = {
+	readonly document: TextDocument;
+	readonly content: string;
+	readonly span: Span;
+	readonly initial: Encoded;
+	readonly encodedTokens: number[];
+};
+
+function encodeSpan({
+	document,
+	content,
+	span,
+	initial,
+	encodedTokens,
+}: EncodeSpanInput): Encoded {
 	return loop<
 		{
 			readonly offset: number;
@@ -76,13 +84,13 @@ export function encodeSpans(
 
 			return again({
 				index: progress.index + 1,
-				encoded: encodeSpan(
+				encoded: encodeSpan({
 					document,
 					content,
 					span,
-					progress.encoded,
+					initial: progress.encoded,
 					encodedTokens,
-				),
+				}),
 			});
 		});
 	});

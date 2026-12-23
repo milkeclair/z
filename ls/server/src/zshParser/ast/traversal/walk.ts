@@ -49,20 +49,20 @@ export function foldAst<State>(
 	options: WalkOptions = {},
 ): State {
 	if (!options.includeRelated) {
-		return foldNodes(root, initial, reduce, syntaxChildCursor);
+		return foldNodes({ root, initial, reduce, childCursor: syntaxChildCursor });
 	}
 
 	// ASTをキーとして保持し、重複の判定でノード自体をdraftへ変換しない。
 	const result = produce(
 		{ seen: new Map<AstNode, true>(), read: () => initial },
 		(draft) => {
-			const value = foldNodes(
+			const value = foldNodes({
 				root,
 				initial,
 				reduce,
-				relatedChildCursor,
-				draft.seen,
-			);
+				childCursor: relatedChildCursor,
+				seen: draft.seen,
+			});
 			draft.read = () => value;
 		},
 	);
@@ -70,13 +70,23 @@ export function foldAst<State>(
 	return result.read();
 }
 
-function foldNodes<State>(
-	root: AstNode,
-	initial: State,
-	reduce: (traversal: State, node: AstNode, depth: number) => FoldStep<State>,
-	childCursor: (node: AstNode) => ChildCursor | null,
-	seen?: Map<AstNode, true>,
-): State {
+function foldNodes<State>({
+	root,
+	initial,
+	reduce,
+	childCursor,
+	seen,
+}: {
+	readonly root: AstNode;
+	readonly initial: State;
+	readonly reduce: (
+		traversal: State,
+		node: AstNode,
+		depth: number,
+	) => FoldStep<State>;
+	readonly childCursor: (node: AstNode) => ChildCursor | null;
+	readonly seen?: Map<AstNode, true>;
+}): State {
 	const progress: FoldProgress<State> = {
 		result: initial,
 		tasks: pushStack({ kind: "node", node: root, depth: 0 }),

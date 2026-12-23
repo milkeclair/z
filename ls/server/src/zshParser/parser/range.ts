@@ -38,24 +38,29 @@ export function rangeWithinToken(
 	tokenStartOffset: number,
 	tokenEndOffset: number,
 ): SourceRange {
-	return rangeWithinText(
-		token.range,
-		token.value,
-		tokenStartOffset,
-		tokenEndOffset,
-	);
+	return rangeWithinText({
+		range: token.range,
+		text: token.value,
+		startOffset: tokenStartOffset,
+		endOffset: tokenEndOffset,
+	});
 }
 
 export function areAdjacentTokens(left: Token, right: Token): boolean {
 	return left.range.end.offset === right.range.start.offset;
 }
 
-export function rangeWithinText(
-	range: SourceRange,
-	text: string,
-	startOffset: number,
-	endOffset: number,
-): SourceRange {
+export function rangeWithinText({
+	range,
+	text,
+	startOffset,
+	endOffset,
+}: {
+	readonly range: SourceRange;
+	readonly text: string;
+	readonly startOffset: number;
+	readonly endOffset: number;
+}): SourceRange {
 	return {
 		start: positionAfterText({
 			position: range.start,

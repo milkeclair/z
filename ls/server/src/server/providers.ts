@@ -59,11 +59,11 @@ function registerCompletion({
 				? completionData.uri
 				: "";
 
-		return zCompletionResolve(
+		return zCompletionResolve({
 			result,
 			snapshot,
-			diagnosticSnapshot.files.get(uri)?.codePrograms,
-		);
+			programs: diagnosticSnapshot.files.get(uri)?.codePrograms,
+		});
 	});
 }
 

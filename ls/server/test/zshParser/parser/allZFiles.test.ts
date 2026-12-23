@@ -33,7 +33,14 @@ describe("Parser.parse", () => {
 				expect.soft(lexed.diagnostics, file).toEqual([]);
 				expect.soft(parsed.diagnostics, file).toEqual([]);
 				expect
-					.soft(astContractViolations(parsed.ast, parsed.tokens, input), file)
+					.soft(
+						astContractViolations({
+							ast: parsed.ast,
+							tokens: parsed.tokens,
+							source: input,
+						}),
+						file,
+					)
 					.toEqual([]);
 			}
 		});

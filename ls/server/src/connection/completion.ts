@@ -37,7 +37,12 @@ export function zCompletion({
 	}
 
 	const requestOffset = document.offsetAt(params.position);
-	const cursor = cursorAt(snapshot, document, requestOffset, programs);
+	const cursor = cursorAt({
+		snapshot,
+		document,
+		inputOffset: requestOffset,
+		programs,
+	});
 
 	if (!cursor) {
 		return [];
@@ -61,14 +66,18 @@ export function zCompletion({
 				return [];
 			}
 
-			const target = resolveFunction(snapshot, name, cursor);
+			const target = resolveFunction({ snapshot, name, cursor });
 
 			if (!target) {
 				return [];
 			}
 
 			const edit = cursor.program
-				? codeEdit(cursor.program, range, commandInsertion(name))
+				? codeEdit({
+						program: cursor.program,
+						range,
+						newText: commandInsertion(name),
+					})
 				: { range, newText: commandInsertion(name) };
 
 			if (

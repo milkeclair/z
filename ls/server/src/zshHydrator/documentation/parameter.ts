@@ -17,7 +17,7 @@ function isNameStart(char: string): boolean {
 
 function parameterMarkerEnd(text: string, first: string): number | null {
 	if (isDigit(first)) {
-		return textWhileEnd(text, 1, isDigit);
+		return textWhileEnd({ text, start: 1, predicate: isDigit });
 	}
 
 	if (first === "@" || first === "*") {
@@ -25,7 +25,11 @@ function parameterMarkerEnd(text: string, first: string): number | null {
 	}
 
 	return isNameStart(first)
-		? textWhileEnd(text, 2, (char) => isNameStart(char) || isDigit(char))
+		? textWhileEnd({
+				text,
+				start: 2,
+				predicate: (char) => isNameStart(char) || isDigit(char),
+			})
 		: null;
 }
 
@@ -74,12 +78,12 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
 		raw: comment.text,
 		optional,
 		description: text.slice(cursor + 1).trim(),
-		markerRange: rangeWithinText(
-			comment.range,
-			comment.text,
-			payload.start,
-			payload.start + markerEnd,
-		),
+		markerRange: rangeWithinText({
+			range: comment.range,
+			text: comment.text,
+			startOffset: payload.start,
+			endOffset: payload.start + markerEnd,
+		}),
 	};
 
 	if (isDigit(first)) {

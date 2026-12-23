@@ -62,12 +62,17 @@ export function isProcessOpen(
 	);
 }
 
-function enter(
-	context: LexicalContext,
-	token: Token,
-	kind: LexicalKind,
-	close: OperatorKind,
-): LexicalContext {
+function enter({
+	context,
+	token,
+	kind,
+	close,
+}: {
+	readonly context: LexicalContext;
+	readonly token: Token;
+	readonly kind: LexicalKind;
+	readonly close: OperatorKind;
+}): LexicalContext {
 	return {
 		...createLexicalContext(),
 		kind,
@@ -77,11 +82,15 @@ function enter(
 	};
 }
 
-function braceContextKind(
-	context: LexicalContext,
-	dollar: boolean,
-	adjacent: boolean,
-): LexicalKind {
+function braceContextKind({
+	context,
+	dollar,
+	adjacent,
+}: {
+	readonly context: LexicalContext;
+	readonly dollar: boolean;
+	readonly adjacent: boolean;
+}): LexicalKind {
 	if (dollar || context.kind === "parameter") {
 		return "parameter";
 	}
@@ -89,12 +98,17 @@ function braceContextKind(
 	return adjacent || context.kind === "word" ? "word" : "command";
 }
 
-function parenthesisContextKind(
-	context: LexicalContext,
-	token: Token,
-	dollar: boolean,
-	adjacent: boolean,
-): LexicalKind {
+function parenthesisContextKind({
+	context,
+	token,
+	dollar,
+	adjacent,
+}: {
+	readonly context: LexicalContext;
+	readonly token: Token;
+	readonly dollar: boolean;
+	readonly adjacent: boolean;
+}): LexicalKind {
 	if (dollar || isProcessOpen(context, token.range.start.offset)) {
 		return "command";
 	}
@@ -134,29 +148,34 @@ export function advanceLexicalContext(
 		context.previous.range.end.offset === token.range.start.offset;
 
 	if (token.operatorKind === "arithmeticStart") {
-		return enter(context, token, "arithmetic", "arithmeticEnd");
+		return enter({
+			context,
+			token,
+			kind: "arithmetic",
+			close: "arithmeticEnd",
+		});
 	}
 
 	if (token.operatorKind === "conditionStart" && context.kind === "command") {
-		return enter(context, token, "condition", "conditionEnd");
+		return enter({ context, token, kind: "condition", close: "conditionEnd" });
 	}
 
 	if (token.operatorKind === "leftBrace") {
-		return enter(
+		return enter({
 			context,
 			token,
-			braceContextKind(context, dollar, adjacent),
-			"rightBrace",
-		);
+			kind: braceContextKind({ context, dollar, adjacent }),
+			close: "rightBrace",
+		});
 	}
 
 	if (token.operatorKind === "leftParen") {
-		return enter(
+		return enter({
 			context,
 			token,
-			parenthesisContextKind(context, token, dollar, adjacent),
-			"rightParen",
-		);
+			kind: parenthesisContextKind({ context, token, dollar, adjacent }),
+			close: "rightParen",
+		});
 	}
 
 	const base = { ...context, previous: token, readHereDocs: false };

@@ -43,11 +43,11 @@ export function parseGroupCommand({
 					redirects: [],
 					parserState: always.parserState,
 				};
-		const tokens = tokenSlice(
-			postBodyRedirects.parserState,
+		const tokens = tokenSlice({
+			parserState: postBodyRedirects.parserState,
 			startIndex,
-			postBodyRedirects.parserState.index,
-		);
+			endIndexExclusive: postBodyRedirects.parserState.index,
+		});
 
 		return {
 			node: {
@@ -71,7 +71,11 @@ export function parseGroupCommand({
 			message: "Missing closing brace for group command",
 			tokens: [openBrace],
 		});
-		const tokens = tokenSlice(diagnosed, startIndex, diagnosed.index);
+		const tokens = tokenSlice({
+			parserState: diagnosed,
+			startIndex,
+			endIndexExclusive: diagnosed.index,
+		});
 
 		return {
 			node: {

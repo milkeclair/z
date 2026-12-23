@@ -16,11 +16,11 @@ export function findOperatorEnd({
 		.slice(start)
 		.map((token) => token.value)
 		.join("");
-	const end = delimitedEnd(
+	const end = delimitedEnd({
 		text,
-		0,
-		endOperatorKind === "conditionEnd" ? "condition" : "arithmetic",
-	);
+		start: 0,
+		kind: endOperatorKind === "conditionEnd" ? "condition" : "arithmetic",
+	});
 
 	if (end === null) {
 		return null;

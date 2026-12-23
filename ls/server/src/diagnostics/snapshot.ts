@@ -56,12 +56,17 @@ function sameSet(
 	);
 }
 
-function resolutionContext(
-	facts: readonly FileFacts[],
-	environment: ShellEnvironment,
-	projectRoot: string,
-	previous: ResolutionContext,
-): ResolutionContext {
+function resolutionContext({
+	facts,
+	environment,
+	projectRoot,
+	previous,
+}: {
+	readonly facts: readonly FileFacts[];
+	readonly environment: ShellEnvironment;
+	readonly projectRoot: string;
+	readonly previous: ResolutionContext;
+}): ResolutionContext {
 	const declarations: Declarations = {
 		aliases: new Set(facts.flatMap((file) => [...file.declarations.aliases])),
 		globalAliases: new Set(
@@ -99,7 +104,11 @@ function suppressed(
 
 	return diagnostics.filter(
 		(diagnostic) =>
-			!ignored(controls, diagnostic.range.start.line, diagnostic.code),
+			!ignored({
+				controls,
+				line: diagnostic.range.start.line,
+				code: diagnostic.code,
+			}),
 	);
 }
 
@@ -137,21 +146,29 @@ function diagnosticInputs(
 	return inputs;
 }
 
-function diagnoseFile(
-	snapshot: FunctionSnapshot,
-	input: DiagnosticInput,
-	facts: FileFacts,
-	context: ResolutionContext,
-	revision: number,
-): FileDiagnostics {
+type DiagnoseFileInput = {
+	readonly snapshot: FunctionSnapshot;
+	readonly input: DiagnosticInput;
+	readonly facts: FileFacts;
+	readonly context: ResolutionContext;
+	readonly revision: number;
+};
+
+function diagnoseFile({
+	snapshot,
+	input,
+	facts,
+	context,
+	revision,
+}: DiagnoseFileInput): FileDiagnostics {
 	const local = input.project
 		? context
-		: resolutionContext(
-				[facts],
-				context.environment,
-				context.projectRoot,
-				context,
-			);
+		: resolutionContext({
+				facts: [facts],
+				environment: context.environment,
+				projectRoot: context.projectRoot,
+				previous: context,
+			});
 	const effective = input.project
 		? context
 		: {
@@ -168,12 +185,12 @@ function diagnoseFile(
 				autoloads: new Set([...context.autoloads, ...local.autoloads]),
 				builtins: new Set([...context.builtins, ...local.builtins]),
 			};
-	const embedded = analyzeEmbeddedCode(
+	const embedded = analyzeEmbeddedCode({
 		snapshot,
-		input.file,
-		facts.calls,
-		effective,
-	);
+		file: input.file,
+		calls: facts.calls,
+		context: effective,
+	});
 
 	return {
 		...input,
@@ -212,12 +229,12 @@ export function refreshDiagnosticSnapshot({
 	const projectFacts = [...inputs]
 		.flatMap(([uri, input]) => (input.project ? [facts.get(uri)] : []))
 		.filter((file): file is FileFacts => file !== undefined);
-	const context = resolutionContext(
-		projectFacts,
+	const context = resolutionContext({
+		facts: projectFacts,
 		environment,
-		snapshot.hydrator.projectRoot,
-		previous.context,
-	);
+		projectRoot: snapshot.hydrator.projectRoot,
+		previous: previous.context,
+	});
 	const reusableContracts = sameCallContracts(
 		previous.targets,
 		snapshot.targets,
@@ -242,7 +259,12 @@ export function refreshDiagnosticSnapshot({
 				return [[uri, cached]];
 			}
 
-			return [[uri, diagnoseFile(snapshot, input, current, context, revision)]];
+			return [
+				[
+					uri,
+					diagnoseFile({ snapshot, input, facts: current, context, revision }),
+				],
+			];
 		},
 	);
 	const files: ReadonlyMap<string, FileDiagnostics> = new Map(entries);

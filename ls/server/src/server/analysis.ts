@@ -104,11 +104,11 @@ export function scheduleAnalysis(
 	}
 
 	const now = performance.now();
-	const pendingAnalysis = queueAnalysis(
-		current.pendingAnalysis,
-		current.watcherReady ? changedPaths : undefined,
+	const pendingAnalysis = queueAnalysis({
+		previous: current.pendingAnalysis,
+		changedPaths: current.watcherReady ? changedPaths : undefined,
 		now,
-	);
+	});
 	clearTimeout(current.analysisTimer);
 	const timer = setTimeout(
 		() => {

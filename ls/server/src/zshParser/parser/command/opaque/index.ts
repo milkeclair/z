@@ -50,11 +50,11 @@ export function parseOpaqueCommand({
 		endIndex !== null && readBodyRedirects
 			? readTrailingRedirects(next)
 			: { parserState: next, redirects: [] };
-	const tokens = tokenSlice(
-		post.parserState,
-		parserState.index,
-		post.parserState.index,
-	);
+	const tokens = tokenSlice({
+		parserState: post.parserState,
+		startIndex: parserState.index,
+		endIndexExclusive: post.parserState.index,
+	});
 
 	const headerRange = rangeFromTokens(tokens, open.range);
 	const range = enclosingRange(headerRange, post.redirects);

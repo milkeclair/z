@@ -70,7 +70,11 @@ export function refreshZshHydrator({
 	const prior = compatible ? previous : { ...EmptyZshHydrator, options };
 	const next =
 		changedPaths !== undefined && compatible
-			? updateProjectHydrator(prior, inputs, changedPaths)
+			? updateProjectHydrator({
+					previous: prior,
+					documents: inputs,
+					changedPaths,
+				})
 			: createProjectHydrator({
 					previous: prior,
 					projectRoot,
@@ -144,11 +148,15 @@ function createProjectHydrator({
 	};
 }
 
-function updateProjectHydrator(
-	previous: ZshHydrator,
-	documents: readonly DocumentInput[],
-	changedPaths: readonly string[],
-): ZshHydrator {
+function updateProjectHydrator({
+	previous,
+	documents,
+	changedPaths,
+}: {
+	readonly previous: ZshHydrator;
+	readonly documents: readonly DocumentInput[];
+	readonly changedPaths: readonly string[];
+}): ZshHydrator {
 	const open = new Map(documents.map((input) => [input.relativePath, input]));
 	const changed = changedPaths
 		.map((filename) => relativeProjectPath(previous.projectRoot, filename))

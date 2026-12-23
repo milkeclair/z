@@ -8,11 +8,15 @@ import { advanceState, currentToken } from "../../state";
 import { endAt, isWord, takeKeyword } from "./syntax";
 import type { CompoundContents } from "./types";
 
-export function readIfBody(
-	parserState: ParseState,
-	context: ParserContext,
-	open: Token,
-): NodeResult<CompoundContents> {
+export function readIfBody({
+	parserState,
+	context,
+	open,
+}: {
+	readonly parserState: ParseState;
+	readonly context: ParserContext;
+	readonly open: Token;
+}): NodeResult<CompoundContents> {
 	const initial = {
 		current: parserState,
 		keyword: open,
@@ -60,11 +64,15 @@ export function readIfBody(
 	};
 }
 
-export function readLoopBody(
-	parserState: ParseState,
-	context: ParserContext,
-	kind: "whileCommand" | "untilCommand",
-): NodeResult<CompoundContents> {
+export function readLoopBody({
+	parserState,
+	context,
+	kind,
+}: {
+	readonly parserState: ParseState;
+	readonly context: ParserContext;
+	readonly kind: "whileCommand" | "untilCommand";
+}): NodeResult<CompoundContents> {
 	const condition = context.parseNestedList(parserState, endAt("do", "done"));
 	const keyword = takeKeyword(condition.parserState, "do");
 	const body = context.parseNestedList(keyword.parserState, endAt("done"));

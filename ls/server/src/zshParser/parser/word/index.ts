@@ -43,12 +43,12 @@ function wordFromText(segment: WordSegment): WordNode {
 
 	return {
 		kind: "word",
-		range: rangeWithinText(
-			segment.range,
-			segment.text,
-			segment.start,
-			segment.end,
-		),
+		range: rangeWithinText({
+			range: segment.range,
+			text: segment.text,
+			startOffset: segment.start,
+			endOffset: segment.end,
+		}),
 		raw,
 		quoted: segment.quoted,
 		quoteKind: segment.quoteKind,

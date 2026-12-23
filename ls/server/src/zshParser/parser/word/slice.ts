@@ -27,7 +27,12 @@ export function wordFromSlice({
 		kind: "word",
 		range:
 			wordPartsRange(parts) ??
-			rangeWithinText(word.range, word.raw, start, end),
+			rangeWithinText({
+				range: word.range,
+				text: word.raw,
+				startOffset: start,
+				endOffset: end,
+			}),
 		raw,
 		quoted: word.quoted,
 		quoteKind: word.quoteKind,
@@ -92,13 +97,23 @@ function sliceWordPart({
 	} else if (part.kind === "stringLiteral") {
 		return {
 			kind: "stringLiteral",
-			range: rangeWithinText(part.range, part.value, start, end),
+			range: rangeWithinText({
+				range: part.range,
+				text: part.value,
+				startOffset: start,
+				endOffset: end,
+			}),
 			value: part.value.slice(start, end),
 		};
 	} else {
 		return {
 			kind: "stringLiteral",
-			range: rangeWithinText(part.range, raw, start, end),
+			range: rangeWithinText({
+				range: part.range,
+				text: raw,
+				startOffset: start,
+				endOffset: end,
+			}),
 			value: raw.slice(start, end),
 		} satisfies StringLiteralNode;
 	}

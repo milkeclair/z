@@ -24,11 +24,15 @@ type TokenSelection = {
 	readonly token: Token | null;
 };
 
-function previousSyntaxToken(
-	file: ZshFileHydration,
-	content: string,
-	offset: number,
-): TokenSelection {
+function previousSyntaxToken({
+	file,
+	content,
+	offset,
+}: {
+	readonly file: ZshFileHydration;
+	readonly content: string;
+	readonly offset: number;
+}): TokenSelection {
 	const selected = loop(Math.max(0, offset - 1), (index) =>
 		index > 0 &&
 		(content[index] === " " ||
@@ -61,12 +65,17 @@ function previousSyntaxToken(
 	);
 }
 
-export function cursorAt(
-	snapshot: FunctionSnapshot,
-	document: TextDocument,
-	inputOffset: number,
-	programs: readonly CodeProgram[] = [],
-): Cursor | null {
+export function cursorAt({
+	snapshot,
+	document,
+	inputOffset,
+	programs = [],
+}: {
+	readonly snapshot: FunctionSnapshot;
+	readonly document: TextDocument;
+	readonly inputOffset: number;
+	readonly programs?: readonly CodeProgram[];
+}): Cursor | null {
 	const cached = snapshot.documents.get(document.uri);
 
 	if (
@@ -114,7 +123,7 @@ export function cursorAt(
 			(direct.node.kind === "commandSubstitution" ||
 				direct.node.kind === "processSubstitution"));
 	const chosen = previous
-		? previousSyntaxToken(file, content, offset)
+		? previousSyntaxToken({ file, content, offset })
 		: { selected: offset, token };
 
 	if (

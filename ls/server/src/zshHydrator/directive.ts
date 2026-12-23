@@ -76,11 +76,11 @@ export function parseDirective(
 				return done(progress.words);
 			}
 
-			const end = textWhileEnd(
-				comment.text,
+			const end = textWhileEnd({
+				text: comment.text,
 				start,
-				(char) => char !== " " && char !== "\t",
-			);
+				predicate: (char) => char !== " " && char !== "\t",
+			});
 
 			return again({
 				index: end,
@@ -95,12 +95,12 @@ export function parseDirective(
 
 	return {
 		kind: "directive",
-		range: rangeWithinText(
-			comment.range,
-			comment.text,
-			payload.start,
-			comment.text.length,
-		),
+		range: rangeWithinText({
+			range: comment.range,
+			text: comment.text,
+			startOffset: payload.start,
+			endOffset: comment.text.length,
+		}),
 		raw: comment.text.slice(payload.start),
 		namespace,
 		command: words.at(0)?.value ?? null,
@@ -109,12 +109,12 @@ export function parseDirective(
 				kind: "directiveArgument",
 				raw: word.value,
 				value: word.value,
-				range: rangeWithinText(
-					comment.range,
-					comment.text,
-					word.start,
-					word.end,
-				),
+				range: rangeWithinText({
+					range: comment.range,
+					text: comment.text,
+					startOffset: word.start,
+					endOffset: word.end,
+				}),
 			}),
 		),
 	};

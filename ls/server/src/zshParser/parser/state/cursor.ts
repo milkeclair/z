@@ -12,10 +12,14 @@ export function advanceState(parserState: ParseState, count = 1): ParseState {
 	};
 }
 
-export function tokenSlice(
-	parserState: ParseState,
-	startIndex: number,
-	endIndexExclusive: number,
-): readonly Token[] {
+export function tokenSlice({
+	parserState,
+	startIndex,
+	endIndexExclusive,
+}: {
+	readonly parserState: ParseState;
+	readonly startIndex: number;
+	readonly endIndexExclusive: number;
+}): readonly Token[] {
 	return parserState.tokens.slice(startIndex, endIndexExclusive);
 }

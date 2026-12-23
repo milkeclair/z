@@ -95,11 +95,15 @@ function contains(node: AstNode, offset: number): boolean {
 	return node.range.start.offset <= offset && offset < node.range.end.offset;
 }
 
-function ownedSpan(
-	start: number,
-	end: number,
-	offset: number,
-): PositionScore | null {
+function ownedSpan({
+	start,
+	end,
+	offset,
+}: {
+	readonly start: number;
+	readonly end: number;
+	readonly offset: number;
+}): PositionScore | null {
 	return start <= offset && offset < end ? { owned: true, start, end } : null;
 }
 
@@ -107,49 +111,64 @@ function mark(
 	range: AstNode["range"] | null,
 	offset: number,
 ): PositionScore | null {
-	return range ? ownedSpan(range.start.offset, range.end.offset, offset) : null;
+	return range
+		? ownedSpan({ start: range.start.offset, end: range.end.offset, offset })
+		: null;
 }
 
-function redirectPositionScore(
-	node: RedirectNode,
-	offset: number,
-	fallback: PositionScore,
-): PositionScore {
+function redirectPositionScore({
+	node,
+	offset,
+	fallback,
+}: {
+	readonly node: RedirectNode;
+	readonly offset: number;
+	readonly fallback: PositionScore;
+}): PositionScore {
 	const headerEnd =
 		node.target?.range.end.offset ??
 		node.range.start.offset + node.operator.length;
 
 	return (
-		ownedSpan(node.range.start.offset, headerEnd, offset) ??
+		ownedSpan({ start: node.range.start.offset, end: headerEnd, offset }) ??
 		(node.hereDocument
-			? ownedSpan(
-					node.hereDocument.range.start.offset,
-					node.hereDocument.close?.end.offset ??
+			? ownedSpan({
+					start: node.hereDocument.range.start.offset,
+					end:
+						node.hereDocument.close?.end.offset ??
 						node.hereDocument.range.end.offset,
 					offset,
-				)
+				})
 			: null) ??
 		fallback
 	);
 }
 
-function substitutionPositionScore(
-	node: CommandSubstitutionNode | ProcessSubstitutionNode,
-	offset: number,
-	fallback: PositionScore,
-): PositionScore {
+function substitutionPositionScore({
+	node,
+	offset,
+	fallback,
+}: {
+	readonly node: CommandSubstitutionNode | ProcessSubstitutionNode;
+	readonly offset: number;
+	readonly fallback: PositionScore;
+}): PositionScore {
 	const backtick = node.raw.charCodeAt(0) === 96;
-	const opening = ownedSpan(
-		node.range.start.offset,
-		node.range.start.offset + (backtick ? 1 : 2),
+	const opening = ownedSpan({
+		start: node.range.start.offset,
+		end: node.range.start.offset + (backtick ? 1 : 2),
 		offset,
-	);
+	});
 	const closed = node.raw.endsWith(backtick ? String.fromCharCode(96) : ")");
 
 	return (
 		opening ??
 		(closed
-			? ownedSpan(node.range.end.offset - 1, node.range.end.offset, offset)
+			? ownedSpan({
+					start: node.range.end.offset - 1,
+					end: node.range.end.offset,
+					offset,
+				})
 			: null) ??
 		fallback
 	);
@@ -213,17 +232,17 @@ function positionScore(node: AstNode, offset: number): PositionScore {
 			return mark(node.terminator, offset) ?? fallback;
 		case "opaqueCommand":
 			return (
-				ownedSpan(
-					node.open.start.offset,
-					node.close?.end.offset ?? node.range.end.offset,
+				ownedSpan({
+					start: node.open.start.offset,
+					end: node.close?.end.offset ?? node.range.end.offset,
 					offset,
-				) ?? fallback
+				}) ?? fallback
 			);
 		case "redirect":
-			return redirectPositionScore(node, offset, fallback);
+			return redirectPositionScore({ node, offset, fallback });
 		case "commandSubstitution":
 		case "processSubstitution":
-			return substitutionPositionScore(node, offset, fallback);
+			return substitutionPositionScore({ node, offset, fallback });
 		case "hereDocument":
 		case "comment":
 		case "docBlock":
@@ -268,11 +287,15 @@ function betterPosition(
 	);
 }
 
-function childPositionFrame(
-	parent: PositionFrame,
-	node: AstNode,
-	offset: number,
-): PositionFrame {
+function childPositionFrame({
+	parent,
+	node,
+	offset,
+}: {
+	readonly parent: PositionFrame;
+	readonly node: AstNode;
+	readonly offset: number;
+}): PositionFrame {
 	const score = positionScore(node, offset);
 	const inherited =
 		!score.owned &&
@@ -326,7 +349,7 @@ function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
 			return again({ ...progress, stack: remaining });
 		}
 
-		const child = childPositionFrame(parent, candidate.node, offset);
+		const child = childPositionFrame({ parent, node: candidate.node, offset });
 
 		return again({
 			stack: pushStack(child, remaining),

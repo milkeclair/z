@@ -72,12 +72,17 @@ function indexParameters(parameters: readonly ParameterDoc[]): ParameterIndex {
 	};
 }
 
-function selectParameter(
-	word: WordNode,
-	previous: ArgumentProgress,
-	parameters: ParameterIndex,
-	context: ResolutionContext,
-): SelectedParameter | null {
+function selectParameter({
+	word,
+	previous,
+	parameters,
+	context,
+}: {
+	readonly word: WordNode;
+	readonly previous: ArgumentProgress;
+	readonly parameters: ParameterIndex;
+	readonly context: ResolutionContext;
+}): SelectedParameter | null {
 	const key = namedKey(word);
 
 	if (key && parameters.named.has(key)) {
@@ -105,13 +110,21 @@ function selectParameter(
 	};
 }
 
-function inspectCodeArgument(
-	word: WordNode,
-	previous: ArgumentProgress,
-	selected: SelectedParameter,
-	context: ResolutionContext,
-	allowUnterminated: boolean,
-): ArgumentProgress {
+type InspectCodeArgumentInput = {
+	readonly word: WordNode;
+	readonly previous: ArgumentProgress;
+	readonly selected: SelectedParameter;
+	readonly context: ResolutionContext;
+	readonly allowUnterminated: boolean;
+};
+
+function inspectCodeArgument({
+	word,
+	previous,
+	selected,
+	context,
+	allowUnterminated,
+}: InspectCodeArgumentInput): ArgumentProgress {
 	const current = {
 		...previous,
 		position: selected.position,
@@ -182,16 +195,21 @@ export function codeArguments(
 		remaining: maxText,
 	};
 	const parsed = command.arguments.reduce((previous, word) => {
-		const selected = selectParameter(word, previous, indexed, context);
+		const selected = selectParameter({
+			word,
+			previous,
+			parameters: indexed,
+			context,
+		});
 
 		return selected
-			? inspectCodeArgument(
+			? inspectCodeArgument({
 					word,
 					previous,
 					selected,
 					context,
 					allowUnterminated,
-				)
+				})
 			: previous;
 	}, initial);
 

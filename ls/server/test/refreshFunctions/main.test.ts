@@ -26,12 +26,17 @@ afterEach(() => {
 	temporaryDirectories.cleanup();
 });
 
-function document(
-	root: string,
-	file: string,
-	version: number,
-	content: string,
-) {
+function document({
+	root,
+	file,
+	version,
+	content,
+}: {
+	readonly root: string;
+	readonly file: string;
+	readonly version: number;
+	readonly content: string;
+}) {
 	return TextDocument.create(
 		pathToFileURL(path.join(root, file)).href,
 		"shellscript",
@@ -55,7 +60,14 @@ function mainCases() {
 		const next = refreshFunctionSnapshot({
 			previous: first,
 			projectRoot: root,
-			documents: [document(root, "caller.zsh", 1, "helper x\n")],
+			documents: [
+				document({
+					root,
+					file: "caller.zsh",
+					version: 1,
+					content: "helper x\n",
+				}),
+			],
 		});
 
 		expect(next).not.toBe(first);
@@ -125,12 +137,12 @@ function mainCases() {
 		const result = refreshFunctionSnapshot({
 			projectRoot: root,
 			documents: [
-				document(
+				document({
 					root,
-					"new.zsh",
-					1,
-					"# $1: real\n# example:\n#   $2: example\nhelper() { : }\n",
-				),
+					file: "new.zsh",
+					version: 1,
+					content: "# $1: real\n# example:\n#   $2: example\nhelper() { : }\n",
+				}),
 			],
 		});
 
@@ -160,7 +172,14 @@ function mainCases() {
 		const changed = refreshFunctionSnapshot({
 			previous: first,
 			projectRoot: root,
-			documents: [document(root, "a.zsh", 1, "edited() { : }\n")],
+			documents: [
+				document({
+					root,
+					file: "a.zsh",
+					version: 1,
+					content: "edited() { : }\n",
+				}),
+			],
 		});
 
 		expect(spy).toHaveBeenCalledTimes(1);
@@ -180,13 +199,27 @@ function mainCases() {
 		fs.writeFileSync(file, "disk() { : }\n");
 		const first = refreshFunctionSnapshot({
 			projectRoot: root,
-			documents: [document(root, "sample.zsh", 1, "live() { : }\n")],
+			documents: [
+				document({
+					root,
+					file: "sample.zsh",
+					version: 1,
+					content: "live() { : }\n",
+				}),
+			],
 		});
 		fs.writeFileSync(file, "saved() { : }\n");
 		const saved = refreshFunctionSnapshot({
 			previous: first,
 			projectRoot: root,
-			documents: [document(root, "sample.zsh", 2, "saved() { : }\n")],
+			documents: [
+				document({
+					root,
+					file: "sample.zsh",
+					version: 2,
+					content: "saved() { : }\n",
+				}),
+			],
 		});
 		const closed = refreshFunctionSnapshot({
 			previous: saved,
@@ -198,7 +231,14 @@ function mainCases() {
 		const reopened = refreshFunctionSnapshot({
 			previous: closed,
 			projectRoot: root,
-			documents: [document(root, "sample.zsh", 1, "other() { : }\n")],
+			documents: [
+				document({
+					root,
+					file: "sample.zsh",
+					version: 1,
+					content: "other() { : }\n",
+				}),
+			],
 		});
 
 		expect(reopened.functions[0].name).toBe("other");
@@ -219,8 +259,18 @@ function mainCases() {
 		const result = refreshFunctionSnapshot({
 			projectRoot: root,
 			documents: [
-				document(path.dirname(root), "outside.zsh", 1, "outside() { : }\n"),
-				document(root, "ignored.txt", 1, "ignored() { : }\n"),
+				document({
+					root: path.dirname(root),
+					file: "outside.zsh",
+					version: 1,
+					content: "outside() { : }\n",
+				}),
+				document({
+					root,
+					file: "ignored.txt",
+					version: 1,
+					content: "ignored() { : }\n",
+				}),
 				TextDocument.create(
 					"untitled:new.zsh",
 					"shellscript",
@@ -244,8 +294,18 @@ function mainCases() {
 
 	test("文書ASTと関数索引は同じhydrationを参照し、呼び出し編集では索引を再利用する", () => {
 		const root = createSnapshotFixture();
-		const definition = document(root, "definitions.zsh", 1, "helper() { : }\n");
-		const caller = document(root, "caller.zsh", 1, "helper x\n");
+		const definition = document({
+			root,
+			file: "definitions.zsh",
+			version: 1,
+			content: "helper() { : }\n",
+		});
+		const caller = document({
+			root,
+			file: "caller.zsh",
+			version: 1,
+			content: "helper x\n",
+		});
 		const first = refreshFunctionSnapshot({
 			projectRoot: root,
 			documents: [definition, caller],
@@ -260,7 +320,15 @@ function mainCases() {
 		const next = refreshFunctionSnapshot({
 			previous: first,
 			projectRoot: root,
-			documents: [definition, document(root, "caller.zsh", 2, "helper y\n")],
+			documents: [
+				definition,
+				document({
+					root,
+					file: "caller.zsh",
+					version: 2,
+					content: "helper y\n",
+				}),
+			],
 		});
 
 		expect(spy).toHaveBeenCalledTimes(1);
@@ -272,12 +340,12 @@ function mainCases() {
 
 	test("workspace外の開いた文書は探索用に保持し、候補へ混ぜず、close時に解放する", () => {
 		const root = createSnapshotFixture();
-		const external = document(
-			path.dirname(root),
-			"external.zsh",
-			1,
-			"external() { : }\n",
-		);
+		const external = document({
+			root: path.dirname(root),
+			file: "external.zsh",
+			version: 1,
+			content: "external() { : }\n",
+		});
 		const first = refreshFunctionSnapshot({
 			projectRoot: root,
 			documents: [external],

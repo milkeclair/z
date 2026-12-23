@@ -26,12 +26,17 @@ afterEach(() => {
 	temporaryDirectories.cleanup();
 });
 
-function document(
-	root: string,
-	name: string,
-	version: number,
-	content: string,
-) {
+function document({
+	root,
+	name,
+	version,
+	content,
+}: {
+	readonly root: string;
+	readonly name: string;
+	readonly version: number;
+	readonly content: string;
+}) {
 	return TextDocument.create(
 		pathToFileURL(path.join(root, name)).href,
 		"shellscript",
@@ -181,12 +186,26 @@ function refreshCases() {
 		const first = refreshZshHydrator({
 			previous: createZshHydrator(root),
 			projectRoot: root,
-			documents: [document(root, "sample.zsh", 1, "first() { : }\n")],
+			documents: [
+				document({
+					root,
+					name: "sample.zsh",
+					version: 1,
+					content: "first() { : }\n",
+				}),
+			],
 		});
 		const next = refreshZshHydrator({
 			previous: first,
 			projectRoot: root,
-			documents: [document(root, "sample.zsh", 1, "other() { : }\n")],
+			documents: [
+				document({
+					root,
+					name: "sample.zsh",
+					version: 1,
+					content: "other() { : }\n",
+				}),
+			],
 		});
 
 		expect(next.files.get("sample.zsh")?.functions[0].name).toBe("other");
@@ -197,7 +216,14 @@ function refreshCases() {
 		const unchanged = refreshZshHydrator({
 			previous: next,
 			projectRoot: root,
-			documents: [document(root, "sample.zsh", 1, "other() { : }\n")],
+			documents: [
+				document({
+					root,
+					name: "sample.zsh",
+					version: 1,
+					content: "other() { : }\n",
+				}),
+			],
 		});
 
 		expect(unchanged.files.get("sample.zsh")).toBe(
@@ -311,12 +337,12 @@ function refreshCases() {
 			"# $1: disk\nhelper() { : }\n",
 		);
 		const first = createZshHydrator(root);
-		const opened = document(
+		const opened = document({
 			root,
-			"sample.zsh",
-			1,
-			"# $name?: unsaved\nhelper() { : } # zls: ignore\n",
-		);
+			name: "sample.zsh",
+			version: 1,
+			content: "# $name?: unsaved\nhelper() { : } # zls: ignore\n",
+		});
 		const live = refreshZshHydrator({
 			previous: first,
 			projectRoot: root,
@@ -343,7 +369,12 @@ function refreshCases() {
 				documents: [opened],
 			}).files.get("sample.zsh"),
 		).toBe(entry);
-		const edited = document(root, "sample.zsh", 2, "helper() { : }\n");
+		const edited = document({
+			root,
+			name: "sample.zsh",
+			version: 2,
+			content: "helper() { : }\n",
+		});
 		const refreshed = refreshZshHydrator({
 			previous: live,
 			projectRoot: root,
@@ -380,9 +411,24 @@ function refreshCases() {
 			previous: docState,
 			projectRoot: root,
 			documents: [
-				document(root, "..helper.zsh", 1, "helper() { : }\n"),
-				document(root, "new.zsh", 1, "new_function() { : }\n"),
-				document(path.dirname(root), "outside.zsh", 1, "outside() { : }\n"),
+				document({
+					root,
+					name: "..helper.zsh",
+					version: 1,
+					content: "helper() { : }\n",
+				}),
+				document({
+					root,
+					name: "new.zsh",
+					version: 1,
+					content: "new_function() { : }\n",
+				}),
+				document({
+					root: path.dirname(root),
+					name: "outside.zsh",
+					version: 1,
+					content: "outside() { : }\n",
+				}),
 			],
 		});
 
@@ -396,7 +442,7 @@ function refreshCases() {
 		const root = createHydrationFixture();
 		const content = "helper() { : } # custom: ignore\n";
 		fs.writeFileSync(path.join(root, "disk.zsh"), content);
-		const opened = document(root, "buffer.zsh", 1, content);
+		const opened = document({ root, name: "buffer.zsh", version: 1, content });
 		const first = refreshZshHydrator({
 			previous: createZshHydrator(root),
 			projectRoot: root,

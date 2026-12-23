@@ -118,8 +118,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -142,8 +145,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -166,8 +172,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -190,8 +199,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -214,8 +226,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -238,8 +253,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -262,8 +280,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -286,8 +307,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -310,8 +334,11 @@ function editingCases() {
 
 		expect(request.document.getText().slice(start, end)).toBe("gr");
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toMatchObject({
 			value: expect.stringContaining("Greeting"),
 		});
@@ -494,8 +521,11 @@ function nestedCases() {
 		}
 
 		expect(
-			zCompletionResolve(item, request.snapshot, request.programs)
-				.documentation,
+			zCompletionResolve({
+				result: item,
+				snapshot: request.snapshot,
+				programs: request.programs,
+			}).documentation,
 		).toBeDefined();
 	});
 

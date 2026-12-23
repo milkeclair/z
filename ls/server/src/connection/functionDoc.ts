@@ -68,11 +68,15 @@ export function argumentDescription(doc: Result | null, arg: FuncArg): string {
 	return parameter?.description ?? "";
 }
 
-export function argumentMarkdown(
-	func: Func,
-	arg: FuncArg,
-	doc: Result,
-): string {
+export function argumentMarkdown({
+	func,
+	arg,
+	doc,
+}: {
+	readonly func: Func;
+	readonly arg: FuncArg;
+	readonly doc: Result;
+}): string {
 	const description = argumentDescription(doc, arg);
 	const header = `\`${func.name} ${argumentDisplay(arg)}\``;
 

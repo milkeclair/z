@@ -17,12 +17,12 @@ export function zHover({
 		return null;
 	}
 
-	const cursor = cursorAt(
+	const cursor = cursorAt({
 		snapshot,
 		document,
-		document.offsetAt(params.position),
+		inputOffset: document.offsetAt(params.position),
 		programs,
-	);
+	});
 
 	if (!cursor) {
 		return null;
@@ -34,11 +34,11 @@ export function zHover({
 		return {
 			contents: {
 				kind: MarkupKind.Markdown,
-				value: commentMarkdown(
-					match.target.info.documentation,
-					match.target.name,
-					match.target.info.args,
-				),
+				value: commentMarkdown({
+					comment: match.target.info.documentation,
+					funcName: match.target.name,
+					args: match.target.info.args,
+				}),
 			},
 		};
 	}

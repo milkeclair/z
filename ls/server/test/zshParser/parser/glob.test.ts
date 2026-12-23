@@ -19,9 +19,9 @@ function globCases() {
 		expect(
 			findAll(parsed.ast, "simpleCommand")[0].arguments.map((word) => word.raw),
 		).toEqual(expected);
-		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual(
-			[],
-		);
+		expect(
+			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
+		).toEqual([]);
 	});
 
 	test("閉じ括弧に続くコロンも同じ単語へ含める", () => {
@@ -34,9 +34,9 @@ function globCases() {
 		expect(
 			findAll(parsed.ast, "simpleCommand")[0].arguments.map((word) => word.raw),
 		).toEqual(expected);
-		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual(
-			[],
-		);
+		expect(
+			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
+		).toEqual([]);
 	});
 
 	test("globの修飾子を一つの引数へ含める", () => {
@@ -49,9 +49,9 @@ function globCases() {
 		expect(
 			findAll(parsed.ast, "simpleCommand")[0].arguments.map((word) => word.raw),
 		).toEqual(expected);
-		expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual(
-			[],
-		);
+		expect(
+			astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source }),
+		).toEqual([]);
 	});
 
 	test("コマンド位置の括弧はsubshellとして残す", () => {

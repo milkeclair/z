@@ -61,12 +61,12 @@ export function zSignatureHelp({
 		return null;
 	}
 
-	const cursor = cursorAt(
+	const cursor = cursorAt({
 		snapshot,
 		document,
-		document.offsetAt(params.position),
+		inputOffset: document.offsetAt(params.position),
 		programs,
-	);
+	});
 
 	if (!cursor) {
 		return null;

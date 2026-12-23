@@ -18,11 +18,11 @@ export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
 		return {
 			contents: {
 				kind: MarkupKind.Markdown,
-				value: argumentMarkdown(
-					target.info,
-					active.argument,
-					target.info.documentation,
-				),
+				value: argumentMarkdown({
+					func: target.info,
+					arg: active.argument,
+					doc: target.info.documentation,
+				}),
 			},
 		};
 	}
@@ -34,11 +34,11 @@ export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
 		? {
 				contents: {
 					kind: MarkupKind.Markdown,
-					value: argumentMarkdown(
-						owner.info,
-						argument,
-						owner.info.documentation,
-					),
+					value: argumentMarkdown({
+						func: owner.info,
+						arg: argument,
+						doc: owner.info.documentation,
+					}),
 				},
 			}
 		: null;
