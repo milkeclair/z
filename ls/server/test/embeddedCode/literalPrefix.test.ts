@@ -3,23 +3,7 @@ import { codeRange } from "../../src/embeddedCode/codeRange";
 import { decodeLiteral } from "../../src/embeddedCode/literal";
 import { literalValue } from "../../src/embeddedCode/literalValue";
 import { createSourceMap } from "../../src/embeddedCode/sourceMap";
-import { hydrateFile } from "../../src/zshHydrator/fileHydration";
-import { findAll } from "../../src/zshParser/ast/traversal/findAll";
-
-function word(argument: string, prefix = "run ") {
-	const content = prefix + argument + "\n";
-	const file = hydrateFile({
-		sourceFile: "literal.zsh",
-		file: "literal.zsh",
-		content,
-	});
-
-	return {
-		content,
-		word: findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
-			.invocation.arguments[0],
-	};
-}
+import { word } from "./literalWord";
 
 describe("decodeLiteral", () => {
 	describe("静的な引用を取り除く場合", () => {

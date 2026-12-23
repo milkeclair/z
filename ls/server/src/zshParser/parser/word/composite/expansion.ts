@@ -1,7 +1,7 @@
 import type { Token } from "../../../lexer";
 import { areAdjacentTokens } from "../../areAdjacentTokens";
+import { delimitedTokenEnd } from "../../delimitedTokenEnd";
 import type { ExpansionNodeKind } from "../expansionNode";
-import { delimitedTokenEnd } from "./delimitedTokenEnd";
 import { delimiterForOperator } from "./delimiterForOperator";
 
 type ExpansionAfterWord = {

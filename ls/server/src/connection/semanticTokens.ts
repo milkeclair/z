@@ -17,9 +17,7 @@ export function zSemanticTokens({
 }: {
 	readonly document: TextDocument;
 	readonly programs: readonly CodeProgram[];
-}): {
-	readonly data: readonly number[];
-} {
+}): readonly number[] {
 	const initial = { index: 0, spans: collectArray<Span>() };
 	const spans = loop<typeof initial, readonly Span[]>(initial, (progress) => {
 		const program = programs[progress.index];
@@ -36,5 +34,5 @@ export function zSemanticTokens({
 		});
 	});
 
-	return { data: encodeSpans(document, disjoint(spans)) };
+	return encodeSpans(document, disjoint(spans));
 }

@@ -80,24 +80,23 @@ export function zCompletion({
 				return [];
 			}
 
-			return [
-				{
-					label: name,
-					kind: CompletionItemKind.Function,
-					data: {
-						file: target.info.file,
-						line: target.info.line,
-						args: target.info.args,
-						uri: target.location.uri,
-						name,
-						offset: targetRange(target).start.offset,
-						...(target.source || cursor.targets?.get(name)?.includes(target)
-							? { local: true }
-							: {}),
-					},
-					textEdit: { range: protocolRange(edit.range), newText: edit.newText },
-				},
-			];
+			const item: CompletionItem = {
+				label: name,
+				kind: CompletionItemKind.Function,
+				textEdit: { range: protocolRange(edit.range), newText: edit.newText },
+			};
+			item.data = {
+				file: target.info.file,
+				line: target.info.line,
+				args: target.info.args,
+				uri: target.location.uri,
+				name,
+				offset: targetRange(target).start.offset,
+				...(target.source || cursor.targets?.get(name)?.includes(target)
+					? { local: true }
+					: {}),
+			};
+			return [item];
 		},
 	);
 }

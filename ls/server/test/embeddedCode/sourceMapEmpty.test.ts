@@ -23,7 +23,8 @@ function checkEmpty() {
 		});
 		const word = findAll({ root: file.syntax.ast, kind: "simpleCommand" })[0]
 			.invocation.arguments[0];
-		const decoded = decodeLiteral(word, true);
+		const canBeUnterminated = true;
+		const decoded = decodeLiteral(word, canBeUnterminated);
 
 		if (!decoded) {
 			throw new Error("literal required");

@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import type { CompletionItem } from "vscode-languageserver/node";
 import { zCompletion } from "../../src/connection/completion";
 import { zCompletionResolve } from "../../src/connection/completionResolve";
 import { zDefinition } from "../../src/connection/definition";
@@ -91,15 +92,12 @@ function checkResolve() {
 	expect(resolved.documentation).toMatchObject({
 		value: expect.stringContaining("Greeting"),
 	});
+	const invalid: CompletionItem = { label: "greet" };
+	invalid.data = { uri: 1 };
 	expect(
-		zCompletionResolve({
-			result: { label: "greet", data: { uri: 1 } },
-			snapshot: request.snapshot,
-		}),
-	).toEqual({
-		label: "greet",
-		data: { uri: 1 },
-	});
+		zCompletionResolve({ result: invalid, snapshot: request.snapshot }),
+	).toEqual(invalid);
+	expect(invalid.data).toEqual({ uri: 1 });
 }
 
 function checkCached() {

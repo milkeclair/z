@@ -20,15 +20,15 @@ export function tokens(content: string) {
 
 	return numberRange({
 		start: 0,
-		end: result.data.length,
+		end: result.length,
 		step: TOKEN_WIDTH,
 	}).reduce(
 		(previous, index) => {
-			const line = previous.line + result.data[index];
-			const character = result.data[index]
-				? result.data[index + 1]
-				: previous.character + result.data[index + 1];
-			const length = result.data[index + 2];
+			const line = previous.line + result[index];
+			const character = result[index]
+				? result[index + 1]
+				: previous.character + result[index + 1];
+			const length = result[index + 2];
 			const last = previous.tokens.at(-1);
 
 			expect(length).toBeGreaterThan(0);
@@ -45,7 +45,7 @@ export function tokens(content: string) {
 						start: { line, character },
 						end: { line, character: character + length },
 					}),
-					type: codeTokenTypes[result.data[index + TYPE_OFFSET]],
+					type: codeTokenTypes[result[index + TYPE_OFFSET]],
 					line,
 					start: character,
 					end: character + length,

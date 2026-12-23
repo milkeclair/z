@@ -15,9 +15,7 @@ export function collectIgnoreControls(
 					? [
 							[
 								comment.range.start.line,
-								new Set(
-									directive.action.arguments.map((argument) => argument.value),
-								),
+								new Set(directive.action.arguments.map(argumentValue)),
 							],
 						]
 					: [],
@@ -25,4 +23,8 @@ export function collectIgnoreControls(
 	);
 
 	return new Map(entries);
+}
+
+function argumentValue(argument: { readonly value: string }) {
+	return argument.value;
 }

@@ -1,8 +1,8 @@
-import { again } from "../../../../util/again";
-import { done } from "../../../../util/done";
-import { loop } from "../../../../util/loop";
-import type { Token } from "../../../lexer";
-import { type DelimiterKind, delimitedEnd } from "../../../lexer/delimiter";
+import { again } from "../../util/again";
+import { done } from "../../util/done";
+import { loop } from "../../util/loop";
+import type { Token } from "../lexer";
+import { type DelimiterKind, delimitedEnd } from "../lexer/delimiter";
 
 export function delimitedTokenEnd({
 	tokens,

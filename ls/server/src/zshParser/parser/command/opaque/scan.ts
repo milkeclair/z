@@ -1,8 +1,5 @@
-import { again } from "../../../../util/again";
-import { done } from "../../../../util/done";
-import { loop } from "../../../../util/loop";
 import type { OperatorKind, Token } from "../../../lexer";
-import { delimitedEnd } from "../../../lexer/delimiter";
+import { delimitedTokenEnd } from "../../delimitedTokenEnd";
 
 export function findOperatorEnd({
 	tokens,
@@ -13,34 +10,9 @@ export function findOperatorEnd({
 	readonly index: number;
 	readonly endOperatorKind: OperatorKind;
 }): number | null {
-	const start = index - 1;
-	const text = tokens
-		.slice(start)
-		.map((token) => token.value)
-		.join("");
-	const end = delimitedEnd({
-		text,
-		start: 0,
+	return delimitedTokenEnd({
+		tokens,
+		index: index - 1,
 		kind: endOperatorKind === "conditionEnd" ? "condition" : "arithmetic",
-	});
-
-	if (end === null) {
-		return null;
-	}
-
-	const initial = { index: start, length: 0 };
-
-	return loop<typeof initial, number | null>(initial, (parserState) => {
-		const token = tokens[parserState.index];
-
-		if (!token) {
-			return done(null);
-		}
-
-		const length = parserState.length + token.value.length;
-
-		return length >= end
-			? done(parserState.index)
-			: again({ index: parserState.index + 1, length });
 	});
 }

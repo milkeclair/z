@@ -51,20 +51,27 @@ type AliasProgress = {
 
 function collectAlias(previous: AliasProgress, word: WordNode): AliasProgress {
 	const value = literalWord(word);
+
 	if (!value) {
 		return previous;
 	}
+
 	const { aliases, target } = previous;
+
 	if (value.startsWith("-")) {
 		if (value.includes("s")) {
 			return { aliases, target: "suffixAliases" };
 		}
+
 		return { aliases, target: value.includes("g") ? "globalAliases" : target };
 	}
+
 	const equals = value.indexOf("=");
+
 	if (equals <= 0) {
 		return previous;
 	}
+
 	return {
 		target,
 		aliases: {

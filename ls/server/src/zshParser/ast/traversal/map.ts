@@ -38,6 +38,7 @@ export function mapAst({
 	const result = produce({ mapped, active }, (draft) =>
 		transformTree({ initial, draft, transform, shouldVisit }),
 	);
+
 	return getMappedNode({ mapped: result.mapped, node: file, kind: "file" });
 }
 

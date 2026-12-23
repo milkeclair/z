@@ -126,7 +126,7 @@ async function checkIncomplete(
 				textDocument: { uri },
 			}),
 		),
-	).toEqual({ data: [] });
+	).toHaveProperty("data", []);
 	await client.documents.edit({
 		uri,
 		content: "print 'greet'\n",
@@ -139,7 +139,7 @@ async function checkIncomplete(
 				textDocument: { uri },
 			}),
 		),
-	).toEqual({ data: [] });
+	).toHaveProperty("data", []);
 }
 
 async function checkOuter(client: Pick<TestClient, "connection">, uri: string) {

@@ -68,23 +68,23 @@ export function sameCallContracts(
 					return true;
 				}
 
-				const parameters =
-					documentationOf(target.definition)?.sections.parameters ?? [];
-				const nextParameters =
-					documentationOf(other.definition)?.sections.parameters ?? [];
-
-				return (
-					parameters.length === nextParameters.length &&
-					parameters.every((parameter, position) => {
-						const otherParameter = nextParameters[position];
-
-						return (
-							otherParameter !== undefined &&
-							sameParameter(parameter, otherParameter)
-						);
-					})
+				return sameParameters(
+					documentationOf(target.definition)?.sections.parameters ?? [],
+					documentationOf(other.definition)?.sections.parameters ?? [],
 				);
 			})
 		);
 	});
+}
+
+function sameParameters(
+	parameters: readonly ParameterDoc[],
+	other: readonly ParameterDoc[],
+) {
+	return (
+		parameters.length === other.length &&
+		parameters.every((parameter, index) =>
+			sameParameter(parameter, other[index]),
+		)
+	);
 }

@@ -109,7 +109,7 @@ function budgetCases() {
 		const lines = "a\n".repeat(SPAN_LIMIT);
 		const { result } = rawTokens("run_code code='print \"" + lines + "\"'\n");
 
-		expect(result.data.length).toBeGreaterThan(0);
-		expect(result.data.length).toBeLessThan(SPAN_LIMIT * TOKEN_WIDTH);
+		expect(result.length).toBeGreaterThan(0);
+		expect(result.length).toBeLessThan(SPAN_LIMIT * TOKEN_WIDTH);
 	});
 }

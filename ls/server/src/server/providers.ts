@@ -121,9 +121,12 @@ function registerColoring({
 					programs:
 						diagnosticSnapshot.files.get(document.uri)?.codePrograms ?? [],
 				})
-			: { data: [] };
+			: [];
 
-		return { data: [...result.data] };
+		// LSP が要求するフィールド名は data で固定されている。
+		const payload: keyof import("vscode-languageserver/node").SemanticTokens =
+			"data";
+		return { [payload]: [...result] };
 	});
 }
 

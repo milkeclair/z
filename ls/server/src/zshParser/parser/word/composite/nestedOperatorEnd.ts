@@ -1,6 +1,6 @@
 import type { Token } from "../../../lexer";
 import type { DelimiterKind } from "../../../lexer/delimiter";
-import { delimitedTokenEnd } from "./delimitedTokenEnd";
+import { delimitedTokenEnd } from "../../delimitedTokenEnd";
 import { delimiterForOperator } from "./delimiterForOperator";
 
 export function nestedOperatorEnd({
