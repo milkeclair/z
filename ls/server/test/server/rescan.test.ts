@@ -33,7 +33,7 @@ function rescanCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: true });
-				await client.open(caller, "z.");
+				await client.open({ uri: caller, content: "z." });
 				await client.items(caller);
 
 				await expect.poll(ticks, { timeout: 1500 }).toBeGreaterThan(0);
@@ -92,8 +92,8 @@ function rescanCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: true });
-				await client.open(uri, "# Unsaved docs\nz.live() { : }\n");
-				await client.open(caller, "z.");
+				await client.open({ uri, content: "# Unsaved docs\nz.live() { : }\n" });
+				await client.open({ uri: caller, content: "z." });
 				await client.items(caller);
 				fs.writeFileSync(filename, "z.saved() { : }\n");
 				const before = ticks();
@@ -135,7 +135,7 @@ function rescanCases() {
 					supportsRefresh: false,
 					useWorkspace: false,
 				});
-				await client.open(caller, "z.");
+				await client.open({ uri: caller, content: "z." });
 				await client.items(caller);
 				await client.connection.sendNotification(
 					DidChangeConfigurationNotification.type,

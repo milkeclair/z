@@ -86,12 +86,17 @@ type DiagnosticState = {
 	readonly diagnostics: DiagnosticSnapshot;
 };
 
-function refreshDefinition(
-	project: ReturnType<typeof createDiagnosticProject>,
-	text: string,
-	previous: DiagnosticState = project,
+function refreshDefinition({
+	project,
+	text,
+	previous = project,
 	version = 1,
-): DiagnosticState {
+}: {
+	readonly project: ReturnType<typeof createDiagnosticProject>;
+	readonly text: string;
+	readonly previous?: DiagnosticState;
+	readonly version?: number;
+}): DiagnosticState {
 	const changed = TextDocument.create(
 		project.uri,
 		"shellscript",
@@ -143,10 +148,10 @@ function contractCacheCases() {
 	test("本文編集で宣言位置が動いても未編集callerを再利用し、変更ファイルの使用状況は更新する", () => {
 		const project = createDiagnosticProject();
 		const spy = vi.spyOn(calls, "analyzeCalls");
-		const next = refreshDefinition(
+		const next = refreshDefinition({
 			project,
-			original.replace('print "$1" "$2"', ":"),
-		);
+			text: original.replace('print "$1" "$2"', ":"),
+		});
 
 		expect(next.snapshot.targets).not.toBe(project.snapshot.targets);
 		expect(
@@ -175,13 +180,13 @@ function contractCacheCases() {
 
 	test("説明文と位置の変更をhover/定義へ反映しながらcaller診断を再利用する", () => {
 		const project = createDiagnosticProject();
-		const next = refreshDefinition(
+		const next = refreshDefinition({
 			project,
-			original.replace(
+			text: original.replace(
 				"# Original docs",
 				"# Edited documentation\n# Additional explanation",
 			),
-		);
+		});
 
 		expect(next.diagnostics.files.get(project.document.uri)).toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -216,7 +221,7 @@ function contractCacheCases() {
 		const caller = "greet one\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -233,7 +238,7 @@ function contractCacheCases() {
 		const caller = "greet one\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -250,7 +255,7 @@ function contractCacheCases() {
 		const caller = "greet option=value\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -267,7 +272,7 @@ function contractCacheCases() {
 		const caller = "greet one\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -284,7 +289,7 @@ function contractCacheCases() {
 		const caller = "greet\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -301,7 +306,7 @@ function contractCacheCases() {
 		const caller = "greet\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -318,7 +323,7 @@ function contractCacheCases() {
 		const caller = "greet\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -335,7 +340,7 @@ function contractCacheCases() {
 		const caller = "greet\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -352,7 +357,7 @@ function contractCacheCases() {
 		const caller = "greet\n";
 
 		const project = createDiagnosticProject(before, caller);
-		const next = refreshDefinition(project, after);
+		const next = refreshDefinition({ project, text: after });
 
 		expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
 			project.diagnostics.files.get(project.document.uri),
@@ -369,7 +374,7 @@ function contractCacheCases() {
 		const project = createDiagnosticProject(first + second);
 
 		expect(messages(project, project.document.uri)).toEqual([]);
-		const next = refreshDefinition(project, second + first);
+		const next = refreshDefinition({ project, text: second + first });
 
 		expect(messages(next, project.document.uri)).toContain(
 			"Missing required argument(s): $2",
@@ -451,10 +456,10 @@ function contractCacheCases() {
 
 	test("alias/autoloadコンテキストの変化を再診断へ反映する", () => {
 		const project = createDiagnosticProject();
-		const alias = refreshDefinition(
+		const alias = refreshDefinition({
 			project,
-			"alias greet='print value'\n" + original,
-		);
+			text: "alias greet='print value'\n" + original,
+		});
 
 		expect(alias.diagnostics.context).not.toBe(project.diagnostics.context);
 		expect(alias.diagnostics.files.get(project.document.uri)).not.toBe(
@@ -466,10 +471,10 @@ function contractCacheCases() {
 			"greet() { : }\n",
 			"cache_future_autoload\n",
 		);
-		const autoload = refreshDefinition(
-			unknown,
-			"autoload -Uz cache_future_autoload\ngreet() { : }\n",
-		);
+		const autoload = refreshDefinition({
+			project: unknown,
+			text: "autoload -Uz cache_future_autoload\ngreet() { : }\n",
+		});
 
 		expect(messages(unknown, unknown.document.uri)).toContain(
 			"cache_future_autoload is not defined in the project or shell environment.",
@@ -494,11 +499,16 @@ function contractCacheCases() {
 
 	test("引数仕様を変えて元に戻してもfresh結果と一致し、過去targetsを保持しない", () => {
 		const project = createDiagnosticProject();
-		const changed = refreshDefinition(
+		const changed = refreshDefinition({
 			project,
-			original.replace("$2: second", "$2?: second"),
-		);
-		const restored = refreshDefinition(project, original, changed, 2);
+			text: original.replace("$2: second", "$2?: second"),
+		});
+		const restored = refreshDefinition({
+			project,
+			text: original,
+			previous: changed,
+			version: 2,
+		});
 
 		expect(messages(restored, project.document.uri)).toEqual(
 			messages(project, project.document.uri),

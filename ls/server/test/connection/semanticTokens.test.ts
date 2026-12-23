@@ -66,7 +66,11 @@ function tokens(content: string) {
 		readonly end: number;
 	};
 
-	return numberRange(0, result.data.length, TOKEN_WIDTH).reduce(
+	return numberRange({
+		start: 0,
+		end: result.data.length,
+		step: TOKEN_WIDTH,
+	}).reduce(
 		(previous, index) => {
 			const line = previous.line + result.data[index];
 			const character = result.data[index]
@@ -180,7 +184,7 @@ function highlightCases() {
 
 function budgetCases() {
 	test("深いコマンド置換でも色分けを有界に返す", () => {
-		const code = numberRange(0, NESTING_DEPTH).reduce(
+		const code = numberRange({ start: 0, end: NESTING_DEPTH }).reduce(
 			(code) => 'print "$(' + code + ')"',
 			"greet value",
 		);

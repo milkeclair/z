@@ -49,7 +49,7 @@ function editingCases() {
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: false });
 				const source = "run_code code='fixture_embedded_missing'\n";
-				await client.open(caller, source);
+				await client.open({ uri: caller, content: source });
 
 				expect(await request()).toMatchObject({
 					items: [
@@ -64,14 +64,18 @@ function editingCases() {
 						},
 					],
 				});
-				await client.edit(caller, "run_code code=call_original\n", 2);
+				await client.edit({
+					uri: caller,
+					content: "run_code code=call_original\n",
+					version: 2,
+				});
 
 				expect(await request()).toMatchObject({ items: [] });
-				await client.edit(caller, source, 3);
-				await client.open(
-					definitionUri,
-					'# $code?: ordinary text\nrun_code() { print "$code" }\n',
-				);
+				await client.edit({ uri: caller, content: source, version: 3 });
+				await client.open({
+					uri: definitionUri,
+					content: '# $code?: ordinary text\nrun_code() { print "$code" }\n',
+				});
 
 				expect(await request()).toMatchObject({ items: [] });
 			} finally {
@@ -118,7 +122,7 @@ function editingCases() {
 					},
 				});
 				const initialContent = "run_code code='gr'\n";
-				await client.open(uri, initialContent);
+				await client.open({ uri, content: initialContent });
 				const items = await client.items(uri, initialContent.indexOf("gr") + 2);
 				const item = items.find((item) => item.label === "greet");
 
@@ -133,7 +137,7 @@ function editingCases() {
 				});
 
 				const argumentContent = "run_code code='greet value'\n";
-				await client.edit(uri, argumentContent, 2);
+				await client.edit({ uri, content: argumentContent, version: 2 });
 				const position = {
 					line: 0,
 					character: argumentContent.indexOf("greet") + 2,
@@ -192,13 +196,13 @@ function editingCases() {
 
 				expect(colors?.data.length).toBeGreaterThan(0);
 
-				await client.edit(uri, "run_code code='gr", 3);
+				await client.edit({ uri, content: "run_code code='gr", version: 3 });
 
 				expect(
 					(await client.items(uri, 17)).map((item) => item.label),
 				).toContain("greet");
 
-				await client.edit(uri, "run_code code=noop\n", 4);
+				await client.edit({ uri, content: "run_code code=noop\n", version: 4 });
 
 				expect(
 					await withRequestTimeout(
@@ -207,7 +211,7 @@ function editingCases() {
 						}),
 					),
 				).toEqual({ data: [] });
-				await client.edit(uri, "print 'greet'\n", 5);
+				await client.edit({ uri, content: "print 'greet'\n", version: 5 });
 
 				expect(
 					await withRequestTimeout(
@@ -218,7 +222,7 @@ function editingCases() {
 				).toEqual({ data: [] });
 
 				const localContent = "run_code code='inner() { : }; inner'\ninner\n";
-				await client.edit(uri, localContent, 6);
+				await client.edit({ uri, content: localContent, version: 6 });
 				const innerPosition = {
 					line: 0,
 					character: localContent.lastIndexOf("inner'") + 2,

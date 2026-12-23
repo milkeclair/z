@@ -470,7 +470,7 @@ function readShellWord({
 	const { index } = progress;
 
 	const end =
-		numberRange(index, text.length).find(
+		numberRange({ start: index, end: text.length }).find(
 			(offset) =>
 				" \t\r\n;|&(){}\\\"'$".includes(text[offset]) ||
 				text[offset] === backtick,

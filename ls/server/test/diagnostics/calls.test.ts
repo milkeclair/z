@@ -60,11 +60,15 @@ afterEach(() => {
 
 const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
 
-function createDiagnosticProject(
-	content: string,
+function createDiagnosticProject({
+	content,
 	definitions = definition,
 	shell = environmentReference.read(),
-) {
+}: {
+	readonly content: string;
+	readonly definitions?: string;
+	readonly shell?: ReturnType<typeof environmentReference.read>;
+}) {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), "z-diag-"));
 	temporaryDirectories.track(root);
 	const definitionUri = pathToFileURL(path.join(root, "definition.zsh")).href;
@@ -105,7 +109,7 @@ const semantic = (items: ReturnType<typeof validateTextDocument>) =>
 describe("validateTextDocument", () => {
 	describe("呼び出しの引数を診断する場合", () => {
 		test("一般名の関数・正確なコマンドrangeと位置番号で不足を判定する", () => {
-			const project = createDiagnosticProject('  "greet" one\n');
+			const project = createDiagnosticProject({ content: '  "greet" one\n' });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -119,10 +123,10 @@ describe("validateTextDocument", () => {
 					},
 				},
 			]);
-			const project2 = createDiagnosticProject(
-				"greet one two\n",
-				'# $3: third\ngreet() { print "$3" }\n',
-			);
+			const project2 = createDiagnosticProject({
+				content: "greet one two\n",
+				definitions: '# $3: third\ngreet() { print "$3" }\n',
+			});
 
 			const diagnostics2 = validateTextDocument(project2);
 
@@ -134,7 +138,7 @@ describe("validateTextDocument", () => {
 		test("通常の引数にある関数名を呼び出しにしない", () => {
 			const source = "print greet\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -144,7 +148,7 @@ describe("validateTextDocument", () => {
 		test("文字列中の関数名を呼び出しにしない", () => {
 			const source = 'print "greet"\n';
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -154,7 +158,7 @@ describe("validateTextDocument", () => {
 		test("コメント中の関数名を呼び出しにしない", () => {
 			const source = "# greet\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -164,7 +168,7 @@ describe("validateTextDocument", () => {
 		test("リダイレクト先の関数名を呼び出しにしない", () => {
 			const source = "print > greet\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -174,7 +178,7 @@ describe("validateTextDocument", () => {
 		test("複数行の引用を一つの引数として数える", () => {
 			const source = 'greet "one\ntwo" three\n';
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -184,7 +188,7 @@ describe("validateTextDocument", () => {
 		test("コマンド置換の中の呼び出しを診断する", () => {
 			const source = 'print "$(greet one two)"\n';
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -194,7 +198,7 @@ describe("validateTextDocument", () => {
 		test("行継続でつながる引数を同じ呼び出しで数える", () => {
 			const source = "greet one " + "\\" + "\n two\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -204,7 +208,7 @@ describe("validateTextDocument", () => {
 		test("パイプの後のコマンドを引数に数えない", () => {
 			const source = "greet one | print two\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -216,7 +220,7 @@ describe("validateTextDocument", () => {
 		test("リダイレクト先を引数に数えない", () => {
 			const source = "greet one > two\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -228,7 +232,7 @@ describe("validateTextDocument", () => {
 		test("セミコロンの後のコマンドを引数に数えない", () => {
 			const source = "greet one; print two\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -240,7 +244,7 @@ describe("validateTextDocument", () => {
 		test("論理積の後のコマンドを引数に数えない", () => {
 			const source = "greet one && print two\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -252,7 +256,7 @@ describe("validateTextDocument", () => {
 		test("引用されていない変数の展開数を保留する", () => {
 			const source = "greet $values\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -262,7 +266,7 @@ describe("validateTextDocument", () => {
 		test("全位置引数の展開数を保留する", () => {
 			const source = 'greet "$@"\n';
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -272,7 +276,7 @@ describe("validateTextDocument", () => {
 		test("globの展開数を保留する", () => {
 			const source = "greet *\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -282,7 +286,7 @@ describe("validateTextDocument", () => {
 		test("グローバルaliasの展開数を保留する", () => {
 			const source = "greet FIXTURE_GLOBAL\n";
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -292,7 +296,7 @@ describe("validateTextDocument", () => {
 		test("配列の展開数を保留する", () => {
 			const source = 'greet "$' + '{array[@]}"\n';
 
-			const project = createDiagnosticProject(source);
+			const project = createDiagnosticProject({ content: source });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -300,7 +304,7 @@ describe("validateTextDocument", () => {
 		});
 
 		test("引用したscalar展開は一つの引数として扱う", () => {
-			const project = createDiagnosticProject('greet "$value"\n');
+			const project = createDiagnosticProject({ content: 'greet "$value"\n' });
 
 			const diagnostics = validateTextDocument(project);
 
@@ -312,17 +316,26 @@ describe("validateTextDocument", () => {
 		test("名前付き引数を静的なkeyから照合する", () => {
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject('greet option=""\n', doc);
+			const project = createDiagnosticProject({
+				content: 'greet option=""\n',
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
 			expect(semantic(diagnostics)).toEqual([]);
-			const project2 = createDiagnosticProject("greet option=\n", doc);
+			const project2 = createDiagnosticProject({
+				content: "greet option=\n",
+				definitions: doc,
+			});
 
 			const diagnostics2 = validateTextDocument(project2);
 
 			expect(semantic(diagnostics2)).toEqual([]);
-			const project3 = createDiagnosticProject('greet "option=value"\n', doc);
+			const project3 = createDiagnosticProject({
+				content: 'greet "option=value"\n',
+				definitions: doc,
+			});
 
 			const diagnostics3 = validateTextDocument(project3);
 
@@ -334,7 +347,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -346,7 +362,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -358,7 +377,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -370,7 +392,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -382,7 +407,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -394,7 +422,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -406,7 +437,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -418,7 +452,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -430,7 +467,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -447,7 +487,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -464,7 +507,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -481,7 +527,10 @@ describe("validateTextDocument", () => {
 
 			const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-			const project = createDiagnosticProject("greet " + argument + "\n", doc);
+			const project = createDiagnosticProject({
+				content: "greet " + argument + "\n",
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -497,7 +546,10 @@ describe("validateTextDocument", () => {
 			const doc =
 				'# $1: first\n# $option: value\ngreet() { print "$1" "$option" }\n';
 
-			const project = createDiagnosticProject('greet "option=value"\n', doc);
+			const project = createDiagnosticProject({
+				content: 'greet "option=value"\n',
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 
@@ -507,10 +559,10 @@ describe("validateTextDocument", () => {
 					message: "Missing required argument(s): $1",
 				},
 			]);
-			const project2 = createDiagnosticProject(
-				'greet "option=$value" first\n',
-				doc,
-			);
+			const project2 = createDiagnosticProject({
+				content: 'greet "option=$value" first\n',
+				definitions: doc,
+			});
 
 			const diagnostics2 = validateTextDocument(project2);
 
@@ -523,7 +575,10 @@ describe("validateTextDocument", () => {
 			const source =
 				'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"\n';
 
-			const project = createDiagnosticProject(source, doc);
+			const project = createDiagnosticProject({
+				content: source,
+				definitions: doc,
+			});
 
 			const diagnostics = validateTextDocument(project);
 

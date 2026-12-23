@@ -172,14 +172,22 @@ function inspectCodeArgument({
 	};
 }
 
+type CodeArgumentsInput = {
+	readonly command: SimpleCommandNode;
+	readonly target: FunctionDefinitionNode;
+	readonly context: ResolutionContext;
+	readonly maxText?: number;
+	readonly allowUnterminated?: boolean;
+};
+
 /** 文書でコード型を指定した引数を対応付け、引数の個数が不確かな場合は保留し、復号量を文字数の上限に計上する。 */
-export function codeArguments(
-	command: SimpleCommandNode,
-	target: FunctionDefinitionNode,
-	context: ResolutionContext,
+export function codeArguments({
+	command,
+	target,
+	context,
 	maxText = MAX_CODE_TEXT,
 	allowUnterminated = false,
-): {
+}: CodeArgumentsInput): {
 	readonly arguments: readonly CodeArgument[];
 	readonly inspected: number;
 } {

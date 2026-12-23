@@ -320,13 +320,13 @@ export function analyzeEmbeddedCode({
 		};
 
 		const next = [...analysis.targets].reduce((progress, [command, target]) => {
-			const batch = codeArguments(
+			const batch = codeArguments({
 				command,
 				target,
-				current.context,
-				progress.textBudget,
-				true,
-			);
+				context: current.context,
+				maxText: progress.textBudget,
+				allowUnterminated: true,
+			});
 			const bounded = {
 				...progress,
 				textBudget: progress.textBudget - batch.inspected,

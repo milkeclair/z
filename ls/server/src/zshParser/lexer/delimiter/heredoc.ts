@@ -76,7 +76,7 @@ function escapeValue(raw: string, prefix: EscapePrefix): Escape {
 		const limit = octal ? 3 : char === "x" ? 2 : char === "u" ? 4 : 8;
 		const boundary = Math.min(raw.length, first + limit);
 		const end =
-			numberRange(first, boundary).find(
+			numberRange({ start: first, end: boundary }).find(
 				(cursor) => !digits.includes(raw[cursor].toLowerCase()),
 			) ?? boundary;
 

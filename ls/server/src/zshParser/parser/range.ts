@@ -67,18 +67,21 @@ function positionAfterText({
 	readonly position: SourcePosition;
 	readonly text: string;
 }): SourcePosition {
-	return numberRange(0, text.length).reduce((current, index) => {
-		const char = text[index] ?? Empty;
-		const nextChar = text[index + 1] ?? Empty;
-		const newLine =
-			char === LineFeed || (char === CarriageReturn && nextChar !== LineFeed);
+	return numberRange({ start: 0, end: text.length }).reduce(
+		(current, index) => {
+			const char = text[index] ?? Empty;
+			const nextChar = text[index + 1] ?? Empty;
+			const newLine =
+				char === LineFeed || (char === CarriageReturn && nextChar !== LineFeed);
 
-		return {
-			offset: current.offset + 1,
-			line: newLine ? current.line + 1 : current.line,
-			character: newLine ? 0 : current.character + 1,
-		};
-	}, position);
+			return {
+				offset: current.offset + 1,
+				line: newLine ? current.line + 1 : current.line,
+				character: newLine ? 0 : current.character + 1,
+			};
+		},
+		position,
+	);
 }
 
 export function enclosingRange(

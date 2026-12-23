@@ -152,7 +152,15 @@ export function createLspClient({
 
 			return result;
 		},
-		async open(uri: string, content: string, version = 1) {
+		async open({
+			uri,
+			content,
+			version = 1,
+		}: {
+			readonly uri: string;
+			readonly content: string;
+			readonly version?: number;
+		}) {
 			await connection.sendNotification(DidOpenTextDocumentNotification.type, {
 				textDocument: {
 					uri,
@@ -162,7 +170,15 @@ export function createLspClient({
 				},
 			});
 		},
-		async edit(uri: string, content: string, version: number) {
+		async edit({
+			uri,
+			content,
+			version,
+		}: {
+			readonly uri: string;
+			readonly content: string;
+			readonly version: number;
+		}) {
 			await connection.sendNotification(
 				DidChangeTextDocumentNotification.type,
 				{

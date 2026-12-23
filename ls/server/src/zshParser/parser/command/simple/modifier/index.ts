@@ -173,13 +173,13 @@ function acceptsExecFlag(value: string): boolean {
 }
 
 function hasCommandFlags(value: string, index: number): boolean {
-	return numberRange(index, value.length).every((cursor) =>
+	return numberRange({ start: index, end: value.length }).every((cursor) =>
 		"pvV".includes(value[cursor]),
 	);
 }
 
 function hasExecFlags(value: string, index: number): boolean {
-	return numberRange(index, value.length).every((cursor) =>
+	return numberRange({ start: index, end: value.length }).every((cursor) =>
 		"cl".includes(value[cursor]),
 	);
 }

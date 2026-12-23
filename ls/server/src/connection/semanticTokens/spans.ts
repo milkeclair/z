@@ -73,11 +73,11 @@ function add({
 					end: textPosition(program.lineStarts, range.start.offset + length),
 				}
 			: range;
-	const physical = codeRanges(
-		program.source,
-		bounded,
-		maxSpans - progress.spans.length,
-	)
+	const physical = codeRanges({
+		source: program.source,
+		range: bounded,
+		maxRanges: maxSpans - progress.spans.length,
+	})
 		.filter((range) => range.end.offset > range.start.offset)
 		.map(
 			(range): Span => ({

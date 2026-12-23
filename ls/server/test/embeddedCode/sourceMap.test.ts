@@ -102,7 +102,7 @@ describe("codeOffset", () => {
 function mappingCases() {
 	test("複数段の引用を平坦なmapへ合成する", () => {
 		const quote = (value: string) => "'" + value.split("'").join("'\\''") + "'";
-		const text = numberRange(0, 4).reduce(
+		const text = numberRange({ start: 0, end: 4 }).reduce(
 			(text) => "run code=" + quote(text),
 			"missing-command",
 		);
@@ -121,37 +121,40 @@ function mappingCases() {
 			}),
 			source: undefined,
 		};
-		const { file, source } = numberRange(0, 4).reduce<Layer>((previous) => {
-			const call = findAll(previous.file.ast, "simpleCommand").find(
-				(command) => command.commandName?.word.raw === "run",
-			);
+		const { file, source } = numberRange({ start: 0, end: 4 }).reduce<Layer>(
+			(previous) => {
+				const call = findAll(previous.file.ast, "simpleCommand").find(
+					(command) => command.commandName?.word.raw === "run",
+				);
 
-			if (!call) {
-				throw new Error("run expected");
-			}
+				if (!call) {
+					throw new Error("run expected");
+				}
 
-			const word = call.arguments[0];
-			const decoded = decodeLiteral(word);
+				const word = call.arguments[0];
+				const decoded = decodeLiteral(word);
 
-			if (!decoded) {
-				throw new Error("literal expected");
-			}
+				if (!decoded) {
+					throw new Error("literal expected");
+				}
 
-			const value = literalValue(decoded, 5);
+				const value = literalValue(decoded, 5);
 
-			return {
-				source: createSourceMap({
-					word,
-					literal: value,
-					parent: previous.source,
-				}),
-				file: createZshFileHydration({
-					sourceFile: "x",
-					file: "x",
-					content: value.text,
-				}),
-			};
-		}, initial);
+				return {
+					source: createSourceMap({
+						word,
+						literal: value,
+						parent: previous.source,
+					}),
+					file: createZshFileHydration({
+						sourceFile: "x",
+						file: "x",
+						content: value.text,
+					}),
+				};
+			},
+			initial,
+		);
 
 		if (!source) {
 			throw new Error("source map expected");
@@ -188,14 +191,14 @@ function quoteCases() {
 			start: { offset: 0, line: 0, character: 0 },
 			end: { offset: 5, line: 0, character: 5 },
 		};
-		const ranges = codeRanges(source, range);
+		const ranges = codeRanges({ source, range });
 
 		expect(
 			ranges.map((range) =>
 				content.slice(range.start.offset, range.end.offset),
 			),
 		).toEqual(["gr", "e", "et"]);
-		expect(codeRanges(source, range, 2)).toHaveLength(2);
-		expect(codeRanges(source, range, 0)).toEqual([]);
+		expect(codeRanges({ source, range, maxRanges: 2 })).toHaveLength(2);
+		expect(codeRanges({ source, range, maxRanges: 0 })).toEqual([]);
 	});
 }

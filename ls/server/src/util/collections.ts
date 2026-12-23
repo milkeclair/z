@@ -93,11 +93,15 @@ export function mapValues<Key, Value, NewValue>(
 	return [...map].map(([key, value]) => [key, transform(value)] as const);
 }
 
-export function numberRange(
-	start: number,
-	end: number,
+export function numberRange({
+	start,
+	end,
 	step = 1,
-): IteratorObject<number, undefined, unknown> {
+}: {
+	readonly start: number;
+	readonly end: number;
+	readonly step?: number;
+}): IteratorObject<number, undefined, unknown> {
 	return Iterator.from({
 		next(): IteratorResult<number, undefined> {
 			if (step > 0 ? start >= end : start <= end) {

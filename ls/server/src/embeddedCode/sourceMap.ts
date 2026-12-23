@@ -117,11 +117,15 @@ export function codeOffset(
 }
 
 /** 引用の接続部分を含めず、元文書で連続する断片へ分割する。 */
-export function codeRanges(
-	source: CodeSourceMap,
-	range: SourceRange,
+export function codeRanges({
+	source,
+	range,
 	maxRanges = Number.POSITIVE_INFINITY,
-): readonly SourceRange[] {
+}: {
+	readonly source: CodeSourceMap;
+	readonly range: SourceRange;
+	readonly maxRanges?: number;
+}): readonly SourceRange[] {
 	if (maxRanges <= 0) {
 		return [];
 	}
@@ -177,7 +181,7 @@ export function codeRanges(
 export function textLineStarts(text: string): readonly number[] {
 	return [
 		0,
-		...numberRange(0, text.length)
+		...numberRange({ start: 0, end: text.length })
 			.filter(
 				(index) =>
 					text[index] === "\n" ||

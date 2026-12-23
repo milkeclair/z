@@ -76,8 +76,9 @@ export function extractFunctionArgs(
 	lines: readonly string[],
 	functionLineIndex: number,
 ): FuncArg[] {
-	const args = takeWhile(numberRange(functionLineIndex - 1, -1, -1), (index) =>
-		lines[index].trim().startsWith(COMMENT_CHAR),
+	const args = takeWhile(
+		numberRange({ start: functionLineIndex - 1, end: -1, step: -1 }),
+		(index) => lines[index].trim().startsWith(COMMENT_CHAR),
 	)
 		.map(
 			(index) =>

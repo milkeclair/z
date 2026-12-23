@@ -159,45 +159,45 @@ function traversalCases() {
 
 		const initialCommand: CommandNode = first.sublist.first.first;
 		const range = initialCommand.range;
-		const command = numberRange(0, GROUP_COUNT).reduce<CommandNode>(
-			(previous) => {
-				const group: GroupCommandNode = {
-					kind: "groupCommand",
+		const command = numberRange({
+			start: 0,
+			end: GROUP_COUNT,
+		}).reduce<CommandNode>((previous) => {
+			const group: GroupCommandNode = {
+				kind: "groupCommand",
+				range,
+				openBrace: range,
+				closeBrace: range,
+				always: null,
+				postBodyRedirects: [],
+				body: {
+					kind: "list",
 					range,
-					openBrace: range,
-					closeBrace: range,
-					always: null,
-					postBodyRedirects: [],
-					body: {
-						kind: "list",
-						range,
-						items: [
-							{
-								kind: "listItem",
+					items: [
+						{
+							kind: "listItem",
+							range,
+							terminator: null,
+							sublist: {
+								kind: "sublist",
 								range,
-								terminator: null,
-								sublist: {
-									kind: "sublist",
+								rest: [],
+								first: {
+									kind: "pipeline",
 									range,
+									timing: null,
+									modifier: null,
 									rest: [],
-									first: {
-										kind: "pipeline",
-										range,
-										timing: null,
-										modifier: null,
-										rest: [],
-										first: previous,
-									},
+									first: previous,
 								},
 							},
-						],
-					},
-				};
+						},
+					],
+				},
+			};
 
-				return group;
-			},
-			initialCommand,
-		);
+			return group;
+		}, initialCommand);
 		const file: FileNode = {
 			...sample,
 			body: {

@@ -46,7 +46,7 @@ function projectCases() {
 					supportsRefresh: false,
 					useWorkspace: false,
 				});
-				await client.open(uri, "z.");
+				await client.open({ uri, content: "z." });
 
 				expect((await client.items(uri)).map((item) => item.label)).toEqual([
 					"z.first",
@@ -98,16 +98,16 @@ function projectCases() {
 				expect(initialized.capabilities.textDocumentSync).toMatchObject({
 					save: true,
 				});
-				await client.open(callerUri, "z.");
+				await client.open({ uri: callerUri, content: "z." });
 
 				expect(
 					(await client.items(callerUri)).map((item) => item.label),
 				).toContain("z.disk");
 
-				await client.open(
-					definitionUri,
-					'# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n',
-				);
+				await client.open({
+					uri: definitionUri,
+					content: '# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n',
+				});
 				const items = await client.items(callerUri);
 
 				expect(items.map((item) => item.label)).toContain("z.live");
@@ -130,12 +130,12 @@ function projectCases() {
 					value: expect.stringContaining("Live docs"),
 				});
 
-				await client.edit(callerUri, "z.live", 2);
-				await client.edit(
-					definitionUri,
-					'# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
-					2,
-				);
+				await client.edit({ uri: callerUri, content: "z.live", version: 2 });
+				await client.edit({
+					uri: definitionUri,
+					content: '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
+					version: 2,
+				});
 				const hovered = await withRequestTimeout(
 					client.connection.sendRequest(HoverRequest.type, {
 						textDocument: { uri: callerUri },
@@ -147,7 +147,7 @@ function projectCases() {
 					contents: { value: expect.stringContaining("Edited docs") },
 				});
 
-				await client.edit(callerUri, "z.live ", 3);
+				await client.edit({ uri: callerUri, content: "z.live ", version: 3 });
 				const signature = await withRequestTimeout(
 					client.connection.sendRequest(SignatureHelpRequest.type, {
 						textDocument: { uri: callerUri },
@@ -178,7 +178,7 @@ function projectCases() {
 						],
 					},
 				);
-				await client.edit(callerUri, "z.", 4);
+				await client.edit({ uri: callerUri, content: "z.", version: 4 });
 
 				expect(
 					(await client.items(callerUri)).map((item) => item.label),
@@ -254,9 +254,13 @@ function projectCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: false });
-				await client.open(uri, "# New docs\ngreet() { : }\n");
-				await client.open(outside, "z.outside() { : }\n");
-				await client.edit(uri, "gre\n# New docs\ngreet() { : }\n", 2);
+				await client.open({ uri, content: "# New docs\ngreet() { : }\n" });
+				await client.open({ uri: outside, content: "z.outside() { : }\n" });
+				await client.edit({
+					uri,
+					content: "gre\n# New docs\ngreet() { : }\n",
+					version: 2,
+				});
 				const items = await client.items(uri, 3);
 
 				expect(items.map((item) => item.label)).toEqual(["greet"]);
@@ -284,7 +288,11 @@ function projectCases() {
 					value: expect.stringContaining("New docs"),
 				});
 				expect(hovered).toBeNull();
-				await client.edit(uri, "greet\n# New docs\ngreet() { : }\n", 3);
+				await client.edit({
+					uri,
+					content: "greet\n# New docs\ngreet() { : }\n",
+					version: 3,
+				});
 				const fullHover = await withRequestTimeout(
 					client.connection.sendRequest(HoverRequest.type, {
 						textDocument: { uri },
@@ -336,7 +344,7 @@ function projectCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: false });
-				await client.open(caller, 'greet "hello\nworld" ');
+				await client.open({ uri: caller, content: 'greet "hello\nworld" ' });
 				const signature = await withRequestTimeout(
 					client.connection.sendRequest(SignatureHelpRequest.type, {
 						textDocument: { uri: caller },
@@ -376,7 +384,11 @@ function projectCases() {
 					"print > greet",
 					"builtin greet",
 				].entries()) {
-					await client.edit(caller, text, version + 2);
+					await client.edit({
+						uri: caller,
+						content: text,
+						version: version + 2,
+					});
 					const character = text.indexOf("greet") + 2;
 
 					expect(
@@ -397,7 +409,11 @@ function projectCases() {
 					).toBeNull();
 				}
 
-				await client.edit(caller, 'print "$(greet x )"', 7);
+				await client.edit({
+					uri: caller,
+					content: 'print "$(greet x )"',
+					version: 7,
+				});
 
 				expect(
 					await withRequestTimeout(
@@ -427,16 +443,16 @@ function projectCases() {
 					supportsRefresh: false,
 					useWorkspace: true,
 				});
-				await client.open(caller, "gre");
+				await client.open({ uri: caller, content: "gre" });
 				await client.items(caller, 3);
 				fs.writeFileSync(path.join(root, "added.zsh"), "greet() { : }\n");
-				await client.edit(caller, "gree", 2);
+				await client.edit({ uri: caller, content: "gree", version: 2 });
 
 				expect(
 					(await client.items(caller, 4)).map((item) => item.label),
 				).toEqual(["greet"]);
 				fs.unlinkSync(path.join(root, "added.zsh"));
-				await client.edit(caller, "gre", 3);
+				await client.edit({ uri: caller, content: "gre", version: 3 });
 
 				expect(await client.items(caller, 3)).toEqual([]);
 				expect(client.registrations).toEqual([]);
@@ -460,16 +476,16 @@ function projectCases() {
 					supportsRefresh: true,
 					useWorkspace: true,
 				});
-				await client.open(caller, "gre");
+				await client.open({ uri: caller, content: "gre" });
 				await client.items(caller, 3);
 				fs.writeFileSync(path.join(root, "added.zsh"), "greet() { : }\n");
-				await client.edit(caller, "gree", 2);
+				await client.edit({ uri: caller, content: "gree", version: 2 });
 
 				expect(
 					(await client.items(caller, 4)).map((item) => item.label),
 				).toEqual(["greet"]);
 				fs.unlinkSync(path.join(root, "added.zsh"));
-				await client.edit(caller, "gre", 3);
+				await client.edit({ uri: caller, content: "gre", version: 3 });
 
 				expect(await client.items(caller, 3)).toEqual([]);
 				expect(client.registrations).toEqual([
@@ -495,16 +511,16 @@ function projectCases() {
 					supportsRefresh: true,
 					useWorkspace: false,
 				});
-				await client.open(caller, "gre");
+				await client.open({ uri: caller, content: "gre" });
 				await client.items(caller, 3);
 				fs.writeFileSync(path.join(root, "added.zsh"), "greet() { : }\n");
-				await client.edit(caller, "gree", 2);
+				await client.edit({ uri: caller, content: "gree", version: 2 });
 
 				expect(
 					(await client.items(caller, 4)).map((item) => item.label),
 				).toEqual(["greet"]);
 				fs.unlinkSync(path.join(root, "added.zsh"));
-				await client.edit(caller, "gre", 3);
+				await client.edit({ uri: caller, content: "gre", version: 3 });
 
 				expect(await client.items(caller, 3)).toEqual([]);
 				expect(client.registrations).toEqual([
@@ -528,7 +544,7 @@ function projectCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: true });
-				await client.open(caller, "z.");
+				await client.open({ uri: caller, content: "z." });
 				await client.items(caller);
 
 				// 登録後の更新を確認し、差分更新の経路に入ったことを確かめる。
@@ -536,7 +552,7 @@ function projectCases() {
 					.poll(() => client.refreshRequests.length)
 					.toBeGreaterThan(0);
 				fs.writeFileSync(definition, "z.disk() { : }\n");
-				await client.edit(caller, "z.d", 2);
+				await client.edit({ uri: caller, content: "z.d", version: 2 });
 
 				expect(await client.items(caller, 3)).toEqual([]);
 				await client.connection.sendNotification(
@@ -549,8 +565,8 @@ function projectCases() {
 				expect(
 					(await client.items(caller, 3)).map((item) => item.label),
 				).toEqual(["z.disk"]);
-				await client.open(uri, "z.live() { : }\n");
-				await client.edit(caller, "z.", 3);
+				await client.open({ uri, content: "z.live() { : }\n" });
+				await client.edit({ uri: caller, content: "z.", version: 3 });
 
 				expect((await client.items(caller)).map((item) => item.label)).toEqual([
 					"z.live",

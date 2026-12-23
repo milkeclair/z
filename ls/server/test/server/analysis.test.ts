@@ -41,17 +41,17 @@ function analysisCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: true });
-				await client.open(uri, "greet_old() { : }\n");
-				await client.open(caller, "greet_");
+				await client.open({ uri, content: "greet_old() { : }\n" });
+				await client.open({ uri: caller, content: "greet_" });
 				await client.items(caller, 6);
 				const before = parsed();
 
-				for (const version of numberRange(2, 101 + 1)) {
-					await client.edit(
+				for (const version of numberRange({ start: 2, end: 101 + 1 })) {
+					await client.edit({
 						uri,
-						"# Version " + version + "\ngreet_final() { : }\n",
+						content: "# Version " + version + "\ngreet_final() { : }\n",
 						version,
-					);
+					});
 				}
 
 				expect(
@@ -81,16 +81,16 @@ function analysisCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: false });
-				await client.open(uri, "old() { : }\n");
+				await client.open({ uri, content: "old() { : }\n" });
 				await client.items(uri);
 				const before = parsed();
 
-				for (const version of numberRange(2, 101 + 1)) {
-					await client.edit(
+				for (const version of numberRange({ start: 2, end: 101 + 1 })) {
+					await client.edit({
 						uri,
-						"# Version " + version + "\nquiet_latest() { : }\n",
+						content: "# Version " + version + "\nquiet_latest() { : }\n",
 						version,
-					);
+					});
 				}
 
 				await expect
@@ -123,8 +123,8 @@ function analysisCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: true });
-				await client.open(uri, initial);
-				await client.open(caller, "gre");
+				await client.open({ uri, content: initial });
+				await client.open({ uri: caller, content: "gre" });
 				const completion = (await client.items(caller, 3)).find(
 					(item) => item.label === "greet",
 				);
@@ -134,7 +134,7 @@ function analysisCases() {
 				}
 
 				const later = initial.replace("First", "Later");
-				await client.edit(uri, later, 2);
+				await client.edit({ uri, content: later, version: 2 });
 
 				expect(
 					await withRequestTimeout(
@@ -146,8 +146,8 @@ function analysisCases() {
 				).toMatchObject({
 					documentation: { value: expect.stringContaining("Later docs") },
 				});
-				await client.edit(uri, "\n" + later, 3);
-				await client.edit(caller, "greet one\n", 2);
+				await client.edit({ uri, content: "\n" + later, version: 3 });
+				await client.edit({ uri: caller, content: "greet one\n", version: 2 });
 				const params = {
 					textDocument: { uri: caller },
 					position: { line: 0, character: 2 },
@@ -159,7 +159,7 @@ function analysisCases() {
 					),
 				).toMatchObject({ uri, range: { start: { line: 3 } } });
 				const fresh = "\n" + later.replace("Later", "Fresh");
-				await client.edit(uri, fresh, 4);
+				await client.edit({ uri, content: fresh, version: 4 });
 
 				expect(
 					await withRequestTimeout(
@@ -168,7 +168,11 @@ function analysisCases() {
 				).toMatchObject({
 					contents: { value: expect.stringContaining("Fresh docs") },
 				});
-				await client.edit(uri, fresh.replace("$1: first", "$2: second"), 5);
+				await client.edit({
+					uri,
+					content: fresh.replace("$1: first", "$2: second"),
+					version: 5,
+				});
 
 				expect(
 					await withRequestTimeout(
@@ -185,8 +189,8 @@ function analysisCases() {
 					],
 				});
 				const newest = fresh.replace("$1: first", "$1: newest");
-				await client.edit(uri, newest, 6);
-				await client.edit(caller, "greet ", 3);
+				await client.edit({ uri, content: newest, version: 6 });
+				await client.edit({ uri: caller, content: "greet ", version: 3 });
 
 				expect(
 					await withRequestTimeout(
@@ -200,7 +204,11 @@ function analysisCases() {
 						{ parameters: [{ documentation: { value: "newest" } }] },
 					],
 				});
-				await client.edit(uri, newest + "fixture_debounce_never_defined\n", 7);
+				await client.edit({
+					uri,
+					content: newest + "fixture_debounce_never_defined\n",
+					version: 7,
+				});
 				const workspace = await withRequestTimeout(
 					client.connection.sendRequest(WorkspaceDiagnosticRequest.type, {
 						previousResultIds: [],
@@ -225,19 +233,23 @@ function analysisCases() {
 						],
 					},
 				);
-				await client.edit(uri, "greet_live() { : }\n", 8);
+				await client.edit({ uri, content: "greet_live() { : }\n", version: 8 });
 				await client.connection.sendNotification(
 					DidSaveTextDocumentNotification.type,
 					{
 						textDocument: { uri },
 					},
 				);
-				await client.edit(caller, "watch_", 4);
+				await client.edit({ uri: caller, content: "watch_", version: 4 });
 
 				expect(
 					(await client.items(caller, 6)).map((item) => item.label),
 				).toEqual(["watch_merged"]);
-				await client.edit(uri, "greet_pending() { : }\n", 9);
+				await client.edit({
+					uri,
+					content: "greet_pending() { : }\n",
+					version: 9,
+				});
 				fs.writeFileSync(filename, "greet_disk() { : }\n");
 				await client.connection.sendNotification(
 					DidCloseTextDocumentNotification.type,
@@ -245,7 +257,7 @@ function analysisCases() {
 						textDocument: { uri },
 					},
 				);
-				await client.edit(caller, "greet_", 5);
+				await client.edit({ uri: caller, content: "greet_", version: 5 });
 
 				expect(
 					(await client.items(caller, 6)).map((item) => item.label),
@@ -268,10 +280,14 @@ function analysisCases() {
 
 			try {
 				await client.initialize({ projectRoot: root, supportsRefresh: false });
-				await client.open(uri, "old() { : }\n");
+				await client.open({ uri, content: "old() { : }\n" });
 				await client.items(uri);
 				const before = parsed();
-				await client.edit(uri, "discarded_on_shutdown() { : }\n", 2);
+				await client.edit({
+					uri,
+					content: "discarded_on_shutdown() { : }\n",
+					version: 2,
+				});
 				await client.close();
 
 				expect(parsed()).toEqual(before);

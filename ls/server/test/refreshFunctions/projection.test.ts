@@ -309,7 +309,7 @@ function projectionCases() {
 			projectRoot: root,
 			documents: [],
 		});
-		numberRange(1, 21).reduce((previous, version) => {
+		numberRange({ start: 1, end: 21 }).reduce((previous, version) => {
 			const next = refreshFunctionSnapshot({
 				projectRoot: root,
 				previous,

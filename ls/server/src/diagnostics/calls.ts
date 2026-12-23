@@ -219,7 +219,6 @@ function localDefinition({
 	);
 }
 
-/** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
 type AnalyzeCallsInput = {
 	readonly snapshot: FunctionSnapshot;
 	readonly file: ZshFileHydration;
@@ -228,6 +227,7 @@ type AnalyzeCallsInput = {
 	readonly options?: CallAnalysisOptions;
 };
 
+/** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
 export function analyzeCalls({
 	snapshot,
 	file,

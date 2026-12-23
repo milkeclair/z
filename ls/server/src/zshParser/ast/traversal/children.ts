@@ -33,15 +33,21 @@ function many(...groups: readonly (ChildCursor | null)[]): ChildCursor | null {
 	);
 }
 
-function pairs<T>(
-	items: readonly T[],
-	select: (item: T) => readonly [AstNode, AstNode],
+function pairs<T>({
+	items,
+	select,
 	index = 0,
-): ChildCursor | null {
+}: {
+	readonly items: readonly T[];
+	readonly select: (item: T) => readonly [AstNode, AstNode];
+	readonly index?: number;
+}): ChildCursor | null {
 	const item = items[index];
 
 	return item
-		? concat(fromArray(select(item)), () => pairs(items, select, index + 1))
+		? concat(fromArray(select(item)), () =>
+				pairs({ items, select, index: index + 1 }),
+			)
 		: null;
 }
 
@@ -56,14 +62,20 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
 		case "sublist":
 			return many(
 				one(node.first),
-				pairs(node.rest, (item) => [item.operator, item.pipeline]),
+				pairs({
+					items: node.rest,
+					select: (item) => [item.operator, item.pipeline],
+				}),
 			);
 		case "pipeline":
 			return many(
 				one(node.timing),
 				one(node.modifier),
 				one(node.first),
-				pairs(node.rest, (item) => [item.operator, item.command]),
+				pairs({
+					items: node.rest,
+					select: (item) => [item.operator, item.command],
+				}),
 			);
 		case "simpleCommand":
 			return many(

@@ -47,7 +47,7 @@ export function isVariableName(value: string): boolean {
 }
 
 function isNameTail(value: string, index: number): boolean {
-	return numberRange(index, value.length).every((cursor) =>
+	return numberRange({ start: index, end: value.length }).every((cursor) =>
 		isNamePart(value[cursor]),
 	);
 }

@@ -46,11 +46,15 @@ function scheduleDiagnosticsRefresh(context: ServerContext): void {
 	serverState.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
 }
 
-function refreshAnalysis(
-	context: ServerContext,
+function refreshAnalysis({
+	context,
 	root = context.serverState.read().projectRoot,
-	changedPaths?: readonly string[],
-): void {
+	changedPaths,
+}: {
+	readonly context: ServerContext;
+	readonly root?: string;
+	readonly changedPaths?: readonly string[];
+}): void {
 	const { serverState, documents } = context;
 
 	const current = serverState.read();
@@ -85,11 +89,11 @@ export function flushAnalysis(context: ServerContext): void {
 		return;
 	}
 
-	refreshAnalysis(
+	refreshAnalysis({
 		context,
-		current.projectRoot,
-		current.pendingAnalysis.changedPaths,
-	);
+		root: current.projectRoot,
+		changedPaths: current.pendingAnalysis.changedPaths,
+	});
 	serverState.update((previous) => ({ ...previous, pendingAnalysis: null }));
 }
 
@@ -133,6 +137,6 @@ export function refreshAll(
 
 	clearTimeout(serverState.read().analysisTimer);
 	serverState.update((previous) => ({ ...previous, analysisTimer: undefined }));
-	refreshAnalysis(context, root);
+	refreshAnalysis({ context, root });
 	serverState.update((previous) => ({ ...previous, pendingAnalysis: null }));
 }

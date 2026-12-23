@@ -31,7 +31,7 @@ describe("codeArguments", () => {
 			);
 			const context = createDiagnosticSnapshot().context;
 
-			const result = codeArguments(command, target, context);
+			const result = codeArguments({ command, target, context });
 
 			expect(result.arguments).toMatchObject([
 				{ kind: "code", source: { text: "print ok" }, prefix: "code=" },
@@ -45,7 +45,7 @@ describe("codeArguments", () => {
 			);
 			const context = createDiagnosticSnapshot().context;
 
-			const result = codeArguments(command, target, context);
+			const result = codeArguments({ command, target, context });
 
 			expect(result.arguments).toMatchObject([
 				{ kind: "code", source: { text: "print ok" }, prefix: "" },
@@ -59,7 +59,7 @@ describe("codeArguments", () => {
 			);
 			const context = createDiagnosticSnapshot().context;
 
-			const result = codeArguments(command, target, context);
+			const result = codeArguments({ command, target, context });
 
 			expect(result.arguments).toMatchObject([
 				{ kind: "code", source: { text: "print ok" }, prefix: "code=" },
@@ -75,7 +75,7 @@ describe("codeArguments", () => {
 			);
 			const context = createDiagnosticSnapshot().context;
 
-			const result = codeArguments(command, target, context);
+			const result = codeArguments({ command, target, context });
 
 			expect(result.arguments).toEqual([]);
 		});
@@ -87,8 +87,14 @@ describe("codeArguments", () => {
 			);
 			const context = createDiagnosticSnapshot().context;
 
-			const complete = codeArguments(command, target, context);
-			const editing = codeArguments(command, target, context, 1024, true);
+			const complete = codeArguments({ command, target, context });
+			const editing = codeArguments({
+				command,
+				target,
+				context,
+				maxText: 1024,
+				allowUnterminated: true,
+			});
 
 			expect(complete.arguments).toEqual([]);
 			expect(editing.arguments).toMatchObject([
@@ -105,7 +111,7 @@ describe("codeArguments", () => {
 			);
 			const context = createDiagnosticSnapshot().context;
 
-			const result = codeArguments(command, target, context, 15);
+			const result = codeArguments({ command, target, context, maxText: 15 });
 
 			expect(result.arguments).toMatchObject([
 				{ kind: "code", source: { text: "print first" } },

@@ -22,7 +22,7 @@ export function astContractViolations({
 }): readonly string[] {
 	const lines = [
 		0,
-		...numberRange(0, source.length)
+		...numberRange({ start: 0, end: source.length })
 			.filter(
 				(index) =>
 					source[index] === "\n" ||

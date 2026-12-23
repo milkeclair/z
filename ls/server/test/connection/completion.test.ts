@@ -516,7 +516,7 @@ function cachedCases() {
 		const request = createTestProject("gr¦eet");
 		const spy = vi.spyOn(Lexer, "tokenize");
 
-		for (const _attempt of numberRange(0, 10)) {
+		for (const _attempt of numberRange({ start: 0, end: 10 })) {
 			const item = zCompletion(request)?.[0];
 
 			const definition = zDefinition(request);
