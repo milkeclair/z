@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { tokensInRange } from "../../../src/zshParser/parser";
-import { commandFromItem, parse, itemCommand } from "./helper";
+import { commandFromItem, itemCommand, parse } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("コメントを解析する場合", commentCases);
@@ -25,7 +25,7 @@ function commentCases() {
 
 	test("parameter expansion内の#はfileのcommentにしない", () => {
 		const result = parse(
-			"local line_count=${#lines[@]}\nstr=${str##[[:space:]]##}\n",
+			`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`,
 		);
 
 		expect(result.ast.comments).toEqual([]);

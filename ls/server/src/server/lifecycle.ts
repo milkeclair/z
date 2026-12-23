@@ -6,7 +6,7 @@ import { configuredProjectRoot } from "../connection/projectRoot";
 import { startPeriodicRescan } from "../connection/rescan";
 import { readShellEnvironment } from "../diagnostics/environment";
 import { refreshDiagnosticSnapshot } from "../diagnostics/snapshot";
-import { zInitialize, configurationSettings } from "../main";
+import { configurationSettings, zInitialize } from "../main";
 import { DidChangeWatchedFilesNotification } from "../vscode_type";
 import {
 	flushAnalysis,

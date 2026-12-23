@@ -22,6 +22,8 @@ import {
 import { createIOState } from "../../src/util/ioState";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
+const REQUEST_TIMEOUT_MS = 5000;
+
 type LspClientOptions = {
 	env?: NodeJS.ProcessEnv;
 	rejectWatchRegistration?: boolean;
@@ -51,7 +53,7 @@ export async function withRequestTimeout<T>(promise: Promise<T>): Promise<T> {
 	const deadline = Promise.withResolvers<never>();
 	const timer = setTimeout(
 		() => deadline.reject(new Error("LSP request timed out")),
-		5000,
+		REQUEST_TIMEOUT_MS,
 	);
 
 	try {

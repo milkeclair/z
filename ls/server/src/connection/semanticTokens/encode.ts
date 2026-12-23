@@ -3,6 +3,8 @@ import { again, done, loop } from "../../util/loop";
 import type { TextDocument } from "../../vscode_type";
 import { codeTokenTypes, MAX_HIGHLIGHT_SPANS, type Span } from "./types";
 
+const TOKEN_WIDTH = 5;
+
 type Encoded = {
 	readonly lastLine: number;
 	readonly lastCharacter: number;
@@ -59,7 +61,7 @@ function encodeSpan({
 				? { lastLine: start.line, lastCharacter: start.character }
 				: encoded;
 
-		return encodedTokens.length >= MAX_HIGHLIGHT_SPANS * 5 ||
+		return encodedTokens.length >= MAX_HIGHLIGHT_SPANS * TOKEN_WIDTH ||
 			next <= offset ||
 			next >= span.end
 			? done(result)
@@ -78,7 +80,7 @@ export function encodeSpans(
 		loop<typeof initial, void>(initial, (progress) => {
 			const span = spans[progress.index];
 
-			if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * 5) {
+			if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * TOKEN_WIDTH) {
 				return done(undefined);
 			}
 

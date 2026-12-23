@@ -12,6 +12,8 @@ import {
 } from "../../src/zshHydrator";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
+const FIXED_TIMESTAMP = 1700000000;
+
 const temporaryDirectories = createTemporaryDirectories();
 
 function createHydrationFixture(): string {
@@ -285,7 +287,7 @@ function refreshCases() {
 		const root = createHydrationFixture();
 		const file = path.join(root, "sample.zsh");
 		fs.writeFileSync(file, "first() { : }\n");
-		fs.utimesSync(file, 1700000000, 1700000000);
+		fs.utimesSync(file, FIXED_TIMESTAMP, FIXED_TIMESTAMP);
 		const first = createZshHydrator(root);
 		const stat = fs.statSync(file);
 		fs.writeFileSync(file, "other() { : }\n");

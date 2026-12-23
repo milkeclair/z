@@ -5,7 +5,7 @@ import type { NodeResult, ParseState } from "../state";
 import { addDiagnostic, currentToken, skipTrivia } from "../state";
 import { enterNesting } from "../state/nesting";
 import { isCompoundStart, parseCompoundCommand } from "./compound";
-import { startsFunctionDefinition, parseFunctionDefinition } from "./function";
+import { parseFunctionDefinition, startsFunctionDefinition } from "./function";
 import { parseGroupCommand } from "./group";
 import { parseOpaqueCommand } from "./opaque";
 import { parseSimpleCommand } from "./simple";

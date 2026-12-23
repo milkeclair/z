@@ -71,11 +71,11 @@ export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
 			}
 
 			if (feature.startsWith("+b:")) {
-				return addValue(previous, feature.slice(3));
+				return addValue(previous, feature.slice("+b:".length));
 			}
 
 			return feature.startsWith("-b:")
-				? deleteValue(previous, feature.slice(3))
+				? deleteValue(previous, feature.slice("-b:".length))
 				: previous;
 		}, makeSet<string>());
 

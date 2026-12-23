@@ -2,8 +2,8 @@ import type { AssignNode, VariableValueNode, WordNode } from "../../../ast";
 import { rangeWithinText } from "../../range";
 import {
 	createVariableName,
-	wordFromSlice,
 	readAssignmentSyntax,
+	wordFromSlice,
 } from "../../word";
 
 export function assignmentFromWord(word: WordNode): AssignNode | null {

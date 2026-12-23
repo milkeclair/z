@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { WordPartNode } from "../../../src/zshParser/ast";
 import { findAll } from "../../../src/zshParser/ast";
 import { tokensInRange } from "../../../src/zshParser/parser";
-import { parse, itemCommand, sublistFromItem } from "./helper";
+import { itemCommand, parse, sublistFromItem } from "./helper";
 
 function partsRaw(parts: readonly WordPartNode[]): string {
 	return parts.map(partRaw).join("");
@@ -150,7 +150,7 @@ function wordCases() {
 
 	test("複数tokenの展開構文を1つのwordとして読む", () => {
 		const command = itemCommand(
-			parse("echo ${foo} $(bar) $((1+2)) a${foo}b\n").ast.body.items[0],
+			parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.body.items[0],
 		);
 
 		expect(
@@ -160,7 +160,7 @@ function wordCases() {
 			})),
 		).toEqual([
 			{
-				raw: "${foo}",
+				raw: `\${foo}`,
 				parts: ["parameterExpansion"],
 			},
 			{
@@ -172,7 +172,7 @@ function wordCases() {
 				parts: ["arithmeticExpansion"],
 			},
 			{
-				raw: "a${foo}b",
+				raw: `a\${foo}b`,
 				parts: ["stringLiteral", "parameterExpansion", "stringLiteral"],
 			},
 		]);
@@ -312,7 +312,7 @@ function wordCases() {
 
 	test("配列代入のword partsは括弧と区切り空白を含めてraw全体を表す", () => {
 		const result = parse(
-			"local words=( ${=str} ) result=($log $failed $compact)\n",
+			`local words=( \${=str} ) result=($log $failed $compact)\n`,
 		);
 		const command = itemCommand(result.ast.body.items[0]);
 
@@ -322,14 +322,14 @@ function wordCases() {
 
 		const [words, resultAssignment] = command.semantic.declaration.assignments;
 
-		expect(command.arguments[0].raw).toBe("words=( ${=str} )");
-		expect(partsRaw(command.arguments[0].parts)).toBe("words=( ${=str} )");
+		expect(command.arguments[0].raw).toBe(`words=( \${=str} )`);
+		expect(partsRaw(command.arguments[0].parts)).toBe(`words=( \${=str} )`);
 		expect(command.arguments[1].raw).toBe("result=($log $failed $compact)");
 		expect(partsRaw(command.arguments[1].parts)).toBe(
 			"result=($log $failed $compact)",
 		);
-		expect(words.value?.value.raw).toBe("( ${=str} )");
-		expect(partsRaw(words.value?.value.parts ?? [])).toBe("( ${=str} )");
+		expect(words.value?.value.raw).toBe(`( \${=str} )`);
+		expect(partsRaw(words.value?.value.parts ?? [])).toBe(`( \${=str} )`);
 		expect(resultAssignment.value?.value.raw).toBe("($log $failed $compact)");
 		expect(partsRaw(resultAssignment.value?.value.parts ?? [])).toBe(
 			"($log $failed $compact)",
@@ -432,7 +432,7 @@ function wordCases() {
 	});
 
 	test("ネストしたparameter expansionは1つのwordとして読む", () => {
-		const result = parse("export z_root=${Z_ROOT:-${${(%):-%N}:A:h}}\n");
+		const result = parse(`export z_root=\${Z_ROOT:-\${\${(%):-%N}:A:h}}\n`);
 		const command = itemCommand(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
@@ -444,11 +444,11 @@ function wordCases() {
 						name: { value: "z_root" },
 						value: {
 							value: {
-								raw: "${Z_ROOT:-${${(%):-%N}:A:h}}",
+								raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
 								parts: [
 									{
 										kind: "parameterExpansion",
-										raw: "${Z_ROOT:-${${(%):-%N}:A:h}}",
+										raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
 									},
 								],
 							},
@@ -461,7 +461,7 @@ function wordCases() {
 
 	test("parameter expansion内の#はcommentにせずwordとして読む", () => {
 		const result = parse(
-			"local line_count=${#lines[@]}\nstr=${str##[[:space:]]##}\n",
+			`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`,
 		);
 		const firstCommand = itemCommand(result.ast.body.items[0]);
 		const secondCommand = itemCommand(result.ast.body.items[1]);
@@ -475,7 +475,7 @@ function wordCases() {
 						name: { value: "line_count" },
 						value: {
 							value: {
-								raw: "${#lines[@]}",
+								raw: `\${#lines[@]}`,
 							},
 						},
 					},
@@ -487,7 +487,7 @@ function wordCases() {
 				name: { value: "str" },
 				value: {
 					value: {
-						raw: "${str##[[:space:]]##}",
+						raw: `\${str##[[:space:]]##}`,
 					},
 				},
 			},
@@ -495,7 +495,7 @@ function wordCases() {
 	});
 
 	test("parameter expansion内の#は後続のlogical operatorを飲み込まない", () => {
-		const result = parse("z.int.is.zero ${#function_names[@]} && return 1\n");
+		const result = parse(`z.int.is.zero \${#function_names[@]} && return 1\n`);
 		const sublist = sublistFromItem(result.ast.body.items[0]);
 
 		expect(result.diagnostics).toEqual([]);
@@ -503,11 +503,11 @@ function wordCases() {
 		expect(sublist.rest).toHaveLength(1);
 		expect(itemCommand(result.ast.body.items[0]).arguments).toMatchObject([
 			{
-				raw: "${#function_names[@]}",
+				raw: `\${#function_names[@]}`,
 				parts: [
 					{
 						kind: "parameterExpansion",
-						raw: "${#function_names[@]}",
+						raw: `\${#function_names[@]}`,
 					},
 				],
 			},
@@ -562,7 +562,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);
@@ -586,7 +589,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);
@@ -610,7 +616,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);
@@ -634,7 +643,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);
@@ -658,7 +670,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);
@@ -682,7 +697,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);
@@ -706,7 +724,10 @@ function wordCases() {
 		expect(
 			argument.parts
 				.map((part) =>
-					word.slice(part.range.start.offset - 5, part.range.end.offset - 5),
+					word.slice(
+						part.range.start.offset - "echo ".length,
+						part.range.end.offset - "echo ".length,
+					),
 				)
 				.join(""),
 		).toBe(word);

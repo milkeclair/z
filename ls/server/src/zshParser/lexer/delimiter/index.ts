@@ -40,7 +40,7 @@ type DelimiterMode = "shell" | "hereDocWord";
 
 type DelimiterStep = LoopStep<Progress, number | null>;
 
-const backtick = String.fromCharCode(96);
+const backtick = "`";
 
 function frameOf(kind: DelimiterKind): Frame {
 	return { kind, cases: [], commandStart: true };
@@ -652,7 +652,7 @@ function headerWordEnd(text: string, start: number): number | null {
 			});
 		}
 
-		if (char === "'" || char === '"' || char.charCodeAt(0) === 96) {
+		if (char === "'" || char === '"' || char[0] === "`") {
 			return again({ quote: char, index: index + 1 });
 		}
 

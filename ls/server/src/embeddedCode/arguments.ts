@@ -12,6 +12,8 @@ import type {
 import type { DecodedLiteral } from "./literal";
 import { decodeLiteral, literalValue } from "./literal";
 
+import { MAX_CODE_TEXT } from "./maxCodeText";
+
 export type CodeArgument =
 	| {
 			readonly kind: "code";
@@ -175,7 +177,7 @@ export function codeArguments(
 	command: SimpleCommandNode,
 	target: FunctionDefinitionNode,
 	context: ResolutionContext,
-	maxText = 1024 * 1024,
+	maxText = MAX_CODE_TEXT,
 	allowUnterminated = false,
 ): {
 	readonly arguments: readonly CodeArgument[];

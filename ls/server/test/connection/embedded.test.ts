@@ -536,7 +536,7 @@ function nestedCases() {
 			"a\\b",
 			"$value",
 			"$(never-run)",
-			String.fromCharCode(96) + "never-run" + String.fromCharCode(96),
+			"`" + "never-run" + "`",
 		];
 
 		for (const name of names) {
@@ -588,9 +588,7 @@ function nestedCases() {
 	});
 
 	test("物理的に複数行になる補完編集やカーソルを含まない範囲を返さない", () => {
-		const request = createTestProject(
-			'run_code code="gr' + String.fromCharCode(92) + '\nee¦t"',
-		);
+		const request = createTestProject('run_code code="gr' + "\\" + '\nee¦t"');
 
 		const completion = zCompletion(request);
 

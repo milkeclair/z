@@ -7,6 +7,11 @@ import { foldAst } from "../../zshParser/ast";
 import type { SourceRange } from "../../zshParser/lexer";
 import type { Span, TokenType } from "./types";
 
+const DEPTH_PRIORITY = 100;
+const SCAN_MULTIPLIER = 8;
+const COMMENT_PRIORITY = 50;
+const KEYWORD_PRIORITY = 20;
+
 const keywords: ReadonlySet<string> = new Set([
 	"if",
 	"then",
@@ -79,7 +84,7 @@ function add({
 				start: range.start.offset,
 				end: range.end.offset,
 				type,
-				priority: program.depth * 100 + priority,
+				priority: program.depth * DEPTH_PRIORITY + priority,
 			}),
 		);
 
@@ -175,7 +180,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
 	const initial: Progress = {
 		spans: collectArray(),
 		words: collectArray(),
-		remaining: program.content.length * 8,
+		remaining: program.content.length * SCAN_MULTIPLIER,
 	};
 	const syntax = foldAst(program.file.ast, initial, (progress, node) => {
 		const classified = classify({ progress, node, program, maxSpans });
@@ -268,7 +273,12 @@ function tokenSpans({
 							progress: previous.rendering,
 							range: token.range,
 							type,
-							priority: type === "comment" ? 50 : type === "operator" ? 10 : 20,
+							priority:
+								type === "comment"
+									? COMMENT_PRIORITY
+									: type === "operator"
+										? 10
+										: KEYWORD_PRIORITY,
 							program,
 							maxSpans,
 						})

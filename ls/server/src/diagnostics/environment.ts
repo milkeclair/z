@@ -3,6 +3,8 @@ import { produce } from "../util/collections";
 import { createIOState } from "../util/ioState";
 import { again, done, loop } from "../util/loop";
 
+const MAX_OUTPUT_BYTES = 2_097_152;
+
 export type ShellEnvironment =
 	| {
 			readonly kind: "available";
@@ -32,12 +34,12 @@ const QUERY = [
 	"builtin zmodload zsh/parameter || exit 1",
 	"builtin rehash",
 	"builtin printf '__ZLS_ENV_V1__\\0'",
-	'for zlsName in "${(@k)commands}"; do builtin printf "command\\0%s\\0" "$zlsName"; done',
-	'for zlsName in "${(@k)builtins}"; do builtin printf "builtin\\0%s\\0" "$zlsName"; done',
-	'for zlsName in "${(@k)aliases}"; do builtin printf "alias\\0%s\\0" "$zlsName"; done',
-	'for zlsName in "${(@k)galiases}"; do builtin printf "global-alias\\0%s\\0" "$zlsName"; done',
-	'for zlsName in "${(@k)saliases}"; do builtin printf "suffix-alias\\0%s\\0" "$zlsName"; done',
-	'for zlsName in "${(@k)functions}"; do builtin printf "function\\0%s\\0" "$zlsName"; done',
+	`for zlsName in "\${(@k)commands}"; do builtin printf "command\\0%s\\0" "$zlsName"; done`,
+	`for zlsName in "\${(@k)builtins}"; do builtin printf "builtin\\0%s\\0" "$zlsName"; done`,
+	`for zlsName in "\${(@k)aliases}"; do builtin printf "alias\\0%s\\0" "$zlsName"; done`,
+	`for zlsName in "\${(@k)galiases}"; do builtin printf "global-alias\\0%s\\0" "$zlsName"; done`,
+	`for zlsName in "\${(@k)saliases}"; do builtin printf "suffix-alias\\0%s\\0" "$zlsName"; done`,
+	`for zlsName in "\${(@k)functions}"; do builtin printf "function\\0%s\\0" "$zlsName"; done`,
 	'if [[ -o POSIX_BUILTINS ]]; then builtin printf "option\\0command-builtins\\0"; fi',
 	"builtin printf '__ZLS_ENV_END__\\0'",
 ].join("\n");
@@ -135,7 +137,7 @@ type ProbeState = {
 export function readShellEnvironment({
 	env = process.env,
 	timeout = 3000,
-	maxBytes = 2 * 1024 * 1024,
+	maxBytes = MAX_OUTPUT_BYTES,
 }: {
 	readonly env?: NodeJS.ProcessEnv;
 	readonly timeout?: number;

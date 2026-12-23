@@ -18,6 +18,11 @@ import {
 } from "../../src/util/collections";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
+const TOKEN_WIDTH = 5;
+const TYPE_OFFSET = 3;
+const NESTING_DEPTH = 1000;
+const SPAN_LIMIT = 50000;
+
 const temporaryDirectories = createTemporaryDirectories();
 
 afterEach(() => {
@@ -61,7 +66,7 @@ function tokens(content: string) {
 		readonly end: number;
 	};
 
-	return numberRange(0, result.data.length, 5).reduce(
+	return numberRange(0, result.data.length, TOKEN_WIDTH).reduce(
 		(previous, index) => {
 			const line = previous.line + result.data[index];
 			const character = result.data[index]
@@ -84,7 +89,7 @@ function tokens(content: string) {
 						start: { line, character },
 						end: { line, character: character + length },
 					}),
-					type: codeTokenTypes[result.data[index + 3]],
+					type: codeTokenTypes[result.data[index + TYPE_OFFSET]],
 					line,
 					start: character,
 					end: character + length,
@@ -175,7 +180,7 @@ function highlightCases() {
 
 function budgetCases() {
 	test("深いコマンド置換でも色分けを有界に返す", () => {
-		const code = numberRange(0, 1000).reduce(
+		const code = numberRange(0, NESTING_DEPTH).reduce(
 			(code) => 'print "$(' + code + ')"',
 			"greet value",
 		);
@@ -186,10 +191,10 @@ function budgetCases() {
 	});
 
 	test("大量の物理行にまたがる文字列でも出力token数を抑える", () => {
-		const lines = "a\n".repeat(50000);
+		const lines = "a\n".repeat(SPAN_LIMIT);
 		const { result } = rawTokens("run_code code='print \"" + lines + "\"'\n");
 
 		expect(result.data.length).toBeGreaterThan(0);
-		expect(result.data.length).toBeLessThan(50000 * 5);
+		expect(result.data.length).toBeLessThan(SPAN_LIMIT * TOKEN_WIDTH);
 	});
 }

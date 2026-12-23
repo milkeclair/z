@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { parse, itemCommand } from "./helper";
+import { itemCommand, parse } from "./helper";
+
+const SUBSTITUTION_DEPTH = 100;
+const CLAUSE_COUNT = 5000;
+const NESTING_LIMIT = 64;
+const ARGUMENT_COUNT = 10000;
+const INPUT_SIZE = 1000;
 
 describe("Parser.parse", () => {
 	describe("長い入力を解析する場合", inputSizeCases);
@@ -7,7 +13,10 @@ describe("Parser.parse", () => {
 
 function inputSizeCases() {
 	test("置換の処理上限が外側へ伝わり、後続をUnknownとして保持する", () => {
-		const expression = "echo $(".repeat(100) + "true" + ")".repeat(100);
+		const expression =
+			"echo $(".repeat(SUBSTITUTION_DEPTH) +
+			"true" +
+			")".repeat(SUBSTITUTION_DEPTH);
 		const result = parse(expression + "\necho after\n" + expression);
 
 		expect(result.diagnostics.map((item) => item.kind)).toEqual([
@@ -17,7 +26,7 @@ function inputSizeCases() {
 	});
 
 	test("alwaysの連鎖にも入れ子上限を適用する", () => {
-		const source = "{ : }" + " always { : }".repeat(5000);
+		const source = "{ : }" + " always { : }".repeat(CLAUSE_COUNT);
 		const result = parse(source);
 
 		expect(result.diagnostics.map((item) => item.kind)).toEqual([
@@ -28,12 +37,16 @@ function inputSizeCases() {
 
 	test("既定の入れ子上限より下では全体を解析し、上限で一件の診断へ切り替える", () => {
 		expect(
-			parse("{ ".repeat(63) + "true" + "; }".repeat(63)).diagnostics,
+			parse(
+				"{ ".repeat(NESTING_LIMIT - 1) +
+					"true" +
+					"; }".repeat(NESTING_LIMIT - 1),
+			).diagnostics,
 		).toEqual([]);
 		expect(
-			parse("{ ".repeat(64) + "true" + "; }".repeat(64)).diagnostics.map(
-				(item) => item.kind,
-			),
+			parse(
+				"{ ".repeat(NESTING_LIMIT) + "true" + "; }".repeat(NESTING_LIMIT),
+			).diagnostics.map((item) => item.kind),
 		).toEqual(["nestingLimitExceeded"]);
 	});
 
@@ -43,11 +56,14 @@ function inputSizeCases() {
 		);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(itemCommand(result.ast.body.items[0]).arguments).toHaveLength(10000);
+		expect(itemCommand(result.ast.body.items[0]).arguments).toHaveLength(
+			ARGUMENT_COUNT,
+		);
 	});
 
 	test("過度な文法の入れ子を処理上限診断と部分ASTへ変換する", () => {
-		const source = "{ ".repeat(1000) + "echo ok" + "; }".repeat(1000);
+		const source =
+			"{ ".repeat(INPUT_SIZE) + "echo ok" + "; }".repeat(INPUT_SIZE);
 		const result = parse(source);
 
 		expect(result.diagnostics.map((item) => item.kind)).toEqual([
@@ -75,8 +91,8 @@ function inputSizeCases() {
 		const result = parse(source);
 
 		expect(result.diagnostics).toEqual([]);
-		expect(result.ast.body.items).toHaveLength(1000);
-		expect(result.ast.comments).toHaveLength(1000);
+		expect(result.ast.body.items).toHaveLength(INPUT_SIZE);
+		expect(result.ast.comments).toHaveLength(INPUT_SIZE);
 	});
 
 	test("3000行の入力をスタック上限に達せず解析する", () => {

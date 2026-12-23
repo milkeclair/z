@@ -32,7 +32,7 @@ export const AnsiQuoteDefinition: QuoteDefinition = {
 
 export const BacktickQuoteDefinition: QuoteDefinition = {
 	quoteKind: "backtick",
-	start: String.fromCharCode(96),
-	end: String.fromCharCode(96),
+	start: "`",
+	end: "`",
 	escapeBackslash: true,
 };

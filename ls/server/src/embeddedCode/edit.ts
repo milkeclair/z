@@ -53,7 +53,7 @@ function escaped(text: string, quote: Quote): string {
 	if (quote === '"') {
 		return [...text]
 			.map((char) =>
-				'\\$"'.includes(char) || char.charCodeAt(0) === 96 ? "\\" + char : char,
+				'\\$"'.includes(char) || char[0] === "`" ? "\\" + char : char,
 			)
 			.join("");
 	}

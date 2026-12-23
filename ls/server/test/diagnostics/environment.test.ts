@@ -9,6 +9,9 @@ import {
 } from "../../src/diagnostics/environment";
 import { createTemporaryDirectories } from "../support/tempDirectories";
 
+const TEST_TIMEOUT_MS = 15000;
+const PROBE_TIMEOUT_MS = 10000;
+
 const temporaryDirectories = createTemporaryDirectories();
 
 function createDiagnosticProject() {
@@ -91,107 +94,115 @@ function environmentCases() {
 		).toEqual({ kind: "unavailable", reason: "spawn" });
 	});
 
-	test("時間制限で起動したprocess groupを終了する", async () => {
-		const project = createDiagnosticProject();
-		const pidFile = path.join(project.root, "pids");
-		fs.writeFileSync(
-			path.join(project.root, ".zshrc"),
-			'sleep 10 &\nprint -r -- "$$ $!" > ' +
-				JSON.stringify(pidFile) +
-				"\nwait\n",
-		);
+	test(
+		"時間制限で起動したprocess groupを終了する",
+		async () => {
+			const project = createDiagnosticProject();
+			const pidFile = path.join(project.root, "pids");
+			fs.writeFileSync(
+				path.join(project.root, ".zshrc"),
+				'sleep 10 &\nprint -r -- "$$ $!" > ' +
+					JSON.stringify(pidFile) +
+					"\nwait\n",
+			);
 
-		expect(
-			await readShellEnvironment({ env: project.env, timeout: 3000 }),
-		).toEqual({
-			kind: "unavailable",
-			reason: "timeout",
-		});
-		const pids = fs.readFileSync(pidFile, "utf8").trim().split(" ");
-		await expect
-			.poll(() =>
-				pids.every((pid) => {
-					try {
-						return (
-							fs
-								.readFileSync("/proc/" + pid + "/stat", "utf8")
-								.split(" ")[2] === "Z"
-						);
-					} catch {
-						return true;
-					}
-				}),
-			)
-			.toBe(true);
-	}, 15000);
-
-	test("呼び出し元Nodeの終了時にも検査用process groupを停止する", async () => {
-		const project = createDiagnosticProject();
-		const pidFile = path.join(project.root, "pids");
-		fs.writeFileSync(
-			path.join(project.root, ".zshrc"),
-			[
-				"sleep 10 &",
-				'print -r -- "$$ $!" > ' + JSON.stringify(pidFile),
-				"wait",
-			].join("\n"),
-		);
-		const modulePath = path.resolve(
-			__dirname,
-			"../../dist/diagnostics/environment.js",
-		);
-		const source =
-			"const {readShellEnvironment}=require(" +
-			JSON.stringify(modulePath) +
-			'); void readShellEnvironment({timeout:10000}); process.on("message",()=>process.exit(0));';
-		const child = spawn(process.execPath, ["-e", source], {
-			env: project.env,
-			stdio: ["ignore", "ignore", "ignore", "ipc"],
-		});
-		const readPids = (): readonly string[] =>
-			fs.existsSync(pidFile)
-				? fs.readFileSync(pidFile, "utf8").trim().split(" ")
-				: [];
-
-		try {
+			expect(
+				await readShellEnvironment({ env: project.env, timeout: 3000 }),
+			).toEqual({
+				kind: "unavailable",
+				reason: "timeout",
+			});
+			const pids = fs.readFileSync(pidFile, "utf8").trim().split(" ");
 			await expect
-				.poll(() => fs.existsSync(pidFile), { timeout: 3000 })
-				.toBe(true);
-			const pids = readPids();
-			child.send("exit");
-
-			await expect.poll(() => child.exitCode, { timeout: 3000 }).toBe(0);
-			await expect
-				.poll(
-					() =>
-						pids.every((pid) => {
-							try {
-								return (
-									fs
-										.readFileSync("/proc/" + pid + "/stat", "utf8")
-										.split(" ")[2] === "Z"
-								);
-							} catch {
-								return true;
-							}
-						}),
-					{ timeout: 1500 },
+				.poll(() =>
+					pids.every((pid) => {
+						try {
+							return (
+								fs
+									.readFileSync("/proc/" + pid + "/stat", "utf8")
+									.split(" ")[2] === "Z"
+							);
+						} catch {
+							return true;
+						}
+					}),
 				)
 				.toBe(true);
-		} finally {
-			if (child.exitCode === null) {
-				child.kill("SIGKILL");
-			}
+		},
+		TEST_TIMEOUT_MS,
+	);
 
-			const leader = readPids()[0];
+	test(
+		"呼び出し元Nodeの終了時にも検査用process groupを停止する",
+		async () => {
+			const project = createDiagnosticProject();
+			const pidFile = path.join(project.root, "pids");
+			fs.writeFileSync(
+				path.join(project.root, ".zshrc"),
+				[
+					"sleep 10 &",
+					'print -r -- "$$ $!" > ' + JSON.stringify(pidFile),
+					"wait",
+				].join("\n"),
+			);
+			const modulePath = path.resolve(
+				__dirname,
+				"../../dist/diagnostics/environment.js",
+			);
+			const source =
+				"const {readShellEnvironment}=require(" +
+				JSON.stringify(modulePath) +
+				'); void readShellEnvironment({timeout:10000}); process.on("message",()=>process.exit(0));';
+			const child = spawn(process.execPath, ["-e", source], {
+				env: project.env,
+				stdio: ["ignore", "ignore", "ignore", "ipc"],
+			});
+			const readPids = (): readonly string[] =>
+				fs.existsSync(pidFile)
+					? fs.readFileSync(pidFile, "utf8").trim().split(" ")
+					: [];
 
-			if (leader) {
-				try {
-					process.kill(-Number(leader), "SIGKILL");
-				} catch {}
+			try {
+				await expect
+					.poll(() => fs.existsSync(pidFile), { timeout: 3000 })
+					.toBe(true);
+				const pids = readPids();
+				child.send("exit");
+
+				await expect.poll(() => child.exitCode, { timeout: 3000 }).toBe(0);
+				await expect
+					.poll(
+						() =>
+							pids.every((pid) => {
+								try {
+									return (
+										fs
+											.readFileSync("/proc/" + pid + "/stat", "utf8")
+											.split(" ")[2] === "Z"
+									);
+								} catch {
+									return true;
+								}
+							}),
+						{ timeout: 1500 },
+					)
+					.toBe(true);
+			} finally {
+				if (child.exitCode === null) {
+					child.kill("SIGKILL");
+				}
+
+				const leader = readPids()[0];
+
+				if (leader) {
+					try {
+						process.kill(-Number(leader), "SIGKILL");
+					} catch {}
+				}
 			}
-		}
-	}, 10000);
+		},
+		PROBE_TIMEOUT_MS,
+	);
 
 	test("過大な起動出力を制限する", async () => {
 		const project = createDiagnosticProject();

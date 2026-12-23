@@ -4,8 +4,8 @@ import { delimitedEnd } from "../../../delimiter";
 import type { ReadResult } from "../result";
 import type { QuoteDefinition, QuoteReadKind } from "./definition";
 import {
-	BacktickQuoteDefinition,
 	AnsiQuoteDefinition,
+	BacktickQuoteDefinition,
 	DoubleQuoteDefinition,
 	SingleQuoteDefinition,
 } from "./definition";

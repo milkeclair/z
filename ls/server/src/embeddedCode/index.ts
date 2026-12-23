@@ -18,6 +18,7 @@ import type { SimpleCommandNode, WordNode } from "../zshParser/ast";
 import type { CodeArgument } from "./arguments";
 import { codeArguments } from "./arguments";
 import type { DecodedLiteral } from "./literal";
+import { MAX_CODE_TEXT } from "./maxCodeText";
 import type { CodeSourceMap } from "./sourceMap";
 import { codeRange, createSourceMap, textLineStarts } from "./sourceMap";
 
@@ -47,7 +48,6 @@ type Pending = {
 };
 
 const MAX_CODE_DEPTH = 32;
-const MAX_CODE_TEXT = 1024 * 1024;
 
 /** 内側の定義を公開索引へ加えず、表示位置だけを元のファイルへ対応付ける。 */
 function programTargets({

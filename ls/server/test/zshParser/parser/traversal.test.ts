@@ -15,6 +15,9 @@ import {
 } from "../../../src/zshParser/ast";
 import { commandFromItem, parse } from "./helper";
 
+const GROUP_COUNT = 10000;
+const MIN_PATH_LENGTH = 50000;
+
 describe("walk", () => {
 	describe("構文木を探索する場合", traversalCases);
 });
@@ -156,42 +159,45 @@ function traversalCases() {
 
 		const initialCommand: CommandNode = first.sublist.first.first;
 		const range = initialCommand.range;
-		const command = numberRange(0, 10000).reduce<CommandNode>((previous) => {
-			const group: GroupCommandNode = {
-				kind: "groupCommand",
-				range,
-				openBrace: range,
-				closeBrace: range,
-				always: null,
-				postBodyRedirects: [],
-				body: {
-					kind: "list",
+		const command = numberRange(0, GROUP_COUNT).reduce<CommandNode>(
+			(previous) => {
+				const group: GroupCommandNode = {
+					kind: "groupCommand",
 					range,
-					items: [
-						{
-							kind: "listItem",
-							range,
-							terminator: null,
-							sublist: {
-								kind: "sublist",
+					openBrace: range,
+					closeBrace: range,
+					always: null,
+					postBodyRedirects: [],
+					body: {
+						kind: "list",
+						range,
+						items: [
+							{
+								kind: "listItem",
 								range,
-								rest: [],
-								first: {
-									kind: "pipeline",
+								terminator: null,
+								sublist: {
+									kind: "sublist",
 									range,
-									timing: null,
-									modifier: null,
 									rest: [],
-									first: previous,
+									first: {
+										kind: "pipeline",
+										range,
+										timing: null,
+										modifier: null,
+										rest: [],
+										first: previous,
+									},
 								},
 							},
-						},
-					],
-				},
-			};
+						],
+					},
+				};
 
-			return group;
-		}, initialCommand);
+				return group;
+			},
+			initialCommand,
+		);
 		const file: FileNode = {
 			...sample,
 			body: {
@@ -208,7 +214,7 @@ function traversalCases() {
 			},
 		};
 
-		expect(findAll(file, "groupCommand")).toHaveLength(10000);
+		expect(findAll(file, "groupCommand")).toHaveLength(GROUP_COUNT);
 		expect(mapAst(file, (node) => node)).toBe(file);
 		const location = locate(createQueryContext(file), 1);
 
@@ -216,6 +222,6 @@ function traversalCases() {
 			throw new Error("syntax location required");
 		}
 
-		expect(location.path.length).toBeGreaterThan(50000);
+		expect(location.path.length).toBeGreaterThan(MIN_PATH_LENGTH);
 	});
 }

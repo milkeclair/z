@@ -14,7 +14,7 @@ import { readWordNode } from "../../word/composite";
 import { parseCommand } from "..";
 import { findLineBoundary } from "../opaque/scan";
 import { readCaseBody } from "./case";
-import { readLoopBody, readIfBody } from "./conditional";
+import { readIfBody, readLoopBody } from "./conditional";
 import { readIterationBody } from "./iteration";
 import { isWord, isWordStart, skipCommandTerm, takeKeyword } from "./syntax";
 import type { CompoundContents } from "./types";

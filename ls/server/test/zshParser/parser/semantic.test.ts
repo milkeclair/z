@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parse, itemCommand } from "./helper";
+import { itemCommand, parse } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("意味分類を解析する場合", semanticCases);

@@ -29,8 +29,8 @@ function readSubstitutionBody({
 	readonly parserState: ParseState;
 	readonly comments: CommentContext;
 }): BodyResult {
-	const prefix = raw.charCodeAt(0) === 96 ? 1 : 2;
-	const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ")");
+	const prefix = raw[0] === "`" ? 1 : 2;
+	const closed = raw.endsWith(prefix === 1 ? "`" : ")");
 	const content = raw.slice(prefix, closed ? -1 : undefined);
 	const lexed = Lexer.tokenize(content, { sourceFile: parserState.sourceFile });
 	const tokens = lexed.tokens.map((token) => ({

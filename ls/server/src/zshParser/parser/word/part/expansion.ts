@@ -19,7 +19,7 @@ const SpecialParameterChars = new Set(["@", "*", "?", "!", "$", "-"]);
 export function readExpansion(
 	parserState: WordPartState,
 ): ExpansionReadResult | null {
-	if (parserState.text.charCodeAt(parserState.index) === 96) {
+	if (parserState.text[parserState.index] === "`") {
 		const end =
 			delimitedEnd({
 				text: parserState.text.slice(0, parserState.end),

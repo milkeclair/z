@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parse, itemCommand } from "./helper";
+import { itemCommand, parse } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("入れ子の展開を解析する場合", expansionContextCases);
@@ -17,7 +17,7 @@ function expansionContextCases() {
 	});
 
 	test("未終端backtick内部の診断も元の範囲内に収まる", () => {
-		const source = "echo " + String.fromCharCode(96) + 'printf "';
+		const source = "echo " + "`" + 'printf "';
 		const result = parse(source);
 
 		expect(result.diagnostics.length).toBeGreaterThan(0);
@@ -55,8 +55,7 @@ function expansionContextCases() {
 	});
 
 	test("backtickのコマンド置換も本体をASTとして保持する", () => {
-		const raw =
-			String.fromCharCode(96) + 'printf "%s" "a b"' + String.fromCharCode(96);
+		const raw = "`" + 'printf "%s" "a b"' + "`";
 		const result = parse("echo " + raw);
 
 		expect(result.diagnostics).toEqual([]);
@@ -83,7 +82,7 @@ function expansionContextCases() {
 		expect(command.arguments).toHaveLength(1);
 		const argument = command.arguments[0];
 
-		expect(argument.raw).toBe(source.slice(5));
+		expect(argument.raw).toBe(source.slice("echo ".length));
 		const raw = argument.raw.startsWith('"')
 			? argument.raw.slice(1, -1)
 			: argument.raw;
@@ -106,7 +105,7 @@ function expansionContextCases() {
 		expect(command.arguments).toHaveLength(1);
 		const argument = command.arguments[0];
 
-		expect(argument.raw).toBe(source.slice(5));
+		expect(argument.raw).toBe(source.slice("echo ".length));
 		const raw = argument.raw.startsWith('"')
 			? argument.raw.slice(1, -1)
 			: argument.raw;
@@ -129,7 +128,7 @@ function expansionContextCases() {
 		expect(command.arguments).toHaveLength(1);
 		const argument = command.arguments[0];
 
-		expect(argument.raw).toBe(source.slice(5));
+		expect(argument.raw).toBe(source.slice("echo ".length));
 		const raw = argument.raw.startsWith('"')
 			? argument.raw.slice(1, -1)
 			: argument.raw;

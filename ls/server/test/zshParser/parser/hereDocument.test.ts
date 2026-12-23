@@ -6,7 +6,9 @@ import {
 } from "../../../src/zshParser/ast";
 import { Lexer } from "../../../src/zshParser/lexer";
 import { astContractViolations } from "./astContractViolations";
-import { parse, itemCommand } from "./helper";
+import { itemCommand, parse } from "./helper";
+
+const NESTING_DEPTH = 2000;
 
 describe("Parser.parse", () => {
 	describe("ヒアドキュメントを解析する場合", hereDocumentCases);
@@ -73,7 +75,8 @@ function hereDocumentCases() {
 	});
 
 	test("深い未完成の終端語でもヒアドキュメント検出を再帰させない", () => {
-		const delimiter = "$(cat <<".repeat(2000) + "EOF" + ")".repeat(2000);
+		const delimiter =
+			"$(cat <<".repeat(NESTING_DEPTH) + "EOF" + ")".repeat(NESTING_DEPTH);
 		const source = "cat <<" + delimiter + "\n";
 		const lexed = Lexer.tokenize(source);
 
@@ -408,8 +411,8 @@ function hereDocumentCases() {
 	});
 
 	test("終端語のバッククォートを実行せず保持する", () => {
-		const header = String.fromCharCode(96) + "EOF" + String.fromCharCode(96);
-		const delimiter = String.fromCharCode(96) + "EOF" + String.fromCharCode(96);
+		const header = "`" + "EOF" + "`";
+		const delimiter = "`" + "EOF" + "`";
 
 		for (const nested of header.startsWith("$(") ? [false] : [false, true]) {
 			const command = "cat <<" + header + "\n) # literal\n" + delimiter + "\n";

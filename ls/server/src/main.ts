@@ -1,10 +1,10 @@
 import {
+	configurationSettings,
 	zCompletion,
 	zCompletionResolve,
 	zDefinition,
 	zHover,
 	zInitialize,
-	configurationSettings,
 	zSignatureHelp,
 } from "./connection/main";
 import { validateTextDocument } from "./diagnostics/main";
@@ -20,6 +20,7 @@ import {
 import { serverCapability } from "./serverCapability/main";
 
 export {
+	configurationSettings,
 	createFunctionSnapshot,
 	Document,
 	extractZFunctions,
@@ -35,6 +36,5 @@ export {
 	zDefinition,
 	zHover,
 	zInitialize,
-	configurationSettings,
 	zSignatureHelp,
 };

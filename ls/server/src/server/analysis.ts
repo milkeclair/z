@@ -5,6 +5,8 @@ import { refreshDiagnosticSnapshot } from "../diagnostics/snapshot";
 import { refreshFunctionSnapshot } from "../refreshFunctions/main";
 import type { ServerContext } from "./state";
 
+const REFRESH_DELAY_MS = 500;
+
 function localFilePaths(uris: readonly string[]): readonly string[] {
 	return uris.flatMap((uri) => {
 		try {
@@ -40,7 +42,7 @@ function scheduleDiagnosticsRefresh(context: ServerContext): void {
 		void connection.languages.diagnostics.refresh().catch((error: unknown) => {
 			connection.console.warn("Diagnostic refresh failed: " + String(error));
 		});
-	}, 500);
+	}, REFRESH_DELAY_MS);
 	serverState.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
 }
 

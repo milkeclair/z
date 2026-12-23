@@ -23,7 +23,7 @@ export function parseCodeType(
 	}
 
 	return loop<ChoiceProgress, CodeTypeAnnotation | null>(
-		{ offset: start + 5, values: collectArray() },
+		{ offset: start + "[code".length, values: collectArray() },
 		({ offset, values }) => {
 			const next = horizontalWhitespaceEnd(text, offset);
 

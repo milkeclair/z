@@ -294,12 +294,7 @@ function arithmeticSeparatorCount(text: string): number {
 			});
 		}
 
-		if (
-			char === "(" ||
-			char === "'" ||
-			char === '"' ||
-			text.charCodeAt(index) === 96
-		) {
+		if (char === "(" || char === "'" || char === '"' || text[index] === "`") {
 			const kind =
 				char === "("
 					? "patternParen"

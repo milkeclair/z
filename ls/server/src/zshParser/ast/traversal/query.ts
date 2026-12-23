@@ -153,13 +153,13 @@ function substitutionPositionScore({
 	readonly offset: number;
 	readonly fallback: PositionScore;
 }): PositionScore {
-	const backtick = node.raw.charCodeAt(0) === 96;
+	const backtick = node.raw[0] === "`";
 	const opening = ownedSpan({
 		start: node.range.start.offset,
 		end: node.range.start.offset + (backtick ? 1 : 2),
 		offset,
 	});
-	const closed = node.raw.endsWith(backtick ? String.fromCharCode(96) : ")");
+	const closed = node.raw.endsWith(backtick ? "`" : ")");
 
 	return (
 		opening ??

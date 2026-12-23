@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { findAll } from "../../../src/zshParser/ast";
-import { parse, itemCommand } from "./helper";
+import { itemCommand, parse } from "./helper";
 
 describe("Parser.parse", () => {
 	describe("プロセス置換を解析する場合", processSubstitutionCases);

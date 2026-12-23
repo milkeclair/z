@@ -5,6 +5,10 @@ import {
 } from "../../../util/collections";
 import { again, done, loop } from "../../../util/loop";
 
+const META_MASK = 128;
+const MAX_CODE_POINT = 0x10ffff;
+const DELETE_CODE = 127;
+
 export type Escape = {
 	readonly value: string;
 	readonly end: number;
@@ -32,7 +36,7 @@ const NAMED_ESCAPES: Readonly<Record<string, string>> = {
 };
 
 export function doubleEscape(char: string): boolean {
-	return '$"\\\n'.includes(char) || char.charCodeAt(0) === 96;
+	return '$"\\\n'.includes(char) || char[0] === "`";
 }
 
 function escapePrefix(raw: string, start: number): EscapePrefix {
@@ -50,7 +54,7 @@ function escapePrefix(raw: string, start: number): EscapePrefix {
 
 			return again({
 				index: next + (escapedCharacter ? 1 : 0),
-				mask: kind === "M" ? 128 : scanState.mask,
+				mask: kind === "M" ? META_MASK : scanState.mask,
 				control: scanState.control || kind === "C",
 				escapedCharacter,
 			});
@@ -83,9 +87,10 @@ function escapeValue(raw: string, prefix: EscapePrefix): Escape {
 			return {
 				end,
 				byte,
-				valid: byte || (code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)),
+				valid:
+					byte || (code <= MAX_CODE_POINT && (code < 0xd800 || code > 0xdfff)),
 				value: String.fromCodePoint(
-					byte ? code & 255 : Math.min(code, 0x10ffff),
+					byte ? code & 255 : Math.min(code, MAX_CODE_POINT),
 				),
 			};
 		}
@@ -115,7 +120,8 @@ export function ansiEscape(raw: string, start: number): Escape {
 	return {
 		...decoded,
 		value: String.fromCharCode(
-			(prefix.control ? (code === 63 ? 127 : code & 31) : code) | prefix.mask,
+			(prefix.control ? (code === 63 ? DELETE_CODE : code & 31) : code) |
+				prefix.mask,
 		),
 		byte: true,
 	};
@@ -251,17 +257,17 @@ function readDelimiterCharacter({
 			index: index + 1,
 			quote: "",
 			quoted: true,
-			delimiter: current.delimiter + (quote.charCodeAt(0) === 96 ? char : ""),
+			delimiter: current.delimiter + (quote[0] === "`" ? char : ""),
 		};
 	}
 
-	if (!quote && (char === "'" || char === '"' || char.charCodeAt(0) === 96)) {
+	if (!quote && (char === "'" || char === '"' || char[0] === "`")) {
 		return {
 			...current,
 			index: index + 1,
 			quote: char,
 			quoted: true,
-			delimiter: current.delimiter + (char.charCodeAt(0) === 96 ? char : ""),
+			delimiter: current.delimiter + (char[0] === "`" ? char : ""),
 		};
 	}
 

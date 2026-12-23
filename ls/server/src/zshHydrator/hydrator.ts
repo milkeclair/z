@@ -12,9 +12,9 @@ import {
 } from "./entry";
 import type { HydratedFunction } from "./fileHydration";
 import {
-	openProjectDocuments,
 	type DocumentInput,
 	isTrackedPath,
+	openProjectDocuments,
 	relativeProjectPath,
 } from "./inputs";
 
