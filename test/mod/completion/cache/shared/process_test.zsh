@@ -8,11 +8,11 @@ z.t.describe "z.completion.cache.shared._result"; {
       local saved_z_root=$z_root
       z_root="$root"
       local count=0
-      print -r 'fixture' > "$root/source.zsh"
+      z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
         (( count++ ))
-        print -r -- "built" > "$result"
+        z.file.write path="$result" content=built
       '
 
       local first_status second_status first second
@@ -20,10 +20,10 @@ z.t.describe "z.completion.cache.shared._result"; {
       first_status=$?
       z.completion.cache.shared._result result="$root/second"
       second_status=$?
-      first=$(<"$root/first")
-      second=$(<"$root/second")
+      z.file.read path="$root/first" && first=$REPLY
+      z.file.read path="$root/second" && second=$REPLY
       z_root=$saved_z_root
-      command rm -rf -- "$root"
+      z.dir.remove path="$root"
 
       z.t.expect "$first_status" 0 skip_unmock=true
       z.t.expect "$second_status" 0 skip_unmock=true
@@ -40,21 +40,21 @@ z.t.describe "z.completion.cache.shared._result"; {
       local saved_z_root=$z_root
       z_root="$root"
       local count=0
-      print -r 'fixture' > "$root/source.zsh"
+      z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
         (( count++ ))
-        print -r -- "built" > "$result"
+        z.file.write path="$result" content=built
       '
 
       z.completion.cache.shared._result result="$root/first"
       z.completion.cache.shared._directory && local dir=$REPLY
-      print -r -- corrupted > "$dir/result"
+      z.file.write path="$dir/result" content=corrupted
       z.completion.cache.shared._result result="$root/second"
       local code=$?
-      local second=$(<"$root/second")
+      z.file.read path="$root/second" && local second=$REPLY
       z_root=$saved_z_root
-      command rm -rf -- "$root"
+      z.dir.remove path="$root"
 
       z.t.expect "$code" 0 skip_unmock=true
       z.t.expect "$count" 2 skip_unmock=true
@@ -69,19 +69,19 @@ z.t.describe "z.completion.cache.shared._result"; {
       local saved_z_root=$z_root
       z_root="$root"
       local count=0
-      print -r 'fixture' > "$root/source.zsh"
+      z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
         (( count++ ))
-        print -r -- "$count" > "$result"
+        z.file.write path="$result" content="$count"
       '
 
       z.completion.cache.shared._result result="$root/first"
-      print -r 'changed' > "$root/source.zsh"
+      z.file.write path="$root/source.zsh" content=changed
       z.completion.cache.shared._result result="$root/second"
-      local result=$(<"$root/second")
+      z.file.read path="$root/second" && local result=$REPLY
       z_root=$saved_z_root
-      command rm -rf -- "$root"
+      z.dir.remove path="$root"
 
       z.t.expect "$count" 2 skip_unmock=true
       z.t.expect "$result" 2
@@ -95,23 +95,78 @@ z.t.describe "z.completion.cache.shared._result"; {
       local saved_z_root=$z_root
       z_root="$root"
       local count=0
-      print -r 'fixture' > "$root/source.zsh"
+      z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
         (( count++ ))
-        print -r -- "$count" > "$result"
+        z.file.write path="$result" content="$count"
       '
 
       z.completion.cache.shared._result result="$root/first"
       z.fixture.shared_extra() { :; }
       z.completion.cache.shared._result result="$root/second"
       unfunction z.fixture.shared_extra
-      local read_back=$(<"$root/second")
+      z.file.read path="$root/second" && local read_back=$REPLY
       z_root=$saved_z_root
-      command rm -rf -- "$root"
+      z.dir.remove path="$root"
 
       z.t.expect "$count" 2 skip_unmock=true
       z.t.expect "$read_back" 2
+    }
+  }
+
+  z.t.context "構築中にソースが変更された場合"; {
+    z.t.it "古いキーで公開せず次回改めて構築する"; {
+      local root=$(mktemp -d)
+      local -x XDG_CACHE_HOME="$root/cache"
+      local z_root="$root"
+      local count=0
+      z.file.write path="$root/source.zsh" content=initial
+      z.t.mock name="z.completion.cache.build._result" behavior='
+        z.arg.named result "$@" && local result=$REPLY
+        (( count++ ))
+        if z.int.is.eq "$count" 1; then
+          z.file.write path="$root/source.zsh" content=changed
+        fi
+        z.file.write path="$result" content="$count"
+      '
+
+      z.completion.cache.shared._result result="$root/first"
+      z.completion.cache.shared._result result="$root/second"
+      z.completion.cache.shared._result result="$root/third"
+      z.file.read path="$root/third" && local third=$REPLY
+      z.dir.remove path="$root"
+
+      z.t.expect "$count" 2 skip_unmock=true
+      z.t.expect "$third" 2
+    }
+  }
+
+  z.t.context "構築が失敗した場合"; {
+    z.t.it "失敗を返しロックを解放して次回構築する"; {
+      local root=$(mktemp -d)
+      local -x XDG_CACHE_HOME="$root/cache"
+      local z_root="$root"
+      local count=0
+      z.file.write path="$root/source.zsh" content=fixture
+      z.t.mock name="z.completion.cache.build._result" behavior='
+        z.arg.named result "$@" && local result=$REPLY
+        (( count++ ))
+        z.int.is.eq "$count" 1 && return 1
+        z.file.write path="$result" content=built
+      '
+
+      z.completion.cache.shared._result result="$root/first"
+      local first_status=$?
+      z.completion.cache.shared._result result="$root/second"
+      local second_status=$?
+      z.file.read path="$root/second" && local second=$REPLY
+      z.dir.remove path="$root"
+
+      z.t.expect "$first_status" 1 skip_unmock=true
+      z.t.expect "$second_status" 0 skip_unmock=true
+      z.t.expect "$count" 2 skip_unmock=true
+      z.t.expect "$second" built
     }
   }
 
@@ -122,20 +177,20 @@ z.t.describe "z.completion.cache.shared._result"; {
       local saved_z_root=$z_root
       z_root="$root"
       local count=0
-      print -r 'fixture' > "$root/source.zsh"
-      mkdir -p "$XDG_CACHE_HOME/z/completion"
-      chmod 755 "$XDG_CACHE_HOME/z/completion"
+      z.file.write path="$root/source.zsh" content=fixture
+      z.dir.make path="$XDG_CACHE_HOME/z/completion"
+      z.perm path="$XDG_CACHE_HOME/z/completion" mode=755
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
         (( count++ ))
-        print -r -- "built" > "$result"
+        z.file.write path="$result" content=built
       '
 
       z.completion.cache.shared._result result="$root/first"
       z.completion.cache.shared._result result="$root/second"
-      local result=$(<"$root/second")
+      z.file.read path="$root/second" && local result=$REPLY
       z_root=$saved_z_root
-      command rm -rf -- "$root"
+      z.dir.remove path="$root"
 
       z.t.expect "$count" 2 skip_unmock=true
       z.t.expect "$result" built
@@ -152,12 +207,12 @@ z.t.describe "z.completion.cache.shared._result"; {
         source "$Z_ROOT/main.zsh"
         z.completion.cache.build._result() {
           z.arg.named result "$@" && local result=$REPLY
-          if [[ "$Z_COMPLETION_TEST_BLOCK" == 1 ]]; then
-            : > "$Z_COMPLETION_TEST_ROOT/started"
+          if z.is.eq "$Z_COMPLETION_TEST_BLOCK" 1; then
+            z.file.make path="$Z_COMPLETION_TEST_ROOT/started"
             zmodload zsh/zselect
             zselect -t 3000
           fi
-          print -r -- built > "$result"
+          z.file.write path="$result" content=built
         }
         z.completion.cache.shared._result result="$1"
       '
@@ -165,11 +220,11 @@ z.t.describe "z.completion.cache.shared._result"; {
       local one=$!
       local i
       for ((i=0; i<100; i++)); do
-        [[ -f "$root/started" ]] && break
+        z.file.exists "$root/started" && break
         sleep 0.05
       done
       local started=false
-      [[ -f "$root/started" ]] && started=true
+      z.file.exists "$root/started" && started=true
       z_mode= Z_TEST_COUNT_DIR= Z_TEST_COMPACT_DIR= Z_COMPLETION_TEST_BLOCK=0 zsh -fc "$child" child "$root/second" &
       local two=$!
       kill -TERM "$one" 2>/dev/null
@@ -182,8 +237,8 @@ z.t.describe "z.completion.cache.shared._result"; {
       wait "$two"
       local code=$?
       local second=""
-      [[ -f "$root/second" ]] && second=$(<"$root/second")
-      command rm -rf -- "$root"
+      z.file.exists "$root/second" && z.file.read path="$root/second" && second=$REPLY
+      z.dir.remove path="$root"
 
       z.t.expect "$started" true
       z.t.expect "$code" 0
@@ -201,9 +256,9 @@ z.t.describe "z.completion.cache.shared._result"; {
         source "$Z_ROOT/main.zsh"
         z.completion.cache.build._result() {
           z.arg.named result "$@" && local result=$REPLY
-          print -r -- build >> "$Z_COMPLETION_TEST_ROOT/calls"
+          z.file.write.last path="$Z_COMPLETION_TEST_ROOT/calls" content=build
           sleep 1
-          print -r -- built > "$result"
+          z.file.write path="$result" content=built
         }
         z.completion.cache.shared._result result="$1"
       '
@@ -215,10 +270,10 @@ z.t.describe "z.completion.cache.shared._result"; {
       local first_status=$?
       wait "$two"
       local second_status=$?
-      local calls=$(<"$root/calls")
-      local first=$(<"$root/first")
-      local second=$(<"$root/second")
-      command rm -rf -- "$root"
+      z.file.read path="$root/calls" && local calls=$REPLY
+      z.file.read path="$root/first" && local first=$REPLY
+      z.file.read path="$root/second" && local second=$REPLY
+      z.dir.remove path="$root"
 
       z.t.expect "$first_status" 0
       z.t.expect "$second_status" 0
