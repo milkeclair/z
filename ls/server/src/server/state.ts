@@ -15,6 +15,7 @@ export type ServerState = {
   readonly environment: ShellEnvironment;
   readonly projectRoot: string;
   readonly workspaceRoot: string;
+  readonly libraryRoot: string;
   readonly showPrivateFunctions: boolean;
   readonly supportsRefresh: boolean;
   readonly supportsWatchRegistration: boolean;
@@ -39,6 +40,7 @@ export function createServerState(): ServerState {
     environment: emptyShellEnvironment(),
     projectRoot: '',
     workspaceRoot: '',
+    libraryRoot: '',
     showPrivateFunctions: false,
     supportsRefresh: false,
     supportsWatchRegistration: false,

@@ -26,7 +26,7 @@ function initialize(params: Partial<InitializeParams>) {
 
 describe('zInitialize', () => {
   describe('プロジェクトを初期化する場合', () => {
-    test('workspaceフォルダをzPathより優先して一般名の関数を取得する', () => {
+    test('workspaceフォルダの一般名とzPathの関数を取得する', () => {
       const root = createLanguageFeatureRequest();
       const legacy = createLanguageFeatureRequest();
       fs.writeFileSync(path.join(root, 'sample.zsh'), 'greet() { : }\n');
@@ -37,9 +37,48 @@ describe('zInitialize', () => {
       });
 
       expect(result.projectRoot).toBe(root);
-      expect(result.functions.map((fn) => fn.name)).toEqual(['greet']);
+      expect(result.libraryRoot).toBe(legacy);
+      expect(result.functions.map((fn) => fn.name)).toEqual(['greet', 'z.legacy']);
       expect(result.snapshot.hydrator.projectRoot).toBe(root);
       expect(result.serverCapabilities.capabilities.textDocumentSync).toMatchObject({ save: true });
+    });
+
+    test('zPathがworkspaceと同じ場合に関数を二重に登録しない', () => {
+      const root = createLanguageFeatureRequest();
+      fs.writeFileSync(path.join(root, 'sample.zsh'), 'z.local() { : }\n');
+      const result = initialize({
+        workspaceFolders: [{ uri: pathToFileURL(root).href, name: 'workspace' }],
+        initializationOptions: { zPath: root },
+      });
+
+      expect(result.libraryRoot).toBe('');
+      expect(result.functions.map((fn) => fn.name)).toEqual(['z.local']);
+    });
+
+    test('workspace配下のzPathを重複走査しない', () => {
+      const root = createLanguageFeatureRequest();
+      const library = path.join(root, '.z');
+      fs.mkdirSync(library);
+      fs.writeFileSync(path.join(library, 'sample.zsh'), 'z.local() { : }\n');
+      const result = initialize({
+        workspaceFolders: [{ uri: pathToFileURL(root).href, name: 'workspace' }],
+        initializationOptions: { zPath: library },
+      });
+
+      expect(result.libraryRoot).toBe('');
+      expect(result.functions.map((fn) => fn.name)).toEqual(['z.local']);
+    });
+
+    test('zPathが存在しない場合もworkspaceの関数を取得する', () => {
+      const root = createLanguageFeatureRequest();
+      const library = createLanguageFeatureRequest();
+      fs.writeFileSync(path.join(root, 'sample.zsh'), 'greet() { : }\n');
+      const result = initialize({
+        workspaceFolders: [{ uri: pathToFileURL(root).href, name: 'workspace' }],
+        initializationOptions: { zPath: path.join(library, 'missing') },
+      });
+
+      expect(result.functions.map((fn) => fn.name)).toEqual(['greet']);
     });
 
     test('rootUriと旧rootPathをローカルルートとして扱う', () => {
@@ -56,6 +95,7 @@ describe('zInitialize', () => {
       const result = initialize({ initializationOptions: { zPath: root } });
 
       expect(result.workspaceRoot).toBe('');
+      expect(result.libraryRoot).toBe('');
       expect(result.projectRoot).toBe(root);
       expect(result.functions[0].name).toBe('z.legacy');
     });

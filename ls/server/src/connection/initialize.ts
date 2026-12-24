@@ -2,7 +2,11 @@ import { Func } from '../getFunctions/type';
 import { refreshFunctionSnapshot, type FunctionSnapshot } from '../refreshFunctions/main';
 import { serverCapability } from '../serverCapability/main';
 import { InitializeParams } from '../vscode_type';
-import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
+import {
+  libraryRootFromSettings,
+  projectRootFromSettings,
+  workspaceProjectRoot,
+} from './projectRoot';
 
 export type ZLsSettings = {
   readonly zPath: string;
@@ -76,6 +80,7 @@ export function zSettingsFromConfigurationNotification(value: unknown): ZLsSetti
 export function zInitialize(params: InitializeParams): {
   readonly projectRoot: string;
   readonly workspaceRoot: string;
+  readonly libraryRoot: string;
   readonly snapshot: FunctionSnapshot;
   readonly functions: readonly Func[];
   readonly settings: ZLsSettings;
@@ -84,11 +89,13 @@ export function zInitialize(params: InitializeParams): {
   const settings = zSettingsFromInitializationOptions(params.initializationOptions);
   const workspaceRoot = workspaceProjectRoot(params);
   const projectRoot = projectRootFromSettings(workspaceRoot, settings.zPath);
-  const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [] });
+  const libraryRoot = libraryRootFromSettings(workspaceRoot, settings.zPath);
+  const snapshot = refreshFunctionSnapshot({ projectRoot, libraryRoot, documents: [] });
 
   return {
     projectRoot,
     workspaceRoot,
+    libraryRoot,
     snapshot,
     functions: snapshot.functions,
     settings: settings,

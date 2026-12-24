@@ -27,6 +27,7 @@ function snapshotForDocument(
   document: TextDocument,
   hydrator: ZshHydrator,
   previous: DocumentSnapshots,
+  libraryHydrator?: ZshHydrator,
 ): readonly (readonly [string, DocumentSnapshot])[] {
   const sourceFile = sourcePath(document.uri);
 
@@ -38,20 +39,24 @@ function snapshotForDocument(
   const cached = previous.get(document.uri);
   const relative = hydrator.projectRoot ? path.relative(hydrator.projectRoot, sourceFile) : '';
   const projectFile = hydrator.files.get(relative);
+  const libraryFile = libraryHydrator?.projectRoot
+    ? libraryHydrator.files.get(path.relative(libraryHydrator.projectRoot, sourceFile))
+    : undefined;
+  const hydratedFile = projectFile ?? libraryFile;
   const local = projectFile === undefined;
 
   if (
     cached &&
     cached.version === document.version &&
     cached.content === content &&
-    (!projectFile || projectFile === cached.file) &&
+    (hydratedFile ? hydratedFile === cached.file : cached.file.file === sourceFile) &&
     (cached.targets !== undefined) === local
   ) {
     return [[document.uri, cached]];
   }
 
   const file =
-    projectFile ??
+    hydratedFile ??
     createZshFileHydration({ sourceFile, file: sourceFile, content, options: hydrator.options });
 
   return [
@@ -71,9 +76,12 @@ export function documentSnapshots(
   documents: readonly TextDocument[],
   hydrator: ZshHydrator,
   previous: DocumentSnapshots,
+  libraryHydrator?: ZshHydrator,
 ): DocumentSnapshots {
   const next: DocumentSnapshots = new Map(
-    documents.flatMap((document) => snapshotForDocument(document, hydrator, previous)),
+    documents.flatMap((document) =>
+      snapshotForDocument(document, hydrator, previous, libraryHydrator),
+    ),
   );
 
   return next.size === previous.size &&

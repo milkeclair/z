@@ -50,6 +50,74 @@ describe('startServer', () => {
       }
     }, 15000);
 
+    test('workspaceとzPathの関数を補完・hover・定義で参照し、設定変更を反映する', async () => {
+      const root = createProjectDirectory();
+      const library = createProjectDirectory();
+      const second = createProjectDirectory();
+      const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
+      const libraryFile = path.join(library, 'functions.zsh');
+      fs.writeFileSync(path.join(root, 'functions.zsh'), '# Workspace docs\nz.local() { : }\n');
+      fs.writeFileSync(
+        libraryFile,
+        '# Library docs\nz.library() { : }\n# Shadowed\nz.local() { : }\n',
+      );
+      fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
+      const client = createLspClient();
+
+      try {
+        await client.initialize({ projectRoot: root, zPath: library, supportsRefresh: true });
+        await client.open(uri, 'z.');
+        expect((await client.items(uri)).map((item) => item.label)).toEqual([
+          'z.local',
+          'z.library',
+        ]);
+
+        await client.edit(uri, 'z.library', 2);
+        const hover = await withRequestTimeout(
+          client.connection.sendRequest(HoverRequest.type, {
+            textDocument: { uri },
+            position: { line: 0, character: 4 },
+          }),
+        );
+        expect(hover).toMatchObject({
+          contents: { value: expect.stringContaining('Library docs') },
+        });
+        const definition = await withRequestTimeout(
+          client.connection.sendRequest(DefinitionRequest.type, {
+            textDocument: { uri },
+            position: { line: 0, character: 4 },
+          }),
+        );
+        expect(definition).toMatchObject({ uri: pathToFileURL(libraryFile).href });
+
+        await client.edit(uri, 'z.local', 3);
+        const local = await withRequestTimeout(
+          client.connection.sendRequest(HoverRequest.type, {
+            textDocument: { uri },
+            position: { line: 0, character: 4 },
+          }),
+        );
+        expect(local).toMatchObject({
+          contents: { value: expect.stringContaining('Workspace docs') },
+        });
+
+        await client.edit(uri, 'z.', 4);
+        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+          settings: { 'z-ls': { zPath: second } },
+        });
+        expect((await client.items(uri)).map((item) => item.label)).toEqual([
+          'z.local',
+          'z.second',
+        ]);
+        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+          settings: { 'z-ls': { zPath: '' } },
+        });
+        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.local']);
+      } finally {
+        await client.close();
+      }
+    }, 15000);
+
     test('文書イベントを処理し、編集直後の関数・文書情報とdiskの復元を返す', async () => {
       const root = createProjectDirectory();
       const definition = path.join(root, 'functions.zsh');

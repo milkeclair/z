@@ -5,11 +5,12 @@ import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator';
 import type { DocumentSnapshots } from './documents';
 import { documentSnapshots } from './documents';
 import type { FileFunctionProjections } from './projection';
-import { projectFunctions } from './projection';
+import { functionFiles, projectFunctions } from './projection';
 import type { FunctionTargets } from './target';
 
 export type FunctionSnapshot = {
   readonly hydrator: ZshHydrator;
+  readonly libraryHydrator: ZshHydrator;
   readonly functions: readonly Func[];
   readonly targets: FunctionTargets;
   readonly documents: DocumentSnapshots;
@@ -19,6 +20,7 @@ export type FunctionSnapshot = {
 export function createFunctionSnapshot(): FunctionSnapshot {
   return {
     hydrator: EmptyZshHydrator,
+    libraryHydrator: EmptyZshHydrator,
     functions: [],
     targets: new Map(),
     documents: new Map(),
@@ -28,12 +30,14 @@ export function createFunctionSnapshot(): FunctionSnapshot {
 
 type RefreshInput = {
   readonly projectRoot: string;
+  readonly libraryRoot?: string;
   readonly changedPaths?: readonly string[];
   readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
 };
 
 export function refreshFunctionSnapshot({
   projectRoot,
+  libraryRoot = '',
   documents,
   changedPaths,
   previous = createFunctionSnapshot(),
@@ -47,22 +51,35 @@ export function refreshFunctionSnapshot({
     documents: inputs,
     changedPaths,
   });
-  const open = documentSnapshots(inputs, hydrator, previous.documents);
+  const libraryHydrator = libraryRoot
+    ? refreshZshHydrator({
+        previous: previous.libraryHydrator,
+        projectRoot: libraryRoot,
+        documents: inputs,
+        changedPaths,
+      })
+    : EmptyZshHydrator;
+  const open = documentSnapshots(inputs, hydrator, previous.documents, libraryHydrator);
 
-  if (previous.hydrator === hydrator && open === previous.documents) {
+  if (
+    previous.hydrator === hydrator &&
+    previous.libraryHydrator === libraryHydrator &&
+    open === previous.documents
+  ) {
     return previous;
   }
 
-  const projection = sameFunctionFiles(previous.hydrator, hydrator)
+  const projection = sameFunctionFiles(previous, hydrator, libraryHydrator)
     ? {
         functions: previous.functions,
         targets: previous.targets,
         fileProjections: previous.fileProjections,
       }
-    : projectFunctions(hydrator, previous.fileProjections);
+    : projectFunctions(hydrator, previous.fileProjections, libraryHydrator);
 
   return {
     hydrator,
+    libraryHydrator,
     functions: projection.functions,
     targets: projection.targets,
     documents: open,
@@ -74,9 +91,13 @@ export function refreshFunctions(input: RefreshInput): readonly Func[] {
   return refreshFunctionSnapshot(input).functions;
 }
 
-function sameFunctionFiles(left: ZshHydrator, right: ZshHydrator): boolean {
-  const before = [...left.files.values()].filter((entry) => entry.functions.length > 0);
-  const after = [...right.files.values()].filter((entry) => entry.functions.length > 0);
+function sameFunctionFiles(
+  previous: FunctionSnapshot,
+  hydrator: ZshHydrator,
+  libraryHydrator: ZshHydrator,
+): boolean {
+  const before = functionFiles(previous.hydrator, previous.libraryHydrator);
+  const after = functionFiles(hydrator, libraryHydrator);
 
   return before.length === after.length && before.every((entry, index) => after[index] === entry);
 }

@@ -48,6 +48,7 @@ function refreshAnalysis(
   const current = state.read();
   const snapshot = refreshFunctionSnapshot({
     projectRoot: root,
+    libraryRoot: current.libraryRoot,
     documents,
     previous: current.snapshot,
     changedPaths: current.watcherReady ? changedPaths : undefined,

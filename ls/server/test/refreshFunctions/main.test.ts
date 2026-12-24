@@ -54,6 +54,107 @@ describe('refreshFunctionSnapshot', () => {
       expect(first.hydrator.files.has('caller.zsh')).toBe(false);
     });
 
+    test('zPathを追加して同名の関数ではworkspaceを先に索引する', () => {
+      const root = createSnapshotFixture();
+      const library = createSnapshotFixture();
+      const projectFile = path.join(root, 'functions.zsh');
+      const libraryFile = path.join(library, 'functions.zsh');
+      fs.writeFileSync(projectFile, 'z.shared() { : }\n');
+      fs.writeFileSync(libraryFile, 'z.shared() { : }\nz.library() { : }\n');
+
+      const first = refreshFunctionSnapshot({
+        projectRoot: root,
+        libraryRoot: library,
+        documents: [],
+      });
+      const next = refreshFunctionSnapshot({
+        previous: first,
+        projectRoot: root,
+        libraryRoot: library,
+        documents: [document(root, 'caller.zsh', 1, 'z.shared\n')],
+      });
+
+      expect(first.targets.get('z.shared')?.map((target) => target.uri)).toEqual([
+        pathToFileURL(projectFile).href,
+        pathToFileURL(libraryFile).href,
+      ]);
+      expect(first.targets.get('z.library')?.[0].uri).toBe(pathToFileURL(libraryFile).href);
+      expect(next.libraryHydrator).toBe(first.libraryHydrator);
+      expect(next.targets).toBe(first.targets);
+      expect(next.hydrator.files.size).toBe(2);
+    });
+
+    test('開いたzPathの文書を優先し、closeでディスクの関数へ戻す', () => {
+      const root = createSnapshotFixture();
+      const library = createSnapshotFixture();
+      const file = path.join(library, 'functions.zsh');
+      fs.writeFileSync(file, 'z.disk() { : }\n');
+      const open = document(library, 'functions.zsh', 1, 'z.live() { : }\n');
+      const first = refreshFunctionSnapshot({
+        projectRoot: root,
+        libraryRoot: library,
+        documents: [open],
+      });
+      const closed = refreshFunctionSnapshot({
+        previous: first,
+        projectRoot: root,
+        libraryRoot: library,
+        documents: [],
+      });
+
+      expect(first.functions.map((fn) => fn.name)).toEqual(['z.live']);
+      expect(first.documents.get(open.uri)?.file).toBe(
+        first.libraryHydrator.files.get('functions.zsh'),
+      );
+      expect(closed.functions.map((fn) => fn.name)).toEqual(['z.disk']);
+      expect(closed.documents.size).toBe(0);
+    });
+
+    test('zPathを解除しても開いている外部文書のローカル索引を保持する', () => {
+      const root = createSnapshotFixture();
+      const library = createSnapshotFixture();
+      const external = document(library, 'external.zsh', 1, 'z.local() { : }\n');
+      const first = refreshFunctionSnapshot({
+        projectRoot: root,
+        libraryRoot: library,
+        documents: [external],
+      });
+      const next = refreshFunctionSnapshot({
+        previous: first,
+        projectRoot: root,
+        libraryRoot: '',
+        documents: [external],
+      });
+
+      expect(next.targets.size).toBe(0);
+      expect(next.documents.get(external.uri)?.file.file).toBe(path.join(library, 'external.zsh'));
+      expect(next.documents.get(external.uri)?.targets?.has('z.local')).toBe(true);
+    });
+
+    test('zPath変更で古いライブラリの索引を解放する', () => {
+      const root = createSnapshotFixture();
+      const firstLibrary = createSnapshotFixture();
+      const secondLibrary = createSnapshotFixture();
+      fs.writeFileSync(path.join(root, 'local.zsh'), 'local_fn() { : }\n');
+      fs.writeFileSync(path.join(firstLibrary, 'library.zsh'), 'z.first() { : }\n');
+      fs.writeFileSync(path.join(secondLibrary, 'library.zsh'), 'z.second() { : }\n');
+      const first = refreshFunctionSnapshot({
+        projectRoot: root,
+        libraryRoot: firstLibrary,
+        documents: [],
+      });
+      const second = refreshFunctionSnapshot({
+        previous: first,
+        projectRoot: root,
+        libraryRoot: secondLibrary,
+        documents: [],
+      });
+
+      expect(second.functions.map((fn) => fn.name)).toEqual(['local_fn', 'z.second']);
+      expect(second.hydrator).toBe(first.hydrator);
+      expect(second.targets.has('z.first')).toBe(false);
+    });
+
     test('一般名・入れ子・function形式をASTから互換ビューへ変換する', () => {
       const root = createSnapshotFixture();
       fs.writeFileSync(

@@ -29,6 +29,7 @@ type InitializeClientOptions = {
   projectRoot: string;
   supportsRefresh: boolean;
   useWorkspace?: boolean;
+  zPath?: string;
 };
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -117,6 +118,7 @@ export function createLspClient({
       projectRoot: root,
       supportsRefresh: refreshSupport,
       useWorkspace: workspace = true,
+      zPath = workspace ? path.join(root, 'unused-legacy-root') : root,
     }: InitializeClientOptions) {
       const params: InitializeParams = {
         processId: null,
@@ -128,7 +130,7 @@ export function createLspClient({
             diagnostics: { refreshSupport },
           },
         },
-        initializationOptions: { zPath: workspace ? path.join(root, 'unused-legacy-root') : root },
+        initializationOptions: { zPath },
       };
       const result = await withRequestTimeout(
         connection.sendRequest(InitializeRequest.type, params),

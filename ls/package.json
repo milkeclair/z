@@ -41,7 +41,7 @@
           "scope": "resource",
           "type": "string",
           "default": "~/.z",
-          "description": "Fallback project directory when no workspace folder is supplied. Defaults to ~/.z"
+          "description": "Directory containing z functions, also indexed when a workspace is open. Defaults to ~/.z. Set an empty string to disable."
         },
         "z-ls.completion.showPrivateFunctions": {
           "scope": "resource",

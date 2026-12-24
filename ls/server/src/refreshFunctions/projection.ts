@@ -19,18 +19,32 @@ type FunctionProjection = {
 
 export type FileFunctionProjections = ReadonlyMap<ZshFileHydration, FunctionProjection>;
 
+/** プロジェクトを優先し、同一ファイルを重複して投影しない。 */
+export function functionFiles(
+  hydrator: ZshHydrator,
+  libraryHydrator?: ZshHydrator,
+): readonly ZshFileHydration[] {
+  const project = [...hydrator.files.values()];
+  const paths = new Set(project.map((entry) => entry.sourceFile));
+  const library = [...(libraryHydrator?.files.values() ?? [])].filter(
+    (entry) => !paths.has(entry.sourceFile),
+  );
+
+  return [...project, ...library].filter((entry) => entry.functions.length > 0);
+}
+
 /** 現在のファイル単位の変換結果を再利用し、hydratorの順序で候補を統合する。 */
 export function projectFunctions(
   hydrator: ZshHydrator,
   previous: FileFunctionProjections = new Map(),
+  libraryHydrator?: ZshHydrator,
 ): FunctionProjection & {
   readonly fileProjections: FileFunctionProjections;
 } {
-  const entries: readonly (readonly [ZshFileHydration, FunctionProjection])[] = [
-    ...hydrator.files.values(),
-  ]
-    .filter((entry) => entry.functions.length > 0)
-    .map((entry) => [entry, previous.get(entry) ?? projectFileFunctions(entry)]);
+  const entries: readonly (readonly [ZshFileHydration, FunctionProjection])[] = functionFiles(
+    hydrator,
+    libraryHydrator,
+  ).map((entry) => [entry, previous.get(entry) ?? projectFileFunctions(entry)]);
   const projections = entries.map(([, projection]) => projection);
   const targets = projections.flatMap((projection) => [...projection.targets.values()].flat());
 

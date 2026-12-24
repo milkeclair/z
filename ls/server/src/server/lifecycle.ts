@@ -1,5 +1,5 @@
 import type { DidChangeConfigurationParams, InitializeParams } from 'vscode-languageserver/node';
-import { projectRootFromSettings } from '../connection/projectRoot';
+import { libraryRootFromSettings, projectRootFromSettings } from '../connection/projectRoot';
 import { startPeriodicRescan } from '../connection/rescan';
 import { readShellEnvironment } from '../diagnostics/environment';
 import { refreshDiagnosticSnapshot } from '../diagnostics/snapshot';
@@ -16,6 +16,7 @@ async function initializeServer(context: ServerContext, params: InitializeParams
     ...previous,
     projectRoot: initialized.projectRoot,
     workspaceRoot: initialized.workspaceRoot,
+    libraryRoot: initialized.libraryRoot,
     snapshot: initialized.snapshot,
   }));
   const environment = await readShellEnvironment();
@@ -88,6 +89,7 @@ function applyConfiguration(context: ServerContext, params: DidChangeConfigurati
   state.update((previous) => ({
     ...previous,
     showPrivateFunctions: settings.completion.showPrivateFunctions,
+    libraryRoot: libraryRootFromSettings(previous.workspaceRoot, settings.zPath),
   }));
   refreshAll(context, projectRootFromSettings(state.read().workspaceRoot, settings.zPath));
 }

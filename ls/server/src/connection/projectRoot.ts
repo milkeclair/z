@@ -33,6 +33,21 @@ export function projectRootFromSettings(workspaceRoot: string, fallback: string)
   );
 }
 
+/** Workspaceだけでは走査できないzPathを取得する。 */
+export function libraryRootFromSettings(workspaceRoot: string, zPath: string): string {
+  const libraryRoot = projectRootFromSettings('', zPath);
+
+  if (!workspaceRoot || !libraryRoot) {
+    return '';
+  }
+
+  const relative = path.relative(workspaceRoot, libraryRoot);
+
+  return relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)
+    ? libraryRoot
+    : '';
+}
+
 function localRoot(uri: string | null | undefined): string {
   if (!uri) {
     return '';
