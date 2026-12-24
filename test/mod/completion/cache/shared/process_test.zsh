@@ -1,199 +1,259 @@
 source ${z_main}
 
+z.t.describe "z.completion.cache.shared._publish"; {
+  z.t.context "結果ファイルを公開する場合"; {
+    z.t.it "内容を変えずmanifestとともに保存する"; {
+      local root=$(mktemp -d)
+      z.file.write path="$root/job" content=abc
+      z.dir.make path="$root/cache"
+
+      z.completion.cache.shared._publish dir="$root/cache" key=key result="$root/job"
+
+      z.t.expect.status.is.true
+      z.file.read path="$root/cache/result"
+      z.t.expect.reply abc
+      z.file.read path="$root/cache/manifest"
+      z.t.expect.reply "key ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      z.dir.remove path="$root"
+    }
+  }
+
+  z.t.context "結果ファイルが存在しない場合"; {
+    z.t.it "falseを返し既存のキャッシュを変更しない"; {
+      local root=$(mktemp -d)
+      z.dir.make path="$root/cache"
+      z.file.write path="$root/cache/result" content=abc
+      z.file.write path="$root/cache/manifest" content="old ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+      z.completion.cache.shared._publish dir="$root/cache" key=new result="$root/missing" 2>/dev/null
+
+      z.t.expect.status.is.false
+      z.file.read path="$root/cache/result"
+      z.t.expect.reply abc
+      z.file.read path="$root/cache/manifest"
+      z.t.expect.reply "old ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      z.dir.remove path="$root"
+    }
+  }
+}
+
 z.t.describe "z.completion.cache.shared._result"; {
-  z.t.context "同じソースと関数を使う場合"; {
-    z.t.it "初回だけ構築して結果を再利用する"; {
-      local root=$(mktemp -d /tmp/z-completion-test.XXXXXXXX)
+  z.t.context "resultを指定しない場合"; {
+    z.t.it "falseを返す"; {
+      z.completion.cache.shared._result
+
+      z.t.expect.status.is.false
+    }
+  }
+
+  z.t.context "同じソースを使用する場合"; {
+    z.t.it "初回の結果を再利用する"; {
+      local root=$(mktemp -d)
       local -x XDG_CACHE_HOME="$root/cache"
-      local saved_z_root=$z_root
-      z_root="$root"
-      local count=0
+      local original_z_root=$z_root
+      z_root=$root
       z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
         z.file.write path="$result" content=built
       '
 
-      local first_status second_status first second
       z.completion.cache.shared._result result="$root/first"
-      first_status=$?
+      z.t.expect.status.is.true skip_unmock=true
       z.completion.cache.shared._result result="$root/second"
-      second_status=$?
-      z.file.read path="$root/first" && first=$REPLY
-      z.file.read path="$root/second" && second=$REPLY
-      z_root=$saved_z_root
-      z.dir.remove path="$root"
+      z.t.expect.status.is.true skip_unmock=true
 
-      z.t.expect "$first_status" 0 skip_unmock=true
-      z.t.expect "$second_status" 0 skip_unmock=true
-      z.t.expect "$count" 1 skip_unmock=true
-      z.t.expect "$first" built skip_unmock=true
-      z.t.expect "$second" built
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.t.expect.reply "result=$root/first"
+      z.file.read path="$root/second"
+      z.t.expect.reply built
+      z_root=$original_z_root
+      z.dir.remove path="$root"
     }
   }
 
   z.t.context "キャッシュが破損した場合"; {
-    z.t.it "同じキーでも再構築する"; {
-      local root=$(mktemp -d /tmp/z-completion-test.XXXXXXXX)
+    z.t.it "再構築して結果を返す"; {
+      local root=$(mktemp -d)
       local -x XDG_CACHE_HOME="$root/cache"
-      local saved_z_root=$z_root
-      z_root="$root"
-      local count=0
+      local original_z_root=$z_root
+      z_root=$root
       z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
         z.file.write path="$result" content=built
       '
 
       z.completion.cache.shared._result result="$root/first"
-      z.completion.cache.shared._directory && local dir=$REPLY
-      z.file.write path="$dir/result" content=corrupted
+      z.completion.cache.shared._directory
+      z.file.write path="$REPLY/result" content=corrupt
       z.completion.cache.shared._result result="$root/second"
-      local code=$?
-      z.file.read path="$root/second" && local second=$REPLY
-      z_root=$saved_z_root
-      z.dir.remove path="$root"
 
-      z.t.expect "$code" 0 skip_unmock=true
-      z.t.expect "$count" 2 skip_unmock=true
-      z.t.expect "$second" built
+      z.t.expect.status.is.true skip_unmock=true
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.arr.join.line "${REPLY[@]}"
+      z.t.expect.reply "result=$root/first"$'
+'"result=$root/second"
+      z.file.read path="$root/second"
+      z.t.expect.reply built
+      z_root=$original_z_root
+      z.dir.remove path="$root"
     }
   }
 
   z.t.context "ソース内容が変更された場合"; {
-    z.t.it "同じディレクトリでもキャッシュを無効にする"; {
-      local root=$(mktemp -d /tmp/z-completion-test.XXXXXXXX)
+    z.t.it "以前のキャッシュを再利用しない"; {
+      local root=$(mktemp -d)
       local -x XDG_CACHE_HOME="$root/cache"
-      local saved_z_root=$z_root
-      z_root="$root"
-      local count=0
+      local original_z_root=$z_root
+      z_root=$root
       z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
-        z.file.write path="$result" content="$count"
+        z.file.read path="$root/source.zsh"
+        z.file.write path="$result" content="$REPLY"
       '
 
       z.completion.cache.shared._result result="$root/first"
       z.file.write path="$root/source.zsh" content=changed
       z.completion.cache.shared._result result="$root/second"
-      z.file.read path="$root/second" && local result=$REPLY
-      z_root=$saved_z_root
-      z.dir.remove path="$root"
 
-      z.t.expect "$count" 2 skip_unmock=true
-      z.t.expect "$result" 2
+      z.t.expect.status.is.true skip_unmock=true
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.arr.join.line "${REPLY[@]}"
+      z.t.expect.reply "result=$root/first"$'
+'"result=$root/second"
+      z.file.read path="$root/second"
+      z.t.expect.reply changed
+      z_root=$original_z_root
+      z.dir.remove path="$root"
     }
   }
 
   z.t.context "読み込まれた関数名が変更された場合"; {
-    z.t.it "ソースが同一でもキャッシュを作り直す"; {
-      local root=$(mktemp -d /tmp/z-completion-test.XXXXXXXX)
+    z.t.it "以前のキャッシュを再利用しない"; {
+      local root=$(mktemp -d)
       local -x XDG_CACHE_HOME="$root/cache"
-      local saved_z_root=$z_root
-      z_root="$root"
-      local count=0
+      local original_z_root=$z_root
+      z_root=$root
       z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
-        z.file.write path="$result" content="$count"
+        z.file.write path="$result" content=built
       '
 
       z.completion.cache.shared._result result="$root/first"
       z.fixture.shared_extra() { :; }
-      z.completion.cache.shared._result result="$root/second"
-      unfunction z.fixture.shared_extra
-      z.file.read path="$root/second" && local read_back=$REPLY
-      z_root=$saved_z_root
-      z.dir.remove path="$root"
+      {
+        z.completion.cache.shared._result result="$root/second"
 
-      z.t.expect "$count" 2 skip_unmock=true
-      z.t.expect "$read_back" 2
+        z.t.expect.status.is.true skip_unmock=true
+        z.t.mock.result name="z.completion.cache.build._result"
+        z.arr.join.line "${REPLY[@]}"
+        z.t.expect.reply "result=$root/first"$'
+'"result=$root/second"
+      } always {
+        unfunction z.fixture.shared_extra
+        z_root=$original_z_root
+        z.dir.remove path="$root"
+      }
     }
   }
 
   z.t.context "構築中にソースが変更された場合"; {
-    z.t.it "古いキーで公開せず次回改めて構築する"; {
+    z.t.it "以前の結果を公開せず次回構築する"; {
       local root=$(mktemp -d)
       local -x XDG_CACHE_HOME="$root/cache"
-      local z_root="$root"
-      local count=0
+      local original_z_root=$z_root
+      z_root=$root
       z.file.write path="$root/source.zsh" content=initial
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
-        if z.int.is.eq "$count" 1; then
-          z.file.write path="$root/source.zsh" content=changed
-        fi
-        z.file.write path="$result" content="$count"
+        z.file.read path="$root/source.zsh"
+        local source_content=$REPLY
+        z.is.eq "$source_content" initial && z.file.write path="$root/source.zsh" content=changed
+        z.file.write path="$result" content="$source_content"
       '
 
       z.completion.cache.shared._result result="$root/first"
       z.completion.cache.shared._result result="$root/second"
       z.completion.cache.shared._result result="$root/third"
-      z.file.read path="$root/third" && local third=$REPLY
-      z.dir.remove path="$root"
 
-      z.t.expect "$count" 2 skip_unmock=true
-      z.t.expect "$third" 2
+      z.t.expect.status.is.true skip_unmock=true
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.arr.join.line "${REPLY[@]}"
+      z.t.expect.reply "result=$root/first"$'
+'"result=$root/second"
+      z.file.read path="$root/third"
+      z.t.expect.reply changed
+      z_root=$original_z_root
+      z.dir.remove path="$root"
     }
   }
 
   z.t.context "構築が失敗した場合"; {
-    z.t.it "失敗を返しロックを解放して次回構築する"; {
+    z.t.it "失敗を返しロックを解放する"; {
       local root=$(mktemp -d)
       local -x XDG_CACHE_HOME="$root/cache"
-      local z_root="$root"
-      local count=0
+      local original_z_root=$z_root
+      z_root=$root
       z.file.write path="$root/source.zsh" content=fixture
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
-        z.int.is.eq "$count" 1 && return 1
+        z.is.eq "$result" "$root/first" && return 1
         z.file.write path="$result" content=built
       '
 
       z.completion.cache.shared._result result="$root/first"
-      local first_status=$?
+      z.t.expect.status.is.false skip_unmock=true
       z.completion.cache.shared._result result="$root/second"
-      local second_status=$?
-      z.file.read path="$root/second" && local second=$REPLY
-      z.dir.remove path="$root"
 
-      z.t.expect "$first_status" 1 skip_unmock=true
-      z.t.expect "$second_status" 0 skip_unmock=true
-      z.t.expect "$count" 2 skip_unmock=true
-      z.t.expect "$second" built
+      z.t.expect.status.is.true
+      z.file.read path="$root/second"
+      z.t.expect.reply built
+      z_root=$original_z_root
+      z.dir.remove path="$root"
     }
   }
 
-  z.t.context "共有キャッシュのディレクトリが公開されている場合"; {
-    z.t.it "共有せずに従来の構築へ戻る"; {
-      local root=$(mktemp -d /tmp/z-completion-test.XXXXXXXX)
-      local -x XDG_CACHE_HOME="$root/cache"
-      local saved_z_root=$z_root
-      z_root="$root"
-      local count=0
-      z.file.write path="$root/source.zsh" content=fixture
-      z.dir.make path="$XDG_CACHE_HOME/z/completion"
-      z.perm path="$XDG_CACHE_HOME/z/completion" mode=755
+  z.t.context "共有キャッシュを準備できない場合"; {
+    z.t.it "従来の構築へ委譲する"; {
+      local root=$(mktemp -d)
+      z.t.mock name="z.completion.cache.shared._prepare" behavior="return 1"
       z.t.mock name="z.completion.cache.build._result" behavior='
         z.arg.named result "$@" && local result=$REPLY
-        (( count++ ))
         z.file.write path="$result" content=built
       '
 
-      z.completion.cache.shared._result result="$root/first"
-      z.completion.cache.shared._result result="$root/second"
-      z.file.read path="$root/second" && local result=$REPLY
-      z_root=$saved_z_root
-      z.dir.remove path="$root"
+      z.completion.cache.shared._result result="$root/result"
 
-      z.t.expect "$count" 2 skip_unmock=true
-      z.t.expect "$result" built
+      z.t.expect.status.is.true skip_unmock=true
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.t.expect.reply "result=$root/result"
+      z.file.read path="$root/result"
+      z.t.expect.reply built
+      z.dir.remove path="$root"
+    }
+  }
+
+  z.t.context "ロックを取得できない場合"; {
+    z.t.it "従来の構築へ委譲する"; {
+      local root=$(mktemp -d)
+      local -x XDG_CACHE_HOME="$root/cache"
+      z.t.mock name="z.completion.cache.shared._lock" behavior="return 1"
+      z.t.mock name="z.completion.cache.build._result" behavior='
+        z.arg.named result "$@" && local result=$REPLY
+        z.file.write path="$result" content=built
+      '
+
+      z.completion.cache.shared._result result="$root/result"
+
+      z.t.expect.status.is.true skip_unmock=true
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.t.expect.reply "result=$root/result"
+      z.file.read path="$root/result"
+      z.t.expect.reply built
+      z.dir.remove path="$root"
     }
   }
 
@@ -280,6 +340,92 @@ z.t.describe "z.completion.cache.shared._result"; {
       z.t.expect "$calls" build
       z.t.expect "$first" built
       z.t.expect "$second" built
+    }
+  }
+}
+
+
+z.t.describe "z.completion.cache.shared._prepare"; {
+  z.t.context "キャッシュ先が未作成の場合"; {
+    z.t.it "所有者が利用できるディレクトリを作成する"; {
+      local root=$(mktemp -d)
+      local -x XDG_CACHE_HOME="$root/cache"
+
+      z.completion.cache.shared._prepare
+      local dir=$REPLY
+      z.completion.cache.shared.is._private_dir "$dir"
+
+      z.t.expect.status.is.true
+      z.t.expect.includes "$dir" "$XDG_CACHE_HOME/z/completion/"
+      z.dir.remove path="$root"
+    }
+  }
+
+  z.t.context "他者が読み取れるディレクトリの場合"; {
+    z.t.it "falseを返す"; {
+      local root=$(mktemp -d)
+      local -x XDG_CACHE_HOME="$root/cache"
+      z.dir.make path="$XDG_CACHE_HOME/z/completion"
+      z.perm path="$XDG_CACHE_HOME/z/completion" mode=755
+
+      z.completion.cache.shared._prepare
+
+      z.t.expect.status.is.false
+      z.dir.remove path="$root"
+    }
+  }
+}
+
+z.t.describe "z.completion.cache.shared._lock"; {
+  z.t.context "ロックファイルが未作成の場合"; {
+    z.t.it "ロックを取得してfdを返す"; {
+      local dir=$(mktemp -d)
+      zmodload zsh/system
+
+      z.completion.cache.shared._lock "$dir/lock"
+      local result_code=$? lock_fd=$REPLY
+
+      z.t.expect "$result_code" 0
+      z.int.is.positive "$lock_fd"
+      z.t.expect.status.is.true
+      zsystem flock -u "$lock_fd"
+      z.t.expect.status.is.true
+      z.dir.remove path="$dir"
+    }
+  }
+
+  z.t.context "ロックファイルがシンボリックリンクの場合"; {
+    z.t.it "falseを返す"; {
+      local dir=$(mktemp -d)
+      z.file.make path="$dir/other"
+      ln -s "$dir/other" "$dir/lock"
+
+      z.completion.cache.shared._lock "$dir/lock"
+
+      z.t.expect.status.is.false
+      z.dir.remove path="$dir"
+    }
+  }
+}
+
+z.t.describe "z.completion.cache.shared._locked_result"; {
+  z.t.context "キーを生成できない場合"; {
+    z.t.it "従来の構築へ委譲する"; {
+      local dir=$(mktemp -d)
+      z.t.mock name="z.completion.cache.shared._key" behavior="return 1"
+      z.t.mock name="z.completion.cache.build._result" behavior='
+        z.arg.named result "$@" && local result=$REPLY
+        z.file.write path="$result" content=built
+      '
+
+      z.completion.cache.shared._locked_result dir="$dir" result="$dir/job"
+
+      z.t.expect.status.is.true skip_unmock=true
+      z.t.mock.result name="z.completion.cache.build._result"
+      z.t.expect.reply "result=$dir/job"
+      z.file.read path="$dir/job"
+      z.t.expect.reply built
+      z.dir.remove path="$dir"
     }
   }
 }

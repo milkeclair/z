@@ -47,6 +47,7 @@ z.completion.cache.shared._key() {
   z.int.is.positive ${#files} || return 1
 
   z.hash.keys functions
+  z.arr.quote style=double "${REPLY[@]}"
   z.arr.sort "${REPLY[@]}"
   z.arr.join.line "${REPLY[@]}"
   local names=$REPLY
