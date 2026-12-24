@@ -1,4 +1,3 @@
-import { numberRange } from '../../src/util/collections';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,6 +15,7 @@ import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
 import { decodeLiteral, literalValue } from '../../src/embeddedCode/literal';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/refreshFunctions/word';
+import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/ast';
 import { Lexer } from '../../src/zshParser/lexer';
@@ -65,6 +65,7 @@ function createLanguageFeatureRequest(
   const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
   const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
   const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
+
   const documents = { get: (uri: string) => (uri === document.uri ? document : undefined) };
   const params = { textDocument: { uri: document.uri }, position: document.positionAt(offset) };
 

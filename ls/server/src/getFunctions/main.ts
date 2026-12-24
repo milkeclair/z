@@ -1,6 +1,6 @@
-import { globSync } from 'glob';
 import fs from 'node:fs';
 import path from 'node:path';
+import { globSync } from 'glob';
 import { extractFunctionArgs } from './argument';
 import { functionRegex } from './regex';
 import type { Func, FuncContent } from './type';

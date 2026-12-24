@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../util/loop';
-import { pushStack, stackValues, type Stack } from '../../../util/stack';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { ListItemNode, ListNode } from '../../ast';
 import type { ParserContext } from '../context';
 import { parseListItem } from '../listItem';

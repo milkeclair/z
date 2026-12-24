@@ -1,7 +1,7 @@
 import { numberRange, takeWhile } from '../util/collections';
 import { COMMENT_CHAR, NAMED_ARG_POSITION } from './constant';
 import { namedArgRegex, positionalArgRegex, specialArgRegex } from './regex';
-import { FuncArg } from './type';
+import type { FuncArg } from './type';
 
 function parsePositionalArg(line: string): FuncArg | null {
   const match = line.match(positionalArgRegex);

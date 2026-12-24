@@ -1,7 +1,7 @@
-import { appendItems, collectArray } from '../util/collections';
 import { namedKey } from '../connection/ast/word';
 import type { ResolutionContext } from '../diagnostics/calls';
 import { uncertainWord } from '../diagnostics/calls';
+import { appendItems, collectArray } from '../util/collections';
 import { documentationOf } from '../zshHydrator';
 import type { ParameterDoc } from '../zshHydrator/documentation';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';

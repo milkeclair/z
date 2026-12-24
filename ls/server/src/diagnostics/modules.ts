@@ -1,5 +1,5 @@
-import { addValue, deleteValue, makeSet, unionValues } from '../util/collections';
 import { literalWord } from '../refreshFunctions/word';
+import { addValue, deleteValue, makeSet, unionValues } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import type { SimpleCommandNode } from '../zshParser/ast';
 

@@ -1,4 +1,4 @@
-import { Section } from './type';
+import type { Section } from './type';
 
 export const sectionRegexes: Record<Section, RegExp> = {
   description: /.*?/,

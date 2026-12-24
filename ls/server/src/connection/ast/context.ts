@@ -1,10 +1,10 @@
-import { addValue, makeSet, takeWhile, unionValues } from '../../util/collections';
 import { pathToFileURL } from 'url';
 import type { CodeProgram } from '../../embeddedCode';
 import type { FuncArg } from '../../getFunctions/type';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { literalWord } from '../../refreshFunctions/word';
+import { addValue, makeSet, takeWhile, unionValues } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
 import type { Cursor } from './cursor';

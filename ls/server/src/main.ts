@@ -14,8 +14,8 @@ import { extractZFunctions, getAllZFunctions } from './getFunctions/main';
 import { Func } from './getFunctions/type';
 import {
   createFunctionSnapshot,
-  refreshFunctions,
   refreshFunctionSnapshot,
+  refreshFunctions,
 } from './refreshFunctions/main';
 import { serverCapability } from './serverCapability/main';
 
@@ -25,8 +25,8 @@ export {
   extractZFunctions,
   Func,
   getAllZFunctions,
-  refreshFunctions,
   refreshFunctionSnapshot,
+  refreshFunctions,
   serverCapability,
   validateTextDocument,
   workspaceDiagnostics,

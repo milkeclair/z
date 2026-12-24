@@ -1,5 +1,5 @@
 import { targetRange } from '../refreshFunctions/target';
-import { DefinitionParams, Location } from '../vscode_type';
+import { type DefinitionParams, Location } from '../vscode_type';
 import { targetAtName } from './ast/context';
 import { cursorAt, protocolRange } from './ast/cursor';
 import type { LanguageFeatureRequest } from './type';

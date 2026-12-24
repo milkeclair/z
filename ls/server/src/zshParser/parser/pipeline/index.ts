@@ -36,6 +36,7 @@ export function parsePipeline({
     state: modifier.state,
     context,
   });
+
   const rest = readPipelineRest({
     state: command.state,
     context,

@@ -3,10 +3,10 @@ import type { FuncArg } from '../getFunctions/type';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import {
   MarkupKind,
-  ParameterInformation,
-  SignatureHelp,
-  SignatureHelpParams,
-  SignatureInformation,
+  type ParameterInformation,
+  type SignatureHelp,
+  type SignatureHelpParams,
+  type SignatureInformation,
 } from '../vscode_type';
 import { activeArgument, calledFunction } from './ast/context';
 import { cursorAt } from './ast/cursor';

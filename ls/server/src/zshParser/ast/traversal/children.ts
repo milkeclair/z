@@ -1,6 +1,6 @@
 import { appendItems, collectArray } from '../../../util/collections';
-import type { AstNode } from '..';
 import { again, done, loop } from '../../../util/loop';
+import type { AstNode } from '..';
 
 export type ChildCursor = {
   readonly node: AstNode;

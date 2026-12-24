@@ -1,4 +1,3 @@
-import { numberRange } from '../../src/util/collections';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,6 +14,7 @@ import {
   SignatureHelpRequest,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
+import { numberRange } from '../../src/util/collections';
 import {
   createLspClient,
   createObservedLspClient,

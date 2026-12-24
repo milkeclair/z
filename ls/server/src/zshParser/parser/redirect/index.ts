@@ -51,6 +51,7 @@ export function readRedirectNode(state: ParseState): RedirectReadResult {
   const operatorLength = fd ? 2 : 1;
   const afterOperator = skipInlineTrivia(advanceState(state, operatorLength));
   const targetToken = currentToken(afterOperator);
+
   const operatorValue = fd ? `${fd.value}${operator.value}` : operator.value;
 
   if (

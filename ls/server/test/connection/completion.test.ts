@@ -1,4 +1,3 @@
-import { numberRange } from '../../src/util/collections';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +10,7 @@ import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { numberRange } from '../../src/util/collections';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 

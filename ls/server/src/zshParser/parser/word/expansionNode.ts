@@ -7,9 +7,7 @@ import type { SourceRange } from '../../lexer';
 import type { WordContext } from './part/types';
 
 export type ExpansionNodeKind =
-  | 'parameterExpansion'
-  | 'commandSubstitution'
-  | 'arithmeticExpansion';
+  'parameterExpansion' | 'commandSubstitution' | 'arithmeticExpansion';
 
 type ExpansionNodeInput = WordContext & {
   readonly kind: ExpansionNodeKind;

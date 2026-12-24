@@ -1,5 +1,5 @@
-import { numberRange } from '../../../src/util/collections';
 import { describe, expect, test, vi } from 'vitest';
+import { numberRange } from '../../../src/util/collections';
 import type { AstNode, CommandNode, FileNode, GroupCommandNode } from '../../../src/zshParser/ast';
 import { createQueryContext, findAll, locate, mapAst, walk } from '../../../src/zshParser/ast';
 import { commandFromItem, parse } from './helper';

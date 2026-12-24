@@ -1,4 +1,3 @@
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import {
   CompletionItem,
   CompletionItemKind,
@@ -18,9 +17,10 @@ import {
   SignatureHelp,
   SignatureHelpParams,
   SignatureInformation,
-  TextDocuments,
   TextDocumentSyncKind,
+  TextDocuments,
 } from 'vscode-languageserver/node';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 
 export {
   CompletionItem,
@@ -42,6 +42,6 @@ export {
   SignatureHelpParams,
   SignatureInformation,
   TextDocument,
-  TextDocuments,
   TextDocumentSyncKind,
+  TextDocuments,
 };

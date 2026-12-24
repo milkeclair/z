@@ -6,8 +6,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import {
   createFunctionSnapshot,
-  refreshFunctions,
   refreshFunctionSnapshot,
+  refreshFunctions,
 } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';

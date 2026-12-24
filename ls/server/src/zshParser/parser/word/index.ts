@@ -5,8 +5,8 @@ import type { WordSegment } from './part';
 import { createWordParts, wordSegmentFromToken } from './part';
 import type { WordContext } from './part/types';
 
-export { isAssignmentPrefix, readAssignmentSyntax } from './assignmentPrefix';
 export type { AssignmentSyntax } from './assignmentPrefix';
+export { isAssignmentPrefix, readAssignmentSyntax } from './assignmentPrefix';
 export { createWordNodeFromWordSlice } from './slice';
 export { createVariableNameNode, isVariableName } from './variableName';
 

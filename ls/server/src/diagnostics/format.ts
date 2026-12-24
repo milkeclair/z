@@ -28,6 +28,7 @@ export function formatDiagnostics(file: ZshFileHydration): readonly Diagnostics[
           : line.length > 0 && !line.trim()
             ? 'Line contains only whitespace characters.'
             : null;
+
       const diagnostics =
         message && syntaxSpace
           ? appendItems(state.diagnostics, {

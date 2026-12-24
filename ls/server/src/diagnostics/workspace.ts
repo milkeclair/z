@@ -36,12 +36,14 @@ export function workspaceDiagnostics({
   return {
     items: [
       ...current,
-      ...[...removed].map((uri): ReportItem => ({
-        uri,
-        version: null,
-        kind: DocumentDiagnosticReportKind.Full,
-        items: [],
-      })),
+      ...[...removed].map(
+        (uri): ReportItem => ({
+          uri,
+          version: null,
+          kind: DocumentDiagnosticReportKind.Full,
+          items: [],
+        }),
+      ),
     ],
   };
 }

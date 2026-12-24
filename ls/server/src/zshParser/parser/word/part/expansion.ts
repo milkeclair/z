@@ -11,6 +11,7 @@ const Dollar = '$';
 const LeftBrace = '{';
 const RightBrace = '}';
 const LeftParen = '(';
+
 const RightParen = ')';
 const Hash = '#';
 const SpecialParameterChars = new Set(['@', '*', '?', '!', '$', '-']);

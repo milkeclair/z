@@ -1,3 +1,6 @@
+import { again, done, loop } from '../../../util/loop';
+import { lowerBound } from '../../../util/search';
+import { pushStack, type Stack } from '../../../util/stack';
 import type {
   AstNode,
   CommandSubstitutionNode,
@@ -8,9 +11,6 @@ import type {
   ProcessSubstitutionNode,
   RedirectNode,
 } from '..';
-import { again, done, loop } from '../../../util/loop';
-import { lowerBound } from '../../../util/search';
-import { pushStack, type Stack } from '../../../util/stack';
 import { syntaxChildCursor } from './children';
 import { findAll, type TraversalFrame } from './walk';
 

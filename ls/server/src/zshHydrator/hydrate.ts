@@ -9,7 +9,7 @@ import type {
 import { findAll, mapAst } from '../zshParser/ast';
 import type { ControlComment, HydrationOptions } from './directive';
 import { parseDirective } from './directive';
-import { parseFunctionDocumentation, type FunctionDocumentation } from './documentation';
+import { type FunctionDocumentation, parseFunctionDocumentation } from './documentation';
 
 export type HydratedDocBlock = DocBlockNode & {
   readonly hydration: FunctionDocumentation;

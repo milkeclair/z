@@ -68,6 +68,7 @@ function finishSection(state: DocumentationProgress, source: string): Documentat
   ).toReversed();
   const joined = lines.join('\n');
   const text = section.kind === 'example' ? joined : joined.trim();
+
   const base = { ...state, section: null };
 
   switch (section.kind) {

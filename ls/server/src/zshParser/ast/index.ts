@@ -51,6 +51,7 @@ export type {
 } from './pipeline';
 export type { HereDocumentNode, RedirectNode } from './redirect';
 export type { LogicalOperatorNode, SublistContinuation, SublistNode } from './sublist';
+export type { AstLocation, QueryContext, WalkControl, WalkOptions } from './traversal';
 export {
   commentAt,
   createQueryContext,
@@ -62,7 +63,6 @@ export {
   walk,
   withRelatedChildren,
 } from './traversal';
-export type { AstLocation, QueryContext, WalkControl, WalkOptions } from './traversal';
 export { mapAst } from './traversal/map';
 export type { UnknownNode } from './unknown';
 export type {

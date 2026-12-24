@@ -10,12 +10,12 @@ import {
   isRegularFile,
   type ZshHydrationEntry,
 } from './entry';
-import { type HydratedFunction } from './fileHydration';
+import type { HydratedFunction } from './fileHydration';
 import {
   collectOpenProjectDocuments,
+  type DocumentInput,
   isTrackedDiskPath,
   relativeProjectPath,
-  type DocumentInput,
 } from './inputs';
 
 export type ZshHydrator = {
@@ -123,6 +123,7 @@ function createHydratorFromInputs({
   const documentOnlyEntries = documents
     .filter((document) => !diskFileSet.has(document.relativePath))
     .map((input) => hydrateOpenDocument({ previous, input }));
+
   const entries = [...diskEntries, ...documentOnlyEntries];
 
   return {
@@ -149,6 +150,7 @@ function updateHydratorFromInputs(
     .filter((input) => !previous.files.has(input.relativePath))
     .map((input) => input.relativePath);
   const pending = new Set([...changed, ...closed, ...added]);
+
   const disk = produce({ files: previous.files, diskPaths: previous.diskPaths }, (draft) => {
     for (const filename of pending) {
       const document = open.get(filename);

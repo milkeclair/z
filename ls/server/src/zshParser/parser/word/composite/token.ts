@@ -19,9 +19,9 @@ export function isProcessSubstitutionStart(tokens: readonly Token[], index: numb
 
   return Boolean(
     token &&
-    ['<', '>', '='].includes(token.value) &&
-    next?.operatorKind === 'leftParen' &&
-    areAdjacentTokens(token, next),
+      ['<', '>', '='].includes(token.value) &&
+      next?.operatorKind === 'leftParen' &&
+      areAdjacentTokens(token, next),
   );
 }
 

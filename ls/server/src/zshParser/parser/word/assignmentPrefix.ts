@@ -7,6 +7,7 @@ const PlusEquals = '+=';
 const LeftBracket = '[';
 const RightBracket = ']';
 const LeftParen = '(';
+
 const RightParen = ')';
 const LeftBrace = '{';
 const RightBrace = '}';

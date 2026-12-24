@@ -1,7 +1,8 @@
 export type { ControlComment, Directive, DirectiveArgument, HydrationOptions } from './directive';
 export type * from './documentation';
-export { createZshFileHydration } from './fileHydration';
 export type { HydratedFunction, ZshFileHydration } from './fileHydration';
+export { createZshFileHydration } from './fileHydration';
+export type { HydratedComment, HydratedDocBlock } from './hydrate';
 export {
   directivesOf,
   documentationOf,
@@ -9,11 +10,10 @@ export {
   isHydratedComment,
   isHydratedDocBlock,
 } from './hydrate';
-export type { HydratedComment, HydratedDocBlock } from './hydrate';
+export type { ZshHydrator } from './hydrator';
 export {
-  EmptyZshHydrator,
   createZshHydrator,
+  EmptyZshHydrator,
   functionsFromZshHydrator,
   refreshZshHydrator,
 } from './hydrator';
-export type { ZshHydrator } from './hydrator';

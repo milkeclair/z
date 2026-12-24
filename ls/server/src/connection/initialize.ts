@@ -1,7 +1,7 @@
-import { Func } from '../getFunctions/type';
-import { refreshFunctionSnapshot, type FunctionSnapshot } from '../refreshFunctions/main';
+import type { Func } from '../getFunctions/type';
+import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFunctions/main';
 import { serverCapability } from '../serverCapability/main';
-import { InitializeParams } from '../vscode_type';
+import type { InitializeParams } from '../vscode_type';
 import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
 
 export type ZLsSettings = {

@@ -33,6 +33,7 @@ export function parseFunctionDefinition({
     parseBodyCommand,
   });
   const postBodyRedirects = readPostCommandRedirects(body.state);
+
   const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
   const functionRange = enclosingRange(rangeFromTokens(tokens, body.node.range), [
     body.node,

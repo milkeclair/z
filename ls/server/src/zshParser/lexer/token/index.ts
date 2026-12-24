@@ -32,13 +32,7 @@ export type OperatorKind =
   | 'arithmeticEnd';
 
 export type QuoteKind =
-  | 'none'
-  | 'single'
-  | 'double'
-  | 'dollarSingle'
-  | 'backtick'
-  | 'backslash'
-  | 'mixed';
+  'none' | 'single' | 'double' | 'dollarSingle' | 'backtick' | 'backslash' | 'mixed';
 
 export type SourcePosition = {
   readonly offset: number;

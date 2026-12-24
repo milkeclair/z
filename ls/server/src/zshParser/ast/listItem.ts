@@ -8,11 +8,7 @@ export type ListItemNode = BaseNode<'listItem'> & {
 };
 
 export type ListTerminatorType =
-  | 'newline'
-  | 'semicolon'
-  | 'background'
-  | 'backgroundPipe'
-  | 'backgroundBang';
+  'newline' | 'semicolon' | 'background' | 'backgroundPipe' | 'backgroundBang';
 
 export type ListTerminatorNode = BaseNode<'terminator'> & {
   readonly type: ListTerminatorType;

@@ -178,6 +178,7 @@ export function refreshDiagnosticSnapshot({
     previous.context,
   );
   const reusableContracts = sameCallContracts(previous.targets, snapshot.targets);
+
   const revision = previous.revision + 1;
   const entries = [...inputs].flatMap(
     ([uri, input]): readonly (readonly [string, FileDiagnostics])[] => {

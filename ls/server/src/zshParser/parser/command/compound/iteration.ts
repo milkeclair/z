@@ -68,6 +68,7 @@ function readArithmeticHeader(state: ParseState): LoopHeader {
     index: end === null ? findLineBoundaryIndex(state.tokens, state.index + 1) : end + 1,
   };
   const tokens = tokenSlice(current, start, current.index);
+
   const arithmetic: ArithmeticExpansionNode = {
     kind: 'arithmeticExpansion',
     range: rangeFromTokens(tokens),

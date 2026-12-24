@@ -1,3 +1,5 @@
+import { protocolRange } from '../connection/ast/cursor';
+import { literalWord } from '../refreshFunctions/word';
 import {
   addValue,
   appendItems,
@@ -7,8 +9,6 @@ import {
   setEntry,
   unionValues,
 } from '../util/collections';
-import { protocolRange } from '../connection/ast/cursor';
-import { literalWord } from '../refreshFunctions/word';
 import { again, done, loop } from '../util/loop';
 import { DiagnosticSeverity } from '../vscode_type';
 import type { ZshFileHydration } from '../zshHydrator';
@@ -322,27 +322,33 @@ function collectNodeFacts(
 
 function syntaxDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
   return [
-    ...file.lexerDiagnostics.map((diagnostic): Diagnostics => ({
-      severity: DiagnosticSeverity.Error,
-      code: diagnostic.kind,
-      range: protocolRange(diagnostic.range),
-      message: diagnostic.message,
-      source: 'z-ls/lexer',
-    })),
-    ...file.parserDiagnostics.map((diagnostic): Diagnostics => ({
-      severity: DiagnosticSeverity.Error,
-      code: diagnostic.kind,
-      range: protocolRange(diagnostic.range),
-      message: diagnostic.message,
-      source: 'z-ls/parser',
-    })),
-    ...file.hydrationDiagnostics.map((diagnostic): Diagnostics => ({
-      severity: DiagnosticSeverity.Warning,
-      code: diagnostic.kind,
-      range: protocolRange(diagnostic.range),
-      message: diagnostic.message,
-      source: 'z-ls/documentation',
-    })),
+    ...file.lexerDiagnostics.map(
+      (diagnostic): Diagnostics => ({
+        severity: DiagnosticSeverity.Error,
+        code: diagnostic.kind,
+        range: protocolRange(diagnostic.range),
+        message: diagnostic.message,
+        source: 'z-ls/lexer',
+      }),
+    ),
+    ...file.parserDiagnostics.map(
+      (diagnostic): Diagnostics => ({
+        severity: DiagnosticSeverity.Error,
+        code: diagnostic.kind,
+        range: protocolRange(diagnostic.range),
+        message: diagnostic.message,
+        source: 'z-ls/parser',
+      }),
+    ),
+    ...file.hydrationDiagnostics.map(
+      (diagnostic): Diagnostics => ({
+        severity: DiagnosticSeverity.Warning,
+        code: diagnostic.kind,
+        range: protocolRange(diagnostic.range),
+        message: diagnostic.message,
+        source: 'z-ls/documentation',
+      }),
+    ),
   ];
 }
 

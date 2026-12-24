@@ -1,14 +1,14 @@
 import { appendItems, collectArray } from '../../../../util/collections';
-import { createWordNode } from '..';
 import type { ListNode, WordNode, WordPartNode } from '../../../ast';
 import type { SourceRange } from '../../../lexer';
 import { Lexer } from '../../../lexer';
-import { mergeComments, type CommentContext } from '../../comment';
+import { type CommentContext, mergeComments } from '../../comment';
 import type { ParserDiagnostic } from '../../diagnostic';
 import { parseWithContext } from '../../parse';
 import { rangeWithinText } from '../../range';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState } from '../../state';
+import { createWordNode } from '..';
 import { createCompositeWordNode } from './node';
 import { readWordTokens } from './token';
 
@@ -43,22 +43,25 @@ function readSubstitutionBody(
         }
       : undefined,
   }));
+
   const parsed = parseWithContext(tokens, {
     sourceFile: state.sourceFile,
     comments,
     nesting: { depth: state.nesting.depth + 1, limit: state.nesting.limit },
   });
-  const lexical = lexed.diagnostics.map((diagnostic): ParserDiagnostic => ({
-    kind: 'unexpectedToken',
-    message: diagnostic.message,
-    sourceFile: state.sourceFile,
-    range: rangeWithinText(
-      range,
-      raw,
-      diagnostic.range.start.offset + prefix,
-      diagnostic.range.end.offset + prefix,
-    ),
-  }));
+  const lexical = lexed.diagnostics.map(
+    (diagnostic): ParserDiagnostic => ({
+      kind: 'unexpectedToken',
+      message: diagnostic.message,
+      sourceFile: state.sourceFile,
+      range: rangeWithinText(
+        range,
+        raw,
+        diagnostic.range.start.offset + prefix,
+        diagnostic.range.end.offset + prefix,
+      ),
+    }),
+  );
   const closing: readonly ParserDiagnostic[] = closed
     ? []
     : [

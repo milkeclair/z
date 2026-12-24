@@ -21,13 +21,7 @@ export type SourceInfo = {
 };
 
 export type DeclarationKind =
-  | 'local'
-  | 'typeset'
-  | 'export'
-  | 'readonly'
-  | 'declare'
-  | 'integer'
-  | 'float';
+  'local' | 'typeset' | 'export' | 'readonly' | 'declare' | 'integer' | 'float';
 
 export type DeclarationSyntaxMode = 'reservedWord' | 'builtinInterface';
 

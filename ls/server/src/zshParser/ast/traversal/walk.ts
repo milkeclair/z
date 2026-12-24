@@ -1,8 +1,8 @@
 import { produce } from '../../../util/collections';
-import type { AstNode } from '..';
 import { again, done, loop } from '../../../util/loop';
-import { pushStack, stackValues, type Stack } from '../../../util/stack';
-import { relatedChildCursor, syntaxChildCursor, type ChildCursor } from './children';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import type { AstNode } from '..';
+import { type ChildCursor, relatedChildCursor, syntaxChildCursor } from './children';
 
 export type WalkControl = void | 'skip' | 'stop';
 

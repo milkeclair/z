@@ -1,4 +1,3 @@
-import { appendItems, collectArray } from '../util/collections';
 import { protocolRange } from '../connection/ast/cursor';
 import type { CallScope, ResolutionContext } from '../diagnostics/calls';
 import { analyzeCalls } from '../diagnostics/calls';
@@ -10,6 +9,7 @@ import type { Diagnostics } from '../diagnostics/type';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { projectFileFunctions } from '../refreshFunctions/projection';
 import type { FunctionTargets } from '../refreshFunctions/target';
+import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { DiagnosticSeverity } from '../vscode_type';
 import type { ZshFileHydration } from '../zshHydrator';
@@ -105,16 +105,18 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
 
   return syntax
     .filter((diagnostic) => !ignored(controls, diagnostic.range.start.line, diagnostic.kind))
-    .map((diagnostic): Diagnostics => ({
-      severity:
-        diagnostic.source === 'z-ls/documentation'
-          ? DiagnosticSeverity.Warning
-          : DiagnosticSeverity.Error,
-      code: diagnostic.kind,
-      range: protocolRange(codeRange(program.source, diagnostic.range)),
-      message: diagnostic.message,
-      source: diagnostic.source,
-    }));
+    .map(
+      (diagnostic): Diagnostics => ({
+        severity:
+          diagnostic.source === 'z-ls/documentation'
+            ? DiagnosticSeverity.Warning
+            : DiagnosticSeverity.Error,
+        code: diagnostic.kind,
+        range: protocolRange(codeRange(program.source, diagnostic.range)),
+        message: diagnostic.message,
+        source: diagnostic.source,
+      }),
+    );
 }
 
 function inheritedContext(
@@ -192,6 +194,7 @@ function expandArgument(
     depth: current.depth + 1,
   };
   const facts = collectFileFacts(child);
+
   const pending: Pending = {
     file: child,
     calls: facts.calls,
@@ -257,6 +260,7 @@ export function analyzeEmbeddedCode(
       pending: state.pending.slice(0, -1),
       diagnostics: complete ? state.diagnostics.concat(analysis.diagnostics) : state.diagnostics,
     };
+
     const next = [...analysis.targets].reduce((progress, [command, target]) => {
       const batch = codeArguments(command, target, current.context, progress.textBudget, true);
       const bounded = { ...progress, textBudget: progress.textBudget - batch.inspected };

@@ -1,3 +1,8 @@
+import { resolveFunction } from '../connection/ast/context';
+import { functionCommand, protocolRange } from '../connection/ast/cursor';
+import { namedKey } from '../connection/ast/word';
+import type { FunctionSnapshot } from '../refreshFunctions/main';
+import { literalWord } from '../refreshFunctions/word';
 import {
   addValue,
   appendItems,
@@ -7,11 +12,6 @@ import {
   mapValues,
   setEntry,
 } from '../util/collections';
-import { resolveFunction } from '../connection/ast/context';
-import { functionCommand, protocolRange } from '../connection/ast/cursor';
-import { namedKey } from '../connection/ast/word';
-import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { literalWord } from '../refreshFunctions/word';
 import { DiagnosticSeverity } from '../vscode_type';
 import type { ZshFileHydration } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
@@ -87,6 +87,7 @@ function argumentDiagnostics(
       !parameter.optional &&
       parameter.position > positional,
   );
+
   const positionalDiagnostics: readonly Diagnostics[] = missing.length
     ? [
         {
@@ -194,6 +195,7 @@ export function analyzeCalls(
   const origin = scopes.at(-1);
   const mapRange = options.mapRange ?? ((range) => range);
   const incomplete = file.lexerDiagnostics.length > 0 || file.parserDiagnostics.length > 0;
+
   const initial = {
     diagnostics: collectArray<Diagnostics>(),
     targets: makeMap<SimpleCommandNode, FunctionDefinitionNode>(),

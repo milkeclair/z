@@ -280,7 +280,7 @@ describe('refreshZshHydrator', () => {
       expect(documentationOf(entry.functions[0].definition)?.parameters).toMatchObject([
         { kind: 'namedParameterDoc', name: 'name', optional: true },
       ]);
-      expect(entry.ast.comments.map(directivesOf).flat()).toHaveLength(1);
+      expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       expect(
         refreshZshHydrator({ previous: live, projectRoot: root, documents: [opened] }).files.get(
           'sample.zsh',
@@ -301,7 +301,7 @@ describe('refreshZshHydrator', () => {
       expect(next.ast).not.toBe(entry.ast);
       expect(documentationOf(next.functions[0].definition)).toBeNull();
       expect(next.ast.comments).toEqual([]);
-      expect(entry.ast.comments.map(directivesOf).flat()).toHaveLength(1);
+      expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       const closed = refreshZshHydrator({ previous: refreshed, projectRoot: root, documents: [] });
 
       expect(
@@ -352,7 +352,7 @@ describe('refreshZshHydrator', () => {
         }
 
         expect(entry).not.toBe(first.files.get(name));
-        expect(entry.ast.comments.map(directivesOf).flat()).toHaveLength(1);
+        expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       }
     });
   });

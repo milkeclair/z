@@ -1,4 +1,3 @@
-import { numberRange } from '../../src/util/collections';
 import { describe, expect, test } from 'vitest';
 import { decodeLiteral, literalValue } from '../../src/embeddedCode/literal';
 import {
@@ -9,6 +8,7 @@ import {
   textLineStarts,
   textPosition,
 } from '../../src/embeddedCode/sourceMap';
+import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/ast';
 

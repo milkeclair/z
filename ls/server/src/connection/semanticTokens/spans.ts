@@ -1,6 +1,6 @@
-import { appendItems, collectArray } from '../../util/collections';
 import type { CodeProgram } from '../../embeddedCode';
 import { codeRanges, textPosition } from '../../embeddedCode/sourceMap';
+import { appendItems, collectArray } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { AstNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/ast';
@@ -55,12 +55,14 @@ function add(
       : range;
   const physical = codeRanges(program.source, bounded, maxSpans - state.spans.length)
     .filter((range) => range.end.offset > range.start.offset)
-    .map((range): Span => ({
-      start: range.start.offset,
-      end: range.end.offset,
-      type,
-      priority: program.depth * 100 + priority,
-    }));
+    .map(
+      (range): Span => ({
+        start: range.start.offset,
+        end: range.end.offset,
+        type,
+        priority: program.depth * 100 + priority,
+      }),
+    );
 
   return { ...state, remaining: state.remaining - length, spans: state.spans.concat(physical) };
 }

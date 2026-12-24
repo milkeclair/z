@@ -11,7 +11,7 @@ import { advanceLexicalContext, isDollarOpen, isProcessOpen } from './context';
 import { readHereDocuments } from './heredoc';
 import type { TokenizeState } from './index';
 import { findOperator, isContinuation, isHorizontalWhitespace, isNewline } from './predicate';
-import { Reader } from './reader';
+import type { Reader } from './reader';
 import type { ReadResult } from './reader/result';
 
 type TokenReader = ReturnType<typeof Reader>;

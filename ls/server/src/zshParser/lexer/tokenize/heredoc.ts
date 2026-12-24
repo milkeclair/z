@@ -52,6 +52,7 @@ function readHereDocument(
   const delimiterStart = endingRange?.start ?? -1;
   const delimiterEnd = endingRange?.end ?? cursor.text.length;
   const bodyEnd = delimiterStart < 0 ? cursor.text.length : delimiterStart;
+
   const body = advance(cursor, bodyEnd - start.offset);
   const metadata = { ...request, closed: delimiterStart >= 0 };
   const bodyToken = {

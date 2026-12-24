@@ -1,10 +1,9 @@
-import { HoverParams, MarkupKind } from '../vscode_type';
+import { type HoverParams, MarkupKind } from '../vscode_type';
 import { zArgumentHover } from './argumentHover';
 import { targetAtName } from './ast/context';
 import { cursorAt } from './ast/cursor';
 import { commentToMarkDown } from './hook';
-import type { LanguageFeatureRequest } from './type';
-import { HoverContent } from './type';
+import type { HoverContent, LanguageFeatureRequest } from './type';
 
 export function zHover({
   params,

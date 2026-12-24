@@ -1,9 +1,9 @@
 export { forEachChild, syntaxChildren, withRelatedChildren } from './children';
 export {
+  type AstLocation,
   commentAt,
   createQueryContext,
   locate,
-  type AstLocation,
   type QueryContext,
 } from './query';
-export { findAll, foldAst, walk, type WalkControl, type WalkOptions } from './walk';
+export { findAll, foldAst, type WalkControl, type WalkOptions, walk } from './walk';

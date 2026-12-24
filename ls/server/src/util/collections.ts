@@ -1,4 +1,4 @@
-import { castDraft, enableMapSet, Immer, type Draft } from 'immer';
+import { castDraft, type Draft, enableMapSet, Immer } from 'immer';
 
 enableMapSet();
 

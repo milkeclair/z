@@ -74,6 +74,7 @@ function readCaseArm(state: ParseState, context: ParserContext): NodeResult<Case
       token.operatorKind === 'caseFallthrough' ||
       token.operatorKind === 'caseContinue',
   );
+
   const close = currentToken(body.state);
   const termination =
     close.value === ';;' || close.value === ';&' || close.value === ';|' ? close.value : null;

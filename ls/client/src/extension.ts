@@ -1,11 +1,11 @@
 import path from 'node:path';
-import { workspace, type ExtensionContext } from 'vscode';
+import { type ExtensionContext, workspace } from 'vscode';
 import {
   LanguageClient,
-  TransportKind,
   type LanguageClientOptions,
   type NodeModule,
   type ServerOptions,
+  TransportKind,
 } from 'vscode-languageclient/node';
 
 function createClientLifecycle(activeClient?: LanguageClient) {

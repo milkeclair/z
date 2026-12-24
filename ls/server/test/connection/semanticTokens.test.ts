@@ -1,4 +1,3 @@
-import { appendItems, collectArray, numberRange } from '../../src/util/collections';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,6 +8,7 @@ import { codeTokenTypes, zSemanticTokens } from '../../src/connection/semanticTo
 import { emptyShellEnvironment } from '../../src/diagnostics/environment';
 import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { appendItems, collectArray, numberRange } from '../../src/util/collections';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();

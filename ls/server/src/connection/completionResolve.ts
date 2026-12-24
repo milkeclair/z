@@ -1,7 +1,7 @@
 import type { CodeProgram } from '../embeddedCode';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { targetRange } from '../refreshFunctions/target';
-import { CompletionItem, MarkupKind } from '../vscode_type';
+import { type CompletionItem, MarkupKind } from '../vscode_type';
 import { commentToMarkDown } from './hook';
 
 export function zCompletionResolve(
@@ -34,6 +34,7 @@ export function zCompletionResolve(
         ...programs.flatMap((program) => program.targets.get(name) ?? []),
       ].filter((target) => target.uri === uri)
     : snapshot.targets.get(name)?.filter((target) => target.uri === uri);
+
   const target =
     candidates?.find((candidate) => targetRange(candidate).start.offset === offset) ??
     (local ? undefined : candidates?.[0]);

@@ -1,5 +1,5 @@
-import { collectArray } from '../util/collections';
 import type { CodeProgram } from '../embeddedCode';
+import { collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import type { TextDocument } from '../vscode_type';
 import { disjoint } from './semanticTokens/disjoint';

@@ -1,4 +1,3 @@
-import { parseCommand } from '..';
 import type { CommandNode, CompoundCommandNode, ListNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ParserContext } from '../../context';
@@ -7,6 +6,7 @@ import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
 import { readWordNode } from '../../word/composite';
+import { parseCommand } from '..';
 import { findLineBoundaryIndex } from '../opaque/scan';
 import { readCaseBody } from './case';
 import { readConditionalLoopBody, readIfBody } from './conditional';
@@ -109,6 +109,7 @@ function parseShortRepeat(
     ? readPostCommandRedirects(result.state)
     : { state: result.state, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
+
   const headerRange = rangeFromTokens(tokens, keyword.range);
   const range = enclosingRange(headerRange, [result.node, ...post.redirects]);
 
@@ -163,6 +164,7 @@ function parseCompoundWithin(
     ? readPostCommandRedirects(close.state)
     : { state: close.state, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
+
   const headerRange = rangeFromTokens(tokens, open.range);
   const range = enclosingRange(headerRange, post.redirects);
   const base = {

@@ -9,11 +9,13 @@ npm ci
 npm test -- --maxWorkers=2
 ```
 
-書式を直すには `npm run format`、書式だけを確認するには `npm run format:check`、コードだけを検査するには `npm run lint` を使います。
+書式を直すには `npm run format`、書式だけを確認するには `npm run format:check`、formeで書式とコードを検査するには `npm run lint`、自動修正を適用するには `npm run fix` を使います。
 
-テストコマンドはOxfmtで書式、Oxlintでコードを確認し、ビルド成果物を削除して、clientとserverをコンパイルしてテストの型を確認し、Vitestの全テストを実行します。結合テストではビルドしたNodeサーバーと実際のZshプロセスを起動し、並行実行は2ワーカーに制限します。
+テストコマンドはforme（BiomeとTypeScript Compiler）で書式とコードを確認し、ビルド成果物を削除して、clientとserverをコンパイルしてテストの型を確認し、Vitestの全テストを実行します。結合テストではビルドしたNodeサーバーと実際のZshプロセスを起動し、並行実行は2ワーカーに制限します。
 
 リポジトリのCIでも、Zshライブラリのテストと同じソースビルド版のZshを使って検証します。Nodeのセットアップでは`package-lock.json`をキーにnpmのダウンロードをキャッシュし、毎回`npm ci`で固定済みの依存関係を導入します。
+
+`forme.json` の入口はVS CodeクライアントとLanguage Serverです。`tsconfig.forme.json` で両方のソースとテストを検査します。既存のビルド用Project Referencesとテスト型検査は維持します。
 
 ## 依存関係の変更
 

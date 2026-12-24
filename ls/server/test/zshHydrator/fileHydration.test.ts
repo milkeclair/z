@@ -102,7 +102,7 @@ describe('createZshFileHydration', () => {
       });
 
       expect(result.parserDiagnostics.map((item) => item.kind)).toEqual(['missingClosingBrace']);
-      expect(result.ast.comments.map(directivesOf).flat()).toHaveLength(1);
+      expect(result.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
 
     test('全関数名の定義を同じASTへの参照として保持する', () => {
@@ -175,8 +175,8 @@ describe('createZshFileHydration', () => {
       expect(again).toEqual(result.ast);
       const configured = hydrateAst(result.ast, source, { directiveNamespaces: ['custom'] });
 
-      expect(configured.comments.map(directivesOf).flat()).toEqual([]);
-      expect(result.ast.comments.map(directivesOf).flat()).toHaveLength(1);
+      expect(configured.comments.flatMap(directivesOf)).toEqual([]);
+      expect(result.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
 
     test('文書の不完全な引数タグは構文診断と区別する', () => {
@@ -198,7 +198,7 @@ describe('createZshFileHydration', () => {
         options: { directiveNamespaces: ['custom'] },
       });
 
-      expect(result.ast.comments.map(directivesOf).flat()).toMatchObject([
+      expect(result.ast.comments.flatMap(directivesOf)).toMatchObject([
         { namespace: 'custom', command: 'ignore', arguments: [{ value: 'rule' }] },
       ]);
     });

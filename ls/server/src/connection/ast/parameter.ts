@@ -1,7 +1,7 @@
-import { appendItems, collectArray } from '../../util/collections';
 import type { FuncArg } from '../../getFunctions/type';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { literalWord } from '../../refreshFunctions/word';
+import { appendItems, collectArray } from '../../util/collections';
 import type { AstNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/ast';
 import type { Cursor } from './cursor';
@@ -84,6 +84,7 @@ function initializer(word: WordNode): string | null {
   const end = expansion.range.end.offset - word.range.start.offset;
   const before = word.raw.slice(0, start);
   const after = word.raw.slice(end);
+
   const suffix = before === '"' && after.endsWith('"') ? after.slice(0, -1) : after;
 
   if (

@@ -3,7 +3,7 @@ import { codeEdit } from '../embeddedCode/edit';
 import { textPosition } from '../embeddedCode/sourceMap';
 import { targetRange } from '../refreshFunctions/target';
 import { literalWord } from '../refreshFunctions/word';
-import { CompletionItem, CompletionItemKind, CompletionParams } from '../vscode_type';
+import { type CompletionItem, CompletionItemKind, type CompletionParams } from '../vscode_type';
 import type { SourceRange, Token } from '../zshParser/lexer';
 import { candidateNames, resolveFunction } from './ast/context';
 import type { Cursor } from './ast/cursor';

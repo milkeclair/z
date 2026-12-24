@@ -5,8 +5,8 @@ import { rangeWithinText } from '../../range';
 import { readExpansion } from './expansion';
 import type { WordPartState, WordSegment } from './types';
 
-export { wordSegmentFromToken } from './types';
 export type { WordSegment } from './types';
+export { wordSegmentFromToken } from './types';
 
 export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
   const initial: WordPartState = {

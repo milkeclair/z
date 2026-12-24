@@ -11,7 +11,11 @@ import {
   zSignatureHelp,
 } from '../main';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { DocumentDiagnosticReportKind, TextDocument, TextDocuments } from '../vscode_type';
+import {
+  DocumentDiagnosticReportKind,
+  type TextDocument,
+  type TextDocuments,
+} from '../vscode_type';
 
 type RequestState = {
   readonly snapshot: FunctionSnapshot;

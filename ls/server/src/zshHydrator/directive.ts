@@ -85,11 +85,13 @@ export function parseDirective(
     raw: comment.text.slice(payload.start),
     namespace,
     command: words.at(0)?.value ?? null,
-    arguments: words.slice(1).map((word): DirectiveArgument => ({
-      kind: 'directiveArgument',
-      raw: word.value,
-      value: word.value,
-      range: rangeWithinText(comment.range, comment.text, word.start, word.end),
-    })),
+    arguments: words.slice(1).map(
+      (word): DirectiveArgument => ({
+        kind: 'directiveArgument',
+        raw: word.value,
+        value: word.value,
+        range: rangeWithinText(comment.range, comment.text, word.start, word.end),
+      }),
+    ),
   };
 }
