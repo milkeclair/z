@@ -6,7 +6,7 @@ import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
 import type { ReadWord, RedirectOwner } from '../../readers';
-import { readPostCommandRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import type { NodeResult, ReadInput } from '../../state/types';
@@ -47,7 +47,7 @@ export function parseOpaqueCommandIfStart({
       : advanceState(startState, endIndex - startState.index + 1);
   const post =
     endIndex !== null
-      ? readPostCommandRedirects({ startState: next, readWord, owner: redirectOwner })
+      ? readTrailingRedirects({ startState: next, readWord, owner: redirectOwner })
       : { nextState: next, redirects: [] };
   const tokens = tokenSlice(post.nextState, { start: startState.index });
 

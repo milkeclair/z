@@ -5,7 +5,7 @@ import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import type { CommandReaders, ReadWord, RedirectOwner } from '../../readers';
-import { readPostCommandRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
@@ -121,7 +121,7 @@ function parseShortRepeat(
 ): NodeResult<CompoundCommandNode> {
   const keyword = currentToken(startState);
   const result = context.parseNestedCommand(skipTrivia(count.nextState), 'enclosing');
-  const post = readPostCommandRedirects({
+  const post = readTrailingRedirects({
     startState: result.nextState,
     readWord: context.readWord,
     owner: redirectOwner,
@@ -160,7 +160,7 @@ function parseCompoundWithin(
     readWord: context.readWord,
   });
   const close = takeKeyword(contents.nextState, rule.close);
-  const post = readPostCommandRedirects({
+  const post = readTrailingRedirects({
     startState: close.nextState,
     readWord: context.readWord,
     owner: redirectOwner,

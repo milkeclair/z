@@ -4,7 +4,7 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { ReadCommand, ReadWord } from '../../readers';
-import { readPostCommandRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect';
 import { currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
@@ -31,7 +31,7 @@ export function parseFunctionDefinition({
     startState: skipCommandTerm(headerResult.nextState),
     parseBodyCommand,
   });
-  const postBodyRedirects = readPostCommandRedirects({
+  const postBodyRedirects = readTrailingRedirects({
     startState: body.nextState,
     readWord,
     owner: 'command',

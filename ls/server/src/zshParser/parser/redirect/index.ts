@@ -22,16 +22,16 @@ type RedirectReadResult = NodeResult<RedirectNode> & {
   readonly syntaxEndIndex: number;
 };
 
-export function isRedirectStart(state: ParseState): boolean {
-  const token = currentToken(state);
+export function isRedirectStart(cursor: ParseState): boolean {
+  const token = currentToken(cursor);
 
   return (
-    !isProcessSubstitutionStart(state.source.tokens, state.index) &&
-    (isOperator(token, 'redirect') || isFdRedirectStart(state))
+    !isProcessSubstitutionStart(cursor.source.tokens, cursor.index) &&
+    (isOperator(token, 'redirect') || startsFdRedirect(cursor))
   );
 }
 
-export function readPostCommandRedirects({
+export function readTrailingRedirects({
   startState,
   readWord,
   owner,
@@ -65,57 +65,77 @@ export function readPostCommandRedirects({
   });
 }
 
-export function readRedirectNode(state: ParseState, readWord: ReadWord): RedirectReadResult {
-  const fd = readRedirectFd(state);
-  const operator = fd ? currentToken(advanceState(state)) : currentToken(state);
-  const operatorLength = fd ? 2 : 1;
-  const afterOperator = skipTrivia(advanceState(state, operatorLength), 'inline');
-  const targetToken = currentToken(afterOperator);
+type RedirectPrefix = {
+  readonly operator: Token;
+  readonly range: SourceRange;
+  readonly value: string;
+  readonly afterOperator: ParseState;
+  readonly endIndex: number;
+};
 
-  const operatorValue = fd ? `${fd.value}${operator.value}` : operator.value;
+/** ファイル記述子を含む演算子の原文範囲と、その直後の解析位置を確定する。 */
+function readRedirectPrefix(cursor: ParseState): RedirectPrefix {
+  const fd = startsFdRedirect(cursor) ? currentToken(cursor) : null;
+  const operator = fd ? currentToken(advanceState(cursor)) : currentToken(cursor);
+  const width = fd ? 2 : 1;
+
+  return {
+    operator,
+    value: fd ? `${fd.value}${operator.value}` : operator.value,
+    range: fd ? { start: fd.range.start, end: operator.range.end } : operator.range,
+    afterOperator: skipTrivia(advanceState(cursor, width), 'inline'),
+    endIndex: cursor.index + width,
+  };
+}
+
+/** 終端語に対応する本文と終了位置は、構文上の語とは独立して取得する。 */
+function readHereDoc(
+  source: ParseState['source'],
+  operatorOffset: number,
+): HereDocumentNode | null {
+  const { body, closing } = readHereDocumentTokens(source, operatorOffset);
+
+  return body?.kind === 'hereDocBody'
+    ? {
+        kind: 'hereDocument',
+        range: body.range,
+        raw: body.value,
+        header: {
+          delimiter: body.hereDoc.delimiter,
+          quoted: body.hereDoc.quoted,
+          stripTabs: body.hereDoc.stripTabs,
+        },
+        close: closing?.range ?? null,
+      }
+    : null;
+}
+
+export function readRedirectNode(cursor: ParseState, readWord: ReadWord): RedirectReadResult {
+  const prefix = readRedirectPrefix(cursor);
+  const { operator, afterOperator } = prefix;
+  const targetToken = currentToken(afterOperator);
 
   if (
     targetToken.kind === 'word' ||
     isProcessSubstitutionStart(afterOperator.source.tokens, afterOperator.index)
   ) {
-    const target =
-      operator.value === '<<' || operator.value === '<<-'
-        ? readHereDocumentDelimiter(afterOperator)
-        : readWord(afterOperator);
-    const nextState = target.nextState;
-    const documentTokens =
-      operator.value === '<<' || operator.value === '<<-'
-        ? readHereDocumentTokens(state.source, operator.range.start.offset)
-        : {};
-    const { body: bodyToken, closing: closingToken } = documentTokens;
-    const hereDocument: HereDocumentNode | null =
-      bodyToken?.kind === 'hereDocBody'
-        ? {
-            kind: 'hereDocument',
-            range: bodyToken.range,
-            raw: bodyToken.value,
-            header: {
-              delimiter: bodyToken.hereDoc.delimiter,
-              quoted: bodyToken.hereDoc.quoted,
-              stripTabs: bodyToken.hereDoc.stripTabs,
-            },
-            close: closingToken?.range ?? null,
-          }
-        : null;
+    const isHereDoc = operator.value === '<<' || operator.value === '<<-';
+    const target = isHereDoc ? readDelimiter(afterOperator) : readWord(afterOperator);
+    const hereDocument = isHereDoc ? readHereDoc(cursor.source, operator.range.start.offset) : null;
 
     return {
       node: {
         kind: 'redirect',
         range: {
-          start: (fd ?? operator).range.start,
-          end: closingToken?.range.end ?? bodyToken?.range.end ?? target.node.range.end,
+          start: prefix.range.start,
+          end: hereDocument?.close?.end ?? hereDocument?.range.end ?? target.node.range.end,
         },
-        operator: operatorValue,
+        operator: prefix.value,
         target: target.node,
         hereDocument,
       },
-      nextState: nextState,
-      syntaxEndIndex: nextState.index,
+      nextState: target.nextState,
+      syntaxEndIndex: target.nextState.index,
     };
   } else {
     const diagnosed = addDiagnostic({
@@ -128,24 +148,20 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
     return {
       node: {
         kind: 'redirect',
-        range: redirectOperatorRange(fd, operator),
-        operator: operatorValue,
+        range: prefix.range,
+        operator: prefix.value,
         target: null,
         hereDocument: null,
       },
       nextState: diagnosed,
-      syntaxEndIndex: state.index + operatorLength,
+      syntaxEndIndex: prefix.endIndex,
     };
   }
 }
 
-function readRedirectFd(state: ParseState): Token | null {
-  return isFdRedirectStart(state) ? currentToken(state) : null;
-}
-
-function isFdRedirectStart(state: ParseState): boolean {
-  const token = currentToken(state);
-  const next = currentToken(advanceState(state));
+function startsFdRedirect(cursor: ParseState): boolean {
+  const token = currentToken(cursor);
+  const next = currentToken(advanceState(cursor));
 
   return (
     token.kind === 'word' &&
@@ -155,19 +171,8 @@ function isFdRedirectStart(state: ParseState): boolean {
   );
 }
 
-function redirectOperatorRange(fd: Token | null, operator: Token): SourceRange {
-  if (!fd) {
-    return operator.range;
-  } else {
-    return {
-      start: fd.range.start,
-      end: operator.range.end,
-    };
-  }
-}
-
-function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
-  const token = currentToken(state);
+function readDelimiter(cursor: ParseState): NodeResult<WordNode> {
+  const token = currentToken(cursor);
 
   return {
     node: {
@@ -177,6 +182,6 @@ function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
       quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
       parts: [{ kind: 'stringLiteral', range: token.range, value: token.value }],
     },
-    nextState: advanceState(state),
+    nextState: advanceState(cursor),
   };
 }

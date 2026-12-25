@@ -4,7 +4,7 @@ import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
-import { readPostCommandRedirects } from '../redirect';
+import { readTrailingRedirects } from '../redirect';
 import { advanceState, currentToken, tokenSlice } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { skipTrivia } from '../state/trivia';
@@ -26,7 +26,7 @@ export function parseSubshellCommand({
 
   if (isOperator(closeToken, 'rightParen')) {
     const nextState = advanceState(closeState);
-    const postBodyRedirects = readPostCommandRedirects({
+    const postBodyRedirects = readTrailingRedirects({
       startState: nextState,
       readWord: context.readWord,
       owner: redirectOwner,
