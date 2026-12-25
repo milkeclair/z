@@ -59,5 +59,5 @@ LSP接続は更新結果から、ドキュメントと制御コメントの情�
 
 - `hydrator.ts`: 全走査と差分更新の選択、ファイル順とsnapshot再利用。
 - `inputs.ts`: 開いた文書の選択とプロジェクト内のパス判定。
-- `entry.ts`: ディスク・バッファの読込とfingerprint照合。
+- `diskEntry.ts`と`documentEntry.ts`: ディスク・バッファそれぞれの読込とfingerprint照合。ファイル単位の処理は対象のキャッシュと設定だけを受け取ります。
 - `documentation`と`directive.ts`: ドキュメントと制御コメントの解釈。

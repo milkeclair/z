@@ -4,12 +4,9 @@ import { produce } from '../util/collections';
 
 import type { TextDocument, TextDocuments } from '../vscode_type';
 import type { HydrationOptions } from './directive';
-import {
-  hydrateDiskFile,
-  hydrateOpenDocument,
-  isRegularFile,
-  type ZshHydrationEntry,
-} from './entry';
+import { hydrateDiskFile, statRegularFile } from './diskEntry';
+import { hydrateOpenDocument } from './documentEntry';
+import type { ZshHydrationEntry } from './entry';
 import {
   collectOpenProjectDocuments,
   type DocumentInput,
@@ -110,14 +107,25 @@ function createHydratorFromInputs({
   const diskEntries = diskFiles.flatMap((relativePath) => {
     const document = documentsByPath.get(relativePath);
     const entry = document
-      ? hydrateOpenDocument({ previous, input: document })
-      : hydrateDiskFile({ previous, projectRoot, relativePath });
+      ? hydrateOpenDocument({ cached: previous.files.get(relativePath), input: document, options })
+      : hydrateDiskFile({
+          cached: previous.files.get(relativePath),
+          projectRoot,
+          relativePath,
+          options,
+        });
 
     return entry ? [entry] : [];
   });
   const documentOnlyEntries = documents
     .filter((document) => !diskFileSet.has(document.relativePath))
-    .map((input) => hydrateOpenDocument({ previous, input }));
+    .map((input) =>
+      hydrateOpenDocument({
+        cached: previous.files.get(input.relativePath),
+        input,
+        options: previous.options,
+      }),
+    );
 
   const entries = [...diskEntries, ...documentOnlyEntries];
 
@@ -151,7 +159,7 @@ function updateHydratorFromInputs(
       const document = open.get(filename);
 
       if (document) {
-        if (isTrackedDiskPath(filename) && isRegularFile(document.absolutePath)) {
+        if (isTrackedDiskPath(filename) && statRegularFile(document.absolutePath)) {
           draft.diskPaths.add(filename);
         } else {
           draft.diskPaths.delete(filename);
@@ -161,7 +169,12 @@ function updateHydratorFromInputs(
       }
 
       const entry = isTrackedDiskPath(filename)
-        ? hydrateDiskFile({ previous, projectRoot: previous.projectRoot, relativePath: filename })
+        ? hydrateDiskFile({
+            cached: previous.files.get(filename),
+            projectRoot: previous.projectRoot,
+            relativePath: filename,
+            options: previous.options,
+          })
         : null;
 
       if (entry) {
@@ -174,7 +187,16 @@ function updateHydratorFromInputs(
     }
 
     for (const input of documents) {
-      draft.files.set(input.relativePath, castDraft(hydrateOpenDocument({ previous, input })));
+      draft.files.set(
+        input.relativePath,
+        castDraft(
+          hydrateOpenDocument({
+            cached: previous.files.get(input.relativePath),
+            input,
+            options: previous.options,
+          }),
+        ),
+      );
     }
   });
   const diskEntries = [...disk.diskPaths].toSorted().flatMap((filename) => {
