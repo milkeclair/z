@@ -10,7 +10,7 @@ import { startsProcessSubstitution } from '../boundary/processSubstitutionStart'
 import type { ReadWord, RedirectOwner } from '../readers';
 import { advanceState, currentToken } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
-import { readHereDocumentTokens } from '../state/hereDocuments';
+import { hereDocumentTokens } from '../state/hereDocuments';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
 
@@ -93,7 +93,7 @@ function readHereDoc(
   source: ParseState['source'],
   operatorOffset: number,
 ): HereDocumentNode | null {
-  const { body, closing } = readHereDocumentTokens(source, operatorOffset);
+  const { body, closing } = hereDocumentTokens(source, operatorOffset);
 
   return body?.kind === 'hereDocBody'
     ? {

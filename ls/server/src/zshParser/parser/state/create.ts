@@ -3,7 +3,7 @@ import type { SourcePosition } from '../../source/location';
 import { ZeroPosition } from '../../source/location';
 import { createTokenTextIndex } from '../../source/tokenTextIndex';
 import { createCommentContext } from '../comment';
-import { createHereDocumentIndex } from './hereDocuments';
+import { indexHereDocuments } from './hereDocuments';
 import type { ParseState, ParseStateOptions } from './types';
 
 const Empty = '';
@@ -36,7 +36,7 @@ export function createParseState(
       tokens: normalized,
       sourceFile,
       eof,
-      hereDocuments: createHereDocumentIndex(normalized),
+      hereDocuments: indexHereDocuments(normalized),
       tokenText: createTokenTextIndex(normalized),
     },
     index: 0,

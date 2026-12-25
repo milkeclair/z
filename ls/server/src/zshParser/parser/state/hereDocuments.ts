@@ -2,11 +2,6 @@ import type { Token } from '../../lexer';
 
 type HereDocumentToken = Extract<Token, { kind: 'hereDocBody' | 'hereDocEnd' }>;
 
-type HereDocumentEntry = {
-  readonly index: number;
-  readonly token: HereDocumentToken;
-};
-
 type HereDocumentPosition = {
   readonly body?: number;
   readonly closing?: number;
@@ -16,34 +11,28 @@ export type HereDocumentIndex = ReadonlyMap<number, HereDocumentPosition>;
 
 const emptyHereDocuments: HereDocumentIndex = new Map();
 
-function* hereDocumentEntries(tokens: readonly Token[]): Generator<HereDocumentEntry> {
-  for (const [index, token] of tokens.entries()) {
-    if (token.kind === 'hereDocBody' || token.kind === 'hereDocEnd') {
-      yield { index, token };
-    }
-  }
-}
-
 /** 本体・終端の字句を演算子の位置で結び、個々のredirectで字句列を再探索しない。 */
-export function createHereDocumentIndex(tokens: readonly Token[]): HereDocumentIndex {
+export function indexHereDocuments(tokens: readonly Token[]): HereDocumentIndex {
   if (!tokens.some((token) => token.kind === 'hereDocBody' || token.kind === 'hereDocEnd')) {
     return emptyHereDocuments;
   }
 
-  const groups = Map.groupBy(
-    hereDocumentEntries(tokens),
-    ({ token }) => token.hereDoc.operatorOffset,
-  );
+  const positions = new Map<number, HereDocumentPosition>();
 
-  return new Map(
-    Array.from(groups, ([offset, entries]) => [
-      offset,
-      {
-        body: entries.find(({ token }) => token.kind === 'hereDocBody')?.index,
-        closing: entries.find(({ token }) => token.kind === 'hereDocEnd')?.index,
-      },
-    ]),
-  );
+  for (const [index, token] of tokens.entries()) {
+    if (token.kind !== 'hereDocBody' && token.kind !== 'hereDocEnd') {
+      continue;
+    }
+
+    const offset = token.hereDoc.operatorOffset;
+    const previous = positions.get(offset);
+    positions.set(offset, {
+      body: previous?.body ?? (token.kind === 'hereDocBody' ? index : undefined),
+      closing: previous?.closing ?? (token.kind === 'hereDocEnd' ? index : undefined),
+    });
+  }
+
+  return positions;
 }
 
 type HereDocumentSource = {
@@ -52,7 +41,7 @@ type HereDocumentSource = {
 };
 
 /** 途中入力の回復で字句列が短縮されても、現在の入力に存在する字句だけを返す。 */
-export function readHereDocumentTokens(
+export function hereDocumentTokens(
   source: HereDocumentSource,
   operatorOffset: number,
 ): {
