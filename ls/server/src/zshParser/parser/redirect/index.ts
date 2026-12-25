@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
@@ -8,6 +8,7 @@ import { isOperator } from '../../token';
 import type { ReadWord } from '../context';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
+import { readHereDocumentTokens } from '../state/hereDocuments';
 import { isProcessSubstitutionStart } from '../word';
 
 type RedirectsReadResult = {
@@ -32,20 +33,24 @@ export function readPostCommandRedirects(
   state: ParseState,
   readWord: ReadWord,
 ): RedirectsReadResult {
-  const initial = { current: state, redirects: collectArray<RedirectNode>() };
+  const initial: { readonly current: ParseState; readonly redirects: Stack<RedirectNode> | null } =
+    { current: state, redirects: null };
 
   return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
     const candidate = skipInlineTrivia(progress.current);
 
     if (!isRedirectStart(candidate)) {
-      return done({ redirects: progress.redirects, state: progress.current });
+      return done({
+        redirects: Array.from(stackValues(progress.redirects)).toReversed(),
+        state: progress.current,
+      });
     }
 
     const result = readRedirectNode(candidate, readWord);
 
     return again({
       current: result.state,
-      redirects: appendItems(progress.redirects, result.node),
+      redirects: pushStack(result.node, progress.redirects),
     });
   });
 }
@@ -68,22 +73,11 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
         ? readHereDocumentDelimiter(afterOperator)
         : readWord(afterOperator);
     const nextState = target.state;
-    const bodyToken =
+    const documentTokens =
       operator.value === '<<' || operator.value === '<<-'
-        ? state.source.tokens.find(
-            (token) =>
-              token.kind === 'hereDocBody' &&
-              token.hereDoc.operatorOffset === operator.range.start.offset,
-          )
-        : undefined;
-    const closingToken =
-      bodyToken?.kind === 'hereDocBody' && bodyToken.hereDoc.closed
-        ? state.source.tokens.find(
-            (token) =>
-              token.kind === 'hereDocEnd' &&
-              token.hereDoc.operatorOffset === operator.range.start.offset,
-          )
-        : undefined;
+        ? readHereDocumentTokens(state.source, operator.range.start.offset)
+        : {};
+    const { body: bodyToken, closing: closingToken } = documentTokens;
     const hereDocument: HereDocumentNode | null =
       bodyToken?.kind === 'hereDocBody'
         ? {

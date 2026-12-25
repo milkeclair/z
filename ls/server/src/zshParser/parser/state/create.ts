@@ -2,6 +2,7 @@ import type { Token } from '../../lexer';
 import type { SourcePosition } from '../../source/location';
 import { ZeroPosition } from '../../source/location';
 import { createCommentContext } from '../comment';
+import { createHereDocumentIndex } from './hereDocuments';
 import { DefaultNestingLimit } from './nesting';
 import type { ParseState, ParseStateOptions } from './types';
 
@@ -29,7 +30,12 @@ export function createParseState(
   const eof = normalized[normalized.length - 1] ?? createEofToken(sourceFile, ZeroPosition);
 
   return {
-    source: { tokens: normalized, sourceFile, eof },
+    source: {
+      tokens: normalized,
+      sourceFile,
+      eof,
+      hereDocuments: createHereDocumentIndex(normalized),
+    },
     index: 0,
     nesting,
     stopped: false,
