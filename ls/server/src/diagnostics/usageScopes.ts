@@ -1,14 +1,16 @@
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
+import { documentationOf } from '../zshHydrator';
 import type { FunctionDefinitionNode } from '../zshParser/ast';
-import { type ArgumentUsage, unusedArguments } from './argumentUsage';
+import type { ArgumentUsage } from './argumentUsage';
 import type { Diagnostics } from './type';
+import { unusedArguments } from './unusedArguments';
 
 type Scope = {
   readonly definition: FunctionDefinitionNode;
   readonly depth: number;
   readonly ordinal: number;
-  readonly usage: ArgumentUsage;
+  readonly usage: ArgumentUsage | null;
 };
 
 type ScopeReport = {
@@ -29,7 +31,7 @@ function closeScopes(scopes: UsageScopes, depth: number): UsageScopes {
     }
 
     const { definition, usage, ordinal } = current.active.value;
-    const diagnostics = unusedArguments(definition, usage);
+    const diagnostics = usage ? unusedArguments(definition, usage) : [];
 
     return again({
       ...current,
@@ -56,6 +58,11 @@ export function advanceScopes(
     return closed;
   }
 
+  const parameters = documentationOf(entry.definition)?.parameters;
+  const tracked: ArgumentUsage = entry.uncertain
+    ? { kind: 'uncertain' }
+    : { kind: 'tracked', reads: null };
+
   return {
     ...closed,
     nextOrdinal: closed.nextOrdinal + 1,
@@ -64,7 +71,7 @@ export function advanceScopes(
         definition: entry.definition,
         depth: entry.depth,
         ordinal: closed.nextOrdinal,
-        usage: { positions: new Set(), names: new Set(), all: false, uncertain: entry.uncertain },
+        usage: parameters?.length ? tracked : null,
       },
       closed.active,
     ),

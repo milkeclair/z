@@ -1,20 +1,18 @@
-import { DiagnosticSeverity } from 'vscode-languageserver/node';
-import { protocolRange } from '../protocol/range';
 import { literalWord } from '../shellSemantics/literalWord';
 import { simpleParameter } from '../shellSemantics/simpleParameter';
-import { addValue } from '../util/collections';
+import { pushStack, type Stack } from '../util/stack';
 import { readDecimal } from '../zshGrammar/decimal';
 import { readVariableName } from '../zshGrammar/variableName';
-import { documentationOf } from '../zshHydrator';
-import type { AstNode, FunctionDefinitionNode, WordNode } from '../zshParser/ast';
-import type { Diagnostics } from './type';
+import type { AstNode, WordNode } from '../zshParser/ast';
 
-export type ArgumentUsage = {
-  readonly positions: ReadonlySet<number>;
-  readonly names: ReadonlySet<string>;
-  readonly all: boolean;
-  readonly uncertain: boolean;
-};
+type ArgumentReference =
+  | { readonly kind: 'positional'; readonly position: number }
+  | { readonly kind: 'named'; readonly name: string };
+
+export type ArgumentUsage =
+  | { readonly kind: 'tracked'; readonly reads: Stack<ArgumentReference> | null }
+  | { readonly kind: 'all' }
+  | { readonly kind: 'uncertain' };
 
 type UsageNode = Extract<
   AstNode,
@@ -22,95 +20,77 @@ type UsageNode = Extract<
 >;
 
 function use(usage: ArgumentUsage, name: string): ArgumentUsage {
-  if (name === '@' || name === '*') {
-    return { ...usage, all: true };
-  }
-
-  return (readDecimal(name) ?? 0) === name.length
-    ? { ...usage, positions: addValue(usage.positions, Number(name)) }
-    : { ...usage, names: addValue(usage.names, name) };
-}
-
-function wordArgumentUsage(word: WordNode, usage: ArgumentUsage): ArgumentUsage {
-  return word.parts.reduce((previous, part) => {
-    if (part.kind === 'variableReference') {
-      const current = use(previous, part.name.value);
-      const rest = word.raw.slice(part.range.end.offset - word.range.start.offset);
-      const close = rest.indexOf(']');
-
-      return rest.startsWith('[') && close > 1 && readVariableName(rest, 1) === close
-        ? use(current, rest.slice(1, close))
-        : current;
-    }
-
-    if (part.kind === 'parameterExpansion') {
-      const name = simpleParameter(part.raw);
-
-      return name === null ? { ...previous, uncertain: true } : use(previous, name);
-    }
-
-    return part.kind === 'arithmeticExpansion' ? { ...previous, uncertain: true } : previous;
-  }, usage);
-}
-
-export function observeArgumentUsage(usage: ArgumentUsage, node: UsageNode): ArgumentUsage {
-  if (usage.all || usage.uncertain) {
+  if (usage.kind !== 'tracked') {
     return usage;
   }
 
-  const named =
+  if (name === '@' || name === '*') {
+    return { kind: 'all' };
+  }
+
+  const reference: ArgumentReference =
+    (readDecimal(name) ?? 0) === name.length
+      ? { kind: 'positional', position: Number(name) }
+      : { kind: 'named', name };
+
+  return { kind: 'tracked', reads: pushStack(reference, usage.reads) };
+}
+
+function subscriptName(word: Pick<WordNode, 'raw' | 'range'>, referenceEnd: number): string | null {
+  const rest = word.raw.slice(referenceEnd - word.range.start.offset);
+  const close = rest.indexOf(']');
+
+  return rest.startsWith('[') && close > 1 && readVariableName(rest, 1) === close
+    ? rest.slice(1, close)
+    : null;
+}
+
+function wordArgumentUsage(word: WordNode, initial: ArgumentUsage): ArgumentUsage {
+  return word.parts.reduce<ArgumentUsage>((usage, part) => {
+    if (usage.kind !== 'tracked') {
+      return usage;
+    }
+
+    if (part.kind === 'variableReference') {
+      const read = use(usage, part.name.value);
+      const subscript = subscriptName(word, part.range.end.offset);
+
+      return subscript ? use(read, subscript) : read;
+    } else if (part.kind === 'parameterExpansion') {
+      const name = simpleParameter(part.raw);
+
+      return name === null ? { kind: 'uncertain' } : use(usage, name);
+    } else if (part.kind === 'arithmeticExpansion') {
+      return { kind: 'uncertain' };
+    } else {
+      return usage;
+    }
+  }, initial);
+}
+
+/** 静的に追跡できる読み取りだけを記録する。全引数読み取りや不確定な構文では未使用を判定しない。 */
+export function observeArgumentUsage(usage: ArgumentUsage, node: UsageNode): ArgumentUsage {
+  if (usage.kind !== 'tracked') {
+    return usage;
+  }
+
+  if (
+    node.kind === 'opaqueCommand' ||
+    node.kind === 'unknown' ||
+    (node.kind === 'hereDocument' && !node.header.quoted)
+  ) {
+    return { kind: 'uncertain' };
+  } else if (node.kind === 'word') {
+    return wordArgumentUsage(node, usage);
+  } else if (
     node.kind === 'simpleCommand' &&
     node.syntax.commandName &&
     literalWord(node.syntax.commandName.word) === 'z.arg.named'
-      ? node.syntax.arguments[0] && literalWord(node.syntax.arguments[0])
-      : null;
-  const read = named ? use(usage, named) : usage;
-  const words = node.kind === 'word' ? wordArgumentUsage(node, read) : read;
-  const uncertain =
-    node.kind === 'opaqueCommand' ||
-    node.kind === 'unknown' ||
-    (node.kind === 'hereDocument' && !node.header.quoted);
+  ) {
+    const named = node.syntax.arguments[0] && literalWord(node.syntax.arguments[0]);
 
-  return uncertain ? { ...words, uncertain: true } : words;
-}
-
-export function unusedArguments(
-  definition: FunctionDefinitionNode,
-  usage: ArgumentUsage,
-): readonly Diagnostics[] {
-  if (usage.all || usage.uncertain) {
-    return [];
+    return named ? use(usage, named) : usage;
+  } else {
+    return usage;
   }
-
-  return (documentationOf(definition)?.parameters ?? []).flatMap(
-    ({ parameter, syntax }): readonly Diagnostics[] => {
-      const used =
-        parameter.kind === 'positional'
-          ? usage.positions.has(parameter.position)
-          : parameter.kind === 'named'
-            ? usage.names.has(parameter.name)
-            : false;
-
-      if (used) {
-        return [];
-      }
-
-      const name =
-        parameter.kind === 'positional'
-          ? `$${parameter.position}`
-          : parameter.kind === 'named'
-            ? parameter.name
-            : `$${parameter.name}`;
-
-      return [
-        {
-          severity: DiagnosticSeverity.Warning,
-          code: 'unused-argument',
-          range: protocolRange(syntax.markerRange),
-          message: `Argument '${name}' is never used.`,
-          source: 'z-ls',
-        },
-      ];
-    },
-  );
 }
