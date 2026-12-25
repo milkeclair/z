@@ -82,13 +82,17 @@ function createLanguageFeatureRequest(
   };
 }
 
+function completionByLabel(items: ReturnType<typeof zCompletion>, label: string) {
+  return items?.find((item) => item.label === label);
+}
+
 describe('zCompletion', () => {
   describe('コード引数内を編集する場合', () => {
     test('単引用のコード内を元文書へ補完する', () => {
       const source = "run_code code='gr¦'";
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -111,7 +115,7 @@ describe('zCompletion', () => {
       const source = 'run_code code="gr¦"';
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -134,7 +138,7 @@ describe('zCompletion', () => {
       const source = "run_code code=$'gr¦'";
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -157,7 +161,7 @@ describe('zCompletion', () => {
       const source = "run_code code='gr¦";
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -180,7 +184,7 @@ describe('zCompletion', () => {
       const source = 'run_code code="gr¦';
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -203,7 +207,7 @@ describe('zCompletion', () => {
       const source = "run_code code=$'gr¦";
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -226,7 +230,7 @@ describe('zCompletion', () => {
       const source = "run_code 'code=gr¦'";
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -249,7 +253,7 @@ describe('zCompletion', () => {
       const source = 'run_code code="run_code code=\'gr¦\'"';
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -272,7 +276,7 @@ describe('zCompletion', () => {
       const source = "print 日本😀; run_code code='print value\ngr¦'";
 
       const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
+      const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
 
@@ -361,7 +365,7 @@ describe('zCompletion', () => {
         'run_code code=hello¦',
       ]) {
         const request = createLanguageFeatureRequest(source);
-        const item = zCompletion(request)?.find((item) => item.label === 'hello world');
+        const item = completionByLabel(zCompletion(request), 'hello world');
 
         if (!item?.textEdit || !('range' in item.textEdit)) {
           throw new Error('edit expected');
@@ -446,7 +450,7 @@ describe('zCompletion', () => {
       );
 
       expect(request.snapshot.targets.has('outside_only')).toBe(false);
-      const item = zCompletion(request)?.find((item) => item.label === 'outside_only');
+      const item = completionByLabel(zCompletion(request), 'outside_only');
 
       expect(item).toBeDefined();
       const definition = zDefinition(request);
@@ -472,7 +476,7 @@ describe('zCompletion', () => {
           false,
           extra,
         );
-        const item = zCompletion(request)?.find((item) => item.label === name);
+        const item = completionByLabel(zCompletion(request), name);
 
         if (!item?.textEdit || !('range' in item.textEdit)) {
           throw new Error(`edit expected: ${name}`);
