@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import { type DocumentRevision, sameDocumentRevision } from '../documentRevision';
+import { DocumentRevision } from '../documentRevision';
 import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
 import { projectFileFunctions } from './projectFileFunctions';
@@ -46,19 +46,19 @@ function snapshotForDocument({
     return null;
   }
 
-  const revision: DocumentRevision = { version: document.version, content: document.getText() };
+  const revision = DocumentRevision.capture(document);
   const cached = previous.get(document.uri);
   const relative = project.projectRoot ? path.relative(project.projectRoot, sourceFile) : '';
   const entry = project.files.get(relative);
   const registered =
     entry?.fingerprint.kind === 'document' &&
-    sameDocumentRevision(entry.fingerprint.revision, revision)
+    DocumentRevision.same(entry.fingerprint.revision, revision)
       ? { file: entry, revision: entry.fingerprint.revision }
       : undefined;
 
   if (
     cached &&
-    sameDocumentRevision(cached.revision, revision) &&
+    DocumentRevision.same(cached.revision, revision) &&
     (registered
       ? cached.kind === 'project' && cached.file === registered.file
       : cached.kind === 'local' && cached.options === project.options)

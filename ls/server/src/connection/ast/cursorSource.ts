@@ -1,5 +1,5 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import { sameDocumentRevision } from '../../documentRevision';
+import { DocumentRevision } from '../../documentRevision';
 import type { CodeProgram } from '../../embeddedCode/program';
 import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { DocumentSnapshots } from '../../refreshFunctions/documents';
@@ -60,13 +60,7 @@ export function sourceAt({
 }: CursorRequest): CursorSource | null {
   const cached = documents.get(document.uri);
 
-  if (
-    !cached ||
-    !sameDocumentRevision(cached.revision, {
-      version: document.version,
-      content: document.getText(),
-    })
-  ) {
+  if (!cached || !DocumentRevision.same(cached.revision, DocumentRevision.capture(document))) {
     return null;
   }
 

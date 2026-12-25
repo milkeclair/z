@@ -1,4 +1,4 @@
-import { sameDocumentRevision } from '../documentRevision';
+import { DocumentRevision } from '../documentRevision';
 import type { HydrationOptions } from './directive';
 import type { DocumentFingerprint, ZshHydrationEntry } from './entry';
 import { createZshFileHydration } from './fileHydration';
@@ -13,15 +13,15 @@ export function hydrateOpenDocument({
   readonly input: DocumentInput;
   readonly options: HydrationOptions;
 }): ZshHydrationEntry {
-  const content = input.document.getText();
+  const revision = DocumentRevision.capture(input.document);
   const fingerprint: DocumentFingerprint = {
     kind: 'document',
-    revision: { content, version: input.document.version },
+    revision,
   };
 
   if (
     cached?.fingerprint.kind === 'document' &&
-    sameDocumentRevision(cached.fingerprint.revision, fingerprint.revision)
+    DocumentRevision.same(cached.fingerprint.revision, fingerprint.revision)
   ) {
     return cached;
   }
@@ -30,7 +30,7 @@ export function hydrateOpenDocument({
     ...createZshFileHydration({
       sourceFile: input.absolutePath,
       file: input.relativePath,
-      content,
+      content: revision.content,
       options,
     }),
     fingerprint,
