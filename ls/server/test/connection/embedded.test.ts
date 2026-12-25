@@ -87,6 +87,37 @@ function completionByLabel(items: ReturnType<typeof zCompletion>, label: string)
   return items?.find((item) => item.label === label);
 }
 
+/** 補完編集を実際に元文書へ適用し、引用の外側と復号されたコードを再解析する。 */
+function insertedCommand(source: string) {
+  const { request, document } = prepareEmbeddedRequest(source);
+  const item = completionByLabel(zCompletion(request), 'hello world');
+
+  if (!item?.textEdit || !('range' in item.textEdit)) {
+    throw new Error('edit expected');
+  }
+
+  const edited = TextDocument.applyEdits(document, [item.textEdit]);
+  const outer = hydrateFixture({ file: 'x', content: edited });
+  const word = requireFirstCommand(outer.analysis.ast).syntax.arguments[0];
+  const decoded = decodeLiteral(word);
+
+  if (!decoded) {
+    throw new Error('literal expected');
+  }
+
+  const inner = hydrateFixture({ file: 'x', content: literalValue(decoded, 'code='.length).text });
+  const command = requireFirstCommand(inner.analysis.ast);
+
+  if (!command.syntax.commandName) {
+    throw new Error('command expected');
+  }
+
+  return {
+    lexerDiagnostics: outer.analysis.diagnostics.lexer,
+    name: literalWord(command.syntax.commandName.word),
+  };
+}
+
 describe('zCompletion', () => {
   describe('コード引数内を編集する場合', () => {
     test('単引用のコード内を元文書へ補完する', () => {
@@ -359,46 +390,6 @@ describe('zCompletion', () => {
       expect(definition2).toBeNull();
     });
 
-    test('外側の引用符へ安全に文字列を挿入する', () => {
-      for (const source of [
-        "run_code code='hello¦'",
-        'run_code code="hello¦"',
-        "run_code code=$'hello¦'",
-        "run_code code='hel'lo¦",
-        'run_code code=hello¦',
-      ]) {
-        const { request, document } = prepareEmbeddedRequest(source);
-        const item = completionByLabel(zCompletion(request), 'hello world');
-
-        if (!item?.textEdit || !('range' in item.textEdit)) {
-          throw new Error('edit expected');
-        }
-
-        const edited = TextDocument.applyEdits(document, [item.textEdit]);
-        const outer = hydrateFixture({ file: 'x', content: edited });
-
-        expect(outer.analysis.diagnostics.lexer).toEqual([]);
-        const word = requireFirstCommand(outer.analysis.ast).syntax.arguments[0];
-        const decoded = decodeLiteral(word);
-
-        if (!decoded) {
-          throw new Error('literal expected');
-        }
-
-        const inner = hydrateFixture({
-          file: 'x',
-          content: literalValue(decoded, 5).text,
-        });
-        const command = requireFirstCommand(inner.analysis.ast);
-
-        if (!command.syntax.commandName) {
-          throw new Error('command expected');
-        }
-
-        expect(literalWord(command.syntax.commandName.word)).toBe('hello world');
-      }
-    });
-
     test('通常の文字列ではコード補完を行わない', () => {
       const source = "print 'gr¦'";
 
@@ -441,6 +432,53 @@ describe('zCompletion', () => {
       }
 
       expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('引用形式に合わせて補完テキストを挿入する場合', () => {
+    test('単引用の内部へ安全に挿入する', () => {
+      const source = "run_code code='hello¦'";
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('二重引用の内部へ安全に挿入する', () => {
+      const source = 'run_code code="hello¦"';
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('ANSI引用の内部へ安全に挿入する', () => {
+      const source = "run_code code=$'hello¦'";
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('引用と通常文字が連続する単語へ安全に挿入する', () => {
+      const source = "run_code code='hel'lo¦";
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('引用されていない単語へ安全に挿入する', () => {
+      const source = 'run_code code=hello¦';
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
     });
   });
 
