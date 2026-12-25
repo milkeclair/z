@@ -24,6 +24,28 @@ describe('Parser.parse', () => {
       expect(command.semantic).toEqual({ role: 'normal' });
     });
 
+    test('commandのフラグを順に読み、未対応のフラグはコマンド名として残す', () => {
+      const command = simpleCommandFromItem(parse('command -pvV -p -x echo\n').ast.body.items[0]);
+
+      expect(command.syntax.precommandModifiers).toMatchObject([
+        { type: 'command', options: [{ name: '-pvV' }, { name: '-p' }] },
+      ]);
+      expect(command.syntax.commandName?.value).toBe('-x');
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['echo']);
+    });
+
+    test('execの値が欠けたオプションは次行のコマンドを消費しない', () => {
+      const result = parse('exec -a\necho after\n');
+      const command = simpleCommandFromItem(result.ast.body.items[0]);
+
+      expect(command.syntax.precommandModifiers).toMatchObject([
+        { type: 'exec', options: [{ name: '-a', value: null }] },
+      ]);
+      expect(simpleCommandFromItem(result.ast.body.items[1]).syntax.commandName?.value).toBe(
+        'echo',
+      );
+    });
+
     test('execの-aは値を持つoptionとして読む', () => {
       const command = simpleCommandFromItem(parse('exec -cl -a shell zsh\n').ast.body.items[0]);
 

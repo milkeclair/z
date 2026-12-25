@@ -3,7 +3,7 @@ import type { CommandNameNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ReadWord } from '../../readers';
 import { createAssignNodeFromWord } from './assign';
-import { precommandModifierType, readPrecommandModifierNode } from './modifier';
+import { findModifier, readModifier } from './modifier';
 import type { SimpleCommandAccumulator } from './types';
 
 export function readCommandWord(
@@ -24,10 +24,13 @@ export function readCommandWord(
     };
   }
 
-  const modifierType = precommandModifierType(token.value);
+  const modifierRule = findModifier(token.value);
 
-  if (modifierType && (modifierType !== 'nocorrect' || collected.precommandModifiers === null)) {
-    const modifier = readPrecommandModifierNode(state, modifierType, readWord);
+  if (
+    modifierRule &&
+    (modifierRule.kind !== 'nocorrect' || collected.precommandModifiers === null)
+  ) {
+    const modifier = readModifier({ state, rule: modifierRule, readWord });
 
     return {
       ...accumulator,
