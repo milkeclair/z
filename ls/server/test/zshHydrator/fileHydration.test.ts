@@ -6,7 +6,7 @@ import { locate } from '../../src/zshParser/astTraversal/query';
 import { commentContaining } from './commentFixture';
 
 describe('createZshFileHydration', () => {
-  describe('一つのファイルへ情報を付加する場合', () => {
+  describe('関数定義と付加後のASTが同じノードを参照する場合', () => {
     test('複数名の宣言も同じ一つの関数定義として保持する', () => {
       const source = 'function -T first second () { : }\n';
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
@@ -19,109 +19,6 @@ describe('createZshFileHydration', () => {
       expect(result.indexes.definitions[0]).toBe(
         findAll(result.analysis.ast, 'functionDefinition')[0],
       );
-    });
-
-    test('タブで区切った引数コメントを元の範囲とともに付加する', () => {
-      const source = '#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n';
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const documentation = documentationOf(result.indexes.definitions[0]);
-
-      expect(result.analysis.diagnostics.documentation).toEqual([]);
-      expect(documentation?.parameters).toMatchObject([
-        { parameter: { kind: 'positional', position: 1, description: 'positional' } },
-        { parameter: { kind: 'named', name: 'name', optional: true, description: 'named' } },
-      ]);
-
-      for (const parameter of documentation?.parameters ?? []) {
-        expect(
-          source.slice(
-            parameter.syntax.markerRange.start.offset,
-            parameter.syntax.markerRange.end.offset,
-          ),
-        ).toBe(parameter.parameter.kind === 'positional' ? '$1' : '$name');
-      }
-    });
-
-    test('ハッシュ直後がタブでも制御コメントを読む', () => {
-      const comment = '#\tzls:\tignore\trule\tother';
-
-      const source = `${comment}\nhelper() { : }\n`;
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const directives = result.analysis.ast.comments.flatMap(directivesOf);
-
-      expect(directives).toMatchObject([
-        {
-          namespace: 'zls',
-          invocation: {
-            command: 'ignore',
-            arguments: [
-              { value: 'rule', raw: 'rule' },
-              { value: 'other', raw: 'other' },
-            ],
-          },
-        },
-      ]);
-
-      for (const argument of directives[0]?.invocation?.arguments ?? []) {
-        expect(source.slice(argument.range.start.offset, argument.range.end.offset)).toBe(
-          argument.raw,
-        );
-      }
-    });
-
-    test('namespace直後がタブでも制御コメントを読む', () => {
-      const comment = '# zls:\tignore\trule\tother';
-
-      const source = `${comment}\nhelper() { : }\n`;
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const directives = result.analysis.ast.comments.flatMap(directivesOf);
-
-      expect(directives).toMatchObject([
-        {
-          namespace: 'zls',
-          invocation: {
-            command: 'ignore',
-            arguments: [
-              { value: 'rule', raw: 'rule' },
-              { value: 'other', raw: 'other' },
-            ],
-          },
-        },
-      ]);
-
-      for (const argument of directives[0]?.invocation?.arguments ?? []) {
-        expect(source.slice(argument.range.start.offset, argument.range.end.offset)).toBe(
-          argument.raw,
-        );
-      }
-    });
-
-    test('example内のインデントした見出しから節を切り替えない', () => {
-      const source = [
-        '# example:',
-        '#   REPLY: example output',
-        '#   $1: example argument',
-        '#   zls: ignore example',
-        'helper() { : }',
-      ].join('\n');
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const documentation = documentationOf(result.indexes.definitions[0]);
-
-      expect(documentation?.parameters).toEqual([]);
-      expect(documentation?.sections.reply).toBeNull();
-      expect(documentation?.sections.examples[0].text).toContain('REPLY: example output');
-      expect(result.analysis.ast.comments.flatMap(directivesOf)).toEqual([]);
-    });
-
-    test('制御コメントを付加しても構文診断を抑制しない', () => {
-      const result = createZshFileHydration({
-        sourceFile: 'x',
-        file: 'x',
-        content: 'helper() { # zls: ignore\n',
-      });
-
-      expect(result.analysis.diagnostics.parser).toMatchObject([{ kind: 'missingClosingBrace' }]);
-      expect(result.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
 
     test('全関数名の定義を同じASTへの参照として保持する', () => {
@@ -198,21 +95,126 @@ describe('createZshFileHydration', () => {
 
       expect(location).toMatchObject({ kind: 'comment', target: definitions[0] });
     });
+  });
 
-    test('再ハイドレーションで付加情報を重複させず入力ASTを変更しない', () => {
-      const source = '# $1: value\nhelper() { : } # zls: ignore\n';
+  describe('関数文書のタグと使用例を解釈する場合', () => {
+    test('タブで区切った引数コメントを元の範囲とともに付加する', () => {
+      const source = '#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n';
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const again = hydrateAst({ ast: result.analysis.ast, source });
+      const documentation = documentationOf(result.indexes.definitions[0]);
 
-      expect(documentationOf(findAll(again, 'functionDefinition')[0])?.parameters).toHaveLength(1);
-      expect(again).toEqual(result.analysis.ast);
-      const configured = hydrateAst({
-        ast: result.analysis.ast,
-        source,
+      expect(result.analysis.diagnostics.documentation).toEqual([]);
+      expect(documentation?.parameters).toMatchObject([
+        { parameter: { kind: 'positional', position: 1, description: 'positional' } },
+        { parameter: { kind: 'named', name: 'name', optional: true, description: 'named' } },
+      ]);
+
+      for (const parameter of documentation?.parameters ?? []) {
+        expect(
+          source.slice(
+            parameter.syntax.markerRange.start.offset,
+            parameter.syntax.markerRange.end.offset,
+          ),
+        ).toBe(parameter.parameter.kind === 'positional' ? '$1' : '$name');
+      }
+    });
+
+    test('example内のインデントした見出しから節を切り替えない', () => {
+      const source = [
+        '# example:',
+        '#   REPLY: example output',
+        '#   $1: example argument',
+        '#   zls: ignore example',
+        'helper() { : }',
+      ].join('\n');
+      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const documentation = documentationOf(result.indexes.definitions[0]);
+
+      expect(documentation?.parameters).toEqual([]);
+      expect(documentation?.sections.reply).toBeNull();
+      expect(documentation?.sections.examples[0].text).toContain('REPLY: example output');
+      expect(result.analysis.ast.comments.flatMap(directivesOf)).toEqual([]);
+    });
+  });
+
+  describe('制御コメントの区切りと名前空間を解釈する場合', () => {
+    test('ハッシュ直後がタブでも制御コメントを読む', () => {
+      const comment = '#\tzls:\tignore\trule\tother';
+
+      const source = `${comment}\nhelper() { : }\n`;
+      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const directives = result.analysis.ast.comments.flatMap(directivesOf);
+
+      expect(directives).toMatchObject([
+        {
+          namespace: 'zls',
+          invocation: {
+            command: 'ignore',
+            arguments: [
+              { value: 'rule', raw: 'rule' },
+              { value: 'other', raw: 'other' },
+            ],
+          },
+        },
+      ]);
+
+      for (const argument of directives[0]?.invocation?.arguments ?? []) {
+        expect(source.slice(argument.range.start.offset, argument.range.end.offset)).toBe(
+          argument.raw,
+        );
+      }
+    });
+
+    test('namespace直後がタブでも制御コメントを読む', () => {
+      const comment = '# zls:\tignore\trule\tother';
+
+      const source = `${comment}\nhelper() { : }\n`;
+      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const directives = result.analysis.ast.comments.flatMap(directivesOf);
+
+      expect(directives).toMatchObject([
+        {
+          namespace: 'zls',
+          invocation: {
+            command: 'ignore',
+            arguments: [
+              { value: 'rule', raw: 'rule' },
+              { value: 'other', raw: 'other' },
+            ],
+          },
+        },
+      ]);
+
+      for (const argument of directives[0]?.invocation?.arguments ?? []) {
+        expect(source.slice(argument.range.start.offset, argument.range.end.offset)).toBe(
+          argument.raw,
+        );
+      }
+    });
+
+    test('登録したnamespaceだけを実コメントから解釈する', () => {
+      const result = createZshFileHydration({
+        sourceFile: 'x',
+        file: 'x',
+        content: 'echo "# custom: ignore string"\n# prose custom: ignore\n# custom: ignore rule\n',
         options: { directiveNamespaces: ['custom'] },
       });
 
-      expect(configured.comments.flatMap(directivesOf)).toEqual([]);
+      expect(result.analysis.ast.comments.flatMap(directivesOf)).toMatchObject([
+        { namespace: 'custom', invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
+      ]);
+    });
+  });
+
+  describe('構文診断と文書の付加情報を区別する場合', () => {
+    test('制御コメントを付加しても構文診断を抑制しない', () => {
+      const result = createZshFileHydration({
+        sourceFile: 'x',
+        file: 'x',
+        content: 'helper() { # zls: ignore\n',
+      });
+
+      expect(result.analysis.diagnostics.parser).toMatchObject([{ kind: 'missingClosingBrace' }]);
       expect(result.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
 
@@ -228,18 +230,24 @@ describe('createZshFileHydration', () => {
         { kind: 'invalidParameterDoc' },
       ]);
     });
+  });
 
-    test('登録したnamespaceだけを実コメントから解釈する', () => {
-      const result = createZshFileHydration({
-        sourceFile: 'x',
-        file: 'x',
-        content: 'echo "# custom: ignore string"\n# prose custom: ignore\n# custom: ignore rule\n',
+  describe('同じASTへ再度情報を付加する場合', () => {
+    test('再ハイドレーションで付加情報を重複させず入力ASTを変更しない', () => {
+      const source = '# $1: value\nhelper() { : } # zls: ignore\n';
+      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const again = hydrateAst({ ast: result.analysis.ast, source });
+
+      expect(documentationOf(findAll(again, 'functionDefinition')[0])?.parameters).toHaveLength(1);
+      expect(again).toEqual(result.analysis.ast);
+      const configured = hydrateAst({
+        ast: result.analysis.ast,
+        source,
         options: { directiveNamespaces: ['custom'] },
       });
 
-      expect(result.analysis.ast.comments.flatMap(directivesOf)).toMatchObject([
-        { namespace: 'custom', invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
-      ]);
+      expect(configured.comments.flatMap(directivesOf)).toEqual([]);
+      expect(result.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
   });
 });
