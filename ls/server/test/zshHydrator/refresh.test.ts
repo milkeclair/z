@@ -332,9 +332,9 @@ describe('refreshZshHydrator', () => {
 
     test('新規bufferとdot名を扱い、project外の文書を除外する', () => {
       const root = createHydrationFixture();
-      const state = refreshZshHydrator({ projectRoot: root, documents: [] });
+      const initialProject = refreshZshHydrator({ projectRoot: root, documents: [] });
       const result = refreshZshHydrator({
-        previous: state,
+        previous: initialProject,
         projectRoot: root,
         documents: [
           createShellDocument({
@@ -359,6 +359,8 @@ describe('refreshZshHydrator', () => {
       });
 
       expect([...result.files.keys()].toSorted()).toEqual(['..helper.zsh', 'new.zsh']);
+      expect(result.diskPaths.size).toBe(0);
+      expect(initialProject.files.size).toBe(0);
     });
 
     test('解釈設定の変更でdiskとbufferの付加情報を再生成する', () => {

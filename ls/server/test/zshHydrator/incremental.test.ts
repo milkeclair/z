@@ -3,8 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { ZshHydrator } from '../../src/zshHydrator/hydrator';
-import { EmptyZshHydrator, refreshZshHydrator } from '../../src/zshHydrator/hydrator';
+import { refreshZshHydrator, type ZshHydrator } from '../../src/zshHydrator/hydrator';
 import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -33,18 +32,17 @@ function writeProjectFile({
   fs.writeFileSync(filename, content);
 }
 
-function parity(state: ZshHydrator, documents: readonly TextDocument[] = []) {
+function expectScanParity(snapshot: ZshHydrator, documents: readonly TextDocument[] = []) {
   const fresh = refreshZshHydrator({
-    previous: EmptyZshHydrator,
-    projectRoot: state.projectRoot,
+    projectRoot: snapshot.projectRoot,
     documents,
-    options: state.options,
+    options: snapshot.options,
   });
 
-  expect([...state.files.keys()]).toEqual([...fresh.files.keys()]);
-  expect([...state.diskPaths].toSorted()).toEqual([...fresh.diskPaths].toSorted());
+  expect([...snapshot.files.keys()]).toEqual([...fresh.files.keys()]);
+  expect([...snapshot.diskPaths].toSorted()).toEqual([...fresh.diskPaths].toSorted());
 
-  for (const [filename, entry] of state.files) {
+  for (const [filename, entry] of snapshot.files) {
     expect(entry).toEqual(fresh.files.get(filename));
   }
 }
@@ -94,7 +92,7 @@ describe('refreshZshHydrator', () => {
           changedPaths: [],
         }),
       ).toBe(next);
-      parity(next, [opened]);
+      expectScanParity(next, [opened]);
     });
 
     test('通知されたdiskだけstat/readし、ASTと変更前の状態を保持する', () => {
@@ -123,7 +121,7 @@ describe('refreshZshHydrator', () => {
       expect(next.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
         'changed',
       );
-      parity(next);
+      expectScanParity(next);
     });
 
     test('作成・削除・renameを最終disk状態から反映し、順不同通知でも全走査と一致する', () => {
@@ -141,7 +139,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect([...next.files.keys()]).toEqual(['a.zsh', 'b.zsh', 'z.zsh']);
-      parity(next);
+      expectScanParity(next);
 
       expect(
         refreshZshHydrator({
@@ -179,7 +177,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(next.files.get('file.zsh')).toBe(previous.files.get('file.zsh'));
-      parity(next, [opened]);
+      expectScanParity(next, [opened]);
       const closed = refreshZshHydrator({
         previous: next,
         projectRoot: root,
@@ -190,7 +188,7 @@ describe('refreshZshHydrator', () => {
       expect(
         closed.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
       ).toBe('saved');
-      parity(closed);
+      expectScanParity(closed);
     });
 
     test('ディスクから削除されても未保存文書を優先する', () => {
@@ -219,7 +217,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(next.files.get('file.zsh')).toBe(previous.files.get('file.zsh'));
-      parity(next, [opened]);
+      expectScanParity(next, [opened]);
       const closed = refreshZshHydrator({
         previous: next,
         projectRoot: root,
@@ -230,7 +228,7 @@ describe('refreshZshHydrator', () => {
       expect(
         closed.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
       ).toBeUndefined();
-      parity(closed);
+      expectScanParity(closed);
     });
 
     test('ディスクがディレクトリへ置換されても未保存文書を優先する', () => {
@@ -261,7 +259,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(next.files.get('file.zsh')).toBe(previous.files.get('file.zsh'));
-      parity(next, [opened]);
+      expectScanParity(next, [opened]);
       const closed = refreshZshHydrator({
         previous: next,
         projectRoot: root,
@@ -272,7 +270,7 @@ describe('refreshZshHydrator', () => {
       expect(
         closed.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
       ).toBeUndefined();
-      parity(closed);
+      expectScanParity(closed);
     });
 
     test('buffer-only文書の保存でdisk順序へ移し、未通知のdisk文書もopen時に対象だけ確認する', () => {
@@ -303,7 +301,7 @@ describe('refreshZshHydrator', () => {
 
       expect([...saved.files.keys()]).toEqual(['a.zsh', 'z.zsh']);
       expect(saved.files.get('a.zsh')).toBe(live.files.get('a.zsh'));
-      parity(saved, [opened]);
+      expectScanParity(saved, [opened]);
       writeProjectFile({ root, file: 'new.zsh', content: 'new_disk() { : }\n' });
       const additional = createShellDocument({
         root,
@@ -317,7 +315,7 @@ describe('refreshZshHydrator', () => {
         documents: [opened, additional],
         changedPaths: [],
       });
-      parity(next, [opened, additional]);
+      expectScanParity(next, [opened, additional]);
     });
 
     test('明示したprojectルートのリンクはたどり、文書のパスには指定時の名前を使う', () => {
@@ -344,7 +342,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(next).toBe(previous);
-      parity(next);
+      expectScanParity(next);
     });
 
     test('リンク先のディレクトリは差分通知からも重複して索引化しない', () => {
@@ -365,7 +363,7 @@ describe('refreshZshHydrator', () => {
       expect([...next.files.keys()]).toEqual([file]);
       expect([...next.diskPaths]).toEqual([file]);
       expect(next).toBe(previous);
-      parity(next);
+      expectScanParity(next);
     });
 
     test('リンク先でも開いている文書は解析し、閉じた時はディスク索引に残さない', () => {
@@ -392,7 +390,7 @@ describe('refreshZshHydrator', () => {
 
       expect(opened.files.get(alias)?.fingerprint.kind).toBe('document');
       expect(opened.diskPaths.has(alias)).toBe(false);
-      parity(opened, [document]);
+      expectScanParity(opened, [document]);
 
       const closed = refreshZshHydrator({
         previous: opened,
@@ -403,7 +401,7 @@ describe('refreshZshHydrator', () => {
 
       expect([...closed.files.keys()]).toEqual([file]);
       expect([...closed.diskPaths]).toEqual([file]);
-      parity(closed);
+      expectScanParity(closed);
     });
 
     test('拡張子と除外ディレクトリの大文字小文字を全走査と差分照合で同じように扱う', () => {
@@ -427,7 +425,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect([...next.files.keys()]).toEqual([uppercaseGit, uppercaseDependencies, 'shell.zsh']);
-      parity(next);
+      expectScanParity(next);
     });
 
     test('hiddenパスを含め、git・依存・project外・対象外拡張子のdisk通知を除外する', () => {
@@ -478,7 +476,7 @@ describe('refreshZshHydrator', () => {
         '.hidden.zsh',
         'node_modules-copy/helper.zsh',
       ]);
-      parity(next);
+      expectScanParity(next);
     });
 
     test('diskの除外対象でも開いている文書は解析し、閉じたら除外する', () => {
@@ -498,7 +496,7 @@ describe('refreshZshHydrator', () => {
         'live',
       );
       expect(next.diskPaths.has(file)).toBe(false);
-      parity(next, [opened]);
+      expectScanParity(next, [opened]);
 
       const closed = refreshZshHydrator({
         previous: next,
@@ -508,7 +506,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(closed.files.has(file)).toBe(false);
-      parity(closed);
+      expectScanParity(closed);
     });
 
     test('rootまたは解釈設定が変われば空の差分指定でも全体を作り直す', () => {
@@ -538,7 +536,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(configured.files.get('second.zsh')).not.toBe(moved.files.get('second.zsh'));
-      parity(configured);
+      expectScanParity(configured);
     });
 
     test('通知されたパスの権限エラーを返し、以前の状態はそのまま保持する', () => {
