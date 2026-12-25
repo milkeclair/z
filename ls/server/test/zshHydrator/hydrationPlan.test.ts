@@ -43,7 +43,7 @@ describe('hydrationPlan', () => {
 
       expect(plan.controlByOffset.has(example.range.start.offset)).toBe(false);
       expect(plan.controlByOffset.get(real.range.start.offset)?.directives).toMatchObject([
-        { command: 'ignore', arguments: [{ value: 'real' }] },
+        { invocation: { command: 'ignore', arguments: [{ value: 'real' }] } },
       ]);
     });
   });

@@ -11,15 +11,14 @@ describe('parseDirective', () => {
 
       expect(directive).toMatchObject({
         namespace: 'custom',
-        command: 'ignore',
-        arguments: [{ value: '桜🌸' }, { value: 'last' }],
+        invocation: { command: 'ignore', arguments: [{ value: '桜🌸' }, { value: 'last' }] },
       });
       expect(
-        directive?.arguments.map((argument) =>
+        directive?.invocation?.arguments.map((argument) =>
           source.slice(argument.range.start.offset, argument.range.end.offset),
         ),
       ).toEqual(['桜🌸', 'last']);
-      expect(directive?.arguments[0].range.start.line).toBe(1);
+      expect(directive?.invocation?.arguments[0].range.start.line).toBe(1);
     });
 
     test('引数を持たない名前空間だけのディレクティブを保持する', () => {
@@ -27,8 +26,7 @@ describe('parseDirective', () => {
 
       expect(parseDirective(comment)).toMatchObject({
         namespace: 'zls',
-        command: null,
-        arguments: [],
+        invocation: null,
       });
     });
   });

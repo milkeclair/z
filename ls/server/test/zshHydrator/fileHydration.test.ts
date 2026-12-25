@@ -50,15 +50,17 @@ describe('createZshFileHydration', () => {
       expect(directives).toMatchObject([
         {
           namespace: 'zls',
-          command: 'ignore',
-          arguments: [
-            { value: 'rule', raw: 'rule' },
-            { value: 'other', raw: 'other' },
-          ],
+          invocation: {
+            command: 'ignore',
+            arguments: [
+              { value: 'rule', raw: 'rule' },
+              { value: 'other', raw: 'other' },
+            ],
+          },
         },
       ]);
 
-      for (const argument of directives[0]?.arguments ?? []) {
+      for (const argument of directives[0]?.invocation?.arguments ?? []) {
         expect(source.slice(argument.range.start.offset, argument.range.end.offset)).toBe(
           argument.raw,
         );
@@ -75,15 +77,17 @@ describe('createZshFileHydration', () => {
       expect(directives).toMatchObject([
         {
           namespace: 'zls',
-          command: 'ignore',
-          arguments: [
-            { value: 'rule', raw: 'rule' },
-            { value: 'other', raw: 'other' },
-          ],
+          invocation: {
+            command: 'ignore',
+            arguments: [
+              { value: 'rule', raw: 'rule' },
+              { value: 'other', raw: 'other' },
+            ],
+          },
         },
       ]);
 
-      for (const argument of directives[0]?.arguments ?? []) {
+      for (const argument of directives[0]?.invocation?.arguments ?? []) {
         expect(source.slice(argument.range.start.offset, argument.range.end.offset)).toBe(
           argument.raw,
         );
@@ -183,7 +187,7 @@ describe('createZshFileHydration', () => {
 
       expect(example && directivesOf(example)).toEqual([]);
       expect(real && directivesOf(real)).toMatchObject([
-        { namespace: 'zls', command: 'ignore', arguments: [{ value: 'real' }] },
+        { namespace: 'zls', invocation: { command: 'ignore', arguments: [{ value: 'real' }] } },
       ]);
       const first = definitions[0].leadingDoc?.comments[0];
 
@@ -232,7 +236,7 @@ describe('createZshFileHydration', () => {
       });
 
       expect(result.analysis.ast.comments.flatMap(directivesOf)).toMatchObject([
-        { namespace: 'custom', command: 'ignore', arguments: [{ value: 'rule' }] },
+        { namespace: 'custom', invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
       ]);
     });
   });

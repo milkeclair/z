@@ -32,7 +32,7 @@ describe('hydrateAst', () => {
       const hydrated = hydrateAst({ ast, source, options: { directiveNamespaces: ['custom'] } });
 
       expect(directivesOf(hydrated.comments[0])).toMatchObject([
-        { namespace: 'custom', command: 'ignore', arguments: [{ value: 'rule' }] },
+        { namespace: 'custom', invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
       ]);
       expect(directivesOf(ast.comments[0])).toEqual([]);
     });
@@ -46,7 +46,7 @@ describe('hydrateAst', () => {
         const hydrated = hydrateAst({ ast, source });
 
         expect(directivesOf(hydrated.comments[0])).toMatchObject([
-          { command: 'ignore', arguments: [{ value: 'rule' }] },
+          { invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
         ]);
         expect(parseDirective).toHaveBeenCalledTimes(1);
       } finally {
@@ -95,10 +95,10 @@ describe('hydrateAst', () => {
       ]);
       expect(definition.leadingDoc?.comments[1]).toBe(hydrated.comments[1]);
       expect(directivesOf(hydrated.comments[1])).toMatchObject([
-        { command: 'ignore', arguments: [{ value: 'rule' }] },
+        { invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
       ]);
       expect(directivesOf(hydrated.comments[2])).toMatchObject([
-        { command: 'ignore', arguments: [{ value: 'after' }] },
+        { invocation: { command: 'ignore', arguments: [{ value: 'after' }] } },
       ]);
 
       if (sourceCommand?.semantic.role !== 'source') {

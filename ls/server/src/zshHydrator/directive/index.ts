@@ -18,8 +18,10 @@ type Directive = {
   readonly range: SourceRange;
   readonly raw: string;
   readonly namespace: string;
-  readonly command: string | null;
-  readonly arguments: readonly DirectiveArgument[];
+  readonly invocation: {
+    readonly command: string;
+    readonly arguments: readonly DirectiveArgument[];
+  } | null;
 };
 
 export type ControlComment = {
@@ -110,9 +112,11 @@ export function parseDirective(
     range: rangeAt(payload.start, comment.text.length),
     raw: payload.text,
     namespace,
-    command: command?.raw ?? null,
-    arguments: command
-      ? readDirectiveArguments({ text: comment.text, offset: command.end, rangeAt })
-      : [],
+    invocation: command
+      ? {
+          command: command.raw,
+          arguments: readDirectiveArguments({ text: comment.text, offset: command.end, rangeAt }),
+        }
+      : null,
   };
 }

@@ -11,10 +11,10 @@ export function collectIgnoreControls(comments: readonly CommentNode[]): IgnoreC
 
   for (const comment of comments) {
     for (const directive of directivesOf(comment)) {
-      if (directive.namespace === 'zls' && directive.command === 'ignore') {
+      if (directive.namespace === 'zls' && directive.invocation?.command === 'ignore') {
         controls.set(
           comment.range.start.line,
-          new Set(directive.arguments.map((argument) => argument.value)),
+          new Set(directive.invocation.arguments.map((argument) => argument.value)),
         );
       }
     }
