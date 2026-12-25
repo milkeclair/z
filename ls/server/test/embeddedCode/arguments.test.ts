@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/create';
 import { codeArguments } from '../../src/embeddedCode/arguments';
 import { documentationOf } from '../../src/zshHydrator/documentationOf';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
 
 function createArgumentInput(documentation: string, call: string) {
@@ -11,11 +10,14 @@ function createArgumentInput(documentation: string, call: string) {
     content: `${documentation}\nrun_code() { : }\n${call}\n`,
   });
   const target = file.indexes.definitions[0];
-  const command = findAll(file.analysis.ast, 'simpleCommand').find(
-    (node) => node.syntax.commandName?.word.raw === 'run_code',
-  );
+  const callSublist = file.analysis.ast.syntax.body.items[1]?.sublist;
+  const command = callSublist?.kind === 'sublist' ? callSublist.first.first : null;
 
-  if (!target || !command) {
+  if (
+    !target ||
+    command?.kind !== 'simpleCommand' ||
+    command.syntax.commandName?.word.raw !== 'run_code'
+  ) {
     throw new Error('コード引数の定義と呼び出しが必要です');
   }
 
@@ -125,9 +127,10 @@ describe('codeArguments', () => {
 
   describe('複数のコード引数で予算を共有する場合', () => {
     test('一番目で使った文字数を二番目の残り予算へ反映する', () => {
+      const firstArgument = "'print first'";
       const { words, parameters } = createArgumentInput(
         '# $@ [code]: commands',
-        "run_code 'print first' 'print second'",
+        `run_code ${firstArgument} 'print second'`,
       );
       const context = createDiagnosticSnapshot().context;
 
@@ -137,7 +140,7 @@ describe('codeArguments', () => {
         { kind: 'code', source: { text: 'print first' } },
         { kind: 'limit' },
       ]);
-      expect(result.inspected).toBe(13);
+      expect(result.inspected).toBe(firstArgument.length);
     });
   });
 });

@@ -520,7 +520,9 @@ describe('zCompletion', () => {
             throw new Error(`outer expansion introduced: ${name}`);
           }
 
-          return literalValue(decoded, 5).text;
+          expect(decoded.text.startsWith('code=')).toBe(true);
+
+          return literalValue(decoded, 'code='.length).text;
         }, initial);
         const file = hydrateFixture({ file: 'x', content: text });
         const word = requireFirstCommand(file.analysis.ast).syntax.commandName?.word;
