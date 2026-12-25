@@ -1,6 +1,7 @@
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { uncertainWord } from '../diagnostics/uncertainWord';
-import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
+import { decodeLiteral, literalValue } from '../embeddedSource/literal';
+import type { DecodedLiteral } from '../embeddedSource/literalTypes';
 import { namedKey } from '../shellSemantics/namedKey';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { FunctionParameter } from '../zshHydrator';

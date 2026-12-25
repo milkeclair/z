@@ -1,114 +1,27 @@
-import { numberRange } from '../util/collections';
 import { again, done, loop } from '../util/loop';
-import { pushStack, type Stack, stackValues } from '../util/stack';
 import { ansiEscape } from '../zshGrammar/ansiEscape';
 import { doubleEscape } from '../zshGrammar/wordQuotes';
 import type { WordNode } from '../zshParser/ast';
-
-export type SourceSpan = {
-  readonly start: number;
-  readonly end: number;
-};
-
-export type DecodedLiteral = {
-  readonly text: string;
-  readonly spans: readonly SourceSpan[];
-  readonly end: number;
-  readonly unterminated?: true;
-};
-
-type EncodedByte = {
-  readonly value: number;
-  readonly start: number;
-  readonly end: number;
-};
-
-type LiteralOutput = {
-  readonly text: string;
-  readonly contentEnd: number;
-  readonly spans: Stack<SourceSpan> | null;
-};
+import type { DecodedLiteral } from './literalTypes';
+import { type LiteralWriter, literalWriter } from './literalWriter';
 
 type Quote = '' | "'" | '"' | 'ansi';
 
-type DecodeProgress = {
+type LiteralCursor = {
   readonly index: number;
   readonly quote: Quote;
-  readonly output: LiteralOutput;
-  readonly bytes: Stack<EncodedByte> | null;
 };
 
-/** 復号したUTF-16の各単位に、その単位を生成した元の範囲を付ける。 */
-function appendDecoded(output: LiteralOutput, text: string, source: SourceSpan): LiteralOutput {
-  const spans =
-    text.length === 1
-      ? pushStack({ ...source }, output.spans)
-      : numberRange(0, text.length).reduce(
-          (spans) => pushStack({ ...source }, spans),
-          output.spans,
-        );
+type LiteralInput = {
+  readonly raw: string;
+  readonly writer: LiteralWriter;
+};
 
-  return { text: output.text + text, contentEnd: source.end, spans };
-}
-
-function emit(progress: DecodeProgress, text: string, source: SourceSpan): DecodeProgress {
-  return { ...progress, output: appendDecoded(progress.output, text, source) };
-}
-
-function flushBytes(progress: DecodeProgress): DecodeProgress | null {
-  if (!progress.bytes) {
-    return progress;
-  }
-
-  try {
-    const bytes = Array.from(stackValues(progress.bytes)).toReversed();
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-      Uint8Array.from(bytes.map((byte) => byte.value)),
-    );
-    const decoded = [...text].reduce(
-      (previous, char) => {
-        const length = Buffer.byteLength(char, 'utf8');
-        const first = bytes[previous.offset];
-        const last = bytes[previous.offset + length - 1];
-
-        return {
-          offset: previous.offset + length,
-          output: appendDecoded(previous.output, char, { start: first.start, end: last.end }),
-        };
-      },
-      { offset: 0, output: progress.output },
-    );
-
-    return { ...progress, output: decoded.output, bytes: null };
-  } catch {
-    return null;
-  }
-}
-
-function finishLiteral(
-  progress: DecodeProgress,
-  allowUnterminated: boolean,
-): DecodedLiteral | null {
-  if (progress.quote && !allowUnterminated) {
-    return null;
-  }
-
-  const flushed = flushBytes(progress);
-
-  if (!flushed || flushed.output.text.includes('\0') || !flushed.output.text.isWellFormed()) {
-    return null;
-  }
-
-  return {
-    text: flushed.output.text,
-    end: flushed.output.contentEnd,
-    spans: Array.from(stackValues(flushed.output.spans)).toReversed(),
-    ...(progress.quote ? { unterminated: true } : {}),
-  };
-}
-
-function readAnsiLiteralEscape(raw: string, state: DecodeProgress): DecodeProgress | null {
-  const { index } = state;
+function readAnsiEscape(
+  { raw, writer }: LiteralInput,
+  cursor: LiteralCursor,
+): LiteralCursor | null {
+  const { index } = cursor;
   const escaped = ansiEscape(raw, index);
 
   if (!escaped.valid) {
@@ -116,26 +29,25 @@ function readAnsiLiteralEscape(raw: string, state: DecodeProgress): DecodeProgre
   }
 
   if (escaped.byte) {
-    return {
-      ...state,
-      index: escaped.end,
-      bytes: pushStack(
-        { value: escaped.value.charCodeAt(0), start: index, end: escaped.end },
-        state.bytes,
-      ),
-    };
+    writer.appendByte({ value: escaped.value.charCodeAt(0), start: index, end: escaped.end });
+
+    return { ...cursor, index: escaped.end };
   }
 
-  const current = flushBytes(state);
+  if (!writer.flushBytes()) {
+    return null;
+  }
 
-  return current
-    ? { ...emit(current, escaped.value, { start: index, end: escaped.end }), index: escaped.end }
-    : null;
+  writer.append({ text: escaped.value, source: { start: index, end: escaped.end } });
+
+  return { ...cursor, index: escaped.end };
 }
 
-function readLiteralBackslash(raw: string, current: DecodeProgress): DecodeProgress | null {
-  const { index, quote } = current;
-  const char = raw[index];
+const CONTINUED_LF = '\\\n';
+const CONTINUED_CRLF = '\\\r\n';
+
+function readBackslash({ raw, writer }: LiteralInput, cursor: LiteralCursor): LiteralCursor | null {
+  const { index, quote } = cursor;
   const next = raw[index + 1];
 
   if (next === undefined) {
@@ -143,92 +55,89 @@ function readLiteralBackslash(raw: string, current: DecodeProgress): DecodeProgr
   }
 
   if (!quote || doubleEscape(next)) {
-    if (next === '\n') {
-      return { ...current, index: index + 2 };
+    if (raw.startsWith(CONTINUED_LF, index)) {
+      return { ...cursor, index: index + CONTINUED_LF.length };
     }
 
-    if (next === '\r' && raw[index + 2] === '\n') {
-      return { ...current, index: index + 3 };
+    if (raw.startsWith(CONTINUED_CRLF, index)) {
+      return { ...cursor, index: index + CONTINUED_CRLF.length };
     }
 
-    return { ...emit(current, next, { start: index, end: index + 2 }), index: index + 2 };
+    writer.append({ text: next, source: { start: index, end: index + 2 } });
+
+    return { ...cursor, index: index + 2 };
   }
 
-  return { ...emit(current, char, { start: index, end: index + 1 }), index: index + 1 };
+  writer.append({ text: raw[index], source: { start: index, end: index + 1 } });
+
+  return { ...cursor, index: index + 1 };
 }
 
-function readLiteralCharacter(raw: string, state: DecodeProgress): DecodeProgress | null {
-  const { index, quote } = state;
+function readCharacter(input: LiteralInput, cursor: LiteralCursor): LiteralCursor | null {
+  const { raw, writer } = input;
+  const { index, quote } = cursor;
   const char = raw[index];
 
-  if (!quote && char === '$' && raw[index + 1] === "'") {
-    const current = flushBytes(state);
-
-    return current
-      ? {
-          ...current,
-          index: index + 2,
-          quote: 'ansi',
-          output: { ...current.output, contentEnd: index + 2 },
-        }
-      : null;
-  }
-
   if (quote === 'ansi' && char === '\\') {
-    return readAnsiLiteralEscape(raw, state);
+    return readAnsiEscape(input, cursor);
   }
 
-  const current = flushBytes(state);
-
-  if (!current) {
+  if (!writer.flushBytes()) {
     return null;
   }
 
-  if (char === '\\' && quote !== "'") {
-    return readLiteralBackslash(raw, current);
+  if (!quote && char === '$' && raw[index + 1] === "'") {
+    writer.markEnd(index + 2);
+
+    return { index: index + 2, quote: 'ansi' };
   }
 
-  if (quote && char === (quote === 'ansi' ? "'" : quote)) {
-    return {
-      ...current,
-      index: index + 1,
-      quote: '',
-      output: { ...current.output, contentEnd: index },
-    };
+  if (char === '\\' && quote !== "'") {
+    return readBackslash(input, cursor);
+  }
+
+  const closer = quote === 'ansi' ? "'" : quote;
+
+  if (quote && char === closer) {
+    writer.markEnd(index);
+
+    return { index: index + 1, quote: '' };
   }
 
   if (!quote && (char === "'" || char === '"')) {
-    return {
-      ...current,
-      index: index + 1,
-      quote: char,
-      output: { ...current.output, contentEnd: index + 1 },
-    };
+    writer.markEnd(index + 1);
+
+    return { index: index + 1, quote: char };
   }
 
-  return { ...emit(current, char, { start: index, end: index + 1 }), index: index + 1 };
+  writer.append({ text: char, source: { start: index, end: index + 1 } });
+
+  return { ...cursor, index: index + 1 };
 }
 
 /** UTF-16の各単位に対応する物理的な範囲を保ち、静的なシェルの引用を取り除く。 */
-export function decodeLiteral(word: WordNode, allowUnterminated = false): DecodedLiteral | null {
+export function decodeLiteral(
+  word: Pick<WordNode, 'raw' | 'parts'>,
+  shouldAllowUnterminated = false,
+): DecodedLiteral | null {
   if (word.parts.some((part) => part.kind !== 'stringLiteral')) {
     return null;
   }
 
-  const raw = word.raw;
-  const initial: DecodeProgress = {
-    index: 0,
-    quote: '',
-    output: { text: '', contentEnd: 0, spans: null },
-    bytes: null,
-  };
+  const { raw } = word;
+  const writer = literalWriter();
+  const input = { raw, writer };
 
-  return loop<DecodeProgress, DecodedLiteral | null>(initial, (progress) => {
-    if (progress.index >= raw.length) {
-      return done(finishLiteral(progress, allowUnterminated));
+  return loop<LiteralCursor, DecodedLiteral | null>({ index: 0, quote: '' }, (cursor) => {
+    if (cursor.index >= raw.length) {
+      if (cursor.quote && !shouldAllowUnterminated) {
+        return done(null);
+      }
+
+      return done(writer.finish(cursor.quote !== ''));
     }
 
-    const next = readLiteralCharacter(raw, progress);
+    const next = readCharacter(input, cursor);
 
     return next ? again(next) : done(null);
   });

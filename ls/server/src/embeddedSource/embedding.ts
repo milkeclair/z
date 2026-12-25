@@ -1,5 +1,5 @@
 import type { WordNode } from '../zshParser/ast';
-import type { DecodedLiteral } from './literal';
+import type { DecodedLiteral } from './literalTypes';
 import type { CodeSourceMap } from './sourceMap';
 
 export type EmbeddedSource = {

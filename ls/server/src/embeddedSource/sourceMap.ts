@@ -4,7 +4,7 @@ import { lowerBound } from '../util/search';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { WordNode } from '../zshParser/ast';
 import type { SourcePosition, SourceRange } from '../zshParser/source/location';
-import type { DecodedLiteral, SourceSpan } from './literal';
+import type { DecodedLiteral, SourceSpan } from './literalTypes';
 
 export type CodeSourceMap = {
   readonly word: WordNode;
