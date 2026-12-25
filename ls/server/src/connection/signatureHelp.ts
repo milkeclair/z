@@ -1,4 +1,3 @@
-import type { FunctionArgument } from '../refreshFunctions/functionInfo';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import {
   MarkupKind,
@@ -7,18 +6,19 @@ import {
   type SignatureHelpParams,
   type SignatureInformation,
 } from '../vscode_type';
+import type { FunctionParameter } from '../zshHydrator';
 import { activeArgument, calledFunction } from './ast/context';
 import { cursorAt } from './ast/cursor';
 import { argumentDisplay, markdownDocumentation } from './functionDoc';
 import type { LanguageFeatureRequest } from './type';
 
-function signatureToken(arg: FunctionArgument): string {
+function signatureToken(arg: FunctionParameter): string {
   const token = argumentDisplay(arg);
 
   return arg.optional ? `[${token}]` : token;
 }
 
-function parameterInformation(arg: FunctionArgument): ParameterInformation {
+function parameterInformation(arg: FunctionParameter): ParameterInformation {
   return {
     label: argumentDisplay(arg),
     documentation: markdownDocumentation(arg.description),

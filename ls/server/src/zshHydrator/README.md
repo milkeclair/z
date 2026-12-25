@@ -13,7 +13,7 @@ FunctionDefinition.leadingDoc
   comments -> original CommentNodes
   hydration: FunctionDocumentation
     description: DocDescription[]
-    parameters: (PositionalParameterDoc | NamedParameterDoc | RestParameterDoc)[]
+    parameters: ParameterDoc[]（syntaxとFunctionParameterを保持）
     reply: DocReply | null
     returns: DocReturn | null
     examples: DocExample[]
@@ -37,7 +37,7 @@ mock() { : }
 # $behavior? [code | 'call_original']: 実行するコマンド
 ```
 
-引数ノードは`valueType: 'code'`と、必要に応じて`literalValues`を保持します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
+引数はコメントの原文・範囲と、その引数の種類・説明・型指定を分けて保持します。`code`は型指定のない場合はnull、指定がある場合はコードとして扱わない文字列の配列です。関数索引・診断・埋め込みコード解析は同じ引数情報を参照します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
 
 ## 制御コメント
 

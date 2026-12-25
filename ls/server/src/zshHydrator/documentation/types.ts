@@ -6,27 +6,28 @@ type DocNode<Kind extends string> = {
   readonly raw: string;
 };
 
-type ParameterBase<Kind extends string> = DocNode<Kind> & {
+type ParameterDetails = {
   readonly optional: boolean;
-  readonly valueType?: 'code';
-  readonly literalValues?: readonly string[];
   readonly description: string;
-  readonly markerRange: SourceRange;
+  // nullはコード型の指定なし、空配列は除外値のないコード引数。
+  readonly code: readonly string[] | null;
 };
 
-export type PositionalParameterDoc = ParameterBase<'positionalParameterDoc'> & {
-  readonly position: number;
-};
+export type FunctionParameter = ParameterDetails &
+  (
+    | { readonly kind: 'named'; readonly name: string }
+    | { readonly kind: 'positional'; readonly position: number }
+    | { readonly kind: 'rest'; readonly name: '@' | '*' }
+  );
 
-export type NamedParameterDoc = ParameterBase<'namedParameterDoc'> & {
-  readonly name: string;
+export type ParameterDoc = {
+  readonly syntax: {
+    readonly range: SourceRange;
+    readonly raw: string;
+    readonly markerRange: SourceRange;
+  };
+  readonly parameter: FunctionParameter;
 };
-
-export type RestParameterDoc = ParameterBase<'restParameterDoc'> & {
-  readonly parameter: '@' | '*';
-};
-
-export type ParameterDoc = PositionalParameterDoc | NamedParameterDoc | RestParameterDoc;
 
 export type DocDescription = DocNode<'docDescription'> & {
   readonly text: string;
@@ -43,8 +44,6 @@ export type DocReturn = DocNode<'docReturn'> & {
 export type DocExample = DocNode<'docExample'> & {
   readonly text: string;
 };
-
-export type DocumentationNode = ParameterDoc | DocDescription | DocReply | DocReturn | DocExample;
 
 export type HydrationDiagnostic = {
   readonly kind: 'invalidParameterDoc';

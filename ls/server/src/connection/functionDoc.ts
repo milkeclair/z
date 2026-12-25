@@ -1,16 +1,17 @@
-import type { FunctionArgument, FunctionDocumentationView } from '../refreshFunctions/functionInfo';
+import type { FunctionDocumentationView } from '../refreshFunctions/functionInfo';
 import { MarkupKind } from '../vscode_type';
+import type { FunctionParameter } from '../zshHydrator';
 
-function argumentName(argument: FunctionArgument): string {
+function argumentName(argument: FunctionParameter): string {
   return argument.kind === 'positional' ? argument.position.toString() : argument.name;
 }
 
-function argumentToken(argument: FunctionArgument): string {
+function argumentToken(argument: FunctionParameter): string {
   return argument.kind === 'named' ? `${argument.name}=` : `$${argumentName(argument)}`;
 }
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
-export function argumentType(arg: FunctionArgument): string {
+export function argumentType(arg: FunctionParameter): string {
   if (arg.code === null) {
     return '';
   }
@@ -23,13 +24,13 @@ export function argumentType(arg: FunctionArgument): string {
 }
 
 /** 呼び出し用の引数表記へ、型アノテーションを付ける。 */
-export function argumentDisplay(arg: FunctionArgument): string {
+export function argumentDisplay(arg: FunctionParameter): string {
   const annotation = argumentType(arg);
 
   return argumentToken(arg) + (annotation ? ` ${annotation}` : '');
 }
 
-export function argumentMarkdown(name: string, argument: FunctionArgument): string {
+export function argumentMarkdown(name: string, argument: FunctionParameter): string {
   const header = `\`${name} ${argumentDisplay(argument)}\``;
 
   return argument.description ? `${header}\n\n${argument.description}` : header;
@@ -45,7 +46,7 @@ export function markdownDocumentation(value: string): {
   };
 }
 
-function formatArgument(argument: FunctionArgument): string {
+function formatArgument(argument: FunctionParameter): string {
   const optional = argument.optional ? '?' : '';
   const type = argumentType(argument);
   const annotation = type ? ` ${type}` : '';
@@ -56,7 +57,7 @@ function formatArgument(argument: FunctionArgument): string {
 export function functionMarkdown(
   comment: FunctionDocumentationView,
   funcName: string,
-  args: readonly FunctionArgument[],
+  args: readonly FunctionParameter[],
 ): string {
   const description = comment.description
     ? [...comment.description.split('\n').map((line) => `${line}  `), '']

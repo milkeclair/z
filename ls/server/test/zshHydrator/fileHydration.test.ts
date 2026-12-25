@@ -12,15 +12,18 @@ describe('createZshFileHydration', () => {
       const documentation = documentationOf(result.functions[0].definition);
 
       expect(result.hydrationDiagnostics).toEqual([]);
-      expect(documentation?.parameters).toMatchObject([
-        { kind: 'positionalParameterDoc', position: 1, description: 'positional' },
-        { kind: 'namedParameterDoc', name: 'name', optional: true, description: 'named' },
+      expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([
+        { kind: 'positional', position: 1, description: 'positional' },
+        { kind: 'named', name: 'name', optional: true, description: 'named' },
       ]);
 
       for (const parameter of documentation?.parameters ?? []) {
         expect(
-          source.slice(parameter.markerRange.start.offset, parameter.markerRange.end.offset),
-        ).toBe(parameter.kind === 'positionalParameterDoc' ? '$1' : '$name');
+          source.slice(
+            parameter.syntax.markerRange.start.offset,
+            parameter.syntax.markerRange.end.offset,
+          ),
+        ).toBe(parameter.parameter.kind === 'positional' ? '$1' : '$name');
       }
     });
 
@@ -134,12 +137,12 @@ describe('createZshFileHydration', () => {
       expect(result.functions[1].definition).toBe(definitions[1]);
       const documentation = documentationOf(definitions[0]);
 
-      expect(documentation?.parameters).toMatchObject([
-        { kind: 'positionalParameterDoc', position: 1, description: 'file path', optional: false },
-        { kind: 'namedParameterDoc', name: 'verbose', description: 'verbose mode', optional: true },
+      expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([
+        { kind: 'positional', position: 1, description: 'file path', optional: false },
+        { kind: 'named', name: 'verbose', description: 'verbose mode', optional: true },
         {
-          kind: 'restParameterDoc',
-          parameter: '@',
+          kind: 'rest',
+          name: '@',
           description: 'remaining arguments',
           optional: false,
         },

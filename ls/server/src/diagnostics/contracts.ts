@@ -1,18 +1,18 @@
 import type { FunctionTargets } from '../refreshFunctions/target';
-import type { ParameterDoc } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator/hydrate';
 
-function sameParameter(left: ParameterDoc, right: ParameterDoc): boolean {
+function sameParameter(left: FunctionParameter, right: FunctionParameter): boolean {
   if (
     left.kind !== right.kind ||
     left.optional !== right.optional ||
-    left.valueType !== right.valueType
+    (left.code === null) !== (right.code === null)
   ) {
     return false;
   }
 
-  const literals = new Set(left.literalValues ?? []);
-  const otherLiterals = new Set(right.literalValues ?? []);
+  const literals = new Set(left.code ?? []);
+  const otherLiterals = new Set(right.code ?? []);
 
   if (
     literals.size !== otherLiterals.size ||
@@ -22,12 +22,12 @@ function sameParameter(left: ParameterDoc, right: ParameterDoc): boolean {
   }
 
   switch (left.kind) {
-    case 'positionalParameterDoc':
+    case 'positional':
       return right.kind === left.kind && left.position === right.position;
-    case 'namedParameterDoc':
+    case 'named':
       return right.kind === left.kind && left.name === right.name;
-    case 'restParameterDoc':
-      return right.kind === left.kind && left.parameter === right.parameter;
+    case 'rest':
+      return right.kind === left.kind && left.name === right.name;
   }
 }
 
@@ -68,7 +68,10 @@ export function sameCallContracts(left: FunctionTargets, right: FunctionTargets)
           parameters.every((parameter, position) => {
             const otherParameter = nextParameters[position];
 
-            return otherParameter !== undefined && sameParameter(parameter, otherParameter);
+            return (
+              otherParameter !== undefined &&
+              sameParameter(parameter.parameter, otherParameter.parameter)
+            );
           })
         );
       })

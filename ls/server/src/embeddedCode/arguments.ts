@@ -3,7 +3,7 @@ import { uncertainWord } from '../diagnostics/calls';
 import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import { namedKey } from '../shellSemantics/namedKey';
 import { appendItems, collectArray } from '../util/collections';
-import type { ParameterDoc } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator/hydrate';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
 
@@ -20,9 +20,9 @@ export type CodeArgument =
     };
 
 type ParameterIndex = {
-  readonly named: ReadonlyMap<string, ParameterDoc>;
-  readonly positional: ReadonlyMap<number, ParameterDoc>;
-  readonly rest: ParameterDoc | undefined;
+  readonly named: ReadonlyMap<string, FunctionParameter>;
+  readonly positional: ReadonlyMap<number, FunctionParameter>;
+  readonly rest: FunctionParameter | undefined;
   readonly lastPosition: number;
 };
 
@@ -34,28 +34,28 @@ type ArgumentProgress = {
 };
 
 type SelectedParameter = {
-  readonly parameter: ParameterDoc | undefined;
+  readonly parameter: FunctionParameter | undefined;
   readonly prefix: number;
   readonly position: number;
   readonly uncertain: boolean;
 };
 
-function indexParameters(parameters: readonly ParameterDoc[]): ParameterIndex {
+function indexParameters(parameters: readonly FunctionParameter[]): ParameterIndex {
   const named = new Map(
     parameters.flatMap((parameter) =>
-      parameter.kind === 'namedParameterDoc' ? [[parameter.name, parameter]] : [],
+      parameter.kind === 'named' ? [[parameter.name, parameter]] : [],
     ),
   );
   const positional = new Map(
     parameters.flatMap((parameter) =>
-      parameter.kind === 'positionalParameterDoc' ? [[parameter.position, parameter]] : [],
+      parameter.kind === 'positional' ? [[parameter.position, parameter]] : [],
     ),
   );
 
   return {
     named,
     positional,
-    rest: parameters.find((parameter) => parameter.kind === 'restParameterDoc'),
+    rest: parameters.find((parameter) => parameter.kind === 'rest'),
     lastPosition: [...positional.keys()].reduce(
       (maximum, position) => Math.max(maximum, position),
       0,
@@ -106,7 +106,7 @@ function inspectCodeArgument(
   const current = { ...previous, position: selected.position, uncertain: selected.uncertain };
   const { parameter, prefix } = selected;
 
-  if (parameter?.valueType !== 'code' || uncertainWord(word, context)) {
+  if (!parameter || parameter.code === null || uncertainWord(word, context)) {
     return current;
   }
 
@@ -123,7 +123,7 @@ function inspectCodeArgument(
 
   const source = literalValue(decoded, prefix);
 
-  if (parameter.literalValues?.includes(source.text)) {
+  if (parameter.code.includes(source.text)) {
     return bounded;
   }
 
@@ -149,9 +149,9 @@ export function codeArguments(
   readonly arguments: readonly CodeArgument[];
   readonly inspected: number;
 } {
-  const parameters = documentationOf(target)?.parameters ?? [];
+  const parameters = (documentationOf(target)?.parameters ?? []).map(({ parameter }) => parameter);
 
-  if (!parameters.some((parameter) => parameter.valueType === 'code')) {
+  if (!parameters.some((parameter) => parameter.code !== null)) {
     return { arguments: [], inspected: 0 };
   }
 

@@ -52,24 +52,20 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
     return null;
   }
 
-  const valueType: 'code' | undefined = annotation ? 'code' : undefined;
-  const base = {
-    ...(valueType
-      ? {
-          valueType,
-          ...(annotation?.literalValues.length ? { literalValues: annotation.literalValues } : {}),
-        }
-      : {}),
+  const syntax = {
     range: comment.range,
     raw: comment.text,
-    optional,
-    description: text.slice(cursor + 1).trim(),
     markerRange: rangeWithinText(
       comment.range,
       comment.text,
       payload.start,
       payload.start + markerEnd,
     ),
+  };
+  const details = {
+    optional,
+    description: text.slice(cursor + 1).trim(),
+    code: annotation?.literalValues ?? null,
   };
 
   if (isDigit(first)) {
@@ -79,12 +75,12 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
       return null;
     }
 
-    return { ...base, kind: 'positionalParameterDoc', position };
+    return { syntax, parameter: { ...details, kind: 'positional', position } };
   }
 
   if (first === '@' || first === '*') {
-    return { ...base, kind: 'restParameterDoc', parameter: first };
+    return { syntax, parameter: { ...details, kind: 'rest', name: first } };
   }
 
-  return { ...base, kind: 'namedParameterDoc', name };
+  return { syntax, parameter: { ...details, kind: 'named', name } };
 }

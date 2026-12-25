@@ -59,16 +59,16 @@ function argumentDiagnostics(
   context: ResolutionContext,
   mapRange: (range: SourceRange) => SourceRange,
 ): readonly Diagnostics[] {
-  const parameters = documentationOf(definition)?.parameters ?? [];
+  const parameters = (documentationOf(definition)?.parameters ?? []).map(
+    ({ parameter }) => parameter,
+  );
 
   if (!parameters.length || command.syntax.arguments.some((word) => uncertainWord(word, context))) {
     return [];
   }
 
   const named = new Set(
-    parameters
-      .filter((parameter) => parameter.kind === 'namedParameterDoc')
-      .map((parameter) => parameter.name),
+    parameters.filter((parameter) => parameter.kind === 'named').map((parameter) => parameter.name),
   );
   const supplied = command.syntax.arguments.reduce(
     (current, word) => {
@@ -84,9 +84,7 @@ function argumentDiagnostics(
   const range = protocolRange(mapRange(command.syntax.commandName?.range ?? command.range));
   const missing = parameters.filter(
     (parameter) =>
-      parameter.kind === 'positionalParameterDoc' &&
-      !parameter.optional &&
-      parameter.position > positional,
+      parameter.kind === 'positional' && !parameter.optional && parameter.position > positional,
   );
 
   const positionalDiagnostics: readonly Diagnostics[] = missing.length
@@ -99,15 +97,13 @@ function argumentDiagnostics(
           message:
             'Missing required argument(s): ' +
             missing
-              .map((parameter) =>
-                parameter.kind === 'positionalParameterDoc' ? `$${parameter.position}` : '',
-              )
+              .map((parameter) => (parameter.kind === 'positional' ? `$${parameter.position}` : ''))
               .join(', '),
         },
       ]
     : [];
   const namedDiagnostics = parameters.flatMap((parameter): readonly Diagnostics[] =>
-    parameter.kind === 'namedParameterDoc' && !parameter.optional && !present.has(parameter.name)
+    parameter.kind === 'named' && !parameter.optional && !present.has(parameter.name)
       ? [
           {
             severity: DiagnosticSeverity.Error,

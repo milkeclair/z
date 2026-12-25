@@ -1,7 +1,7 @@
-import type { FunctionArgument } from '../../refreshFunctions/functionInfo';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { appendItems, collectArray } from '../../util/collections';
+import type { FunctionParameter } from '../../zshHydrator';
 import type { AstNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/astTraversal/fold';
 import type { Cursor } from './cursor';
@@ -54,7 +54,7 @@ function parameterName(raw: string): string | null {
   return null;
 }
 
-function argumentByName(target: FunctionTarget, name: string | null): FunctionArgument | null {
+function argumentByName(target: FunctionTarget, name: string | null): FunctionParameter | null {
   if (name === null) {
     return null;
   }
@@ -139,11 +139,11 @@ function aliasArgument(
   target: FunctionTarget,
   cursor: Cursor,
   name: string,
-): FunctionArgument | null {
+): FunctionParameter | null {
   const allowed = new Set(cursor.path);
 
   type AliasState = {
-    readonly result: FunctionArgument | null;
+    readonly result: FunctionParameter | null;
     readonly ancestors: ReadonlyArray<AstNode>;
   };
 
@@ -203,7 +203,10 @@ function aliasArgument(
   ).result;
 }
 
-export function parameterArgument(target: FunctionTarget, cursor: Cursor): FunctionArgument | null {
+export function parameterArgument(
+  target: FunctionTarget,
+  cursor: Cursor,
+): FunctionParameter | null {
   for (const node of cursor.path.toReversed()) {
     if (!inside(node.range, cursor.offset)) {
       continue;

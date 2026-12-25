@@ -16,73 +16,89 @@ describe('parseFunctionDocumentation', () => {
   describe('引数の型アノテーションを読む場合', () => {
     test('名前付き引数にcode型と任意指定を付加する', () => {
       const comment = '# $behavior? [code]: commands to execute';
-      const kind = 'namedParameterDoc';
+      const kind = 'named';
       const optional = true;
 
       const result = hydrate(comment);
 
       expect(result.file.hydrationDiagnostics).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { kind, optional, valueType: 'code', description: 'commands to execute' },
+        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
       expect(
-        parameter && result.content.slice(parameter.range.start.offset, parameter.range.end.offset),
+        parameter &&
+          result.content.slice(
+            parameter.syntax.range.start.offset,
+            parameter.syntax.range.end.offset,
+          ),
       ).toBe(comment);
     });
 
     test('位置引数にcode型を付加する', () => {
       const comment = '# $1 [code]: commands to execute';
-      const kind = 'positionalParameterDoc';
+      const kind = 'positional';
       const optional = false;
 
       const result = hydrate(comment);
 
       expect(result.file.hydrationDiagnostics).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { kind, optional, valueType: 'code', description: 'commands to execute' },
+        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
       expect(
-        parameter && result.content.slice(parameter.range.start.offset, parameter.range.end.offset),
+        parameter &&
+          result.content.slice(
+            parameter.syntax.range.start.offset,
+            parameter.syntax.range.end.offset,
+          ),
       ).toBe(comment);
     });
 
     test('可変長引数にcode型と任意指定を付加する', () => {
       const comment = '# $@? [code]: commands to execute';
-      const kind = 'restParameterDoc';
+      const kind = 'rest';
       const optional = true;
 
       const result = hydrate(comment);
 
       expect(result.file.hydrationDiagnostics).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { kind, optional, valueType: 'code', description: 'commands to execute' },
+        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
       expect(
-        parameter && result.content.slice(parameter.range.start.offset, parameter.range.end.offset),
+        parameter &&
+          result.content.slice(
+            parameter.syntax.range.start.offset,
+            parameter.syntax.range.end.offset,
+          ),
       ).toBe(comment);
     });
 
     test('タブ区切りの宣言にもcode型を付加する', () => {
       const comment = '# $behavior?\t[code]\t:\tcommands to execute';
-      const kind = 'namedParameterDoc';
+      const kind = 'named';
       const optional = true;
 
       const result = hydrate(comment);
 
       expect(result.file.hydrationDiagnostics).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { kind, optional, valueType: 'code', description: 'commands to execute' },
+        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
       expect(
-        parameter && result.content.slice(parameter.range.start.offset, parameter.range.end.offset),
+        parameter &&
+          result.content.slice(
+            parameter.syntax.range.start.offset,
+            parameter.syntax.range.end.offset,
+          ),
       ).toBe(comment);
     });
 
@@ -92,9 +108,8 @@ describe('parseFunctionDocumentation', () => {
       );
 
       expect(result.file.hydrationDiagnostics).toEqual([]);
-      expect(result.documentation?.parameters[0]).toMatchObject({
-        valueType: 'code',
-        literalValues: ['call_original', 'disabled'],
+      expect(result.documentation?.parameters[0].parameter).toMatchObject({
+        code: ['call_original', 'disabled'],
       });
     });
 
@@ -118,8 +133,8 @@ describe('parseFunctionDocumentation', () => {
       const result = hydrate('# $text?: [code] is ordinary description text');
 
       expect(result.file.hydrationDiagnostics).toEqual([]);
-      expect(result.documentation?.parameters[0]).not.toHaveProperty('valueType');
-      expect(result.documentation?.parameters[0].description).toBe(
+      expect(result.documentation?.parameters[0].parameter.code).toBeNull();
+      expect(result.documentation?.parameters[0].parameter.description).toBe(
         '[code] is ordinary description text',
       );
     });

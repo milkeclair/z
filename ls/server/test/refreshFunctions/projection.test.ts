@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { numberRange } from '../../src/util/collections';
+import { documentationOf } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -151,6 +152,13 @@ describe('projectFunctions', () => {
         previous.targets.get('second')?.[0].info.args,
       );
       expect(previous.targets.get('first')?.[0].info.args).toHaveLength(1);
+      const first = previous.targets.get('first')?.[0];
+
+      expect(first).toBeDefined();
+      if (!first) {
+        throw new Error('first definition is required');
+      }
+      expect(first.info.args[0]).toBe(documentationOf(first.definition)?.parameters[0].parameter);
       expect(previous.targets.get('first')?.[0].definition).toBe(
         previous.targets.get('second')?.[0].definition,
       );

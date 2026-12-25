@@ -1,11 +1,11 @@
 import { resolveFunction } from '../../functionResolution/resolve';
-import type { FunctionArgument } from '../../refreshFunctions/functionInfo';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { functionCommand } from '../../shellSemantics/functionCommand';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { namedKey } from '../../shellSemantics/namedKey';
 import { addValue, makeSet, takeWhile } from '../../util/collections';
+import type { FunctionParameter } from '../../zshHydrator';
 import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
 import type { Cursor } from './cursor';
 import { callAt, inside } from './cursor';
@@ -111,7 +111,7 @@ export function activeArgument(
   target: FunctionTarget,
   cursor: Cursor,
 ): {
-  readonly argument: FunctionArgument;
+  readonly argument: FunctionParameter;
   readonly index: number;
 } | null {
   const command = callAt(cursor);

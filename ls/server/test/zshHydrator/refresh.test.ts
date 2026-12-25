@@ -278,7 +278,7 @@ describe('refreshZshHydrator', () => {
       }
 
       expect(documentationOf(entry.functions[0].definition)?.parameters).toMatchObject([
-        { kind: 'namedParameterDoc', name: 'name', optional: true },
+        { parameter: { kind: 'named', name: 'name', optional: true } },
       ]);
       expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       expect(
@@ -308,7 +308,7 @@ describe('refreshZshHydrator', () => {
         documentationOf(
           closed.files.get('sample.zsh')?.functions[0].definition ?? entry.functions[0].definition,
         )?.parameters,
-      ).toMatchObject([{ kind: 'positionalParameterDoc', description: 'disk' }]);
+      ).toMatchObject([{ parameter: { kind: 'positional', description: 'disk' } }]);
     });
 
     test('新規bufferとdot名を扱い、project外の文書を除外する', () => {

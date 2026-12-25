@@ -221,11 +221,11 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
   }
 
   return (documentationOf(usage.definition)?.parameters ?? []).flatMap(
-    (parameter): readonly Diagnostics[] => {
+    ({ parameter, syntax }): readonly Diagnostics[] => {
       const used =
-        parameter.kind === 'positionalParameterDoc'
+        parameter.kind === 'positional'
           ? usage.positions.has(parameter.position)
-          : parameter.kind === 'namedParameterDoc'
+          : parameter.kind === 'named'
             ? usage.names.has(parameter.name)
             : false;
 
@@ -234,17 +234,17 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
       }
 
       const name =
-        parameter.kind === 'positionalParameterDoc'
+        parameter.kind === 'positional'
           ? `$${parameter.position}`
-          : parameter.kind === 'namedParameterDoc'
+          : parameter.kind === 'named'
             ? parameter.name
-            : `$${parameter.parameter}`;
+            : `$${parameter.name}`;
 
       return [
         {
           severity: DiagnosticSeverity.Warning,
           code: 'unused-argument',
-          range: protocolRange(parameter.markerRange),
+          range: protocolRange(syntax.markerRange),
           message: `Argument '${name}' is never used.`,
           source: 'z-ls',
         },

@@ -5,12 +5,12 @@ import {
   argumentType,
   functionMarkdown,
 } from '../../src/connection/functionDoc';
-import type { FunctionArgument } from '../../src/refreshFunctions/functionInfo';
+import type { FunctionParameter } from '../../src/zshHydrator';
 
 describe('argumentType', () => {
   describe('型アノテーションがない場合', () => {
     test('空の文字列を返す', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         name: 'behavior',
         kind: 'named',
         optional: true,
@@ -26,7 +26,7 @@ describe('argumentType', () => {
 
   describe('code型を表示する場合', () => {
     test('型名を角括弧で囲む', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         name: 'behavior',
         kind: 'named',
         optional: true,
@@ -40,7 +40,7 @@ describe('argumentType', () => {
     });
 
     test('許可値の引用符とバックスラッシュをエスケープする', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         name: 'behavior',
         kind: 'named',
         optional: true,
@@ -58,7 +58,7 @@ describe('argumentType', () => {
 describe('argumentDisplay', () => {
   describe('名前付き引数を表示する場合', () => {
     test('型アノテーションがなければ引数名と等号を返す', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         name: 'behavior',
         kind: 'named',
         optional: true,
@@ -72,7 +72,7 @@ describe('argumentDisplay', () => {
     });
 
     test('引数名の後へcode型を付ける', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         name: 'behavior',
         kind: 'named',
         optional: true,
@@ -88,7 +88,7 @@ describe('argumentDisplay', () => {
 
   describe('位置引数を表示する場合', () => {
     test('位置番号の後へcode型を付ける', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         kind: 'positional',
         position: 1,
         optional: false,
@@ -106,7 +106,7 @@ describe('argumentDisplay', () => {
 describe('argumentMarkdown', () => {
   describe('残りの引数を表示する場合', () => {
     test('残りの引数自身の説明とコード型を表示する', () => {
-      const argument: FunctionArgument = {
+      const argument: FunctionParameter = {
         kind: 'rest',
         name: '@',
         optional: true,
@@ -123,14 +123,14 @@ describe('functionMarkdown', () => {
   describe('複数の引数を表示する場合', () => {
     test('引数の名前と説明を別々の索引から照合せず、その引数の情報を表示する', () => {
       const comment = { description: '', reply: '', return: '', example: '' };
-      const first: FunctionArgument = {
+      const first: FunctionParameter = {
         kind: 'positional',
         position: 1,
         optional: false,
         description: 'first',
         code: null,
       };
-      const second: FunctionArgument = {
+      const second: FunctionParameter = {
         kind: 'named',
         name: 'option',
         optional: true,

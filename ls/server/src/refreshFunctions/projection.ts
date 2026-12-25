@@ -1,13 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import { literalWord } from '../shellSemantics/literalWord';
-import type {
-  FunctionDocumentation,
-  ParameterDoc,
-  ZshFileHydration,
-  ZshHydrator,
-} from '../zshHydrator';
+import type { FunctionDocumentation, ZshFileHydration, ZshHydrator } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
-import type { FunctionArgument, FunctionDocumentationView } from './functionInfo';
+import type { FunctionDocumentationView } from './functionInfo';
 import type { FunctionTarget, FunctionTargets } from './target';
 
 export type FileFunctionProjections = ReadonlyMap<ZshFileHydration, FunctionTargets>;
@@ -39,13 +34,15 @@ export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
   const definitions = new Set(entry.functions.map((fn) => fn.definition));
   const targets = [...definitions].flatMap((definition) => {
     const documentation = documentationOf(definition);
-    const parameters = (documentation?.parameters ?? []).toReversed();
+    const parameters = (documentation?.parameters ?? [])
+      .map(({ parameter }) => parameter)
+      .toReversed();
     const positional = parameters
-      .filter((parameter) => parameter.kind === 'positionalParameterDoc')
+      .filter((parameter) => parameter.kind === 'positional')
       .toSorted((left, right) => left.position - right.position);
-    const rest = parameters.filter((parameter) => parameter.kind === 'restParameterDoc');
-    const named = parameters.filter((parameter) => parameter.kind === 'namedParameterDoc');
-    const args = [...positional, ...rest, ...named].map(displayArgument);
+    const rest = parameters.filter((parameter) => parameter.kind === 'rest');
+    const named = parameters.filter((parameter) => parameter.kind === 'named');
+    const args = [...positional, ...rest, ...named];
     const view = displayDocumentation(documentation);
 
     return definition.syntax.header.names.flatMap((word): FunctionTarget[] => {
@@ -72,23 +69,6 @@ export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
   });
 
   return Map.groupBy(targets, (target) => target.name);
-}
-
-function displayArgument(parameter: ParameterDoc): FunctionArgument {
-  const details = {
-    optional: parameter.optional,
-    description: parameter.description,
-    code: parameter.valueType === 'code' ? (parameter.literalValues ?? []) : null,
-  };
-
-  switch (parameter.kind) {
-    case 'positionalParameterDoc':
-      return { ...details, kind: 'positional', position: parameter.position };
-    case 'namedParameterDoc':
-      return { ...details, kind: 'named', name: parameter.name };
-    case 'restParameterDoc':
-      return { ...details, kind: 'rest', name: parameter.parameter };
-  }
 }
 
 function displayDocumentation(

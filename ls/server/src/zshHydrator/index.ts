@@ -1,4 +1,4 @@
-export type { FunctionDocumentation, ParameterDoc } from './documentation';
+export type { FunctionDocumentation, FunctionParameter, ParameterDoc } from './documentation';
 export type { ZshFileHydration } from './fileHydration';
 export { createZshFileHydration } from './fileHydration';
 export {
