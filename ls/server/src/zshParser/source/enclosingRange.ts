@@ -1,3 +1,4 @@
+import { laterPosition } from './laterPosition';
 import type { SourceRange } from './location';
 
 export function enclosingRange(
@@ -7,7 +8,7 @@ export function enclosingRange(
   }[],
 ): SourceRange {
   const end = children.reduce(
-    (previous, child) => (child.range.end.offset > previous.offset ? child.range.end : previous),
+    (previous, child) => laterPosition(previous, child.range.end),
     range.end,
   );
 

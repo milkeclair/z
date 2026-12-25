@@ -1,7 +1,8 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { SublistContinuation, SublistNode } from '../../ast';
-import { enclosingRange } from '../../source/enclosingRange';
+import { laterPosition } from '../../source/laterPosition';
+import type { SourcePosition } from '../../source/location';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parsePipeline } from '../pipeline';
 import type { ReadCommand } from '../readers';
@@ -12,6 +13,7 @@ import { createLogicalOperatorNode, logicalOperatorType } from './operator';
 
 type SublistRestResult = ReadTransition<{
   readonly rest: readonly SublistContinuation[];
+  readonly end: SourcePosition;
 }>;
 
 export function parseSublist({
@@ -26,19 +28,19 @@ export function parseSublist({
     startState: sublistStart,
     readCommand,
   });
+
   const rest = readSublistRest({
     startState: first.nextState,
+    firstEnd: first.node.range.end,
     readCommand,
   });
   const tokens = tokenSlice(rest.nextState, { start: startIndex });
+  const range = rangeFromTokens(tokens, first.node.range);
 
   return {
     node: {
       kind: 'sublist',
-      range: enclosingRange(rangeFromTokens(tokens, first.node.range), [
-        first.node,
-        ...rest.rest.map((item) => item.pipeline),
-      ]),
+      range: { start: range.start, end: laterPosition(range.end, rest.end) },
       first: first.node,
       rest: rest.rest,
     },
@@ -48,23 +50,30 @@ export function parseSublist({
 
 function readSublistRest({
   startState,
+  firstEnd,
   readCommand,
 }: ReadInput<{
+  readonly firstEnd: SourcePosition;
   readonly readCommand: ReadCommand;
 }>): SublistRestResult {
   type Progress = {
     readonly current: ParseState;
     readonly collected: Stack<SublistContinuation> | null;
+    readonly end: SourcePosition;
   };
 
-  const initial: Progress = { current: skipTrivia(startState), collected: null };
+  const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
-  return loop<Progress, SublistRestResult>(initial, ({ current, collected }) => {
+  return loop<Progress, SublistRestResult>(initial, ({ current, collected, end }) => {
     const token = currentToken(current);
     const type = logicalOperatorType(token);
 
     if (current.stopped || !type) {
-      return done({ rest: Array.from(stackValues(collected)).toReversed(), nextState: current });
+      return done({
+        rest: Array.from(stackValues(collected)).toReversed(),
+        nextState: current,
+        end,
+      });
     }
 
     const parsed = parsePipeline({
@@ -74,6 +83,7 @@ function readSublistRest({
 
     return again({
       current: skipTrivia(parsed.nextState),
+      end: laterPosition(end, parsed.node.range.end),
       collected: pushStack(
         {
           operator: createLogicalOperatorNode(token, type),

@@ -1,7 +1,8 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { PipelineNode } from '../../ast';
-import { enclosingRange } from '../../source/enclosingRange';
+import { laterPosition } from '../../source/laterPosition';
+import type { SourcePosition } from '../../source/location';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
 import { advanceState, currentToken, tokenSlice } from '../state/cursor';
@@ -13,6 +14,7 @@ import { readPipelineTiming } from './timing';
 
 type PipelineRestResult = ReadTransition<{
   readonly rest: PipelineNode['rest'];
+  readonly end: SourcePosition;
 }>;
 
 export function parsePipeline({
@@ -29,17 +31,16 @@ export function parsePipeline({
 
   const rest = readPipelineRest({
     startState: command.nextState,
+    firstEnd: command.node.range.end,
     readCommand,
   });
   const tokens = tokenSlice(rest.nextState, { start: startIndex });
+  const range = rangeFromTokens(tokens, command.node.range);
 
   return {
     node: {
       kind: 'pipeline',
-      range: enclosingRange(rangeFromTokens(tokens, command.node.range), [
-        command.node,
-        ...rest.rest.map((item) => item.command),
-      ]),
+      range: { start: range.start, end: laterPosition(range.end, rest.end) },
       timing: timing.timing,
       modifier: modifier.modifier,
       first: command.node,
@@ -51,29 +52,37 @@ export function parsePipeline({
 
 function readPipelineRest({
   startState,
+  firstEnd,
   readCommand,
 }: ReadInput<{
+  readonly firstEnd: SourcePosition;
   readonly readCommand: ReadCommand;
 }>): PipelineRestResult {
   type Progress = {
     readonly current: ParseState;
     readonly collected: Stack<PipelineNode['rest'][number]> | null;
+    readonly end: SourcePosition;
   };
 
-  const initial: Progress = { current: skipTrivia(startState), collected: null };
+  const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
-  return loop<Progress, PipelineRestResult>(initial, ({ current, collected }) => {
+  return loop<Progress, PipelineRestResult>(initial, ({ current, collected, end }) => {
     const token = currentToken(current);
     const type = pipelineOperatorType(token);
 
     if (current.stopped || !type) {
-      return done({ rest: Array.from(stackValues(collected)).toReversed(), nextState: current });
+      return done({
+        rest: Array.from(stackValues(collected)).toReversed(),
+        nextState: current,
+        end,
+      });
     }
 
     const parsed = readCommand(skipTrivia(advanceState(current), 'continuing'));
 
     return again({
       current: skipTrivia(parsed.nextState),
+      end: laterPosition(end, parsed.node.range.end),
       collected: pushStack(
         {
           operator: createPipelineOperatorNode(token, type),
