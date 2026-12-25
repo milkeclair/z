@@ -51,7 +51,7 @@ export type HydrationDiagnostic = {
   readonly message: string;
 };
 
-export type FunctionDocumentation = DocNode<'functionDocumentation'> & {
+type DocumentationContent = {
   readonly description: readonly DocDescription[];
   readonly parameters: readonly ParameterDoc[];
   readonly reply: DocReply | null;
@@ -59,3 +59,5 @@ export type FunctionDocumentation = DocNode<'functionDocumentation'> & {
   readonly examples: readonly DocExample[];
   readonly diagnostics: readonly HydrationDiagnostic[];
 };
+
+export type FunctionDocumentation = DocNode<'functionDocumentation'> & DocumentationContent;
