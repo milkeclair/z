@@ -1,6 +1,4 @@
 import { literalWord } from '../shellSemantics/literalWord';
-import { addValue, deleteValue, makeSet, unionValues } from '../util/collections';
-import { again, done, loop } from '../util/loop';
 import type { SimpleCommandSyntax } from '../zshParser/ast';
 
 const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([
@@ -10,6 +8,58 @@ const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([
   ['zsh/zpty', ['zpty']],
   ['zsh/zselect', ['zselect']],
 ]);
+
+type ModuleRequest = {
+  readonly options: ReadonlySet<string>;
+  readonly modules: readonly string[];
+};
+
+/** オプションの終端を解釈し、残りのモジュール引数と分ける。 */
+function moduleRequest(values: readonly string[]): ModuleRequest {
+  const options = new Set<string>();
+  const cursor = { index: 0 };
+
+  while (values[cursor.index]?.startsWith('-')) {
+    const option = values[cursor.index];
+
+    cursor.index += 1;
+
+    if (option === '--') {
+      break;
+    }
+
+    for (const flag of option.slice(1)) {
+      options.add(flag);
+    }
+  }
+
+  const modules = values.slice(cursor.index);
+
+  return { options, modules };
+}
+
+/** 指定順の機能追加・削除を処理して、最後に有効な組み込みを返す。 */
+function featureBuiltins(features: readonly string[]): readonly string[] {
+  const builtins = new Set<string>();
+
+  for (const feature of features) {
+    const prefix = ['b:', '+b:', '-b:'].find((candidate) => feature.startsWith(candidate));
+
+    if (!prefix) {
+      continue;
+    }
+
+    const builtin = feature.slice(prefix.length);
+
+    if (prefix === '-b:') {
+      builtins.delete(builtin);
+    } else {
+      builtins.add(builtin);
+    }
+  }
+
+  return [...builtins];
+}
 
 export function moduleBuiltins(
   syntax: Pick<SimpleCommandSyntax, 'precommandModifiers' | 'arguments'>,
@@ -30,20 +80,7 @@ export function moduleBuiltins(
     return [];
   }
 
-  const initial = { index: 0, options: makeSet<string>() };
-  const parsed = loop<typeof initial, typeof initial>(initial, (state) => {
-    const option = values[state.index];
-
-    if (!option?.startsWith('-')) {
-      return done(state);
-    }
-
-    return option === '--'
-      ? done({ ...state, index: state.index + 1 })
-      : again({ index: state.index + 1, options: unionValues(state.options, option.slice(1)) });
-  });
-  const { index, options } = parsed;
-  const modules = values.slice(index);
+  const { options, modules } = moduleRequest(values);
 
   if (!modules.length) {
     return [];
@@ -54,19 +91,7 @@ export function moduleBuiltins(
       return [];
     }
 
-    const builtins = modules.slice(1).reduce((previous, feature) => {
-      if (feature.startsWith('b:')) {
-        return addValue(previous, feature.slice(2));
-      }
-
-      if (feature.startsWith('+b:')) {
-        return addValue(previous, feature.slice(3));
-      }
-
-      return feature.startsWith('-b:') ? deleteValue(previous, feature.slice(3)) : previous;
-    }, makeSet<string>());
-
-    return [...builtins];
+    return featureBuiltins(modules.slice(1));
   }
 
   if (options.has('a')) {

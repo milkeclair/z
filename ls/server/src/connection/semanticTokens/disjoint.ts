@@ -1,5 +1,3 @@
-import { makeMap, produce } from '../../util/collections';
-import { again, done, loop } from '../../util/loop';
 import type { Span } from './types';
 
 type BoundaryEvent = {
@@ -21,7 +19,7 @@ function boundaryEvents(spans: readonly Span[]): readonly BoundaryEvent[] {
 }
 
 function visibleSpan(active: ActiveSpans): Span | undefined {
-  return [...active.values()].reduce<Span | undefined>(
+  return Iterator.from(active.values()).reduce<Span | undefined>(
     (selected, span) => (!selected || span.priority > selected.priority ? span : selected),
     undefined,
   );
@@ -68,23 +66,17 @@ function applyBoundaryEvents(
 export function disjoint(spans: readonly Span[]): readonly Span[] {
   const events = boundaryEvents(spans);
 
-  const initial: { readonly active: ActiveSpans; readonly spans: readonly Span[] } = {
-    active: makeMap(),
-    spans: [],
-  };
+  const active = new Map<number, Span>();
+  const ordered: Span[] = [];
+  const cursor = { offset: 0, index: 0 };
 
-  return produce(initial, (draft) => {
-    loop({ offset: 0, index: 0 }, (state) => {
-      const event = events[state.index];
+  while (cursor.index < events.length) {
+    const event = events[cursor.index];
 
-      if (!event) {
-        return done(undefined);
-      }
+    appendSpan(ordered, visibleSpan(active), cursor.offset, event.offset);
+    cursor.index = applyBoundaryEvents(events, cursor.index, active);
+    cursor.offset = event.offset;
+  }
 
-      appendSpan(draft.spans, visibleSpan(draft.active), state.offset, event.offset);
-      const index = applyBoundaryEvents(events, state.index, draft.active);
-
-      return again({ offset: event.offset, index });
-    });
-  }).spans;
+  return ordered;
 }

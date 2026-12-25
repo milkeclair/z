@@ -1,4 +1,4 @@
-import { castDraft, type Draft, enableMapSet, Immer } from 'immer';
+import { type Draft, enableMapSet, Immer } from 'immer';
 
 enableMapSet();
 
@@ -7,35 +7,6 @@ const immer = new Immer({ autoFreeze: false });
 
 export function produce<State>(state: State, update: (draft: Draft<State>) => void): State {
   return immer.produce(state, update);
-}
-
-export function makeMap<Key, Value>(
-  entries?: Iterable<readonly [Key, Value]>,
-): ReadonlyMap<Key, Value> {
-  return new Map(entries);
-}
-
-export function makeSet<Value>(values?: Iterable<Value>): ReadonlySet<Value> {
-  return new Set(values);
-}
-
-export function addValue<Value>(set: ReadonlySet<Value>, value: Value): ReadonlySet<Value> {
-  return produce(set, (draft) => {
-    draft.add(castDraft(value));
-  });
-}
-
-export function deleteValue<Value>(set: ReadonlySet<Value>, value: Value): ReadonlySet<Value> {
-  return produce(set, (draft) => {
-    draft.delete(castDraft(value));
-  });
-}
-
-export function unionValues<Value>(
-  set: ReadonlySet<Value>,
-  values: Iterable<Value>,
-): ReadonlySet<Value> {
-  return new Set([...set, ...values]);
 }
 
 export function numberRange(
