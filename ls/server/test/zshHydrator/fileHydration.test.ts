@@ -24,9 +24,9 @@ describe('createZshFileHydration', () => {
       const documentation = documentationOf(result.definitions[0]);
 
       expect(result.analysis.diagnostics.documentation).toEqual([]);
-      expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([
-        { kind: 'positional', position: 1, description: 'positional' },
-        { kind: 'named', name: 'name', optional: true, description: 'named' },
+      expect(documentation?.parameters).toMatchObject([
+        { parameter: { kind: 'positional', position: 1, description: 'positional' } },
+        { parameter: { kind: 'named', name: 'name', optional: true, description: 'named' } },
       ]);
 
       for (const parameter of documentation?.parameters ?? []) {
@@ -144,23 +144,33 @@ describe('createZshFileHydration', () => {
       expect(result.analysis.diagnostics.documentation).toEqual([]);
       const definitions = findAll(result.analysis.ast, 'functionDefinition');
 
-      expect(
-        result.definitions.flatMap((definition) =>
-          definition.syntax.header.names.map((name) => name.raw),
-        ),
-      ).toEqual(['helper', 'other']);
+      expect(result.definitions).toMatchObject([
+        { syntax: { header: { names: [{ raw: 'helper' }] } } },
+        { syntax: { header: { names: [{ raw: 'other' }] } } },
+      ]);
       expect(result.definitions[0]).toBe(definitions[0]);
       expect(result.definitions[1]).toBe(definitions[1]);
       const documentation = documentationOf(definitions[0]);
 
-      expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([
-        { kind: 'positional', position: 1, description: 'file path', optional: false },
-        { kind: 'named', name: 'verbose', description: 'verbose mode', optional: true },
+      expect(documentation?.parameters).toMatchObject([
         {
-          kind: 'rest',
-          name: '@',
-          description: 'remaining arguments',
-          optional: false,
+          parameter: { kind: 'positional', position: 1, description: 'file path', optional: false },
+        },
+        {
+          parameter: {
+            kind: 'named',
+            name: 'verbose',
+            description: 'verbose mode',
+            optional: true,
+          },
+        },
+        {
+          parameter: {
+            kind: 'rest',
+            name: '@',
+            description: 'remaining arguments',
+            optional: false,
+          },
         },
       ]);
       expect(documentation?.reply?.text).toBe('result');
