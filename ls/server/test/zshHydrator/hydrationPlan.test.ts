@@ -3,6 +3,7 @@ import { hydrationPlan } from '../../src/zshHydrator/hydrationPlan';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../src/zshParser/lexer';
 import { Parser } from '../../src/zshParser/parser';
+import { commentContaining } from './commentFixture';
 
 describe('hydrationPlan', () => {
   describe('関数文書と制御コメントが混在する場合', () => {
@@ -33,8 +34,8 @@ describe('hydrationPlan', () => {
         definitions[1].range.start.offset,
       ]);
       expect(plan.documentationByOffset.size).toBe(2);
-      const example = ast.comments.find(({ text }) => text.includes('ignore example'));
-      const real = ast.comments.find(({ text }) => text.includes('ignore real'));
+      const example = commentContaining(ast.comments, 'ignore example');
+      const real = commentContaining(ast.comments, 'ignore real');
 
       if (!example || !real) {
         throw new Error('制御コメントが必要です');

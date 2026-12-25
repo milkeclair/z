@@ -34,10 +34,14 @@ describe('parseFunctionDocumentation', () => {
         '# first\n# second\n# $one: one\n# $two: two\n# REPLY: old\n# REPLY: new\n# return: old\n# return: new\nf() { : }\n';
       const { result } = document(source);
 
-      expect(result.documentation.description.map(({ text }) => text)).toEqual(['first', 'second']);
-      expect(result.documentation.parameters.map(({ parameter }) => parameter.description)).toEqual(
-        ['one', 'two'],
-      );
+      expect(result.documentation.description).toMatchObject([
+        { text: 'first' },
+        { text: 'second' },
+      ]);
+      expect(result.documentation.parameters).toMatchObject([
+        { parameter: { description: 'one' } },
+        { parameter: { description: 'two' } },
+      ]);
       expect(result.documentation.reply?.text).toBe('new');
       expect(result.documentation.returns?.text).toBe('new');
     });

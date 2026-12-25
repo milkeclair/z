@@ -3,6 +3,7 @@ import { createZshFileHydration, directivesOf, documentationOf } from '../../src
 import { hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { locate } from '../../src/zshParser/astTraversal/query';
+import { commentContaining } from './commentFixture';
 
 describe('createZshFileHydration', () => {
   describe('一つのファイルへ情報を付加する場合', () => {
@@ -177,8 +178,8 @@ describe('createZshFileHydration', () => {
       expect(documentation?.returns?.text).toBe('0|1');
       expect(documentation?.examples[0].text).toContain('$2: example only');
       const comments = result.analysis.ast.comments;
-      const example = comments.find((comment) => comment.text.includes('ignore example'));
-      const real = comments.find((comment) => comment.text.includes('ignore real'));
+      const example = commentContaining(comments, 'ignore example');
+      const real = commentContaining(comments, 'ignore real');
 
       expect(example && directivesOf(example)).toEqual([]);
       expect(real && directivesOf(real)).toMatchObject([
