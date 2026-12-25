@@ -112,7 +112,7 @@ describe('Parser.parse', () => {
 
     test('複数tokenの展開構文を1つのwordとして読む', () => {
       const command = simpleCommandFromItem(
-        parse('echo ${foo} $(bar) $((1+2)) a${foo}b\n').ast.body.items[0],
+        parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.body.items[0],
       );
 
       expect(
@@ -122,7 +122,7 @@ describe('Parser.parse', () => {
         })),
       ).toEqual([
         {
-          raw: '${foo}',
+          raw: `\${foo}`,
           parts: ['parameterExpansion'],
         },
         {
@@ -134,7 +134,7 @@ describe('Parser.parse', () => {
           parts: ['arithmeticExpansion'],
         },
         {
-          raw: 'a${foo}b',
+          raw: `a\${foo}b`,
           parts: ['stringLiteral', 'parameterExpansion', 'stringLiteral'],
         },
       ]);
@@ -270,7 +270,7 @@ describe('Parser.parse', () => {
     });
 
     test('配列代入のword partsは括弧と区切り空白を含めてraw全体を表す', () => {
-      const result = parse('local words=( ${=str} ) result=($log $failed $compact)\n');
+      const result = parse(`local words=( \${=str} ) result=($log $failed $compact)\n`);
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       if (command.semantic.role !== 'declaration') {
@@ -279,12 +279,12 @@ describe('Parser.parse', () => {
 
       const [words, resultAssignment] = command.semantic.declaration.assignments;
 
-      expect(command.arguments[0].raw).toBe('words=( ${=str} )');
-      expect(partsRaw(command.arguments[0].parts)).toBe('words=( ${=str} )');
+      expect(command.arguments[0].raw).toBe(`words=( \${=str} )`);
+      expect(partsRaw(command.arguments[0].parts)).toBe(`words=( \${=str} )`);
       expect(command.arguments[1].raw).toBe('result=($log $failed $compact)');
       expect(partsRaw(command.arguments[1].parts)).toBe('result=($log $failed $compact)');
-      expect(words.value?.value.raw).toBe('( ${=str} )');
-      expect(partsRaw(words.value?.value.parts ?? [])).toBe('( ${=str} )');
+      expect(words.value?.value.raw).toBe(`( \${=str} )`);
+      expect(partsRaw(words.value?.value.parts ?? [])).toBe(`( \${=str} )`);
       expect(resultAssignment.value?.value.raw).toBe('($log $failed $compact)');
       expect(partsRaw(resultAssignment.value?.value.parts ?? [])).toBe('($log $failed $compact)');
     });
@@ -377,7 +377,7 @@ describe('Parser.parse', () => {
     });
 
     test('ネストしたparameter expansionは1つのwordとして読む', () => {
-      const result = parse('export z_root=${Z_ROOT:-${${(%):-%N}:A:h}}\n');
+      const result = parse(`export z_root=\${Z_ROOT:-\${\${(%):-%N}:A:h}}\n`);
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
@@ -389,11 +389,11 @@ describe('Parser.parse', () => {
               name: { value: 'z_root' },
               value: {
                 value: {
-                  raw: '${Z_ROOT:-${${(%):-%N}:A:h}}',
+                  raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
                   parts: [
                     {
                       kind: 'parameterExpansion',
-                      raw: '${Z_ROOT:-${${(%):-%N}:A:h}}',
+                      raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
                     },
                   ],
                 },
@@ -405,7 +405,7 @@ describe('Parser.parse', () => {
     });
 
     test('parameter expansion内の#はcommentにせずwordとして読む', () => {
-      const result = parse('local line_count=${#lines[@]}\nstr=${str##[[:space:]]##}\n');
+      const result = parse(`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`);
       const firstCommand = simpleCommandFromItem(result.ast.body.items[0]);
       const secondCommand = simpleCommandFromItem(result.ast.body.items[1]);
 
@@ -418,7 +418,7 @@ describe('Parser.parse', () => {
               name: { value: 'line_count' },
               value: {
                 value: {
-                  raw: '${#lines[@]}',
+                  raw: `\${#lines[@]}`,
                 },
               },
             },
@@ -430,7 +430,7 @@ describe('Parser.parse', () => {
           name: { value: 'str' },
           value: {
             value: {
-              raw: '${str##[[:space:]]##}',
+              raw: `\${str##[[:space:]]##}`,
             },
           },
         },
@@ -438,7 +438,7 @@ describe('Parser.parse', () => {
     });
 
     test('parameter expansion内の#は後続のlogical operatorを飲み込まない', () => {
-      const result = parse('z.int.is.zero ${#function_names[@]} && return 1\n');
+      const result = parse(`z.int.is.zero \${#function_names[@]} && return 1\n`);
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
@@ -446,11 +446,11 @@ describe('Parser.parse', () => {
       expect(sublist.rest).toHaveLength(1);
       expect(simpleCommandFromItem(result.ast.body.items[0]).arguments).toMatchObject([
         {
-          raw: '${#function_names[@]}',
+          raw: `\${#function_names[@]}`,
           parts: [
             {
               kind: 'parameterExpansion',
-              raw: '${#function_names[@]}',
+              raw: `\${#function_names[@]}`,
             },
           ],
         },

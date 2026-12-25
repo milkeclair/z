@@ -35,7 +35,9 @@ function emit(state: DecodeProgress, text: string, start: number, end: number): 
     const span = { start, end };
     state.spans.push(span);
 
-    if (char.length === 2) state.spans.push({ start, end });
+    if (char.length === 2) {
+      state.spans.push({ start, end });
+    }
   }
 
   return { ...state, text: state.text + text, contentEnd: end };
@@ -146,7 +148,9 @@ function readLiteralCharacter(raw: string, state: DecodeProgress): DecodeProgres
     return current ? { ...current, index: index + 2, quote: 'ansi', contentEnd: index + 2 } : null;
   }
 
-  if (quote === 'ansi' && char === '\\') return readAnsiLiteralEscape(raw, state);
+  if (quote === 'ansi' && char === '\\') {
+    return readAnsiLiteralEscape(raw, state);
+  }
 
   const current = flushBytes(state);
 
@@ -154,7 +158,9 @@ function readLiteralCharacter(raw: string, state: DecodeProgress): DecodeProgres
     return null;
   }
 
-  if (char === '\\' && quote !== "'") return readLiteralBackslash(raw, current);
+  if (char === '\\' && quote !== "'") {
+    return readLiteralBackslash(raw, current);
+  }
 
   if (quote && char === (quote === 'ansi' ? "'" : quote)) {
     return { ...current, index: index + 1, quote: '', contentEnd: index };
@@ -189,7 +195,9 @@ export function decodeLiteral(word: WordNode, allowUnterminated = false): Decode
     };
 
     draft.literal = loop<DecodeProgress, LiteralText | null>(initial, (state) => {
-      if (state.index >= raw.length) return done(finishLiteral(state, allowUnterminated));
+      if (state.index >= raw.length) {
+        return done(finishLiteral(state, allowUnterminated));
+      }
 
       const next = readLiteralCharacter(raw, state);
 

@@ -447,7 +447,7 @@ describe('zHover', () => {
     });
 
     test('波括弧から初期化した別名へ説明を返す', () => {
-      const body = 'local value=${1}; print "$val¦ue"';
+      const body = `local value=\${1}; print "$val¦ue"`;
 
       const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
 
@@ -459,7 +459,7 @@ describe('zHover', () => {
     });
 
     test('別名の波括弧参照へ説明を返す', () => {
-      const body = 'local value=$1; print "${val¦ue}"';
+      const body = `local value=$1; print "\${val¦ue}"`;
 
       const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
 

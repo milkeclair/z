@@ -20,7 +20,7 @@ describe('Parser.parse', () => {
     });
 
     test('parameter expansion内の#はfileのcommentにしない', () => {
-      const result = parse('local line_count=${#lines[@]}\nstr=${str##[[:space:]]##}\n');
+      const result = parse(`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`);
 
       expect(result.ast.comments).toEqual([]);
     });

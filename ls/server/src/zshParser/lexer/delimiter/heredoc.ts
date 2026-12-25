@@ -200,11 +200,15 @@ function readDelimiterCharacter(
     return { ...flushDelimiter(state), index: index + 2, quote: 'ansi', quoted: true };
   }
 
-  if (quote === 'ansi' && char === '\\') return readAnsiDelimiterEscape(raw, state);
+  if (quote === 'ansi' && char === '\\') {
+    return readAnsiDelimiterEscape(raw, state);
+  }
 
   const current = flushDelimiter(state);
 
-  if (char === '\\' && quote !== "'") return readDelimiterBackslash(raw, current);
+  if (char === '\\' && quote !== "'") {
+    return readDelimiterBackslash(raw, current);
+  }
 
   if (quote && char === (quote === 'ansi' ? "'" : quote)) {
     return {

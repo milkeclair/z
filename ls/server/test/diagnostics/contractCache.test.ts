@@ -13,14 +13,14 @@ import type { DiagnosticSnapshot } from '../../src/diagnostics/snapshot';
 import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
 import type { FunctionSnapshot } from '../../src/refreshFunctions/main';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createIOState } from '../../src/util/ioState';
+import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
 
 const shellRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-contract-shell-'));
 
-const environmentReference = createIOState<ShellEnvironment>(emptyShellEnvironment());
+const environmentReference = createIoState<ShellEnvironment>(emptyShellEnvironment());
 
 beforeAll(async () => {
   fs.writeFileSync(path.join(shellRoot, '.zshrc'), '');

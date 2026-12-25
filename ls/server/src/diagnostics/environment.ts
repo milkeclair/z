@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { produce } from '../util/collections';
-import { createIOState } from '../util/ioState';
+import { createIoState } from '../util/ioState';
 import { again, done, loop } from '../util/loop';
 
 export type ShellEnvironment =
@@ -27,12 +27,12 @@ const QUERY = [
   'builtin zmodload zsh/parameter || exit 1',
   'builtin rehash',
   "builtin printf '__ZLS_ENV_V1__\\0'",
-  'for zlsName in "${(@k)commands}"; do builtin printf "command\\0%s\\0" "$zlsName"; done',
-  'for zlsName in "${(@k)builtins}"; do builtin printf "builtin\\0%s\\0" "$zlsName"; done',
-  'for zlsName in "${(@k)aliases}"; do builtin printf "alias\\0%s\\0" "$zlsName"; done',
-  'for zlsName in "${(@k)galiases}"; do builtin printf "global-alias\\0%s\\0" "$zlsName"; done',
-  'for zlsName in "${(@k)saliases}"; do builtin printf "suffix-alias\\0%s\\0" "$zlsName"; done',
-  'for zlsName in "${(@k)functions}"; do builtin printf "function\\0%s\\0" "$zlsName"; done',
+  `for zlsName in "\${(@k)commands}"; do builtin printf "command\\0%s\\0" "$zlsName"; done`,
+  `for zlsName in "\${(@k)builtins}"; do builtin printf "builtin\\0%s\\0" "$zlsName"; done`,
+  `for zlsName in "\${(@k)aliases}"; do builtin printf "alias\\0%s\\0" "$zlsName"; done`,
+  `for zlsName in "\${(@k)galiases}"; do builtin printf "global-alias\\0%s\\0" "$zlsName"; done`,
+  `for zlsName in "\${(@k)saliases}"; do builtin printf "suffix-alias\\0%s\\0" "$zlsName"; done`,
+  `for zlsName in "\${(@k)functions}"; do builtin printf "function\\0%s\\0" "$zlsName"; done`,
   'if [[ -o POSIX_BUILTINS ]]; then builtin printf "option\\0command-builtins\\0"; fi',
   "builtin printf '__ZLS_ENV_END__\\0'",
 ].join('\n');
@@ -91,7 +91,9 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
       }
 
       const name = words[index + 1];
-      if (!name) return done(undefined);
+      if (!name) {
+        return done(undefined);
+      }
 
       if (kind === 'option' && name === 'command-builtins') {
         draft.commandBuiltins = true;
@@ -100,7 +102,9 @@ export function parseShellEnvironment(output: string): ShellEnvironment {
       }
 
       const table = Object.hasOwn(TABLE_NAMES, kind) ? TABLE_NAMES[kind] : undefined;
-      if (!table) return done(undefined);
+      if (!table) {
+        return done(undefined);
+      }
 
       draft.tables[table].add(name);
 
@@ -134,7 +138,7 @@ export function readShellEnvironment({
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
     });
-    const state = createIOState<ProbeState>({ bytes: 0, settled: false, output: [] });
+    const state = createIoState<ProbeState>({ bytes: 0, settled: false, output: [] });
 
     function stop(): void {
       if (!child.pid) {

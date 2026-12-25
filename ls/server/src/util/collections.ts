@@ -98,7 +98,9 @@ function* prefix<Value>(
   keep: (value: Value) => boolean,
 ): Generator<Value> {
   for (const value of values) {
-    if (!keep(value)) return;
+    if (!keep(value)) {
+      return;
+    }
     yield value;
   }
 }

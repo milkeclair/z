@@ -185,7 +185,9 @@ export function refreshDiagnosticSnapshot({
       const cached = previous.files.get(uri);
       const current = facts.get(uri);
 
-      if (!current) return [];
+      if (!current) {
+        return [];
+      }
 
       if (
         cached &&

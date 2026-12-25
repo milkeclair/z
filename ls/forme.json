@@ -16,25 +16,13 @@
       "boundaries": {
         "server/src/zshParser/lexer/tokenize": {
           "kind": "unit",
-          "entry": [
-            "tokenize"
-          ],
           "why": "字句状態と個別readerを集約し、トークン列の生成を一つの入口にするため。"
         },
         "server/src/zshParser/parser/word": {
-          "kind": "unit",
           "entry": [
-            "createWordNode",
-            "createWordNodeFromWordSlice"
+            "createWordNode"
           ],
           "why": "単語とその部分構文を解析して共通のWordNodeへ変換するため。"
-        },
-        "server/src/zshParser/parser/command": {
-          "kind": "unit",
-          "entry": [
-            "parseCommand"
-          ],
-          "why": "コマンドの種類ごとの解析器を集約し、構文に適した解析へ委譲するため。"
         },
         "server/src/zshHydrator": {
           "kind": "unit",
@@ -43,8 +31,14 @@
             "refreshZshHydrator"
           ],
           "why": "構文解析の結果に文書情報を付加し、ファイル単位・プロジェクト単位の索引を構築するため。"
+        },
+        "server/src/zshParser/parser/command": {
+          "why": "コマンドの種類ごとの解析器を集約し、構文に適した解析へ委譲するため。"
         }
-      }
+      },
+      "public": [
+        "server/src/util/ioState.ts"
+      ]
     }
   }
 }

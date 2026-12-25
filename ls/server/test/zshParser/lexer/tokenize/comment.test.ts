@@ -49,7 +49,7 @@ describe('Lexer.tokenize', () => {
 
     test('parameter expansion内のハッシュはcommentにしない', () => {
       expect(
-        tokenSummaries('echo ${#items[@]} && return 1').map((token) => ({
+        tokenSummaries(`echo \${#items[@]} && return 1`).map((token) => ({
           kind: token.kind,
           value: token.value,
           operatorKind: token.operatorKind,

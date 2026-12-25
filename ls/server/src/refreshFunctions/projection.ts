@@ -51,9 +51,15 @@ export function projectFileFunctions(entry: ZshFileHydration): FunctionProjectio
       .toReversed()
       .map(legacyArgument)
       .toSorted((left, right) => {
-        if (left.isNamed && right.isNamed) return 0;
-        if (left.isNamed) return 1;
-        if (right.isNamed) return -1;
+        if (left.isNamed && right.isNamed) {
+          return 0;
+        }
+        if (left.isNamed) {
+          return 1;
+        }
+        if (right.isNamed) {
+          return -1;
+        }
         return left.position - right.position;
       });
     const view = legacyDocumentation(documentation);

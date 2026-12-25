@@ -228,7 +228,7 @@ describe('zSignatureHelp', () => {
     });
 
     test('動的な引数名を静的な名前へ対応付けない', () => {
-      const source = 'greet "${key}=val¦ue"';
+      const source = `greet "\${key}=val¦ue"`;
       const index = 0;
 
       const request = createLanguageFeatureRequest(source);
@@ -242,7 +242,7 @@ describe('zSignatureHelp', () => {
     });
 
     test('途中に展開がある引数名を対応付けない', () => {
-      const source = 'greet "tw${key}=val¦ue"';
+      const source = `greet "tw\${key}=val¦ue"`;
       const index = 0;
 
       const request = createLanguageFeatureRequest(source);

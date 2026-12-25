@@ -56,11 +56,17 @@ function parseNamedArg(line: string): FuncArg | null {
 
 function sortArgs(args: readonly FuncArg[]): FuncArg[] {
   return args.toSorted((left, right) => {
-    if (left.isNamed && right.isNamed) return 0;
+    if (left.isNamed && right.isNamed) {
+      return 0;
+    }
 
-    if (left.isNamed) return 1;
+    if (left.isNamed) {
+      return 1;
+    }
 
-    if (right.isNamed) return -1;
+    if (right.isNamed) {
+      return -1;
+    }
 
     return left.position - right.position;
   });

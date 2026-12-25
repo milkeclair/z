@@ -16,7 +16,7 @@ import {
   RegistrationRequest,
   ShutdownRequest,
 } from 'vscode-languageserver/node';
-import { createIOState } from '../../src/util/ioState';
+import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 type LspClientOptions = {
@@ -72,7 +72,7 @@ export function createLspClient({
       env,
     },
   );
-  const trace = createIOState<{
+  const trace = createIoState<{
     readonly stderr: string;
     readonly registrations: readonly string[];
     readonly refreshRequests: readonly string[];

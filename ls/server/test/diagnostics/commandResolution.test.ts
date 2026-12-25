@@ -9,14 +9,14 @@ import { emptyShellEnvironment, readShellEnvironment } from '../../src/diagnosti
 import { validateTextDocument } from '../../src/diagnostics/main';
 import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createIOState } from '../../src/util/ioState';
+import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
 
 const environmentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-shell-'));
 
-const environmentReference = createIOState<ShellEnvironment>(emptyShellEnvironment());
+const environmentReference = createIoState<ShellEnvironment>(emptyShellEnvironment());
 
 beforeAll(async () => {
   fs.writeFileSync(

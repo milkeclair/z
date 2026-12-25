@@ -6,7 +6,7 @@ import type { DiagnosticSnapshot } from '../diagnostics/snapshot';
 import { createDiagnosticSnapshot } from '../diagnostics/snapshot';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { createFunctionSnapshot } from '../refreshFunctions/main';
-import type { IOState } from '../util/ioState';
+import type { IoState } from '../util/ioState';
 import type { TextDocument, TextDocuments } from '../vscode_type';
 
 export type ServerState = {
@@ -29,7 +29,7 @@ export type ServerState = {
 export type ServerContext = {
   readonly connection: Connection;
   readonly documents: TextDocuments<TextDocument>;
-  readonly state: IOState<ServerState>;
+  readonly state: IoState<ServerState>;
 };
 
 export function createServerState(): ServerState {

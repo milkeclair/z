@@ -2,7 +2,7 @@ import { flushAnalysis } from './server/analysis';
 import { registerServerLifecycle } from './server/lifecycle';
 import { registerLanguageFeatures } from './server/providers';
 import { createServerState, type ServerContext } from './server/state';
-import { createIOState } from './util/ioState';
+import { createIoState } from './util/ioState';
 import { createConnection, ProposedFeatures, TextDocument, TextDocuments } from './vscode_type';
 
 function currentLanguageState(context: ServerContext) {
@@ -18,7 +18,7 @@ function startServer(): void {
   const context: ServerContext = {
     connection,
     documents,
-    state: createIOState(createServerState()),
+    state: createIoState(createServerState()),
   };
 
   registerServerLifecycle(context);

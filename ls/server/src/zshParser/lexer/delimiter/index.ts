@@ -374,9 +374,13 @@ function readShellWord(text: string, progress: Progress, frame: Frame): Delimite
 function readDelimiterStep(text: string, mode: DelimiterMode, progress: Progress): DelimiterStep {
   const frame = progress.frames?.value;
 
-  if (!frame) return done(Math.min(progress.index, text.length));
+  if (!frame) {
+    return done(Math.min(progress.index, text.length));
+  }
 
-  if (progress.index >= text.length) return done(null);
+  if (progress.index >= text.length) {
+    return done(null);
+  }
 
   return (
     readQuoteBoundary(text, progress, frame) ??

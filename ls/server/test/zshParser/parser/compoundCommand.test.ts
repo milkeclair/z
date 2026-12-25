@@ -386,7 +386,7 @@ describe('Parser.parse', () => {
     });
 
     test('算術forのヘッダ内でcomment化した文字列があってもdoneまで読む', () => {
-      const result = parse('for (( i=1; i<=${#str}; i++ )); do\n  echo $i\ndone\n');
+      const result = parse(`for (( i=1; i<=\${#str}; i++ )); do\n  echo $i\ndone\n`);
       const command = commandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
