@@ -11,7 +11,7 @@ import {
 } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { DiagnosticSeverity } from '../vscode_type';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { AnalysisDiagnostics, ZshFileHydration } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
 import type {
   AstNode,
@@ -202,7 +202,7 @@ function collectDeclarations(command: SimpleCommandNode, sets: DeclarationSets):
 }
 
 function scopeUsage(
-  file: ZshFileHydration,
+  diagnostics: AnalysisDiagnostics,
   definition: FunctionDefinitionNode,
   depth: number,
 ): Usage {
@@ -212,7 +212,7 @@ function scopeUsage(
     positions: makeSet(),
     names: makeSet(),
     all: false,
-    uncertain: file.diagnostics.parser.length > 0 || file.diagnostics.lexer.length > 0,
+    uncertain: diagnostics.parser.length > 0 || diagnostics.lexer.length > 0,
   };
 }
 
@@ -255,7 +255,7 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
 }
 
 function enterFunctionScope(
-  file: ZshFileHydration,
+  diagnostics: AnalysisDiagnostics,
   previous: FactsProgress,
   node: AstNode,
   depth: number,
@@ -270,7 +270,7 @@ function enterFunctionScope(
       ? {
           ...previous,
           active: appendItems(active, { definition: node, depth }),
-          usages: setEntry(previous.usages, node, scopeUsage(file, node, depth)),
+          usages: setEntry(previous.usages, node, scopeUsage(diagnostics, node, depth)),
         }
       : { ...previous, active };
 
@@ -300,7 +300,7 @@ function collectNodeFacts(
   node: AstNode,
   depth: number,
 ): FactsProgress {
-  const scoped = enterFunctionScope(file, previous, node, depth);
+  const scoped = enterFunctionScope(file.diagnostics, previous, node, depth);
 
   const current = scoped.active.at(-1);
   const declared: FactsProgress =

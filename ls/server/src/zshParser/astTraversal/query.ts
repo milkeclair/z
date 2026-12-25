@@ -11,14 +11,9 @@ import type {
   ProcessSubstitutionNode,
   RedirectNode,
 } from '../ast';
+import type { SourceRange } from '../source/location';
 import { type ChildCursor, syntaxChildCursor } from './children';
 import { findAll } from './findAll';
-
-type TraversalFrame = {
-  readonly node: AstNode;
-  readonly children: ChildCursor | null;
-  readonly depth: number;
-};
 
 type DocContext = {
   readonly docBlock: DocBlockNode;
@@ -55,16 +50,13 @@ export function createQueryContext(
   return { file, documentationByOffset: new Map(entries) };
 }
 
-function commentAt(file: FileNode, offset: number): CommentNode | null {
+function commentAt(comments: readonly CommentNode[], offset: number): CommentNode | null {
   if (!Number.isSafeInteger(offset)) {
     return null;
   }
 
-  const index = lowerBound(
-    file.comments.length,
-    (index) => file.comments[index].range.end.offset <= offset,
-  );
-  const comment = file.comments[index];
+  const index = lowerBound(comments.length, (index) => comments[index].range.end.offset <= offset);
+  const comment = comments[index];
 
   return comment && comment.range.start.offset <= offset ? comment : null;
 }
@@ -88,13 +80,20 @@ type PositionScore = {
   readonly end: number;
 };
 
-type PositionFrame = TraversalFrame & {
-  readonly parent: PositionFrame | null;
+type PositionRank = {
   readonly score: PositionScore;
+  readonly depth: number;
 };
 
-function contains(node: AstNode, offset: number): boolean {
-  return node.range.start.offset <= offset && offset < node.range.end.offset;
+type PositionFrame = {
+  readonly node: AstNode;
+  readonly children: ChildCursor | null;
+  readonly parent: PositionFrame | null;
+  readonly rank: PositionRank;
+};
+
+function contains(range: SourceRange, offset: number): boolean {
+  return range.start.offset <= offset && offset < range.end.offset;
 }
 
 function ownedSpan(start: number, end: number, offset: number): PositionScore | null {
@@ -229,7 +228,7 @@ function positionScore(node: AstNode, offset: number): PositionScore {
   return exhaustive;
 }
 
-function betterPosition(candidate: PositionFrame, best: PositionFrame): boolean {
+function betterPosition(candidate: PositionRank, best: PositionRank): boolean {
   if (candidate.score.owned !== best.score.owned) {
     return candidate.score.owned;
   }
@@ -248,15 +247,17 @@ function childPositionFrame(parent: PositionFrame, node: AstNode, offset: number
   const score = positionScore(node, offset);
   const inherited =
     !score.owned &&
-    parent.score.owned &&
-    score.start === parent.score.start &&
-    score.end === parent.score.end;
+    parent.rank.score.owned &&
+    score.start === parent.rank.score.start &&
+    score.end === parent.rank.score.end;
   const child: PositionFrame = {
     node: node,
     children: syntaxChildCursor(node),
-    depth: parent.depth + 1,
     parent,
-    score: inherited ? { ...score, owned: true } : score,
+    rank: {
+      depth: parent.rank.depth + 1,
+      score: inherited ? { ...score, owned: true } : score,
+    },
   };
 
   return child;
@@ -266,9 +267,8 @@ function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
   const first: PositionFrame = {
     node: file,
     children: syntaxChildCursor(file),
-    depth: 0,
     parent: null,
-    score: positionScore(file, offset),
+    rank: { depth: 0, score: positionScore(file, offset) },
   };
   const initial: {
     readonly stack: Stack<PositionFrame> | null;
@@ -294,7 +294,7 @@ function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
     const advanced = { ...parent, children: candidate.tail() };
     const remaining = pushStack(advanced, stack.next);
 
-    if (!contains(candidate.node, offset)) {
+    if (!contains(candidate.node.range, offset)) {
       return again({ ...progress, stack: remaining });
     }
 
@@ -302,7 +302,7 @@ function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
 
     return again({
       stack: pushStack(child, remaining),
-      best: betterPosition(child, progress.best) ? child : progress.best,
+      best: betterPosition(child.rank, progress.best.rank) ? child : progress.best,
     });
   });
 
@@ -335,7 +335,7 @@ export function locate(query: QueryContext, offset: number): AstLocation | null 
     return { kind: 'syntax', node: file.eof, path: [file, file.eof] };
   }
 
-  const comment = commentAt(file, offset);
+  const comment = commentAt(file.comments, offset);
 
   if (comment) {
     const context = query.documentationByOffset.get(comment.range.start.offset);
@@ -348,7 +348,7 @@ export function locate(query: QueryContext, offset: number): AstLocation | null 
     };
   }
 
-  if (!contains(file, offset)) {
+  if (!contains(file.range, offset)) {
     return null;
   }
 
