@@ -2,6 +2,7 @@ import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../util/stack';
 import type { FunctionParameter } from '../../zshHydrator';
 import type {
+  AstKind,
   AstNode,
   FunctionDefinitionNode,
   SimpleCommandNode,
@@ -82,7 +83,7 @@ function commandArgument({
   return argumentByName(context.parameters, name);
 }
 
-function establishesScope(kind: AstNode['kind']): boolean {
+function establishesScope(kind: AstKind): boolean {
   return (
     kind === 'list' ||
     kind === 'subshellCommand' ||

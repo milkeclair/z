@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
-import type { AstNode, AstNodeByKind, FileNode } from '../ast';
+import type { AstKind, AstNode, AstNodeOf, FileNode } from '../ast';
 import type { ChildCursor } from './childCursor';
 import { relatedChildCursor } from './children';
 import { isNodeKind } from './kind';
@@ -13,9 +13,8 @@ type Frame = {
 };
 
 type AstTransform = (node: AstNode) => AstNode;
-type AstKind = AstNode['kind'];
 type SyntaxTransforms = {
-  readonly [Kind in AstKind]?: (node: AstNodeByKind[Kind]) => AstNodeByKind[Kind];
+  readonly [Kind in AstKind]?: (node: AstNodeOf<Kind>) => AstNodeOf<Kind>;
 };
 
 type MapPlan = {
@@ -88,9 +87,9 @@ function completeNode({
 
 /** 種別を指定した変換は対応する型だけを受け取り、未指定の種別は元の構文を保持する。 */
 function transformNode<Kind extends AstKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+  node: AstNodeOf<Kind> & { readonly kind: Kind },
   transform: MapPlan['transform'],
-): AstNodeByKind[Kind] {
+): AstNodeOf<Kind> {
   const transformed =
     typeof transform === 'function' ? transform(node) : (transform[node.kind]?.(node) ?? node);
 

@@ -77,7 +77,12 @@ export type AstNode =
   | UnknownNode
   | EofNode;
 
-/** 判別可能な構文ノードのkindから、対応する実際の構造を参照する。 */
-export type AstNodeByKind = {
-  readonly [Kind in AstNode['kind']]: Extract<AstNode, { readonly kind: Kind }>;
+/** ASTに含まれる構文ノードの判別子。 */
+export type AstKind = AstNode['kind'];
+
+type NodeKindMap = {
+  readonly [Kind in AstKind]: Extract<AstNode, { readonly kind: Kind }>;
 };
+
+/** 構文ノードのkindから、対応する構造を参照する。 */
+export type AstNodeOf<Kind extends AstKind> = NodeKindMap[Kind];

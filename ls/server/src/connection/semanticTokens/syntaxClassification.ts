@@ -1,7 +1,7 @@
 import { readDecimal } from '../../zshGrammar/decimal';
 import type {
-  AstNode,
-  AstNodeByKind,
+  AstKind,
+  AstNodeOf,
   CompoundCommandNode,
   DelimiterRanges,
   FunctionDefinitionNode,
@@ -56,9 +56,8 @@ function keywordSpan({ range }: Located): readonly Classified[] {
   return [{ range, type: 'keyword', priority: priorities.keyword }];
 }
 
-type SyntaxKind = AstNode['kind'];
 type SyntaxClassifiers = {
-  readonly [Kind in SyntaxKind]?: (node: AstNodeByKind[Kind]) => readonly Classified[];
+  readonly [Kind in AstKind]?: (node: AstNodeOf<Kind>) => readonly Classified[];
 };
 
 /** 構文種別ごとに分類対象の範囲を明示する。それ以外の構文には分類を付加しない。 */
@@ -85,8 +84,8 @@ const classifiers: SyntaxClassifiers = {
 };
 
 /** ASTの意味に従って論理範囲を分類する。物理位置や描画制限には依存しない。 */
-export function classifySyntax<Kind extends SyntaxKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+export function classifySyntax<Kind extends AstKind>(
+  node: AstNodeOf<Kind> & { readonly kind: Kind },
 ): readonly Classified[] {
   return classifiers[node.kind]?.(node) ?? [];
 }

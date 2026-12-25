@@ -40,7 +40,7 @@ export type { UnknownNode } from './common/unknown';
 export type { CommentNode } from './documentation/comment';
 export type { DocBlockNode } from './documentation/docBlock';
 export type { FileNode } from './file';
-export type { AstNode, AstNodeByKind } from './node';
+export type { AstKind, AstNode, AstNodeOf } from './node';
 export type { HereDocumentNode, RedirectNode } from './redirect';
 export type { ListNode } from './sequence/list';
 export type { ListItemNode, ListTerminatorNode, ListTerminatorType } from './sequence/listItem';

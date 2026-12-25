@@ -1,6 +1,7 @@
 import type {
+  AstKind,
   AstNode,
-  AstNodeByKind,
+  AstNodeOf,
   CommandSubstitutionNode,
   ForCommandNode,
   ForeachCommandNode,
@@ -70,7 +71,7 @@ function noChildren(): null {
 }
 
 type ChildReaders = {
-  readonly [Kind in keyof AstNodeByKind]: (node: AstNodeByKind[Kind]) => ChildCursor | null;
+  readonly [Kind in AstKind]: (node: AstNodeOf<Kind>) => ChildCursor | null;
 };
 
 /** 構文が所有する子だけを原文の出現順で読み取る。 */
@@ -166,14 +167,14 @@ const relatedReaders: Partial<ChildReaders> = {
   },
 };
 
-export function syntaxChildCursor<Kind extends keyof AstNodeByKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+export function syntaxChildCursor<Kind extends AstKind>(
+  node: AstNodeOf<Kind> & { readonly kind: Kind },
 ): ChildCursor | null {
   return syntaxReaders[node.kind](node);
 }
 
-export function relatedChildCursor<Kind extends keyof AstNodeByKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+export function relatedChildCursor<Kind extends AstKind>(
+  node: AstNodeOf<Kind> & { readonly kind: Kind },
 ): ChildCursor | null {
   const syntax = syntaxChildCursor<Kind>(node);
   const readRelated = relatedReaders[node.kind];

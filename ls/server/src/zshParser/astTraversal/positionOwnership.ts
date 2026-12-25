@@ -1,6 +1,6 @@
 import type {
-  AstNode,
-  AstNodeByKind,
+  AstKind,
+  AstNodeOf,
   CommandSubstitutionNode,
   CompoundCommandNode,
   DelimiterRanges,
@@ -94,12 +94,8 @@ function compoundScore(
   return keywordScore(node.outerSyntax, offset);
 }
 
-type SyntaxKind = AstNode['kind'];
 type OwnershipScorers = {
-  readonly [Kind in SyntaxKind]: (
-    node: AstNodeByKind[Kind],
-    offset: number,
-  ) => PositionScore | null;
+  readonly [Kind in AstKind]: (node: AstNodeOf<Kind>, offset: number) => PositionScore | null;
 };
 
 /** 各構文が自ら所有する範囲を明示する。未選択の範囲には構文全体の候補を使う。 */
@@ -156,8 +152,8 @@ const ownedScores: OwnershipScorers = {
   arithmeticExpansion: wholeRange,
 };
 
-export function positionScore<Kind extends SyntaxKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+export function positionScore<Kind extends AstKind>(
+  node: AstNodeOf<Kind> & { readonly kind: Kind },
   offset: number,
 ): PositionScore {
   return (

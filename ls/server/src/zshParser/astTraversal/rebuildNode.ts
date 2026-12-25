@@ -1,4 +1,4 @@
-import type { AssignNode, AstNode, AstNodeByKind, PipelineNode, RedirectNode } from '../ast';
+import type { AssignNode, AstKind, AstNode, AstNodeOf, PipelineNode, RedirectNode } from '../ast';
 import type { ChildMapper, NodeRebuilders } from './mapping';
 import { commandRebuilders } from './rebuildCommand';
 
@@ -105,9 +105,9 @@ const rebuilders: NodeRebuilders = {
   arithmeticExpansion: unchanged,
 };
 
-export function rebuildNode<Kind extends keyof AstNodeByKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+export function rebuildNode<Kind extends AstKind>(
+  node: AstNodeOf<Kind> & { readonly kind: Kind },
   mapChild: ChildMapper,
-): AstNodeByKind[Kind] {
+): AstNodeOf<Kind> {
   return rebuilders[node.kind](node, mapChild);
 }
