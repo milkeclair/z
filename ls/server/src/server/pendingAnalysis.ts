@@ -1,19 +1,35 @@
+export type AnalysisScope =
+  | { readonly kind: 'full' }
+  | { readonly kind: 'incremental'; readonly changedPaths: readonly string[] };
+
 export type PendingAnalysis = {
   readonly since: number;
-  readonly changedPaths: readonly string[] | undefined;
+  readonly scope: AnalysisScope;
 };
+
+type AnalysisRequest = {
+  readonly scope: AnalysisScope;
+  readonly now: number;
+};
+
+function mergeScopes(previous: AnalysisScope | undefined, requested: AnalysisScope): AnalysisScope {
+  if (requested.kind === 'full' || previous?.kind === 'full') {
+    return { kind: 'full' };
+  }
+
+  return {
+    kind: 'incremental',
+    changedPaths: [...new Set([...(previous?.changedPaths ?? []), ...requested.changedPaths])],
+  };
+}
 
 export function queueAnalysis(
   previous: PendingAnalysis | null,
-  changedPaths: readonly string[] | undefined,
-  now: number,
+  request: AnalysisRequest,
 ): PendingAnalysis {
   return {
-    since: previous?.since ?? now,
-    changedPaths:
-      changedPaths === undefined || (previous && previous.changedPaths === undefined)
-        ? undefined
-        : [...new Set([...(previous?.changedPaths ?? []), ...changedPaths])],
+    since: previous?.since ?? request.now,
+    scope: mergeScopes(previous?.scope, request.scope),
   };
 }
 

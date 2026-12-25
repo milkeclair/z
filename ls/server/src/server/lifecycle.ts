@@ -134,7 +134,9 @@ export function registerServerLifecycle(context: ServerContext): void {
       params.changes.map((change) => change.uri),
     ),
   );
-  documents.onDidChangeContent(() => scheduleAnalysis(context, []));
+  documents.onDidChangeContent(() =>
+    scheduleAnalysis(context, { kind: 'incremental', changedPaths: [] }),
+  );
   documents.onDidSave((event) => synchronizeDocument(context, event.document.uri));
   documents.onDidClose((event) => synchronizeDocument(context, event.document.uri));
 }
