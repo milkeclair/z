@@ -4,7 +4,7 @@ import { tokenSummaries } from './helper';
 describe('Lexer.tokenize', () => {
   describe('改行を読み取る場合', () => {
     test('LFをnewlineトークンとして読む', () => {
-      const newline = tokenSummaries('a\nb').find((token) => token.kind === 'newline');
+      const newline = tokenSummaries('a\nb')[1];
 
       expect(newline).toEqual({
         kind: 'newline',
@@ -21,7 +21,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('CRLFを1つのnewlineトークンとして読む', () => {
-      const newline = tokenSummaries('a\r\nb').find((token) => token.kind === 'newline');
+      const newline = tokenSummaries('a\r\nb')[1];
 
       expect(newline).toEqual({
         kind: 'newline',
@@ -38,7 +38,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('CRをnewlineトークンとして読む', () => {
-      const newline = tokenSummaries('a\rb').find((token) => token.kind === 'newline');
+      const newline = tokenSummaries('a\rb')[1];
 
       expect(newline).toEqual({
         kind: 'newline',

@@ -4,24 +4,14 @@ import { tokenSummaries } from './helper';
 describe('Lexer.tokenize', () => {
   describe('コメントを読み取る場合', () => {
     test('行頭のハッシュからcommentトークンを読む', () => {
-      expect(
-        tokenSummaries('# top').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-        })),
-      ).toEqual([
+      expect(tokenSummaries('# top')).toMatchObject([
         { kind: 'comment', value: '# top' },
         { kind: 'eof', value: '' },
       ]);
     });
 
     test('水平空白の後のハッシュからcommentトークンを読む', () => {
-      expect(
-        tokenSummaries('echo foo # comment').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-        })),
-      ).toEqual([
+      expect(tokenSummaries('echo foo # comment')).toMatchObject([
         { kind: 'word', value: 'echo' },
         { kind: 'whitespace', value: ' ' },
         { kind: 'word', value: 'foo' },
@@ -32,12 +22,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('commentは改行の手前で止まる', () => {
-      expect(
-        tokenSummaries('foo#bar # baz\nx').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-        })),
-      ).toEqual([
+      expect(tokenSummaries('foo#bar # baz\nx')).toMatchObject([
         { kind: 'word', value: 'foo#bar' },
         { kind: 'whitespace', value: ' ' },
         { kind: 'comment', value: '# baz' },
@@ -48,13 +33,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('parameter expansion内のハッシュはcommentにしない', () => {
-      expect(
-        tokenSummaries(`echo \${#items[@]} && return 1`).map((token) => ({
-          kind: token.kind,
-          value: token.value,
-          operatorKind: token.operatorKind,
-        })),
-      ).toEqual([
+      expect(tokenSummaries(`echo \${#items[@]} && return 1`)).toMatchObject([
         { kind: 'word', value: 'echo', operatorKind: null },
         { kind: 'whitespace', value: ' ', operatorKind: null },
         { kind: 'word', value: '$', operatorKind: null },
