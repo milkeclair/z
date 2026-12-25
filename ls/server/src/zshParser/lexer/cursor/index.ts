@@ -16,7 +16,6 @@ type AdvanceResult = {
 type AdvanceState = {
   readonly cursor: Cursor;
   readonly remaining: number;
-  readonly accumulatedText: string;
 };
 
 export function createCursor(text: string): Cursor {
@@ -60,23 +59,26 @@ function advanceStep(state: AdvanceState): AdvanceState {
   return {
     cursor: advanceOne(state.cursor, char),
     remaining: state.remaining - 1,
-    accumulatedText: state.accumulatedText + char,
   };
 }
 
-export function advance(cursor: Cursor, length = 1): AdvanceResult {
-  const result = scan({
-    state: {
-      cursor,
-      remaining: length,
-      accumulatedText: SpecialCharacters.empty,
-    },
+export function advanceCursor(cursor: Cursor, length = 1): Cursor {
+  if (length === 1) {
+    return eof(cursor) ? cursor : advanceOne(cursor, current(cursor));
+  }
+
+  return scan({
+    state: { cursor, remaining: length },
     done: advanceDone,
     step: advanceStep,
-  });
+  }).cursor;
+}
+
+export function advance(cursor: Cursor, length = 1): AdvanceResult {
+  const end = advanceCursor(cursor, length);
 
   return {
-    value: result.accumulatedText,
-    cursor: result.cursor,
+    value: cursor.text.slice(cursor.position.offset, end.position.offset),
+    cursor: end,
   };
 }

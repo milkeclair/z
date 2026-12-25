@@ -1,43 +1,34 @@
 import { delimitedEnd } from '../../../../../zshGrammar/delimiters';
 import type { Cursor } from '../../../cursor';
-import { advance, current, startsWith } from '../../../cursor';
+import { advanceCursor, current, startsWith } from '../../../cursor';
 import type { ReadResult } from '../result';
-import type { QuoteDefinition, QuoteReadKind } from './definition';
-import {
-  BacktickQuoteDefinition,
-  DollarSingleQuoteDefinition,
-  DoubleQuoteDefinition,
-  SingleQuoteDefinition,
-} from './definition';
 
-type QuotedValue = {
-  readonly text: string;
+type QuoteReadKind = 'single' | 'double' | 'dollarSingle' | 'backtick';
+
+type QuoteReadValue = {
   readonly closed: boolean;
-};
-
-type QuoteReadValue = QuotedValue & {
   readonly quoteKind: QuoteReadKind;
 };
 
-function readQuoted(cursor: Cursor, definition: QuoteDefinition): ReadResult<QuoteReadValue> {
-  const end = delimitedEnd(cursor.text, cursor.position.offset, definition.quoteKind);
-  const result = advance(cursor, (end ?? cursor.text.length) - cursor.position.offset);
+function readQuoted(cursor: Cursor, quoteKind: QuoteReadKind): ReadResult<QuoteReadValue> {
+  const end = delimitedEnd(cursor.text, cursor.position.offset, quoteKind);
+  const nextCursor = advanceCursor(cursor, (end ?? cursor.text.length) - cursor.position.offset);
 
   return {
-    value: { text: result.value, closed: end !== null, quoteKind: definition.quoteKind },
-    cursor: result.cursor,
+    value: { closed: end !== null, quoteKind },
+    cursor: nextCursor,
   };
 }
 
 export function readQuote(cursor: Cursor): ReadResult<QuoteReadValue> | null {
-  if (current(cursor) === BacktickQuoteDefinition.start) {
-    return readQuoted(cursor, BacktickQuoteDefinition);
-  } else if (startsWith(cursor, DollarSingleQuoteDefinition.start)) {
-    return readQuoted(cursor, DollarSingleQuoteDefinition);
-  } else if (current(cursor) === SingleQuoteDefinition.start) {
-    return readQuoted(cursor, SingleQuoteDefinition);
-  } else if (current(cursor) === DoubleQuoteDefinition.start) {
-    return readQuoted(cursor, DoubleQuoteDefinition);
+  if (current(cursor) === '`') {
+    return readQuoted(cursor, 'backtick');
+  } else if (startsWith(cursor, "$'")) {
+    return readQuoted(cursor, 'dollarSingle');
+  } else if (current(cursor) === "'") {
+    return readQuoted(cursor, 'single');
+  } else if (current(cursor) === '"') {
+    return readQuoted(cursor, 'double');
   } else {
     return null;
   }

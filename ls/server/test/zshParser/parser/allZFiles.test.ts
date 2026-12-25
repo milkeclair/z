@@ -20,17 +20,25 @@ describe('Parser.parse', () => {
     });
 
     test('全ファイルのtoken・座標・raw・構造・共有参照が一致する', () => {
-      for (const file of files) {
+      const failures = files.flatMap((file) => {
         const sourceFile = resolve(repoRoot, file);
         const input = readFileSync(sourceFile, 'utf8');
 
         const lexed = Lexer.tokenize(input, { sourceFile });
         const parsed = Parser.parse(lexed.tokens, { sourceFile, path: sourceFile });
 
-        expect.soft(lexed.diagnostics, file).toEqual([]);
-        expect.soft(parsed.diagnostics, file).toEqual([]);
-        expect.soft(astContractViolations(parsed.ast, parsed.tokens, input), file).toEqual([]);
-      }
+        return [
+          ...lexed.diagnostics.map((diagnostic) => ({ file, phase: 'lexer', diagnostic })),
+          ...parsed.diagnostics.map((diagnostic) => ({ file, phase: 'parser', diagnostic })),
+          ...astContractViolations(parsed.ast, parsed.tokens, input).map((diagnostic) => ({
+            file,
+            phase: 'contract',
+            diagnostic,
+          })),
+        ];
+      });
+
+      expect(failures).toEqual([]);
     });
   });
 });

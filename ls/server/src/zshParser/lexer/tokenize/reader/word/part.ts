@@ -2,10 +2,9 @@ import type { SourcePosition } from '../../../../source/location';
 import { mergeQuoteKinds } from '../../../../token/quoteKind';
 import { SpecialCharacters } from '../../../character';
 import type { Cursor } from '../../../cursor';
-import { advance, current, eof, position } from '../../../cursor';
+import { advanceCursor, current, eof, position } from '../../../cursor';
 import { readQuote } from '../quote';
 import { createUnclosedQuoteDiagnostic } from './diagnostic';
-import { readBackslash } from './escape';
 import type { WordState } from './state';
 
 function readQuotedPart({
@@ -21,7 +20,6 @@ function readQuotedPart({
 }): WordState {
   const nextState: WordState = {
     cursor: quotedPart.cursor,
-    accumulatedText: state.accumulatedText + quotedPart.value.text,
     quoteKind: mergeQuoteKinds(state.quoteKind, quotedPart.value.quoteKind),
     diagnostics: state.diagnostics,
   };
@@ -72,20 +70,16 @@ export function readWordStep({
       quotedPart,
     });
   } else if (current(state.cursor) === SpecialCharacters.backslash) {
-    const result = readBackslash(state.cursor);
+    const escapeWidth = 2;
 
     return {
-      cursor: result.cursor,
-      accumulatedText: state.accumulatedText + result.value,
+      cursor: advanceCursor(state.cursor, escapeWidth),
       quoteKind: mergeQuoteKinds(state.quoteKind, 'backslash'),
       diagnostics: state.diagnostics,
     };
   } else {
-    const result = advance(state.cursor);
-
     return {
-      cursor: result.cursor,
-      accumulatedText: state.accumulatedText + result.value,
+      cursor: advanceCursor(state.cursor),
       quoteKind: state.quoteKind,
       diagnostics: state.diagnostics,
     };

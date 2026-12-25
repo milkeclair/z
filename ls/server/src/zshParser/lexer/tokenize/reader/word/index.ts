@@ -37,7 +37,7 @@ export function readWord({
     value: {
       token: {
         kind: 'word',
-        value: result.accumulatedText,
+        value: cursor.text.slice(start.offset, result.cursor.position.offset),
         sourceFile,
         range: { start, end: position(result.cursor) },
         quoteKind: result.quoteKind,
