@@ -27,13 +27,17 @@ describe('resolveFunction', () => {
         throw new Error('function targets required');
       }
 
-      const target = resolveFunction(targets, 'helper', {
-        sourceFile,
-        offset: 100,
-        scope: {
-          targets: new Map(),
-          offsetInParent: anchor.range.start.offset,
-          parent: { targets, offsetInParent: anchor.range.start.offset },
+      const target = resolveFunction({
+        projectTargets: targets,
+        name: 'helper',
+        location: {
+          sourceFile,
+          offset: 100,
+          scope: {
+            targets: new Map(),
+            offsetInParent: anchor.range.start.offset,
+            parent: { targets, offsetInParent: anchor.range.start.offset },
+          },
         },
       });
 

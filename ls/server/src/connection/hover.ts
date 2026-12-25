@@ -1,7 +1,7 @@
 import { type HoverParams, MarkupKind } from 'vscode-languageserver/node';
 import { zArgumentHover } from './argumentHover';
-import { targetAtName } from './ast/context';
 import { cursorAt } from './ast/cursor';
+import { targetAtName } from './ast/functionContext';
 import { functionMarkdown } from './functionDoc';
 import type { HoverContent, LanguageFeatureRequest } from './type';
 
@@ -28,20 +28,16 @@ export function zHover({
     return null;
   }
 
-  const match = targetAtName(snapshot, cursor);
+  const match = targetAtName(snapshot.targets, cursor);
 
   if (match) {
     return {
       contents: {
         kind: MarkupKind.Markdown,
-        value: functionMarkdown(
-          match.target.info.documentation,
-          match.target.name,
-          match.target.info.args,
-        ),
+        value: functionMarkdown(match.info.documentation, match.name, match.info.args),
       },
     };
   }
 
-  return zArgumentHover(snapshot, cursor);
+  return zArgumentHover(snapshot.targets, cursor);
 }

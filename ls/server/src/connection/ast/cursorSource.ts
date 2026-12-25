@@ -49,7 +49,7 @@ export type CursorSource = {
   readonly content: string;
   readonly offset: number;
   readonly program?: CodeProgram;
-  readonly targets?: FunctionTargets;
+  readonly documentTargets?: FunctionTargets;
 };
 
 export function sourceAt({
@@ -77,6 +77,6 @@ export function sourceAt({
     content: scoped.program?.embedding.decoded.literal.text ?? cached.revision.content,
     offset: scoped.offset,
     ...(scoped.program ? { program: scoped.program } : {}),
-    ...(cached.kind === 'local' ? { targets: cached.targets } : {}),
+    ...(cached.kind === 'local' ? { documentTargets: cached.targets } : {}),
   };
 }

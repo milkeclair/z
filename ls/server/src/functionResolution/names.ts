@@ -15,7 +15,7 @@ export function candidateNames(
 
   const initial: Names = {
     scope: scopes.scope,
-    names: unionValues(makeSet(targets.keys()), scopes.targets?.keys() ?? []),
+    names: unionValues(makeSet(targets.keys()), scopes.documentTargets?.keys() ?? []),
   };
 
   return loop<Names, ReadonlySet<string>>(initial, (current) =>

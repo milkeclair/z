@@ -32,5 +32,26 @@ describe('candidateNames', () => {
       expect(names).toEqual(new Set(['global_helper', 'local_helper']));
       expect([...globalTargets.keys()]).toEqual(['global_helper']);
     });
+
+    test('文書固有の名前とプロジェクトの名前を混同せず候補へ加える', () => {
+      const globalFile = createZshFileHydration({
+        sourceFile: 'project.zsh',
+        file: 'project.zsh',
+        content: 'project_only() { : }',
+      });
+      const document = createZshFileHydration({
+        sourceFile: 'local.zsh',
+        file: 'local.zsh',
+        content: 'document_only() { : }',
+      });
+      const projectTargets = projectFileFunctions(globalFile);
+      const documentTargets = projectFileFunctions(document);
+
+      const names = candidateNames(projectTargets, { documentTargets });
+
+      expect(names).toEqual(new Set(['project_only', 'document_only']));
+      expect([...projectTargets.keys()]).toEqual(['project_only']);
+      expect([...documentTargets.keys()]).toEqual(['document_only']);
+    });
   });
 });

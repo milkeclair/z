@@ -87,9 +87,13 @@ export function createDefinitionResolver({
       }
     }
 
-    return resolveFunction(targets, name, {
-      sourceFile: (origin?.file ?? file).sourceFile,
-      offset: origin?.offset ?? offset,
+    return resolveFunction({
+      projectTargets: targets,
+      name,
+      location: {
+        sourceFile: (origin?.file ?? file).sourceFile,
+        offset: origin?.offset ?? offset,
+      },
     })?.definition;
   };
 }

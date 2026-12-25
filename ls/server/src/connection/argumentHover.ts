@@ -1,13 +1,25 @@
 import { MarkupKind } from 'vscode-languageserver/node';
-import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { activeArgument, argumentAt, calledFunction, ownerFunction } from './ast/context';
+import type { FunctionTargets } from '../refreshFunctions/target';
+import { activeArgument, argumentAt } from './ast/callArgument';
+import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
+import { calledFunction, ownerFunction } from './ast/functionContext';
+import { lookupLocation } from './ast/lookupLocation';
 import { parameterArgument } from './ast/parameter';
 import { argumentMarkdown } from './functionDoc';
 
-export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
-  const target = calledFunction(snapshot, cursor);
-  const active = target && argumentAt(cursor) && activeArgument(target, cursor);
+export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) {
+  const command = callAt(cursor.path);
+  const site = command ? { command, offset: cursor.offset } : null;
+  const target =
+    site &&
+    argumentAt(site.command.syntax.arguments, site.offset) &&
+    calledFunction({
+      projectTargets,
+      command: site.command,
+      location: lookupLocation(cursor),
+    });
+  const active = target && site && activeArgument(target.info.args, site);
 
   if (target && active) {
     return {
@@ -18,7 +30,7 @@ export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
     };
   }
 
-  const owner = ownerFunction(snapshot, cursor);
+  const owner = ownerFunction(projectTargets, cursor);
   const argument =
     owner &&
     parameterArgument({ definition: owner.definition, parameters: owner.info.args, cursor });

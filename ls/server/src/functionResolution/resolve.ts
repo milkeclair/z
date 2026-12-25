@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import type { FunctionTarget, FunctionTargets } from '../refreshFunctions/target';
 import { again, done, loop } from '../util/loop';
-import type { FunctionScope, LookupScopes } from './scope';
+import type { FunctionScope, LookupLocation } from './scope';
 
 function closest(candidates: readonly FunctionTarget[], offset: number): FunctionTarget | null {
   return (
@@ -11,11 +11,17 @@ function closest(candidates: readonly FunctionTarget[], offset: number): Functio
   );
 }
 
-export function resolveFunction(
-  targets: FunctionTargets,
-  name: string,
-  location: LookupScopes & { readonly sourceFile: string; readonly offset: number },
-): FunctionTarget | null {
+type FunctionLookup = {
+  readonly projectTargets: FunctionTargets;
+  readonly name: string;
+  readonly location: LookupLocation;
+};
+
+export function resolveFunction({
+  projectTargets,
+  name,
+  location,
+}: FunctionLookup): FunctionTarget | null {
   type Search = {
     readonly scope: FunctionScope | undefined;
     readonly offset: number;
@@ -35,13 +41,13 @@ export function resolveFunction(
             });
       }
 
-      const own = closest(location.targets?.get(name) ?? [], current.offset);
+      const own = closest(location.documentTargets?.get(name) ?? [], current.offset);
 
       if (own) {
         return done(own);
       }
 
-      const candidates = targets.get(name) ?? [];
+      const candidates = projectTargets.get(name) ?? [];
       const uri = pathToFileURL(location.sourceFile).href;
       const local = candidates.filter((candidate) => candidate.location.uri === uri);
 

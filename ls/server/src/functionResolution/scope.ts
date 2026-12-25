@@ -8,5 +8,10 @@ export type FunctionScope = {
 
 export type LookupScopes = {
   readonly scope?: FunctionScope;
-  readonly targets?: FunctionTargets;
+  readonly documentTargets?: FunctionTargets;
+};
+
+export type LookupLocation = LookupScopes & {
+  readonly sourceFile: string;
+  readonly offset: number;
 };

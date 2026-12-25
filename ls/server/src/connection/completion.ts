@@ -18,6 +18,7 @@ import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
 import { cursorAt } from './ast/cursor';
 import { containsCursor } from './ast/cursorRange';
+import { lookupLocation } from './ast/lookupLocation';
 import { commandInsertion } from './ast/word';
 import type { CompletionReference, LanguageFeatureRequest } from './type';
 
@@ -55,9 +56,13 @@ export function zCompletion({
   }
 
   const { prefix, range } = completion;
+  const location = lookupLocation(cursor);
 
   return [
-    ...candidateNames(snapshot.targets, { scope: cursor.program?.scope, targets: cursor.targets }),
+    ...candidateNames(snapshot.targets, {
+      scope: location.scope,
+      documentTargets: location.documentTargets,
+    }),
   ].flatMap((name): CompletionItem[] => {
     if (
       !name.startsWith(prefix) ||
@@ -66,12 +71,7 @@ export function zCompletion({
       return [];
     }
 
-    const target = resolveFunction(snapshot.targets, name, {
-      sourceFile: cursor.file.sourceFile,
-      offset: cursor.offset,
-      scope: cursor.program?.scope,
-      targets: cursor.targets,
-    });
+    const target = resolveFunction({ projectTargets: snapshot.targets, name, location });
 
     if (!target) {
       return [];
@@ -97,7 +97,7 @@ export function zCompletion({
           uri: target.location.uri,
           name,
           offset: targetRange(target).start.offset,
-          ...(target.location.source || cursor.targets?.get(name)?.includes(target)
+          ...(target.location.source || cursor.documentTargets?.get(name)?.includes(target)
             ? { local: true }
             : {}),
         } satisfies CompletionReference,
