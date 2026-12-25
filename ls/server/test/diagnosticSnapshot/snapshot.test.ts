@@ -48,11 +48,7 @@ afterEach(() => {
 
 const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
 
-function createDiagnosticProject(
-  content: string,
-  definitions = definition,
-  shell = shellFixture.environment,
-) {
+function createDiagnosticProject(content: string, definitions = definition) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-'));
   temporaryDirectories.track(root);
   const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
@@ -64,7 +60,10 @@ function createDiagnosticProject(
     content,
   );
   const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: shell });
+  const diagnostics = refreshDiagnosticSnapshot({
+    snapshot,
+    environment: shellFixture.environment,
+  });
 
   return {
     root,
