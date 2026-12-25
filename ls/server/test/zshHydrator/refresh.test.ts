@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { directivesOf, documentationOf, refreshZshHydrator } from '../../src/zshHydrator';
+import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 import { denyStat } from './statFixture';
@@ -22,15 +21,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   temporaryDirectories.cleanup();
 });
-
-function document(root: string, name: string, version: number, content: string) {
-  return TextDocument.create(
-    pathToFileURL(path.join(root, name)).href,
-    'shellscript',
-    version,
-    content,
-  );
-}
 
 /** 指定ファイルのstat直前に、一度だけ走査中のファイル状態を変更する。 */
 function beforeFirstStat(file: string, mutation: () => void) {
@@ -155,12 +145,16 @@ describe('refreshZshHydrator', () => {
       const first = refreshZshHydrator({
         previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,
-        documents: [document(root, 'sample.zsh', 1, 'first() { : }\n')],
+        documents: [
+          createShellDocument({ root, file: 'sample.zsh', version: 1, content: 'first() { : }\n' }),
+        ],
       });
       const next = refreshZshHydrator({
         previous: first,
         projectRoot: root,
-        documents: [document(root, 'sample.zsh', 1, 'other() { : }\n')],
+        documents: [
+          createShellDocument({ root, file: 'sample.zsh', version: 1, content: 'other() { : }\n' }),
+        ],
       });
 
       expect(
@@ -173,7 +167,9 @@ describe('refreshZshHydrator', () => {
       const unchanged = refreshZshHydrator({
         previous: next,
         projectRoot: root,
-        documents: [document(root, 'sample.zsh', 1, 'other() { : }\n')],
+        documents: [
+          createShellDocument({ root, file: 'sample.zsh', version: 1, content: 'other() { : }\n' }),
+        ],
       });
 
       expect(unchanged.files.get('sample.zsh')).toBe(next.files.get('sample.zsh'));
@@ -257,12 +253,12 @@ describe('refreshZshHydrator', () => {
       const root = createHydrationFixture();
       fs.writeFileSync(path.join(root, 'sample.zsh'), '# $1: disk\nhelper() { : }\n');
       const first = refreshZshHydrator({ projectRoot: root, documents: [] });
-      const opened = document(
+      const opened = createShellDocument({
         root,
-        'sample.zsh',
-        1,
-        '# $name?: unsaved\nhelper() { : } # zls: ignore\n',
-      );
+        file: 'sample.zsh',
+        version: 1,
+        content: '# $name?: unsaved\nhelper() { : } # zls: ignore\n',
+      });
       const live = refreshZshHydrator({ previous: first, projectRoot: root, documents: [opened] });
       const entry = live.files.get('sample.zsh');
 
@@ -281,7 +277,12 @@ describe('refreshZshHydrator', () => {
           'sample.zsh',
         ),
       ).toBe(entry);
-      const edited = document(root, 'sample.zsh', 2, 'helper() { : }\n');
+      const edited = createShellDocument({
+        root,
+        file: 'sample.zsh',
+        version: 2,
+        content: 'helper() { : }\n',
+      });
       const refreshed = refreshZshHydrator({
         previous: live,
         projectRoot: root,
@@ -313,9 +314,24 @@ describe('refreshZshHydrator', () => {
         previous: state,
         projectRoot: root,
         documents: [
-          document(root, '..helper.zsh', 1, 'helper() { : }\n'),
-          document(root, 'new.zsh', 1, 'new_function() { : }\n'),
-          document(path.dirname(root), 'outside.zsh', 1, 'outside() { : }\n'),
+          createShellDocument({
+            root,
+            file: '..helper.zsh',
+            version: 1,
+            content: 'helper() { : }\n',
+          }),
+          createShellDocument({
+            root,
+            file: 'new.zsh',
+            version: 1,
+            content: 'new_function() { : }\n',
+          }),
+          createShellDocument({
+            root: path.dirname(root),
+            file: 'outside.zsh',
+            version: 1,
+            content: 'outside() { : }\n',
+          }),
         ],
       });
 
@@ -326,7 +342,7 @@ describe('refreshZshHydrator', () => {
       const root = createHydrationFixture();
       const content = 'helper() { : } # custom: ignore\n';
       fs.writeFileSync(path.join(root, 'disk.zsh'), content);
-      const opened = document(root, 'buffer.zsh', 1, content);
+      const opened = createShellDocument({ root, file: 'buffer.zsh', version: 1, content });
       const first = refreshZshHydrator({
         previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,

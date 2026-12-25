@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { numberRange } from '../../src/util/numberRange';
 import { documentationOf } from '../../src/zshHydrator';
+import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -22,15 +22,6 @@ function createSnapshotFixture(files: Readonly<Record<string, string>>): string 
   return root;
 }
 
-function document(root: string, file: string, version: number, content: string) {
-  return TextDocument.create(
-    pathToFileURL(path.join(root, file)).href,
-    'shellscript',
-    version,
-    content,
-  );
-}
-
 afterEach(() => {
   temporaryDirectories.cleanup();
 });
@@ -43,12 +34,12 @@ describe('projectFunctions', () => {
         'b.zsh': '# Stable description\n# $1: stable argument\nstable() { : }\n',
       });
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
-      const opened = document(
+      const opened = createShellDocument({
         root,
-        'a.zsh',
-        1,
-        '\n# New description\n# $2?: next argument\nhelper() { : }\n',
-      );
+        file: 'a.zsh',
+        version: 1,
+        content: '\n# New description\n# $2?: next argument\nhelper() { : }\n',
+      });
       const next = refreshFunctionSnapshot({
         projectRoot: root,
         previous,
@@ -93,7 +84,9 @@ describe('projectFunctions', () => {
         projectRoot: root,
         previous,
         changedPaths: [],
-        documents: [document(root, 'a.zsh', 1, 'renamed() { : }\n')],
+        documents: [
+          createShellDocument({ root, file: 'a.zsh', version: 1, content: 'renamed() { : }\n' }),
+        ],
       });
 
       expect(next.targets.get('helper')).toHaveLength(1);
@@ -111,10 +104,20 @@ describe('projectFunctions', () => {
         'a.zsh': '# Disk\nhelper() { : }\n',
         'b.zsh': 'stable() { : }\n',
       });
-      const opened = document(root, 'a.zsh', 1, '# Buffer\nhelper() { : }\n');
+      const opened = createShellDocument({
+        root,
+        file: 'a.zsh',
+        version: 1,
+        content: '# Buffer\nhelper() { : }\n',
+      });
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [opened] });
       fs.writeFileSync(path.join(root, 'a.zsh'), '# Saved\nhelper() { : }\n');
-      const savedDocument = document(root, 'a.zsh', 2, '# Saved\nhelper() { : }\n');
+      const savedDocument = createShellDocument({
+        root,
+        file: 'a.zsh',
+        version: 2,
+        content: '# Saved\nhelper() { : }\n',
+      });
       const saved = refreshFunctionSnapshot({
         projectRoot: root,
         previous,
@@ -173,7 +176,9 @@ describe('projectFunctions', () => {
         projectRoot: root,
         previous,
         changedPaths: [],
-        documents: [document(root, 'b.zsh', 1, 'edited() { : }\n')],
+        documents: [
+          createShellDocument({ root, file: 'b.zsh', version: 1, content: 'edited() { : }\n' }),
+        ],
       });
 
       expect(next.targets.get('first')?.[0]).toBe(previous.targets.get('first')?.[0]);
@@ -232,7 +237,14 @@ describe('projectFunctions', () => {
           projectRoot: root,
           previous,
           changedPaths: [],
-          documents: [document(root, 'a.zsh', version, `# edit ${version}\nhelper() { : }\n`)],
+          documents: [
+            createShellDocument({
+              root,
+              file: 'a.zsh',
+              version,
+              content: `# edit ${version}\nhelper() { : }\n`,
+            }),
+          ],
         });
 
         expect(next.fileProjections.size).toBe(1);
