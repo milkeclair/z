@@ -7,7 +7,7 @@ import {
 } from 'vscode-languageserver/node';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import type { FunctionParameter } from '../zshHydrator';
-import { activeArgument } from './ast/callArgument';
+import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import { cursorAt } from './ast/cursor';
 import { calledFunction } from './ast/functionContext';
@@ -76,7 +76,8 @@ export function zSignatureHelp({
     syntax: command.syntax,
     location: lookupLocation(cursor),
   });
-  const active = target && activeArgument(target.info.args, { command, offset: cursor.offset });
+  const active =
+    target && CallArgument.active(target.info.args, CallArgument.siteAt(command, cursor.offset));
 
   return target && active
     ? {

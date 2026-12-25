@@ -9,10 +9,13 @@ import { containsCursor } from './cursorRange';
 type CallSite = {
   readonly command: SimpleCommandNode;
   readonly offset: number;
+  readonly current: WordNode | null;
 };
 
-export function argumentAt(words: readonly WordNode[], offset: number): WordNode | null {
-  return words.find((word) => containsCursor(word.range, offset)) ?? null;
+function siteAt(command: SimpleCommandNode, offset: number): CallSite {
+  const current = command.syntax.arguments.find((word) => containsCursor(word.range, offset));
+
+  return { command, offset, current: current ?? null };
 }
 
 type ActiveArgument = {
@@ -42,17 +45,16 @@ function nextParameter(
 }
 
 /** 同じ呼び出しの現在位置と、それまでに与えられた引数から文書化された次の引数を選ぶ。 */
-export function activeArgument(
+function activeArgument(
   parameters: readonly FunctionParameter[],
   site: CallSite,
 ): ActiveArgument | null {
-  const { command, offset } = site;
+  const { command, offset, current } = site;
 
   if (!command.syntax.commandName || offset <= command.syntax.commandName.range.end.offset) {
     return null;
   }
 
-  const current = argumentAt(command.syntax.arguments, offset);
   const key = current
     ? (namedKey(current) ?? (current.quoteKind === 'none' ? literalWord(current) : null))
     : null;
@@ -73,3 +75,6 @@ export function activeArgument(
 
   return index < 0 ? null : { argument: parameters[index], index };
 }
+
+/** 呼び出し位置の引数を一度選び、その位置と文書化された引数の対応を求める。 */
+export const CallArgument = { siteAt, active: activeArgument };

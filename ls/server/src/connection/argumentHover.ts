@@ -1,6 +1,6 @@
 import { MarkupKind } from 'vscode-languageserver/node';
 import type { FunctionTargets } from '../refreshFunctions/target';
-import { activeArgument, argumentAt } from './ast/callArgument';
+import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
 import { calledFunction, ownerFunction } from './ast/functionContext';
@@ -10,16 +10,15 @@ import { argumentMarkdown } from './functionDoc';
 
 export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) {
   const command = callAt(cursor.syntax.path);
-  const site = command ? { command, offset: cursor.offset } : null;
+  const site = command ? CallArgument.siteAt(command, cursor.offset) : null;
   const target =
-    site &&
-    argumentAt(site.command.syntax.arguments, site.offset) &&
+    site?.current &&
     calledFunction({
       projectTargets,
       syntax: site.command.syntax,
       location: lookupLocation(cursor),
     });
-  const active = target && site && activeArgument(target.info.args, site);
+  const active = target && site && CallArgument.active(target.info.args, site);
 
   if (target && active) {
     return {
