@@ -12,7 +12,7 @@ export function findAll<K extends AstNode['kind']>(
 
   const nodes = foldAst<Stack<Node> | null>(root, {
     initial: null,
-    reduce: (previous, node) => ({
+    reduce: (previous, { node }) => ({
       accumulator: isNodeKind(node, kind) ? pushStack(node, previous) : previous,
     }),
     ...options,

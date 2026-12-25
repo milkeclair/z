@@ -5,6 +5,20 @@ import { parse } from '../parser/helper';
 
 describe('foldAst', () => {
   describe('関連参照を含む構文探索を行う場合', () => {
+    test('訪問したノードとその深さを同じ訪問情報として返す', () => {
+      const file = parse('print hello').ast;
+
+      const visits = foldAst<readonly { readonly node: AstNode; readonly depth: number }[]>(file, {
+        initial: [],
+        reduce: (previous, { node, depth }) => ({
+          accumulator: [...previous, { node, depth }],
+        }),
+      });
+
+      expect(visits[0]).toEqual({ node: file, depth: 0 });
+      expect(visits.find(({ node }) => node === file.body)?.depth).toBe(1);
+    });
+
     test('走査中に別の走査を開始しても訪問済み参照を共有しない', () => {
       const file = parse('source config.zsh\n# docs\nhelper() { : }\n').ast;
       const expected = foldAst(file, {
@@ -15,7 +29,7 @@ describe('foldAst', () => {
 
       const actual = foldAst<{ readonly outer: number; readonly nested: number | null }>(file, {
         initial: { outer: 0, nested: null },
-        reduce: (counts, node) => ({
+        reduce: (counts, { node }) => ({
           accumulator: {
             outer: counts.outer + 1,
             nested:
@@ -39,7 +53,7 @@ describe('foldAst', () => {
 
       const visited = foldAst<readonly AstNode[]>(file, {
         initial: [],
-        reduce: (nodes, node) => ({
+        reduce: (nodes, { node }) => ({
           accumulator: [...nodes, node],
           ...(node.kind === 'word' && node.raw === 'config.zsh' ? { control: 'skip' } : {}),
         }),

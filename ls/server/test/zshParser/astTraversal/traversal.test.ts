@@ -34,11 +34,11 @@ describe('AST traversal', () => {
       const file = parse('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
       const syntax = foldAst<readonly AstNode[]>(file, {
         initial: [],
-        reduce: (nodes, node) => ({ accumulator: [...nodes, node] }),
+        reduce: (nodes, { node }) => ({ accumulator: [...nodes, node] }),
       });
       const related = foldAst<readonly AstNode[]>(file, {
         initial: [],
-        reduce: (nodes, node) => ({ accumulator: [...nodes, node] }),
+        reduce: (nodes, { node }) => ({ accumulator: [...nodes, node] }),
         includeRelated: true,
       });
 
@@ -85,7 +85,7 @@ describe('AST traversal', () => {
       const observed = vi.fn<(value: string) => void>();
       foldAst(file, {
         initial: undefined,
-        reduce: (accumulator, node) => {
+        reduce: (accumulator, { node }) => {
           if (node.kind === 'functionDefinition') {
             return { accumulator, control: 'skip' };
           }

@@ -66,7 +66,7 @@ describe('mapAst', () => {
       });
       const changed = foldAst(transformed, {
         initial: 0,
-        reduce: (total, node) => ({ accumulator: total + ('transformed' in node ? 1 : 0) }),
+        reduce: (total, { node }) => ({ accumulator: total + ('transformed' in node ? 1 : 0) }),
         includeRelated: true,
       });
 

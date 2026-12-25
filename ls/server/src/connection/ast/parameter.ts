@@ -135,7 +135,7 @@ function aliasArgument(
 
   return foldAst<AliasState>(target.definition.syntax.body, {
     initial: { result: null, ancestors: collectArray() },
-    reduce: (previous, node, depth) => {
+    reduce: (previous, { node, depth }) => {
       const ancestors = appendItems(previous.ancestors.slice(0, depth), node);
       const aliasProgress = { ...previous, ancestors };
 

@@ -142,7 +142,7 @@ export function astContractViolations(
 
   return foldAst(ast, {
     initial,
-    reduce: (previous, node) => {
+    reduce: (previous, { node }) => {
       const issues = nodeIssues(node);
 
       return { accumulator: issues.length ? previous.concat(issues) : previous };

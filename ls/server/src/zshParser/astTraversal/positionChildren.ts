@@ -44,7 +44,7 @@ function listExtent(list: ListNode): ListExtent | null {
 function indexedLists(file: FileNode): PositionIndex {
   const extents = foldAst<Stack<ListExtent> | null>(file, {
     initial: null,
-    reduce: (previous, node) => {
+    reduce: (previous, { node }) => {
       if (node.range.end.offset - node.range.start.offset < MinimumIndexedSpan) {
         return { accumulator: previous, control: 'skip' };
       }

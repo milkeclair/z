@@ -77,7 +77,7 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   const uncertain = analysis.diagnostics.parser.length > 0 || analysis.diagnostics.lexer.length > 0;
   const facts = foldAst(analysis.ast, {
     initial,
-    reduce: (previous, node, depth) => ({
+    reduce: (previous, { node, depth }) => ({
       accumulator: collectNodeFacts({ previous, node, depth, uncertain }),
     }),
   });

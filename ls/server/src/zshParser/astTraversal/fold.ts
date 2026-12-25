@@ -3,18 +3,19 @@ import { pushStack, type Stack } from '../../util/stack';
 import type { AstNode } from '../ast';
 import { type ChildCursor, relatedChildCursor, syntaxChildCursor } from './children';
 
-type WalkControl = void | 'skip' | 'stop';
+type WalkControl = 'skip' | 'stop';
 
 export type WalkOptions = {
   readonly includeRelated?: boolean;
 };
 
+type Visit = {
+  readonly node: AstNode;
+  readonly depth: number;
+};
+
 type Task =
-  | {
-      readonly kind: 'node';
-      readonly node: AstNode;
-      readonly depth: number;
-    }
+  | (Visit & { readonly kind: 'node' })
   | {
       readonly kind: 'children';
       readonly cursor: ChildCursor | null;
@@ -26,11 +27,7 @@ type FoldStep<Accumulator> = {
   readonly control?: WalkControl;
 };
 
-type FoldReducer<Accumulator> = (
-  accumulator: Accumulator,
-  node: AstNode,
-  depth: number,
-) => FoldStep<Accumulator>;
+type FoldReducer<Accumulator> = (accumulator: Accumulator, visit: Visit) => FoldStep<Accumulator>;
 
 type FoldOperation<Accumulator> = {
   readonly initial: Accumulator;
@@ -110,7 +107,7 @@ function foldNodes<Accumulator>({
       return again({ ...current, tasks: remaining });
     }
 
-    const result = operation.reduce(current.accumulator, task.node, task.depth);
+    const result = operation.reduce(current.accumulator, task);
 
     if (result.control === 'stop') {
       return done(result.accumulator);

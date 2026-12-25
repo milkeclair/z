@@ -92,7 +92,7 @@ function syntaxSpans({
 
   return foldAst(ast, {
     initial,
-    reduce: (rendering, node) => {
+    reduce: (rendering, { node }) => {
       const words = node.kind === 'word' ? pushStack(node.range, rendering.words) : rendering.words;
       const classified = classifySyntax(node);
 
