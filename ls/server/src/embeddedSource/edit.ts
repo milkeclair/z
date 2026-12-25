@@ -63,58 +63,60 @@ function escaped(text: string, quote: StaticQuote): string {
   return singleQuoted(text);
 }
 
-/** 入れ子の各引用を順番に通し、補完編集を元文書の範囲と文字列へ戻す。 */
-export function codeEdit(
-  embedding: EmbeddedSource,
-  range: SourceRange,
-  newText: string,
-): {
+type EditPlan = {
   readonly range: SourceRange;
-  readonly newText: string;
-} {
-  type Edit = {
-    readonly range: SourceRange;
-    readonly newText: string;
-  };
+  readonly insert: (text: string) => string;
+};
 
-  type Progress = {
+/** 一段の引用について、編集範囲と挿入文字列の変換を別々に確定する。 */
+function layerEdit(current: EmbeddedSource, range: SourceRange): EditPlan {
+  const mapped = codeRange(current.positions.local, range);
+  const start = mapped.start.offset - current.word.range.start.offset;
+  const end = mapped.end.offset - current.word.range.start.offset;
+  const before = quoteAt(current.word.raw, start);
+  const after = quoteAt(current.word.raw, end);
+
+  if (before === after) {
+    return { range: mapped, insert: (text) => escaped(text, before) };
+  }
+
+  const prefix = current.decoded.prefix + current.decoded.literal.text.slice(0, range.start.offset);
+  const suffix = current.decoded.literal.text.slice(range.end.offset);
+  const isUnterminated = current.decoded.literal.unterminated === true;
+
+  return {
+    range: current.word.range,
+    insert: (text) => {
+      const replacement = singleQuoted(prefix + text + suffix);
+
+      return isUnterminated ? replacement.slice(0, -1) : replacement;
+    },
+  };
+}
+
+/** 同じ補完位置に対する候補ごとの座標・引用状態の再計算を避ける。 */
+export function codeEditPlan(embedding: EmbeddedSource, range: SourceRange): EditPlan {
+  type Layer = {
     readonly current: EmbeddedSource | undefined;
-    readonly edit: Edit;
+    readonly range: SourceRange;
   };
+  const transforms: ((text: string) => string)[] = [];
+  const outerRange = loop<Layer, SourceRange>(
+    { current: embedding, range },
+    ({ current, range }) => {
+      if (!current) {
+        return done(range);
+      }
 
-  return loop<Progress, Edit>({ current: embedding, edit: { range, newText } }, (state) => {
-    const { current, edit } = state;
+      const edit = layerEdit(current, range);
+      transforms.push(edit.insert);
 
-    if (!current) {
-      return done(edit);
-    }
+      return again({ current: current.parent, range: edit.range });
+    },
+  );
 
-    const mapped = codeRange(current.positions.local, edit.range);
-    const start = mapped.start.offset - current.word.range.start.offset;
-    const end = mapped.end.offset - current.word.range.start.offset;
-    const before = quoteAt(current.word.raw, start);
-    const after = quoteAt(current.word.raw, end);
-
-    if (before === after) {
-      return again({
-        current: current.parent,
-        edit: { range: mapped, newText: escaped(edit.newText, before) },
-      });
-    }
-
-    const content =
-      current.decoded.prefix +
-      current.decoded.literal.text.slice(0, edit.range.start.offset) +
-      edit.newText +
-      current.decoded.literal.text.slice(edit.range.end.offset);
-    const replacement = singleQuoted(content);
-
-    return again({
-      current: current.parent,
-      edit: {
-        range: current.word.range,
-        newText: current.decoded.literal.unterminated ? replacement.slice(0, -1) : replacement,
-      },
-    });
-  });
+  return {
+    range: outerRange,
+    insert: (text) => transforms.reduce((value, transform) => transform(value), text),
+  };
 }
