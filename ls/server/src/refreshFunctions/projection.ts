@@ -7,19 +7,32 @@ import type { FunctionTarget, FunctionTargets } from './target';
 
 export type FileFunctionProjections = ReadonlyMap<ZshFileHydration, FunctionTargets>;
 
+type FunctionProjection = {
+  readonly targets: FunctionTargets;
+  readonly fileProjections: FileFunctionProjections;
+};
+
 /** 現在のファイル単位の変換結果を再利用し、hydratorの順序で候補を統合する。 */
 export function projectFunctions(
   hydrator: ZshHydrator,
-  previous: FileFunctionProjections = new Map(),
-): {
-  readonly targets: FunctionTargets;
-  readonly fileProjections: FileFunctionProjections;
-} {
-  const entries: readonly (readonly [ZshFileHydration, FunctionTargets])[] = [
-    ...hydrator.files.values(),
-  ]
-    .filter((entry) => entry.functions.length > 0)
-    .map((entry) => [entry, previous.get(entry) ?? projectFileFunctions(entry)]);
+  previous: FunctionProjection,
+): FunctionProjection {
+  const files = [...hydrator.files.values()].filter((entry) =>
+    entry.definitions.some((definition) => definition.syntax.header.names.length > 0),
+  );
+  const previousFiles = [...previous.fileProjections.keys()];
+
+  if (
+    files.length === previousFiles.length &&
+    files.every((file, index) => file === previousFiles[index])
+  ) {
+    return previous;
+  }
+
+  const entries: readonly (readonly [ZshFileHydration, FunctionTargets])[] = files.map((entry) => [
+    entry,
+    previous.fileProjections.get(entry) ?? projectFileFunctions(entry),
+  ]);
   const targets = entries.flatMap(([, projection]) => [...projection.values()].flat());
 
   return {
@@ -31,8 +44,7 @@ export function projectFunctions(
 /** 情報を付加した1ファイルから、静的な関数名と表示用の情報を持つ定義への参照を取り出す。 */
 export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
   const uri = pathToFileURL(entry.sourceFile).href;
-  const definitions = new Set(entry.functions.map((fn) => fn.definition));
-  const targets = [...definitions].flatMap((definition) => {
+  const targets = entry.definitions.flatMap((definition) => {
     const documentation = documentationOf(definition);
     const parameters = (documentation?.parameters ?? [])
       .map(({ parameter }) => parameter)

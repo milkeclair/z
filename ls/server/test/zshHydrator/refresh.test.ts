@@ -102,7 +102,7 @@ describe('refreshZshHydrator', () => {
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
-      expect(result.files.get('a.zsh')?.functions[0].name).toBe('first');
+      expect(result.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe('first');
     });
 
     test('走査中に親がファイルへ置換された項目を除外する', () => {
@@ -134,7 +134,7 @@ describe('refreshZshHydrator', () => {
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
-      expect(result.files.get('a.zsh')?.functions[0].name).toBe('first');
+      expect(result.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe('first');
     });
 
     test('走査中にディレクトリへ置換された項目を除外する', () => {
@@ -163,7 +163,7 @@ describe('refreshZshHydrator', () => {
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
-      expect(result.files.get('a.zsh')?.functions[0].name).toBe('first');
+      expect(result.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe('first');
     });
 
     test('同じversionと長さで開き直した文書も内容が変われば再解析する', () => {
@@ -179,9 +179,13 @@ describe('refreshZshHydrator', () => {
         documents: [document(root, 'sample.zsh', 1, 'other() { : }\n')],
       });
 
-      expect(next.files.get('sample.zsh')?.functions[0].name).toBe('other');
+      expect(next.files.get('sample.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+        'other',
+      );
       expect(next.files.get('sample.zsh')).not.toBe(first.files.get('sample.zsh'));
-      expect(first.files.get('sample.zsh')?.functions[0].name).toBe('first');
+      expect(first.files.get('sample.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+        'first',
+      );
       const unchanged = refreshZshHydrator({
         previous: next,
         projectRoot: root,
@@ -240,7 +244,9 @@ describe('refreshZshHydrator', () => {
       expect(fs.statSync(file).size).toBe(stat.size);
       const next = refreshZshHydrator({ previous: first, projectRoot: root, documents: [] });
 
-      expect(next.files.get('sample.zsh')?.functions[0].name).toBe('other');
+      expect(next.files.get('sample.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+        'other',
+      );
       expect(next.files.get('sample.zsh')).not.toBe(first.files.get('sample.zsh'));
     });
 
@@ -277,7 +283,7 @@ describe('refreshZshHydrator', () => {
         throw new Error('entry required');
       }
 
-      expect(documentationOf(entry.functions[0].definition)?.parameters).toMatchObject([
+      expect(documentationOf(entry.definitions[0])?.parameters).toMatchObject([
         { parameter: { kind: 'named', name: 'name', optional: true } },
       ]);
       expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
@@ -299,15 +305,14 @@ describe('refreshZshHydrator', () => {
       }
 
       expect(next.ast).not.toBe(entry.ast);
-      expect(documentationOf(next.functions[0].definition)).toBeNull();
+      expect(documentationOf(next.definitions[0])).toBeNull();
       expect(next.ast.comments).toEqual([]);
       expect(entry.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       const closed = refreshZshHydrator({ previous: refreshed, projectRoot: root, documents: [] });
 
       expect(
-        documentationOf(
-          closed.files.get('sample.zsh')?.functions[0].definition ?? entry.functions[0].definition,
-        )?.parameters,
+        documentationOf(closed.files.get('sample.zsh')?.definitions[0] ?? entry.definitions[0])
+          ?.parameters,
       ).toMatchObject([{ parameter: { kind: 'positional', description: 'disk' } }]);
     });
 

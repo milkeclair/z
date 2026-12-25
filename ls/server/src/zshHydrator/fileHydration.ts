@@ -10,11 +10,6 @@ import type { HydrationOptions } from './directive';
 import type { HydrationDiagnostic } from './documentation';
 import { documentationOf, hydrateAst } from './hydrate';
 
-export type HydratedFunction = {
-  readonly name: string;
-  readonly definition: FunctionDefinitionNode;
-};
-
 export type AnalysisDiagnostics = {
   readonly lexer: readonly LexerDiagnostic[];
   readonly parser: readonly ParserDiagnostic[];
@@ -26,7 +21,7 @@ export type ZshFileHydration = {
   readonly file: string;
   readonly ast: FileNode;
   readonly tokens: readonly Token[];
-  readonly functions: readonly HydratedFunction[];
+  readonly definitions: readonly FunctionDefinitionNode[];
   readonly query: QueryContext;
   readonly diagnostics: AnalysisDiagnostics;
 };
@@ -54,9 +49,7 @@ export function createZshFileHydration({
     ast,
     tokens: parsed.tokens,
     query: createQueryContext(ast, definitions),
-    functions: definitions.flatMap((definition) =>
-      definition.syntax.header.names.map((word) => ({ name: word.raw, definition })),
-    ),
+    definitions,
     diagnostics: {
       lexer: lexed.diagnostics,
       parser: parsed.diagnostics,

@@ -9,7 +9,7 @@ function hydrate(comment: string) {
     content,
   });
 
-  return { content, file, documentation: documentationOf(file.functions[0].definition) };
+  return { content, file, documentation: documentationOf(file.definitions[0]) };
 }
 
 describe('parseFunctionDocumentation', () => {

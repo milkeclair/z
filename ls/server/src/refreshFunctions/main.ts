@@ -50,12 +50,7 @@ export function refreshFunctionSnapshot({
     return previous;
   }
 
-  const projection = sameFunctionFiles(previous.hydrator, hydrator)
-    ? {
-        targets: previous.targets,
-        fileProjections: previous.fileProjections,
-      }
-    : projectFunctions(hydrator, previous.fileProjections);
+  const projection = projectFunctions(hydrator, previous);
 
   return {
     hydrator,
@@ -63,11 +58,4 @@ export function refreshFunctionSnapshot({
     documents: open,
     fileProjections: projection.fileProjections,
   };
-}
-
-function sameFunctionFiles(left: ZshHydrator, right: ZshHydrator): boolean {
-  const before = [...left.files.values()].filter((entry) => entry.functions.length > 0);
-  const after = [...right.files.values()].filter((entry) => entry.functions.length > 0);
-
-  return before.length === after.length && before.every((entry, index) => after[index] === entry);
 }

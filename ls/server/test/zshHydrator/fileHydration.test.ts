@@ -6,10 +6,22 @@ import { locate } from '../../src/zshParser/astTraversal/query';
 
 describe('createZshFileHydration', () => {
   describe('一つのファイルへ情報を付加する場合', () => {
+    test('複数名の宣言も同じ一つの関数定義として保持する', () => {
+      const source = 'function -T first second () { : }\n';
+      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+
+      expect(result.definitions).toHaveLength(1);
+      expect(result.definitions[0].syntax.header.names.map((name) => name.raw)).toEqual([
+        'first',
+        'second',
+      ]);
+      expect(result.definitions[0]).toBe(findAll(result.ast, 'functionDefinition')[0]);
+    });
+
     test('タブで区切った引数コメントを元の範囲とともに付加する', () => {
       const source = '#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n';
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const documentation = documentationOf(result.functions[0].definition);
+      const documentation = documentationOf(result.definitions[0]);
 
       expect(result.diagnostics.documentation).toEqual([]);
       expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([
@@ -86,7 +98,7 @@ describe('createZshFileHydration', () => {
         'helper() { : }',
       ].join('\n');
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const documentation = documentationOf(result.functions[0].definition);
+      const documentation = documentationOf(result.definitions[0]);
 
       expect(documentation?.parameters).toEqual([]);
       expect(documentation?.reply).toBeNull();
@@ -132,9 +144,13 @@ describe('createZshFileHydration', () => {
       expect(result.diagnostics.documentation).toEqual([]);
       const definitions = findAll(result.ast, 'functionDefinition');
 
-      expect(result.functions.map((fn) => fn.name)).toEqual(['helper', 'other']);
-      expect(result.functions[0].definition).toBe(definitions[0]);
-      expect(result.functions[1].definition).toBe(definitions[1]);
+      expect(
+        result.definitions.flatMap((definition) =>
+          definition.syntax.header.names.map((name) => name.raw),
+        ),
+      ).toEqual(['helper', 'other']);
+      expect(result.definitions[0]).toBe(definitions[0]);
+      expect(result.definitions[1]).toBe(definitions[1]);
       const documentation = documentationOf(definitions[0]);
 
       expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([

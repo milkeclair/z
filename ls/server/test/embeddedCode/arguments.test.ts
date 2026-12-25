@@ -10,7 +10,7 @@ function createArgumentInput(documentation: string, call: string) {
     file: 'arguments.zsh',
     content: `${documentation}\nrun_code() { : }\n${call}\n`,
   });
-  const target = file.functions[0]?.definition;
+  const target = file.definitions[0];
   const command = findAll(file.ast, 'simpleCommand').find(
     (node) => node.syntax.commandName?.word.raw === 'run_code',
   );
