@@ -1,4 +1,4 @@
-import { again, done, loop } from '../../util/loop';
+import { again, done, type LoopStep, loop } from '../../util/loop';
 import { isDoubleEscape } from '../doubleQuoteEscape';
 import type { HereDocDelimiter } from '../hereDocument';
 import { type ShellQuote, shellQuoteBoundary } from '../shellQuoteBoundary';
@@ -53,42 +53,49 @@ function expansionKind(text: string, cursor: HeaderCursor): DelimiterKind | null
   }
 }
 
+/** 終端名を構成する字句単位で進み、引用と展開の状態を次の読取りに渡す。 */
+function headerWordStep(
+  input: HeaderInput,
+  cursor: HeaderCursor,
+): LoopStep<HeaderCursor, number | null> {
+  const { text, readRegion } = input;
+  const { index, quote } = cursor;
+
+  if (index >= text.length) {
+    return done(quote ? null : index);
+  }
+
+  const char = text[index];
+  const expansion = expansionKind(text, cursor);
+
+  if (expansion) {
+    const end = readRegion({ text, start: index + 1, kind: expansion });
+
+    return end === null ? done(null) : again({ ...cursor, index: end });
+  }
+
+  if (char === '\\' && quote !== "'") {
+    const width = quote === 'ansi' || !quote || isDoubleEscape(text[index + 1] ?? '') ? 2 : 1;
+
+    return again({ ...cursor, index: index + width });
+  }
+
+  const boundary = shellQuoteBoundary({ raw: text, index, quote });
+
+  if (boundary) {
+    return again({ quote: boundary.quote, index: index + boundary.width });
+  }
+
+  return !quote && ' \t\r\n;|&()<>'.includes(char)
+    ? done(index)
+    : again({ ...cursor, index: index + 1 });
+}
+
 /** 終端名の単語境界まで進み、引用や入れ子の構文が閉じていなければnullを返す。 */
 function headerWordEnd(input: HeaderInput, start: number): number | null {
-  const { text, readRegion } = input;
-
-  return loop<HeaderCursor, number | null>({ index: start, quote: '' }, (cursor) => {
-    const { index, quote } = cursor;
-
-    if (index >= text.length) {
-      return done(quote ? null : index);
-    }
-
-    const char = text[index];
-    const expansion = expansionKind(text, cursor);
-
-    if (expansion) {
-      const end = readRegion({ text, start: index + 1, kind: expansion });
-
-      return end === null ? done(null) : again({ ...cursor, index: end });
-    }
-
-    if (char === '\\' && quote !== "'") {
-      const width = quote === 'ansi' || !quote || isDoubleEscape(text[index + 1] ?? '') ? 2 : 1;
-
-      return again({ ...cursor, index: index + width });
-    }
-
-    const boundary = shellQuoteBoundary({ raw: text, index, quote });
-
-    if (boundary) {
-      return again({ quote: boundary.quote, index: index + boundary.width });
-    }
-
-    return !quote && ' \t\r\n;|&()<>'.includes(char)
-      ? done(index)
-      : again({ ...cursor, index: index + 1 });
-  });
+  return loop<HeaderCursor, number | null>({ index: start, quote: '' }, (cursor) =>
+    headerWordStep(input, cursor),
+  );
 }
 
 /** 内容をシェル構文として扱わず、引用された終端名を読む。 */
