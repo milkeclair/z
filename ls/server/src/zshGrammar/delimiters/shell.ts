@@ -1,28 +1,27 @@
 import { numberRange } from '../../util/collections';
 import { again } from '../../util/loop';
+import { pushStack } from '../../util/stack';
 import type { ActiveProgress, DelimiterStep, ShellContext } from './progress';
 import { close, move, open, replace } from './progress';
 
-type CasePhase = ShellContext['cases'][number];
-
 const backtick = String.fromCharCode(96);
 
-function nextCases(shell: ShellContext, word: string): readonly CasePhase[] {
-  const phase = shell.cases.at(-1);
+function nextCases(shell: ShellContext, word: string): ShellContext['cases'] {
+  const { cases } = shell;
 
   if (word === 'case' && shell.atCommandStart) {
-    return [...shell.cases, 'header'];
+    return pushStack('header', cases);
   }
 
-  if (word === 'in' && phase === 'header') {
-    return [...shell.cases.slice(0, -1), 'pattern'];
+  if (word === 'in' && cases?.value === 'header') {
+    return pushStack('pattern', cases.next);
   }
 
-  if (word === 'esac' && shell.cases.length > 0 && (shell.atCommandStart || phase === 'pattern')) {
-    return shell.cases.slice(0, -1);
+  if (word === 'esac' && cases && (shell.atCommandStart || cases.value === 'pattern')) {
+    return cases.next;
   }
 
-  return shell.cases;
+  return cases;
 }
 
 function readConditionOrArithmetic(text: string, progress: ActiveProgress): DelimiterStep | null {
@@ -58,7 +57,7 @@ function readParenthesis(text: string, progress: ActiveProgress): DelimiterStep 
   const frame = progress.frames.value;
   const char = text[index];
 
-  const phase = 'shell' in frame ? frame.shell.cases.at(-1) : undefined;
+  const phase = 'shell' in frame ? frame.shell.cases?.value : undefined;
 
   if (char === '(' && phase !== 'pattern') {
     const nested =
@@ -80,7 +79,7 @@ function readParenthesis(text: string, progress: ActiveProgress): DelimiterStep 
               ...frame,
               shell: {
                 ...frame.shell,
-                cases: [...frame.shell.cases.slice(0, -1), 'body'],
+                cases: pushStack('body', frame.shell.cases?.next ?? null),
                 atCommandStart: true,
               },
             },
@@ -98,7 +97,7 @@ function readShellSeparator(text: string, progress: ActiveProgress): DelimiterSt
   const frame = progress.frames.value;
   const char = text[index];
 
-  const phase = 'shell' in frame ? frame.shell.cases.at(-1) : undefined;
+  const phase = 'shell' in frame ? frame.shell.cases?.value : undefined;
 
   if (
     char === '#' &&
@@ -121,7 +120,7 @@ function readShellSeparator(text: string, progress: ActiveProgress): DelimiterSt
           ...frame,
           shell: {
             ...frame.shell,
-            cases: [...frame.shell.cases.slice(0, -1), 'pattern'],
+            cases: pushStack('pattern', frame.shell.cases?.next ?? null),
             atCommandStart: true,
           },
         },

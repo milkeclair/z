@@ -17,9 +17,9 @@ export type DelimiterKind =
 type CasePhase = 'header' | 'pattern' | 'body';
 
 export type ShellContext = {
-  readonly cases: readonly CasePhase[];
+  readonly cases: Stack<CasePhase> | null;
   readonly atCommandStart: boolean;
-  readonly hereDocs: readonly HereDocDelimiter[];
+  readonly hereDocs: Stack<HereDocDelimiter> | null;
 };
 
 export type Frame =
@@ -42,7 +42,7 @@ export type DelimiterStep = LoopStep<Progress, number | null>;
 
 export function frameOf(kind: DelimiterKind): Frame {
   return kind === 'paren' || kind === 'backtick'
-    ? { kind, shell: { cases: [], atCommandStart: true, hereDocs: [] } }
+    ? { kind, shell: { cases: null, atCommandStart: true, hereDocs: null } }
     : { kind };
 }
 

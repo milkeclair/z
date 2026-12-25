@@ -1,4 +1,5 @@
 import { again, done, loop } from '../../util/loop';
+import { pushStack, stackValues } from '../../util/stack';
 import { hereDocEnd } from '../hereDocument';
 import type { HereDocDelimiter } from '../hereDocumentTypes';
 import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
@@ -52,7 +53,7 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
         replace(progress, {
           frame: {
             ...frame,
-            shell: { ...frame.shell, hereDocs: [...frame.shell.hereDocs, request] },
+            shell: { ...frame.shell, hereDocs: pushStack(request, frame.shell.hereDocs) },
           },
           index: header.end,
         }),
@@ -60,14 +61,18 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
     }
   }
 
-  if (char === '\n' && frame.shell.hereDocs.length) {
-    const ending = pendingHereDocEnd(text, index + 1, frame.shell.hereDocs);
+  if (char === '\n' && frame.shell.hereDocs) {
+    const ending = pendingHereDocEnd(
+      text,
+      index + 1,
+      [...stackValues(frame.shell.hereDocs)].toReversed(),
+    );
 
     return ending === null
       ? done(null)
       : again(
           replace(progress, {
-            frame: { ...frame, shell: { ...frame.shell, hereDocs: [], atCommandStart: true } },
+            frame: { ...frame, shell: { ...frame.shell, hereDocs: null, atCommandStart: true } },
             index: ending,
           }),
         );
