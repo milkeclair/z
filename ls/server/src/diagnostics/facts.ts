@@ -3,8 +3,8 @@ import type { HydratedAnalysis } from '../zshHydrator';
 import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
 import { observeArgumentUsage } from './argumentUsage';
-import { collectDeclarations } from './declarationFacts';
-import { type Declarations, emptyDeclarations } from './declarations';
+import { declarationFacts } from './declarationFacts';
+import { type DeclarationFact, type Declarations, materializeDeclarations } from './declarations';
 import { formatDiagnostics } from './format';
 import { syntaxDiagnostics } from './syntax';
 import type { Diagnostics } from './type';
@@ -19,7 +19,7 @@ export type FileFacts = {
 type FactsProgress = {
   readonly calls: Stack<SimpleCommandNode> | null;
   readonly scopes: UsageScopes;
-  readonly declarations: Declarations;
+  readonly declarations: Stack<readonly DeclarationFact[]> | null;
 };
 
 function collectNodeFacts({
@@ -38,14 +38,17 @@ function collectNodeFacts({
     depth,
     uncertain,
   });
-  const declared: FactsProgress =
-    node.kind === 'simpleCommand'
-      ? {
-          calls: node.syntax.commandName ? pushStack(node, previous.calls) : previous.calls,
-          declarations: collectDeclarations(node, previous.declarations),
-          scopes,
-        }
-      : { ...previous, scopes };
+  const declarations = node.kind === 'simpleCommand' ? declarationFacts(node.syntax) : [];
+  const declared: FactsProgress = {
+    calls:
+      node.kind === 'simpleCommand' && node.syntax.commandName
+        ? pushStack(node, previous.calls)
+        : previous.calls,
+    declarations: declarations.length
+      ? pushStack(declarations, previous.declarations)
+      : previous.declarations,
+    scopes,
+  };
   const usage = scopes.active?.value.usage;
 
   if (!usage) {
@@ -69,7 +72,7 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   const initial: FactsProgress = {
     calls: null,
     scopes: { active: null, reports: null, nextOrdinal: 0 },
-    declarations: emptyDeclarations(),
+    declarations: null,
   };
   const uncertain = analysis.diagnostics.parser.length > 0 || analysis.diagnostics.lexer.length > 0;
   const facts = foldAst(analysis.ast, {
@@ -87,6 +90,8 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   return {
     calls: Array.from(stackValues(facts.calls)).toReversed(),
     base,
-    declarations: facts.declarations,
+    declarations: materializeDeclarations(
+      Array.from(stackValues(facts.declarations)).toReversed().flat(),
+    ),
   };
 }

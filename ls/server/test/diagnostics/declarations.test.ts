@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
+  type DeclarationFact,
   emptyDeclarations,
+  materializeDeclarations,
   mergeDeclarations,
   sameDeclarations,
 } from '../../src/diagnostics/declarations';
@@ -54,6 +56,38 @@ describe('sameDeclarations', () => {
       const second = { ...emptyDeclarations(), globalAliases: new Set(['a']) };
 
       expect(sameDeclarations(first, second)).toBe(false);
+    });
+  });
+});
+
+describe('materializeDeclarations', () => {
+  describe('ファイル中の宣言を記号表へ集約する場合', () => {
+    test('同名の宣言を重複除去しながら種別ごとの出現順を保持する', () => {
+      const facts: readonly DeclarationFact[] = [
+        { kind: 'aliases', name: 'first' },
+        { kind: 'globalAliases', name: 'first' },
+        { kind: 'aliases', name: 'second' },
+        { kind: 'aliases', name: 'first' },
+        { kind: 'builtins', name: 'sysread' },
+      ];
+
+      const declarations = materializeDeclarations(facts);
+
+      expect([...declarations.aliases]).toEqual(['first', 'second']);
+      expect([...declarations.globalAliases]).toEqual(['first']);
+      expect([...declarations.builtins]).toEqual(['sysread']);
+      expect([...declarations.suffixAliases]).toEqual([]);
+      expect([...declarations.autoloads]).toEqual([]);
+    });
+
+    test('宣言のないファイルは空の記号表を得る', () => {
+      expect(materializeDeclarations([])).toEqual({
+        aliases: new Set(),
+        globalAliases: new Set(),
+        suffixAliases: new Set(),
+        autoloads: new Set(),
+        builtins: new Set(),
+      });
     });
   });
 });

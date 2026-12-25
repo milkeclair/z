@@ -1,9 +1,16 @@
+import { produce } from '../util/collections';
+
 export type Declarations = {
   readonly aliases: ReadonlySet<string>;
   readonly globalAliases: ReadonlySet<string>;
   readonly suffixAliases: ReadonlySet<string>;
   readonly autoloads: ReadonlySet<string>;
   readonly builtins: ReadonlySet<string>;
+};
+
+export type DeclarationFact = {
+  readonly kind: keyof Declarations;
+  readonly name: string;
 };
 
 export function emptyDeclarations(): Declarations {
@@ -14,6 +21,15 @@ export function emptyDeclarations(): Declarations {
     autoloads: new Set(),
     builtins: new Set(),
   };
+}
+
+/** ソース順で宣言を集約し、各記号表を一度だけ構築する。 */
+export function materializeDeclarations(facts: Iterable<DeclarationFact>): Declarations {
+  return produce(emptyDeclarations(), (draft) => {
+    for (const fact of facts) {
+      draft[fact.kind].add(fact.name);
+    }
+  });
 }
 
 function union(left: ReadonlySet<string>, right: ReadonlySet<string>): ReadonlySet<string> {

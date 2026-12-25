@@ -1,7 +1,7 @@
 import { literalWord } from '../shellSemantics/literalWord';
 import { addValue, deleteValue, makeSet, unionValues } from '../util/collections';
 import { again, done, loop } from '../util/loop';
-import type { SimpleCommandNode } from '../zshParser/ast';
+import type { SimpleCommandSyntax } from '../zshParser/ast';
 
 const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([
   ['zsh/datetime', ['strftime']],
@@ -11,9 +11,11 @@ const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([
   ['zsh/zselect', ['zselect']],
 ]);
 
-export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
+export function moduleBuiltins(
+  syntax: Pick<SimpleCommandSyntax, 'precommandModifiers' | 'arguments'>,
+): readonly string[] {
   if (
-    command.syntax.precommandModifiers.some(
+    syntax.precommandModifiers.some(
       (modifier) =>
         modifier.type === 'command' &&
         modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),
@@ -22,7 +24,7 @@ export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
     return [];
   }
 
-  const values = command.syntax.arguments.map((word) => literalWord(word));
+  const values = syntax.arguments.map((word) => literalWord(word));
 
   if (!values.every((value): value is string => value !== null)) {
     return [];
