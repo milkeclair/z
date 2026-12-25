@@ -5,7 +5,8 @@ import { type ProbeStream, probeOutput } from './probeOutput';
 import type { ShellEnvironment } from './shellEnvironment';
 
 const DEFAULT_TIMEOUT_MS = 3000;
-const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+const BYTES_PER_MIB = 1_048_576;
+const DEFAULT_MAX_BYTES = 2 * BYTES_PER_MIB;
 
 /** シェルが起動した子プロセスも含めて、検査専用のプロセスグループを終了する。 */
 function stopProcessGroup(child: ChildProcess): void {
