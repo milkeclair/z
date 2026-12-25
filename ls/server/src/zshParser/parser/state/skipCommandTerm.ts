@@ -4,8 +4,8 @@ import { advanceState, currentToken } from './cursor';
 import { skipTrivia } from './trivia';
 import type { ParseState } from './types';
 
-export function skipCommandTerm(state: ParseState): ParseState {
-  return loop(skipTrivia(state), (current) => {
+export function skipCommandTerm(parseState: ParseState): ParseState {
+  return loop(skipTrivia(parseState), (current) => {
     const token = currentToken(current);
 
     return token.kind === 'newline' || isOperator(token, 'semicolon')

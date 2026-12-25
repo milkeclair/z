@@ -19,19 +19,22 @@ const kinds: Readonly<Record<TriviaMode, ReadonlySet<Token['kind']>>> = {
 };
 
 /** 文法上許される空白・コメント・改行の範囲で字句位置だけ進める。 */
-export function skipTrivia(state: ParseState, mode: TriviaMode = 'withoutNewline'): ParseState {
-  const { tokens, eof } = state.source;
+export function skipTrivia(
+  parseState: ParseState,
+  mode: TriviaMode = 'withoutNewline',
+): ParseState {
+  const { tokens, eof } = parseState.source;
   const skipped = kinds[mode];
 
-  if (!skipped.has((tokens[state.index] ?? eof).kind)) {
-    return state;
+  if (!skipped.has((tokens[parseState.index] ?? eof).kind)) {
+    return parseState;
   }
 
-  const index = loop(Math.min(state.index + 1, tokens.length - 1), (cursor) =>
+  const index = loop(Math.min(parseState.index + 1, tokens.length - 1), (cursor) =>
     skipped.has((tokens[cursor] ?? eof).kind)
       ? again(Math.min(cursor + 1, tokens.length - 1))
       : done(cursor),
   );
 
-  return { ...state, index };
+  return { ...parseState, index };
 }
