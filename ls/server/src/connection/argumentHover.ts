@@ -13,7 +13,7 @@ export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
     return {
       contents: {
         kind: MarkupKind.Markdown,
-        value: argumentMarkdown(target.info, active.argument, target.info.documentation),
+        value: argumentMarkdown(target.name, active.argument),
       },
     };
   }
@@ -25,7 +25,7 @@ export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
     ? {
         contents: {
           kind: MarkupKind.Markdown,
-          value: argumentMarkdown(owner.info, argument, owner.info.documentation),
+          value: argumentMarkdown(owner.name, argument),
         },
       }
     : null;

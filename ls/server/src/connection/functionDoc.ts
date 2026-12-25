@@ -1,41 +1,21 @@
-import type {
-  FunctionArgument,
-  FunctionDocumentationView,
-  FunctionInfo,
-} from '../refreshFunctions/functionInfo';
+import type { FunctionArgument, FunctionDocumentationView } from '../refreshFunctions/functionInfo';
 import { MarkupKind } from '../vscode_type';
 
-function argumentName(arg: FunctionArgument): string {
-  if (arg.isNamed) {
-    return arg.name;
-  }
-
-  if (arg.name === '@' || arg.name === '*') {
-    return arg.name;
-  }
-
-  return arg.position.toString();
+function argumentName(argument: FunctionArgument): string {
+  return argument.kind === 'positional' ? argument.position.toString() : argument.name;
 }
 
-function argumentToken(arg: FunctionArgument): string {
-  if (arg.isNamed) {
-    return `${arg.name}=`;
-  }
-
-  if (arg.name === '@' || arg.name === '*') {
-    return `$${arg.name}`;
-  }
-
-  return `$${arg.position.toString()}`;
+function argumentToken(argument: FunctionArgument): string {
+  return argument.kind === 'named' ? `${argument.name}=` : `$${argumentName(argument)}`;
 }
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
 export function argumentType(arg: FunctionArgument): string {
-  if (arg.valueType !== 'code') {
+  if (arg.code === null) {
     return '';
   }
 
-  const values = (arg.literalValues ?? []).map(
+  const values = arg.code.map(
     (value) => `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`,
   );
 
@@ -49,34 +29,10 @@ export function argumentDisplay(arg: FunctionArgument): string {
   return argumentToken(arg) + (annotation ? ` ${annotation}` : '');
 }
 
-export function argumentDescription(
-  doc: FunctionDocumentationView | null,
-  arg: FunctionArgument,
-): string {
-  if (!doc) {
-    return '';
-  }
+export function argumentMarkdown(name: string, argument: FunctionArgument): string {
+  const header = `\`${name} ${argumentDisplay(argument)}\``;
 
-  const name = argumentName(arg);
-  const patterns = [`$${name}`, `$${name}:`, `$${name}?:`, name, `${name}:`, `${name}?:`];
-  const parameter = doc.parameters.find((parameter) => patterns.includes(parameter.name));
-
-  return parameter?.description ?? '';
-}
-
-export function argumentMarkdown(
-  func: FunctionInfo,
-  arg: FunctionArgument,
-  doc: FunctionDocumentationView,
-): string {
-  const description = argumentDescription(doc, arg);
-  const header = `\`${func.name} ${argumentDisplay(arg)}\``;
-
-  if (!description) {
-    return header;
-  }
-
-  return `${header}\n\n${description}`;
+  return argument.description ? `${header}\n\n${argument.description}` : header;
 }
 
 export function markdownDocumentation(value: string): {
@@ -87,4 +43,45 @@ export function markdownDocumentation(value: string): {
     kind: MarkupKind.Markdown,
     value,
   };
+}
+
+function formatArgument(argument: FunctionArgument): string {
+  const optional = argument.optional ? '?' : '';
+  const type = argumentType(argument);
+  const annotation = type ? ` ${type}` : '';
+
+  return `- \`$${argumentName(argument)}${optional}${annotation}:\` ${argument.description}`;
+}
+
+export function functionMarkdown(
+  comment: FunctionDocumentationView,
+  funcName: string,
+  args: readonly FunctionArgument[],
+): string {
+  const description = comment.description
+    ? [...comment.description.split('\n').map((line) => `${line}  `), '']
+    : [];
+  const parameters = args.length ? ['**Parameters:**', '', ...args.map(formatArgument), ''] : [];
+  const returns =
+    comment.reply || comment.return
+      ? [
+          '**Returns:**',
+          '',
+          ...(comment.reply ? [`- \`REPLY\`: ${comment.reply}`] : []),
+          ...(comment.return ? [`- \`return\`: ${comment.return}`] : []),
+          '',
+        ]
+      : [];
+  const example = comment.example ? ['**Example:**', '```zsh', comment.example, '```'] : [];
+
+  return [
+    '```zsh',
+    `${funcName}()`,
+    '```',
+    '---',
+    ...description,
+    ...parameters,
+    ...returns,
+    ...example,
+  ].join('\n');
 }

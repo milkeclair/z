@@ -77,13 +77,16 @@ describe('startServer', () => {
           throw new Error('live completion required');
         }
 
-        expect(live.data).toMatchObject({ line: 3, args: [{ name: 'unsaved', position: 1 }] });
         const resolved = await withRequestTimeout(
           client.connection.sendRequest(CompletionResolveRequest.type, live),
         );
 
+        expect(resolved.detail).toBe('functions.zsh:3');
         expect(resolved.documentation).toMatchObject({
           value: expect.stringContaining('Live docs'),
+        });
+        expect(resolved.documentation).toMatchObject({
+          value: expect.stringContaining('- `$1:` unsaved'),
         });
 
         await client.edit(callerUri, 'z.live', 2);

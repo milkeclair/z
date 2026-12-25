@@ -2,7 +2,7 @@ import type { CodeProgram } from '../embeddedCode';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { targetRange } from '../refreshFunctions/target';
 import { type CompletionItem, MarkupKind } from '../vscode_type';
-import { commentToMarkDown } from './hook';
+import { functionMarkdown } from './functionDoc';
 
 export function zCompletionResolve(
   result: CompletionItem,
@@ -48,7 +48,7 @@ export function zCompletionResolve(
     detail: `${target.info.file}:${target.info.line}`,
     documentation: {
       kind: MarkupKind.Markdown,
-      value: commentToMarkDown(target.info.documentation, target.name, target.info.args),
+      value: functionMarkdown(target.info.documentation, target.name, target.info.args),
     },
   };
 }

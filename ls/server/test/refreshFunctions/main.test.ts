@@ -68,32 +68,24 @@ describe('refreshFunctionSnapshot', () => {
       );
       const result = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
 
-      expect([...result.targets.values()].flat().map(({ info }) => [info.name, info.line])).toEqual(
-        [
-          ['greet', 6],
-          ['inner', 6],
-          ['alternative', 7],
-        ],
-      );
+      expect(
+        [...result.targets.values()].flat().map((target) => [target.name, target.info.line]),
+      ).toEqual([
+        ['greet', 6],
+        ['inner', 6],
+        ['alternative', 7],
+      ]);
       expect(result.targets.get('greet')?.[0].info).toMatchObject({
-        name: 'greet',
         file: 'sample.zsh',
         line: 6,
         args: [
-          { position: 1, name: 'first', optional: false, isNamed: false },
-          { position: 2, name: 'second', optional: true, isNamed: false },
-          { position: Number.MAX_SAFE_INTEGER, name: '@', optional: false, isNamed: false },
-          { position: -1, name: 'two', optional: true, isNamed: true },
-          { position: -1, name: 'one', optional: false, isNamed: true },
+          { kind: 'positional', position: 1, description: 'first', optional: false, code: null },
+          { kind: 'positional', position: 2, description: 'second', optional: true, code: null },
+          { kind: 'rest', name: '@', description: 'tail', optional: false, code: null },
+          { kind: 'named', name: 'two', description: 'option two', optional: true, code: null },
+          { kind: 'named', name: 'one', description: 'option one', optional: false, code: null },
         ],
       });
-      expect(result.targets.get('greet')?.[0].info.documentation?.parameters).toEqual([
-        { name: '$2', description: 'second' },
-        { name: '$1', description: 'first' },
-        { name: '$@', description: 'tail' },
-        { name: '$one', description: 'option one' },
-        { name: '$two', description: 'option two' },
-      ]);
       expect(refreshFunctionSnapshot({ projectRoot: root, documents: [] }).targets).toEqual(
         result.targets,
       );
@@ -109,7 +101,7 @@ describe('refreshFunctionSnapshot', () => {
       });
 
       expect(result.targets.get('helper')?.[0].info.args).toEqual([
-        { position: 1, name: 'real', optional: false, isNamed: false },
+        { kind: 'positional', position: 1, description: 'real', optional: false, code: null },
       ]);
     });
 

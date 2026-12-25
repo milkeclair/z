@@ -128,7 +128,7 @@ export function activeArgument(
   const key = current
     ? (namedKey(current) ?? (current.quoteKind === 'none' ? literalWord(current) : null))
     : null;
-  const named = args.findIndex((arg) => arg.isNamed && arg.name === key);
+  const named = args.findIndex((arg) => arg.kind === 'named' && arg.name === key);
 
   if (named >= 0) {
     return { argument: args[named], index: named };
@@ -141,25 +141,24 @@ export function activeArgument(
     (previous, word) => {
       const candidate = namedKey(word);
 
-      return candidate && args.some((argument) => argument.isNamed && argument.name === candidate)
+      return candidate &&
+        args.some((argument) => argument.kind === 'named' && argument.name === candidate)
         ? { ...previous, used: addValue(previous.used, candidate) }
         : { ...previous, position: previous.position + 1 };
     },
     { used: makeSet<string>(), position: 1 },
   );
   const positional = args.findIndex(
-    (argument) => !argument.isNamed && argument.position === supplied.position,
+    (argument) => argument.kind === 'positional' && argument.position === supplied.position,
   );
   const rest =
-    positional >= 0
-      ? positional
-      : args.findIndex(
-          (argument) => !argument.isNamed && (argument.name === '@' || argument.name === '*'),
-        );
+    positional >= 0 ? positional : args.findIndex((argument) => argument.kind === 'rest');
   const index =
     rest >= 0
       ? rest
-      : args.findIndex((argument) => argument.isNamed && !supplied.used.has(argument.name));
+      : args.findIndex(
+          (argument) => argument.kind === 'named' && !supplied.used.has(argument.name),
+        );
 
   return index < 0 ? null : { argument: args[index], index };
 }

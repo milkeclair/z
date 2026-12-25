@@ -2,7 +2,7 @@ import { type HoverParams, MarkupKind } from '../vscode_type';
 import { zArgumentHover } from './argumentHover';
 import { targetAtName } from './ast/context';
 import { cursorAt } from './ast/cursor';
-import { commentToMarkDown } from './hook';
+import { functionMarkdown } from './functionDoc';
 import type { HoverContent, LanguageFeatureRequest } from './type';
 
 export function zHover({
@@ -29,7 +29,7 @@ export function zHover({
     return {
       contents: {
         kind: MarkupKind.Markdown,
-        value: commentToMarkDown(
+        value: functionMarkdown(
           match.target.info.documentation,
           match.target.name,
           match.target.info.args,

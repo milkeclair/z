@@ -57,7 +57,7 @@ describe('projectFunctions', () => {
 
       expect(next.targets.get('helper')?.[0].info).toMatchObject({
         line: 4,
-        args: [{ position: 2, name: 'next argument', optional: true }],
+        args: [{ kind: 'positional', position: 2, description: 'next argument', optional: true }],
         documentation: { description: 'New description' },
       });
       expect(next.targets.get('helper')?.[0].nameNode.range.start.line).toBe(3);

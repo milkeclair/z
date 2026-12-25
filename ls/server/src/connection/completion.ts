@@ -83,9 +83,6 @@ export function zCompletion({
         label: name,
         kind: CompletionItemKind.Function,
         data: {
-          file: target.info.file,
-          line: target.info.line,
-          args: target.info.args,
           uri: target.uri,
           name,
           offset: targetRange(target).start.offset,

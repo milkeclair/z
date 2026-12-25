@@ -61,11 +61,7 @@ function argumentByName(target: FunctionTarget, name: string | null): FunctionAr
 
   return (
     target.info.args.find((arg) =>
-      arg.isNamed
-        ? arg.name === name
-        : name === '@' || name === '*'
-          ? arg.name === name
-          : arg.position === Number(name),
+      arg.kind === 'positional' ? arg.position === Number(name) : arg.name === name,
     ) ?? null
   );
 }

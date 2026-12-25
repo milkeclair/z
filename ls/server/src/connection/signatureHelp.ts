@@ -1,4 +1,4 @@
-import type { FunctionArgument, FunctionDocumentationView } from '../refreshFunctions/functionInfo';
+import type { FunctionArgument } from '../refreshFunctions/functionInfo';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import {
   MarkupKind,
@@ -9,7 +9,7 @@ import {
 } from '../vscode_type';
 import { activeArgument, calledFunction } from './ast/context';
 import { cursorAt } from './ast/cursor';
-import { argumentDescription, argumentDisplay, markdownDocumentation } from './functionDoc';
+import { argumentDisplay, markdownDocumentation } from './functionDoc';
 import type { LanguageFeatureRequest } from './type';
 
 function signatureToken(arg: FunctionArgument): string {
@@ -18,13 +18,10 @@ function signatureToken(arg: FunctionArgument): string {
   return arg.optional ? `[${token}]` : token;
 }
 
-function parameterInformation(
-  doc: FunctionDocumentationView,
-  arg: FunctionArgument,
-): ParameterInformation {
+function parameterInformation(arg: FunctionArgument): ParameterInformation {
   return {
     label: argumentDisplay(arg),
-    documentation: markdownDocumentation(argumentDescription(doc, arg)),
+    documentation: markdownDocumentation(arg.description),
   };
 }
 
@@ -32,9 +29,9 @@ function signatureInformation(target: FunctionTarget, index: number): SignatureI
   const func = target.info;
 
   return {
-    label: [func.name, ...func.args.map(signatureToken)].join(' '),
+    label: [target.name, ...func.args.map(signatureToken)].join(' '),
     documentation: { kind: MarkupKind.Markdown, value: func.documentation.description },
-    parameters: func.args.map((arg) => parameterInformation(func.documentation, arg)),
+    parameters: func.args.map(parameterInformation),
     activeParameter: index,
   };
 }
