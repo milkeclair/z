@@ -5,13 +5,7 @@ import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
-import {
-  advanceState,
-  currentToken,
-  skipLineContinuingTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../state';
+import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
 import { readPipelineModifier } from './modifier';
 import { createPipelineOperatorNode, pipelineOperatorType } from './operator';
 import { readPipelineTiming } from './timing';
@@ -75,7 +69,7 @@ function readPipelineRest({
       return done({ rest: Array.from(stackValues(collected)).toReversed(), nextState: current });
     }
 
-    const parsed = readCommand(skipLineContinuingTrivia(advanceState(current)));
+    const parsed = readCommand(skipTrivia(advanceState(current), 'continuing'));
 
     return again({
       current: skipTrivia(parsed.nextState),

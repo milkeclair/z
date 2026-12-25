@@ -8,7 +8,7 @@ import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
 import type { ReadWord, RedirectOwner } from '../readers';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
-import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
+import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../state';
 import { readHereDocumentTokens } from '../state/hereDocuments';
 import { isProcessSubstitutionStart } from '../word';
 
@@ -45,7 +45,7 @@ export function readPostCommandRedirects({
     { current: startState, redirects: null };
 
   return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
-    const candidate = skipInlineTrivia(progress.current);
+    const candidate = skipTrivia(progress.current, 'inline');
 
     if (!isRedirectStart(candidate)) {
       return done({
@@ -67,7 +67,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
   const fd = readRedirectFd(state);
   const operator = fd ? currentToken(advanceState(state)) : currentToken(state);
   const operatorLength = fd ? 2 : 1;
-  const afterOperator = skipInlineTrivia(advanceState(state, operatorLength));
+  const afterOperator = skipTrivia(advanceState(state, operatorLength), 'inline');
   const targetToken = currentToken(afterOperator);
 
   const operatorValue = fd ? `${fd.value}${operator.value}` : operator.value;

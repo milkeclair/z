@@ -6,13 +6,7 @@ import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parsePipeline } from '../pipeline';
 import type { ReadCommand } from '../readers';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
-import {
-  advanceState,
-  currentToken,
-  skipLineContinuingTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../state';
+import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
 import { createLogicalOperatorNode, logicalOperatorType } from './operator';
 
 type SublistRestResult = ReadTransition<{
@@ -73,7 +67,7 @@ function readSublistRest({
     }
 
     const parsed = parsePipeline({
-      startState: skipLineContinuingTrivia(advanceState(current)),
+      startState: skipTrivia(advanceState(current), 'continuing'),
       readCommand,
     });
 

@@ -4,7 +4,7 @@ import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from 
 import { createOptionNodeFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../../state';
-import { advanceState, currentToken, skipInlineTrivia } from '../../../state';
+import { advanceState, currentToken, skipTrivia } from '../../../state';
 import { isProcessSubstitutionStart } from '../../../word';
 
 const Dash = '-';
@@ -84,7 +84,7 @@ function readOptions({
   } = { optionCursor: startState, options: null };
 
   return loop<typeof initial, OptionsResult>(initial, (progress) => {
-    const candidate = skipInlineTrivia(progress.optionCursor);
+    const candidate = skipTrivia(progress.optionCursor, 'inline');
     const option = readOption({ grammar, startState: candidate, readWord });
 
     return option
@@ -126,7 +126,7 @@ function readOption({
 
 function readValueOption(state: ParseState, readWord: ReadWord): NodeResult<OptionNode> {
   const optionToken = currentToken(state);
-  const valueState = skipInlineTrivia(advanceState(state));
+  const valueState = skipTrivia(advanceState(state), 'inline');
   const valueToken = currentToken(valueState);
 
   if (

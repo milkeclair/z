@@ -8,14 +8,7 @@ import { isCommandBoundary } from '../../boundary';
 import type { ReadWord } from '../../readers';
 import { isRedirectStart, readRedirectNode } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
-import {
-  addDiagnostic,
-  advanceState,
-  currentToken,
-  skipInlineTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../../state';
+import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
 import { isParenthesizedWordStart, isProcessSubstitutionStart } from '../../word';
 import { createSimpleCommandSemantic } from './semantic';
 import type { CollectedSyntax, SimpleCommandAccumulator } from './types';
@@ -75,7 +68,7 @@ function readCommandSyntax(
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
   return loop(initial, (progress) => {
-    const current = { ...progress, state: skipInlineTrivia(progress.state) };
+    const current = { ...progress, state: skipTrivia(progress.state, 'inline') };
     const token = currentToken(current.state);
 
     if (current.state.stopped || isCommandBoundary(token) || token.kind === 'comment') {

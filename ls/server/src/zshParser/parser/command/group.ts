@@ -6,14 +6,7 @@ import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
 import { readPostCommandRedirects } from '../redirect';
 import type { NodeResult, ReadInput } from '../state';
-import {
-  addDiagnostic,
-  advanceState,
-  currentToken,
-  skipInlineTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../state';
+import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
 import { skipCommandTerm } from './term';
 
 export function parseGroupCommand({
@@ -93,7 +86,7 @@ function readAlwaysClause({
   readonly context: CommandReaders;
   readonly redirectOwner: RedirectOwner;
 }>): NodeResult<AlwaysClauseNode | null> {
-  const current = skipInlineTrivia(startState);
+  const current = skipTrivia(startState, 'inline');
   const token = currentToken(current);
 
   if (token.kind !== 'word' || token.quoteKind !== 'none' || token.value !== 'always') {

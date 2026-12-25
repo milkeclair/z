@@ -1,34 +1,37 @@
 import { again, done, loop } from '../../../util/loop';
 import type { Token } from '../../lexer';
-import { advanceState, currentToken } from './cursor';
 import type { ParseState } from './types';
 
-const InlineTriviaKinds: ReadonlySet<Token['kind']> = new Set(['whitespace', 'continuation']);
-const CommentTriviaKinds: ReadonlySet<Token['kind']> = new Set([
-  ...InlineTriviaKinds,
+type TriviaMode = 'inline' | 'withoutNewline' | 'continuing';
+
+const inline: ReadonlySet<Token['kind']> = new Set(['whitespace', 'continuation']);
+const withoutNewline: ReadonlySet<Token['kind']> = new Set([
+  ...inline,
   'comment',
   'hereDocBody',
   'hereDocEnd',
 ]);
-const ContinuingTriviaKinds: ReadonlySet<Token['kind']> = new Set([
-  ...CommentTriviaKinds,
-  'newline',
-]);
+const continuing: ReadonlySet<Token['kind']> = new Set([...withoutNewline, 'newline']);
+const kinds: Readonly<Record<TriviaMode, ReadonlySet<Token['kind']>>> = {
+  inline,
+  withoutNewline,
+  continuing,
+};
 
-function skipKinds(state: ParseState, kinds: ReadonlySet<Token['kind']>): ParseState {
-  return loop(state, (cursor) =>
-    kinds.has(currentToken(cursor).kind) ? again(advanceState(cursor)) : done(cursor),
+/** 文法上許される空白・コメント・改行の範囲で字句位置だけ進める。 */
+export function skipTrivia(state: ParseState, mode: TriviaMode = 'withoutNewline'): ParseState {
+  const { tokens, eof } = state.source;
+  const skipped = kinds[mode];
+
+  if (!skipped.has((tokens[state.index] ?? eof).kind)) {
+    return state;
+  }
+
+  const index = loop(Math.min(state.index + 1, tokens.length - 1), (cursor) =>
+    skipped.has((tokens[cursor] ?? eof).kind)
+      ? again(Math.min(cursor + 1, tokens.length - 1))
+      : done(cursor),
   );
-}
 
-export function skipTrivia(state: ParseState): ParseState {
-  return skipKinds(state, CommentTriviaKinds);
-}
-
-export function skipInlineTrivia(state: ParseState): ParseState {
-  return skipKinds(state, InlineTriviaKinds);
-}
-
-export function skipLineContinuingTrivia(state: ParseState): ParseState {
-  return skipKinds(state, ContinuingTriviaKinds);
+  return { ...state, index };
 }

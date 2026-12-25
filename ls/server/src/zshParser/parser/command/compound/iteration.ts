@@ -8,14 +8,7 @@ import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state';
-import {
-  addDiagnostic,
-  advanceState,
-  currentToken,
-  skipInlineTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../../state';
+import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
 
 import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
@@ -106,7 +99,7 @@ function readVariables(state: ParseState, readWord: ReadWord): VariablesRead {
     const word = readWord(progress.current);
 
     return again({
-      current: skipInlineTrivia(word.nextState),
+      current: skipTrivia(word.nextState, 'inline'),
       names: pushStack(word.node, progress.names),
     });
   });
@@ -138,7 +131,7 @@ function readValues(state: ParseState, readWord: ReadWord): ValuesRead {
     const word = isWordStart(progress.current) ? readWord(progress.current) : null;
 
     return again({
-      current: word ? skipInlineTrivia(word.nextState) : advanceState(progress.current),
+      current: word ? skipTrivia(word.nextState, 'inline') : advanceState(progress.current),
       words: word ? pushStack(word.node, progress.words) : progress.words,
     });
   });
