@@ -12,8 +12,8 @@ function quoteAt(raw: string, end: number): StaticQuote {
       readonly quote: StaticQuote;
     },
     StaticQuote
-  >({ index: 0, quote: '' }, (state) => {
-    const { index, quote } = state;
+  >({ index: 0, quote: '' }, (quoteProgress) => {
+    const { index, quote } = quoteProgress;
 
     if (index >= end) {
       return done(quote);

@@ -112,18 +112,18 @@ export function analyzeEmbeddedCode({
       readonly diagnostics: readonly Diagnostics[];
       readonly programs: readonly CodeProgram[];
     }
-  >(initial, (state) => {
-    if (!state.pending) {
+  >(initial, (progress) => {
+    if (!progress.pending) {
       return done({
-        diagnostics: Array.from(stackValues(state.diagnostics)).toReversed().flat(),
-        programs: Array.from(stackValues(state.programs)).toReversed(),
+        diagnostics: Array.from(stackValues(progress.diagnostics)).toReversed().flat(),
+        programs: Array.from(stackValues(progress.programs)).toReversed(),
       });
     }
 
     return again(
       analyzePending({
-        progress: { ...state, pending: state.pending.next },
-        current: state.pending.value,
+        progress: { ...progress, pending: progress.pending.next },
+        current: progress.pending.value,
         environment,
       }),
     );
