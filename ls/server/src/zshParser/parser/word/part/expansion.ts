@@ -3,11 +3,10 @@ import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
 import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
 import { createVariableNameNode, isNameStart, readNameEnd } from '../variableName';
-import type { ActiveQuote, ExpansionReadResult, WordContext, IndexedWordSource } from './types';
+import type { ActiveQuote, ExpansionReadResult, IndexedWordSource } from './types';
 
 type ExpansionInput = {
   readonly source: IndexedWordSource;
-  readonly context: WordContext;
   readonly processStarts?: ReadonlySet<number>;
   readonly index: number;
   readonly quote: ActiveQuote;
@@ -65,7 +64,6 @@ function isProcessPrefix({ text, index, quote, processStarts }: ExpansionPrefix)
 
 export function readExpansion({
   source,
-  context,
   processStarts,
   index,
   quote,
@@ -73,7 +71,7 @@ export function readExpansion({
   const syntax = delimitedSyntax({ text: source.text, index, quote, processStarts });
 
   if (syntax) {
-    return readDelimited({ source, context, index, syntax });
+    return readDelimited({ source, index, syntax });
   } else if (source.text[index] === '$') {
     return readSpecialParameter(source, index) ?? readVariableReference(source, index);
   } else {
@@ -83,12 +81,10 @@ export function readExpansion({
 
 function readDelimited({
   source,
-  context,
   index,
   syntax,
 }: {
   readonly source: IndexedWordSource;
-  readonly context: WordContext;
   readonly index: number;
   readonly syntax: DelimitedSyntax;
 }): ExpansionReadResult {
@@ -104,13 +100,13 @@ function readDelimited({
         raw,
         range,
         direction: processDirection(raw),
-        body: context.readBody?.(raw, range) ?? null,
+        body: null,
       },
       nextIndex: end,
     };
   } else {
     return {
-      node: createExpansionNode({ kind: syntax.kind, raw, range, readBody: context.readBody }),
+      node: createExpansionNode({ kind: syntax.kind, raw, range }),
       nextIndex: end,
     };
   }

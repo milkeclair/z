@@ -30,16 +30,6 @@ export function makeSet<Value>(values?: Iterable<Value>): ReadonlySet<Value> {
   return new Set(values);
 }
 
-export function setEntry<Key, Value>(
-  map: ReadonlyMap<Key, Value>,
-  key: Key,
-  value: Value,
-): ReadonlyMap<Key, Value> {
-  return produce(map, (draft) => {
-    draft.set(castDraft(key), castDraft(value));
-  });
-}
-
 export function addValue<Value>(set: ReadonlySet<Value>, value: Value): ReadonlySet<Value> {
   return produce(set, (draft) => {
     draft.add(castDraft(value));

@@ -71,7 +71,6 @@ function readExpansionPart(input: WordPartScan, progress: WordPartProgress): Wor
   const { index, literalStart, quote, parts } = progress;
   const expansion = readExpansion({
     source: input.source,
-    context: input.context,
     processStarts: input.hints?.processStarts,
     index,
     quote,

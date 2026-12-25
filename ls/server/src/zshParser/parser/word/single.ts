@@ -1,9 +1,8 @@
 import type { WordNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { createWordParts } from './part';
-import type { WordContext } from './part/types';
 
-export function createWordNode(token: Token, context: WordContext = {}): WordNode {
+export function createWordNode(token: Token): WordNode {
   const quoteKind = token.kind === 'word' ? token.quoteKind : 'none';
 
   return {
@@ -11,6 +10,6 @@ export function createWordNode(token: Token, context: WordContext = {}): WordNod
     range: token.range,
     raw: token.value,
     quoteKind,
-    parts: createWordParts({ source: { text: token.value, range: token.range }, context }),
+    parts: createWordParts({ source: { text: token.value, range: token.range } }),
   };
 }
