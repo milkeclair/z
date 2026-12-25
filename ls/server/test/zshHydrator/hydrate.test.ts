@@ -71,6 +71,38 @@ describe('hydrateAst', () => {
     });
   });
 
+  describe('文書の原文と解釈結果を区別する場合', () => {
+    test('原文範囲とコメントは構文ノードが保持し、付加情報へ複製しない', () => {
+      const documentationSource = '# description\r\n# $1: path';
+      const source = `${documentationSource}\r\nhelper() { : }\n`;
+      const { ast } = parseSource(source);
+      const original = findAll(ast, 'functionDefinition')[0].leadingDoc;
+
+      const hydrated = hydrateAst({ ast, source });
+      const definition = findAll(hydrated, 'functionDefinition')[0];
+      const block = definition.leadingDoc;
+
+      if (!block || !original) {
+        throw new Error('documentation block required');
+      }
+
+      expect(block.range).toBe(original.range);
+      expect(block.comments).toBe(original.comments);
+      expect(source.slice(block.range.start.offset, block.range.end.offset)).toBe(
+        documentationSource,
+      );
+      const documentation = documentationOf(definition);
+
+      expect(documentation).toMatchObject({
+        kind: 'functionDocumentation',
+        sections: { description: [{ text: 'description' }] },
+        parameters: [{ parameter: { kind: 'positional', position: 1, description: 'path' } }],
+      });
+      expect(documentation).not.toHaveProperty('raw');
+      expect(documentation).not.toHaveProperty('range');
+    });
+  });
+
   describe('関数ドキュメントと他の構文が混在する場合', () => {
     test('置換の中の関数へ文書を付加し、制御コメントの参照を共有する', () => {
       const source = [

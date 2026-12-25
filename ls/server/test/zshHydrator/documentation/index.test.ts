@@ -15,7 +15,7 @@ function document(source: string) {
     throw new Error('documentation block required');
   }
 
-  return parseFunctionDocumentation({ block: definition.leadingDoc, source });
+  return parseFunctionDocumentation({ comments: definition.leadingDoc.comments, source });
 }
 
 describe('parseFunctionDocumentation', () => {

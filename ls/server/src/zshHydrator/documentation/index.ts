@@ -1,5 +1,5 @@
 import { pushStack, stackInsertionOrder } from '../../util/stack';
-import type { CommentNode, DocBlockNode } from '../../zshParser/ast';
+import type { CommentNode } from '../../zshParser/ast';
 import type { HydrationOptions } from '../directive';
 import { commentEvent } from './commentEvent';
 import { finishSection } from './finishSection';
@@ -113,11 +113,11 @@ function readComment({
 }
 
 export function parseFunctionDocumentation({
-  block,
+  comments,
   source,
   options = {},
 }: {
-  readonly block: DocBlockNode;
+  readonly comments: readonly CommentNode[];
   readonly source: string;
   readonly options?: HydrationOptions;
 }): {
@@ -131,7 +131,7 @@ export function parseFunctionDocumentation({
     section: null,
   };
   const context: DocumentationContext = { source, options };
-  const parsed = block.comments.reduce(
+  const parsed = comments.reduce(
     (progress, comment) => readComment({ progress, comment, context }),
     initial,
   );
@@ -140,8 +140,6 @@ export function parseFunctionDocumentation({
   return {
     documentation: {
       kind: 'functionDocumentation',
-      range: block.range,
-      raw: source.slice(block.range.start.offset, block.range.end.offset),
       sections: {
         description: stackInsertionOrder(result.records.description),
         reply: result.sections.reply,

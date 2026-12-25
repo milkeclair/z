@@ -58,7 +58,9 @@ type DocumentationSections = {
   readonly examples: readonly DocExample[];
 };
 
-export type FunctionDocumentation = DocNode<'functionDocumentation'> & {
+/** 原文範囲とコメントは所有するDocBlockNodeを参照する。 */
+export type FunctionDocumentation = {
+  readonly kind: 'functionDocumentation';
   readonly sections: DocumentationSections;
   readonly parameters: readonly ParameterDoc[];
   readonly diagnostics: readonly HydrationDiagnostic[];
