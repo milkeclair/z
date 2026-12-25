@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
+import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/create';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
 import { createZshFileHydration } from '../../src/zshHydrator';

@@ -7,6 +7,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { workspaceDiagnostics } from '../../src/diagnosticSnapshot/workspace';
+import * as declarations from '../../src/diagnostics/declarations';
 import { readShellEnvironment } from '../../src/diagnostics/environment';
 import * as facts from '../../src/diagnostics/facts';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
@@ -115,6 +116,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const project = createDiagnosticProject('greet one two\n');
       const spy = vi.spyOn(facts, 'collectFileFacts');
+      const combine = vi.spyOn(declarations, 'combineDeclarations');
 
       expect(
         refreshDiagnosticSnapshot({
@@ -141,6 +143,8 @@ describe('refreshDiagnosticSnapshot', () => {
       });
 
       expect(spy).toHaveBeenCalledTimes(1);
+      expect(combine).not.toHaveBeenCalled();
+      expect(next.context).toBe(project.diagnostics.context);
       expect(next.files.get(project.definitionUri)).toBe(
         project.diagnostics.files.get(project.definitionUri),
       );

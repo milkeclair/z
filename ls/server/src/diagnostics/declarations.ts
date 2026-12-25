@@ -1,19 +1,15 @@
-import { produce } from '../util/collections';
+const kinds = ['aliases', 'globalAliases', 'suffixAliases', 'autoloads', 'builtins'] as const;
 
-export type Declarations = {
-  readonly aliases: ReadonlySet<string>;
-  readonly globalAliases: ReadonlySet<string>;
-  readonly suffixAliases: ReadonlySet<string>;
-  readonly autoloads: ReadonlySet<string>;
-  readonly builtins: ReadonlySet<string>;
-};
+type DeclarationKind = (typeof kinds)[number];
+
+export type Declarations = Readonly<Record<DeclarationKind, ReadonlySet<string>>>;
 
 export type DeclarationFact = {
   readonly kind: keyof Declarations;
   readonly name: string;
 };
 
-export function emptyDeclarations(): Declarations {
+function declarationSets(): Record<DeclarationKind, Set<string>> {
   return {
     aliases: new Set(),
     globalAliases: new Set(),
@@ -23,17 +19,48 @@ export function emptyDeclarations(): Declarations {
   };
 }
 
+export function emptyDeclarations(): Declarations {
+  return declarationSets();
+}
+
 /** ソース順で宣言を集約し、各記号表を一度だけ構築する。 */
 export function materializeDeclarations(facts: Iterable<DeclarationFact>): Declarations {
-  return produce(emptyDeclarations(), (draft) => {
-    for (const fact of facts) {
-      draft[fact.kind].add(fact.name);
+  const declarations = declarationSets();
+
+  for (const fact of facts) {
+    declarations[fact.kind].add(fact.name);
+  }
+
+  return declarations;
+}
+
+/** 複数のソースが持つ記号表を出現順に集約する。ソース側の記号表は変更しない。 */
+export function combineDeclarations(sources: Iterable<Declarations>): Declarations {
+  const declarations = declarationSets();
+
+  for (const source of sources) {
+    for (const kind of kinds) {
+      for (const name of source[kind]) {
+        declarations[kind].add(name);
+      }
     }
-  });
+  }
+
+  return declarations;
 }
 
 function union(left: ReadonlySet<string>, right: ReadonlySet<string>): ReadonlySet<string> {
-  return [...right].every((value) => left.has(value)) ? left : new Set([...left, ...right]);
+  if (right.values().every((value) => left.has(value))) {
+    return left;
+  }
+
+  const combined = new Set(left);
+
+  for (const value of right) {
+    combined.add(value);
+  }
+
+  return combined;
 }
 
 /** 親の宣言とローカル宣言を結合し、変更のない記号表を共有する。 */
@@ -49,17 +76,10 @@ export function mergeDeclarations(parent: Declarations, local: Declarations): De
 
 function sameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
   return (
-    left === right || (left.size === right.size && [...left].every((value) => right.has(value)))
+    left === right || (left.size === right.size && left.values().every((value) => right.has(value)))
   );
 }
 
 export function sameDeclarations(left: Declarations, right: Declarations): boolean {
-  return (
-    left === right ||
-    (sameSet(left.aliases, right.aliases) &&
-      sameSet(left.globalAliases, right.globalAliases) &&
-      sameSet(left.suffixAliases, right.suffixAliases) &&
-      sameSet(left.autoloads, right.autoloads) &&
-      sameSet(left.builtins, right.builtins))
-  );
+  return left === right || kinds.every((kind) => sameSet(left[kind], right[kind]));
 }

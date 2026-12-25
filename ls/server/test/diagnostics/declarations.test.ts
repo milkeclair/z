@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  combineDeclarations,
   type DeclarationFact,
   emptyDeclarations,
   materializeDeclarations,
@@ -88,6 +89,30 @@ describe('materializeDeclarations', () => {
         autoloads: new Set(),
         builtins: new Set(),
       });
+    });
+  });
+});
+
+describe('combineDeclarations', () => {
+  describe('複数ファイルの宣言を集約する場合', () => {
+    test('各記号表の出現順を保持し、元のファイルの記号表を変更しない', () => {
+      const first = {
+        ...emptyDeclarations(),
+        aliases: new Set(['common', 'first']),
+        autoloads: new Set(['first']),
+      };
+      const second = {
+        ...emptyDeclarations(),
+        aliases: new Set(['second', 'common']),
+        globalAliases: new Set(['common']),
+      };
+      const result = combineDeclarations([first, second].values());
+
+      expect([...result.aliases]).toEqual(['common', 'first', 'second']);
+      expect([...result.autoloads]).toEqual(['first']);
+      expect([...result.globalAliases]).toEqual(['common']);
+      expect([...first.aliases]).toEqual(['common', 'first']);
+      expect([...second.aliases]).toEqual(['second', 'common']);
     });
   });
 });

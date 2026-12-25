@@ -1,151 +1,88 @@
-import { pathToFileURL } from 'node:url';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
-import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import {
+  combineDeclarations,
   type Declarations,
-  emptyDeclarations,
-  mergeDeclarations,
   sameDeclarations,
 } from '../diagnostics/declarations';
-import type { FileFacts } from '../diagnostics/facts';
-import { collectFileFacts } from '../diagnostics/facts';
 import { sameCallContracts } from '../diagnostics/sameCallContracts';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
-import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
-import type { Diagnostics } from '../diagnostics/type';
-import { analyzeEmbeddedCode } from '../embeddedCode';
-import type { CodeProgram } from '../embeddedCode/program';
 import type { DefinitionProject } from '../functionResolution/project';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import type { FunctionTargets } from '../refreshFunctions/target';
-import type { ZshFileHydration } from '../zshHydrator';
+import { createDiagnosticSnapshot } from './create';
+import { type DiagnosticEnvironment, diagnoseFile } from './diagnose';
+import { diagnosticInputs } from './inputs';
+import type { AnalyzedInput, DiagnosticSnapshot, FileDiagnostics } from './model';
 
-type FileDiagnostics = {
-  readonly file: ZshFileHydration;
-  readonly facts: FileFacts;
-  readonly items: readonly Diagnostics[];
-  readonly codePrograms: readonly CodeProgram[];
-  readonly version: number | null;
-  readonly project: boolean;
-  readonly resultId: string;
-};
-
-export type DiagnosticSnapshot = {
-  readonly revision: number;
-  readonly targets: FunctionTargets;
-  readonly context: ResolutionContext;
-  readonly files: ReadonlyMap<string, FileDiagnostics>;
-};
-
-export function createDiagnosticSnapshot(): DiagnosticSnapshot {
-  return {
-    revision: 0,
-    targets: new Map(),
-    context: {
-      environment: emptyShellEnvironment(),
-      projectRoot: '',
-      declarations: emptyDeclarations(),
-    },
-    files: new Map(),
-  };
+function reuseContext(current: ResolutionContext, previous: ResolutionContext): ResolutionContext {
+  return current.environment === previous.environment &&
+    current.projectRoot === previous.projectRoot &&
+    sameDeclarations(current.declarations, previous.declarations)
+    ? previous
+    : current;
 }
 
-function resolutionContext(
-  facts: readonly FileFacts[],
-  environment: ShellEnvironment,
-  projectRoot: string,
-  previous: ResolutionContext,
-): ResolutionContext {
-  const declarations: Declarations = {
-    aliases: new Set(facts.flatMap((file) => [...file.declarations.aliases])),
-    globalAliases: new Set(facts.flatMap((file) => [...file.declarations.globalAliases])),
-    suffixAliases: new Set(facts.flatMap((file) => [...file.declarations.suffixAliases])),
-    autoloads: new Set(facts.flatMap((file) => [...file.declarations.autoloads])),
-    builtins: new Set(facts.flatMap((file) => [...file.declarations.builtins])),
-  };
+/** 各プロジェクト文書の宣言が変わらなければ、集約済みの記号表をそのまま用いる。 */
+function projectDeclarations(
+  inputs: ReadonlyMap<string, AnalyzedInput>,
+  previous: DiagnosticSnapshot,
+): Declarations {
+  const unchanged =
+    inputs.size === previous.files.size &&
+    inputs.entries().every(([uri, input]) => {
+      const report = previous.files.get(uri);
 
-  if (
-    environment === previous.environment &&
-    projectRoot === previous.projectRoot &&
-    sameDeclarations(declarations, previous.declarations)
-  ) {
-    return previous;
+      return (
+        report !== undefined &&
+        report.project === input.project &&
+        (!input.project || sameDeclarations(report.facts.declarations, input.facts.declarations))
+      );
+    });
+
+  return unchanged
+    ? previous.context.declarations
+    : combineDeclarations(
+        inputs
+          .values()
+          .filter((input) => input.project)
+          .map((input) => input.facts.declarations),
+      );
+}
+
+/** ファイルの解析結果・文書版・所属先と、共有する解決環境が一致する報告を再利用する。 */
+function reusableReport(
+  input: AnalyzedInput,
+  report: FileDiagnostics | undefined,
+): report is FileDiagnostics {
+  return (
+    report !== undefined &&
+    report.file === input.file &&
+    report.version === input.version &&
+    report.project === input.project
+  );
+}
+
+function reports({
+  inputs,
+  previous,
+  environment,
+  reusable,
+}: {
+  readonly inputs: ReadonlyMap<string, AnalyzedInput>;
+  readonly previous: ReadonlyMap<string, FileDiagnostics>;
+  readonly environment: DiagnosticEnvironment;
+  readonly reusable: boolean;
+}): ReadonlyMap<string, FileDiagnostics> {
+  const result = new Map<string, FileDiagnostics>();
+
+  for (const [uri, input] of inputs) {
+    const cached = previous.get(uri);
+    result.set(
+      uri,
+      reusable && reusableReport(input, cached) ? cached : diagnoseFile(input, environment),
+    );
   }
 
-  return { declarations, environment, projectRoot };
-}
-
-function suppressed(
-  file: ZshFileHydration,
-  diagnostics: readonly Diagnostics[],
-): readonly Diagnostics[] {
-  const controls = collectIgnoreControls(file.analysis.ast.comments);
-
-  return diagnostics.filter(
-    (diagnostic) => !ignored(controls, diagnostic.range.start.line, diagnostic.code),
-  );
-}
-
-type DiagnosticInput = {
-  readonly file: ZshFileHydration;
-  readonly version: number | null;
-  readonly project: boolean;
-};
-
-function diagnosticInputs(snapshot: FunctionSnapshot): ReadonlyMap<string, DiagnosticInput> {
-  const projectInputs: ReadonlyMap<string, DiagnosticInput> = new Map(
-    [...snapshot.hydrator.files.values()].map((file): readonly [string, DiagnosticInput] => [
-      pathToFileURL(file.sourceFile).href,
-      { file, version: null, project: true },
-    ]),
-  );
-  const inputs: ReadonlyMap<string, DiagnosticInput> = new Map([
-    ...projectInputs,
-    ...[...snapshot.documents].map(([uri, document]): readonly [string, DiagnosticInput] => [
-      uri,
-      {
-        file: document.file,
-        version: document.revision.version,
-        project: document.kind === 'project',
-      },
-    ]),
-  ]);
-
-  return inputs;
-}
-
-function diagnoseFile(
-  project: DefinitionProject,
-  input: DiagnosticInput,
-  facts: FileFacts,
-  context: ResolutionContext,
-  revision: number,
-): FileDiagnostics {
-  const local = input.project
-    ? context
-    : resolutionContext([facts], context.environment, context.projectRoot, context);
-  const effective = input.project
-    ? context
-    : {
-        ...context,
-        declarations: mergeDeclarations(context.declarations, local.declarations),
-      };
-  const embedded = analyzeEmbeddedCode({
-    project,
-    source: { file: input.file, calls: facts.calls, context: effective },
-  });
-
-  return {
-    ...input,
-    facts,
-    resultId: String(revision),
-    codePrograms: embedded.programs,
-    items: suppressed(input.file, [...facts.base, ...embedded.diagnostics]).toSorted(
-      (left, right) =>
-        left.range.start.line - right.range.start.line ||
-        left.range.start.character - right.range.start.character,
-    ),
-  };
+  return result;
 }
 
 export function refreshDiagnosticSnapshot({
@@ -157,61 +94,39 @@ export function refreshDiagnosticSnapshot({
   readonly environment: ShellEnvironment;
   readonly previous?: DiagnosticSnapshot;
 }): DiagnosticSnapshot {
-  const inputs = diagnosticInputs(snapshot);
-  const facts = new Map(
-    [...inputs].map(([uri, input]) => [
-      uri,
-      previous.files.get(uri)?.file === input.file
-        ? (previous.files.get(uri)?.facts ?? collectFileFacts(input.file.analysis))
-        : collectFileFacts(input.file.analysis),
-    ]),
-  );
-  const projectFacts = [...inputs]
-    .flatMap(([uri, input]) => (input.project ? [facts.get(uri)] : []))
-    .filter((file): file is FileFacts => file !== undefined);
-  const context = resolutionContext(
-    projectFacts,
-    environment,
-    snapshot.hydrator.projectRoot,
+  const project: DefinitionProject = { files: snapshot.hydrator.files, targets: snapshot.targets };
+  const inputs = diagnosticInputs({
+    projectFiles: project.files,
+    documents: snapshot.documents,
+    previous: previous.files,
+  });
+  const context = reuseContext(
+    {
+      declarations: projectDeclarations(inputs, previous),
+      environment,
+      projectRoot: snapshot.hydrator.projectRoot,
+    },
     previous.context,
   );
-  const project: DefinitionProject = { files: snapshot.hydrator.files, targets: snapshot.targets };
-  const reusableContracts = sameCallContracts(previous.targets, project.targets);
-
-  const revision = previous.revision + 1;
-  const entries = [...inputs].flatMap(
-    ([uri, input]): readonly (readonly [string, FileDiagnostics])[] => {
-      const cached = previous.files.get(uri);
-      const current = facts.get(uri);
-
-      if (!current) {
-        return [];
-      }
-
-      if (
-        cached &&
-        cached.file === input.file &&
-        cached.version === input.version &&
-        cached.project === input.project &&
-        reusableContracts &&
-        previous.context === context
-      ) {
-        return [[uri, cached]];
-      }
-
-      return [[uri, diagnoseFile(project, input, current, context, revision)]];
-    },
-  );
-  const files: ReadonlyMap<string, FileDiagnostics> = new Map(entries);
+  const reusable =
+    previous.context === context && sameCallContracts(previous.targets, project.targets);
 
   if (
-    previous.context === context &&
-    previous.targets === snapshot.targets &&
-    files.size === previous.files.size &&
-    [...files].every(([uri, file]) => previous.files.get(uri) === file)
+    reusable &&
+    previous.targets === project.targets &&
+    inputs.size === previous.files.size &&
+    inputs.entries().every(([uri, input]) => reusableReport(input, previous.files.get(uri)))
   ) {
     return previous;
   }
 
-  return { revision, files, targets: snapshot.targets, context };
+  const revision = previous.revision + 1;
+  const files = reports({
+    inputs,
+    previous: previous.files,
+    environment: { project, context, resultId: String(revision) },
+    reusable,
+  });
+
+  return { revision, files, targets: project.targets, context };
 }

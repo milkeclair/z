@@ -1,6 +1,6 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { Diagnostics } from '../diagnostics/type';
-import type { DiagnosticSnapshot } from './snapshot';
+import type { DiagnosticSnapshot } from './model';
 
 export function validateTextDocument({
   diagnostics,

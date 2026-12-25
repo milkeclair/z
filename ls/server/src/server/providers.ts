@@ -8,7 +8,7 @@ import { zHover } from '../connection/hover';
 import { zSemanticTokens } from '../connection/semanticTokens';
 import { zSignatureHelp } from '../connection/signatureHelp';
 import { validateTextDocument } from '../diagnosticSnapshot/document';
-import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
+import type { DiagnosticSnapshot } from '../diagnosticSnapshot/model';
 import { workspaceDiagnostics } from '../diagnosticSnapshot/workspace';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 

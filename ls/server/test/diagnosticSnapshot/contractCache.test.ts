@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
-import type { DiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
+import type { DiagnosticSnapshot } from '../../src/diagnosticSnapshot/model';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import * as calls from '../../src/diagnostics/calls';
 import { readShellEnvironment } from '../../src/diagnostics/environment';
