@@ -221,7 +221,8 @@ describe('refreshZshHydrator', () => {
       const root = createHydrationFixture();
       const file = path.join(root, 'sample.zsh');
       fs.writeFileSync(file, 'first() { : }\n');
-      fs.utimesSync(file, 1700000000, 1700000000);
+      const originalTimestamp = 1700000000;
+      fs.utimesSync(file, originalTimestamp, originalTimestamp);
       const first = refreshZshHydrator({ projectRoot: root, documents: [] });
       const stat = fs.statSync(file);
       fs.writeFileSync(file, 'other() { : }\n');
