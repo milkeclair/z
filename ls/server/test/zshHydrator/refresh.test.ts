@@ -366,5 +366,30 @@ describe('refreshZshHydrator', () => {
         expect(entry.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       }
     });
+    test('解釈設定を変更しても保存済みファイルより開いたbufferを優先する', () => {
+      const root = createHydrationFixture();
+      const file = 'sample.zsh';
+      fs.writeFileSync(path.join(root, file), 'disk() { : }\n');
+      const opened = createShellDocument({
+        root,
+        file,
+        version: 1,
+        content: 'buffer() { : } # custom: ignore\n',
+      });
+      const previous = refreshZshHydrator({ projectRoot: root, documents: [opened] });
+
+      const next = refreshZshHydrator({
+        previous,
+        projectRoot: root,
+        documents: [opened],
+        options: { directiveNamespaces: ['custom'] },
+        changedPaths: [],
+      });
+      const entry = next.files.get(file);
+
+      expect(entry?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe('buffer');
+      expect(entry?.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
+      expect(entry?.fingerprint.kind).toBe('document');
+    });
   });
 });
