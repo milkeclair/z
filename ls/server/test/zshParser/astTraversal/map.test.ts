@@ -5,6 +5,14 @@ import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { commandFromItem, parse } from '../parser/helper';
 
+function identity<Node>(node: Node): Node {
+  return node;
+}
+
+function markTransformed<Node extends object>(node: Node): Node & { transformed: true } {
+  return { ...node, transformed: true };
+}
+
 describe('mapAst', () => {
   describe('共有する構文木の参照を変換する場合', () => {
     test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
@@ -34,7 +42,7 @@ describe('mapAst', () => {
       expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
       expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
       expect('testFlag' in before.syntax.arguments[0]).toBe(false);
-      expect(mapAst(original, { transform: (node) => node })).toBe(original);
+      expect(mapAst(original, { transform: identity })).toBe(original);
     });
 
     test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
@@ -49,7 +57,7 @@ describe('mapAst', () => {
           }
 
           visits.push(node);
-          nested.push(mapAst(original, { transform: (other) => other }));
+          nested.push(mapAst(original, { transform: identity }));
 
           return { ...node, changed: true };
         },
@@ -89,7 +97,7 @@ describe('mapAst', () => {
 
       expect(result.diagnostics).toEqual([]);
       const transformed = mapAst(result.ast, {
-        transform: (node) => ({ ...node, transformed: true }),
+        transform: markTransformed,
       });
       const count = foldAst(result.ast, {
         initial: 0,
@@ -114,7 +122,7 @@ describe('mapAst', () => {
       const definition = findAll(original, 'functionDefinition')[0];
 
       const mapped = mapAst(original, {
-        transform: (node) => (node.kind === 'word' ? { ...node, transformed: true } : node),
+        transform: (node) => (node.kind === 'word' ? markTransformed(node) : node),
         shouldVisit: (node) => node !== definition,
       });
 
