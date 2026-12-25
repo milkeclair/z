@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { syntaxDiagnostics } from '../../src/diagnostics/syntax';
-import { DiagnosticSeverity } from '../../src/vscode_type';
 import type { AnalysisDiagnostics } from '../../src/zshHydrator';
 
 describe('syntaxDiagnostics', () => {

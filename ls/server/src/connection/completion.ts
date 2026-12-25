@@ -1,4 +1,9 @@
 import type { Position } from 'vscode-languageserver/node';
+import {
+  type CompletionItem,
+  CompletionItemKind,
+  type CompletionParams,
+} from 'vscode-languageserver/node';
 import { codeEdit } from '../embeddedSource/edit';
 import { textPosition } from '../embeddedSource/sourceMap';
 import { candidateNames } from '../functionResolution/names';
@@ -7,7 +12,6 @@ import { protocolRange } from '../protocol/range';
 import { targetRange } from '../refreshFunctions/target';
 import { functionCommand } from '../shellSemantics/functionCommand';
 import { literalWord } from '../shellSemantics/literalWord';
-import { type CompletionItem, CompletionItemKind, type CompletionParams } from '../vscode_type';
 import type { Token } from '../zshParser/lexer';
 import type { SourceRange } from '../zshParser/source/location';
 import type { Cursor } from './ast/cursor';

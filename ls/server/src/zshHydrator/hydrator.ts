@@ -1,8 +1,8 @@
 import { globSync } from 'glob';
 import { castDraft } from 'immer';
+import type { TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { produce } from '../util/collections';
-
-import type { TextDocument, TextDocuments } from '../vscode_type';
 import type { HydrationOptions } from './directive';
 import { hydrateDiskFile, statRegularFile } from './diskEntry';
 import { hydrateOpenDocument } from './documentEntry';

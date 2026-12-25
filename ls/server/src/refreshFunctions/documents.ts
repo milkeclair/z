@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { type DocumentRevision, sameDocumentRevision } from '../documentRevision';
-import type { TextDocument } from '../vscode_type';
 import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
 import { projectFileFunctions } from './projection';

@@ -1,3 +1,4 @@
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { protocolRange } from '../protocol/range';
 import { literalWord } from '../shellSemantics/literalWord';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
-import { DiagnosticSeverity } from '../vscode_type';
 import type { AnalysisDiagnostics, HydratedAnalysis } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
 import type {

@@ -1,11 +1,11 @@
-import type { FunctionTarget } from '../refreshFunctions/target';
 import {
   MarkupKind,
   type ParameterInformation,
   type SignatureHelp,
   type SignatureHelpParams,
   type SignatureInformation,
-} from '../vscode_type';
+} from 'vscode-languageserver/node';
+import type { FunctionTarget } from '../refreshFunctions/target';
 import type { FunctionParameter } from '../zshHydrator';
 import { activeArgument, calledFunction } from './ast/context';
 import { cursorAt } from './ast/cursor';

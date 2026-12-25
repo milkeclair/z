@@ -1,5 +1,5 @@
+import { MarkupKind } from 'vscode-languageserver/node';
 import type { FunctionDocumentationView } from '../refreshFunctions/functionInfo';
-import { MarkupKind } from '../vscode_type';
 import type { FunctionParameter } from '../zshHydrator';
 
 function argumentName(argument: FunctionParameter): string {

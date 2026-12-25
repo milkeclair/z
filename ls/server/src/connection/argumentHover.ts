@@ -1,5 +1,5 @@
+import { MarkupKind } from 'vscode-languageserver/node';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { MarkupKind } from '../vscode_type';
 import { activeArgument, argumentAt, calledFunction, ownerFunction } from './ast/context';
 import type { Cursor } from './ast/cursor';
 import { parameterArgument } from './ast/parameter';

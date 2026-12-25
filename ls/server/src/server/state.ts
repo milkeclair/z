@@ -1,4 +1,5 @@
-import type { Connection } from 'vscode-languageserver/node';
+import type { Connection, TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { createDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
@@ -6,7 +7,6 @@ import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { createFunctionSnapshot } from '../refreshFunctions/main';
 import type { IoState } from '../util/ioState';
-import type { TextDocument, TextDocuments } from '../vscode_type';
 import type { PendingAnalysis } from './pendingAnalysis';
 
 type AnalysisSnapshots = {

@@ -1,4 +1,4 @@
-import type { DiagnosticSeverity, DocumentDiagnosticReportKind } from '../vscode_type';
+import type { DiagnosticSeverity, DocumentDiagnosticReportKind } from 'vscode-languageserver/node';
 
 export type Diagnostics = {
   readonly severity: DiagnosticSeverity;

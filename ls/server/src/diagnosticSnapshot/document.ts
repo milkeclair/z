@@ -1,5 +1,5 @@
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { Diagnostics } from '../diagnostics/type';
-import type { TextDocument } from '../vscode_type';
 import type { DiagnosticSnapshot } from './snapshot';
 
 export function validateTextDocument({

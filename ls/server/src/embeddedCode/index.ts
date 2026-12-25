@@ -1,3 +1,4 @@
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { analyzeCalls } from '../diagnostics/calls';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
 import type { IgnoreControls } from '../diagnostics/controls';
@@ -21,7 +22,6 @@ import { projectFileFunctions } from '../refreshFunctions/projection';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
-import { DiagnosticSeverity } from '../vscode_type';
 import type { ZshFileHydration } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
 import type { SimpleCommandNode } from '../zshParser/ast';

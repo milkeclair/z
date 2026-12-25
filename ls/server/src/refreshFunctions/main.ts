@@ -1,4 +1,5 @@
-import type { TextDocument, TextDocuments } from '../vscode_type';
+import type { TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { ZshHydrator } from '../zshHydrator';
 import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator';
 import type { DocumentSnapshots } from './documents';

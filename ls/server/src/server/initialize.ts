@@ -1,5 +1,5 @@
+import type { InitializeParams } from 'vscode-languageserver/node';
 import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFunctions/main';
-import type { InitializeParams } from '../vscode_type';
 import { serverCapability } from './capability';
 import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
 

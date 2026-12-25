@@ -1,5 +1,5 @@
+import { type InitializeResult, TextDocumentSyncKind } from 'vscode-languageserver/node';
 import { codeTokenTypes } from '../protocol/semanticTokenTypes';
-import { type InitializeResult, TextDocumentSyncKind } from '../vscode_type';
 
 export function serverCapability(): InitializeResult {
   return {

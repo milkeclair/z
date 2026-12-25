@@ -1,7 +1,7 @@
+import { type CompletionItem, MarkupKind } from 'vscode-languageserver/node';
 import type { CodeProgram } from '../embeddedCode';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { targetRange } from '../refreshFunctions/target';
-import { type CompletionItem, MarkupKind } from '../vscode_type';
 import { functionMarkdown } from './functionDoc';
 import type { CompletionReference } from './type';
 

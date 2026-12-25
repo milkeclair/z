@@ -1,6 +1,6 @@
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
-import { DiagnosticSeverity } from '../vscode_type';
 import type { HydratedAnalysis } from '../zshHydrator';
 import type { Diagnostics } from './type';
 

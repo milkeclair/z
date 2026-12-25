@@ -1,7 +1,7 @@
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { CodeProgram } from '../embeddedCode';
 import { collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
-import type { TextDocument } from '../vscode_type';
 import { disjoint } from './semanticTokens/disjoint';
 import { encodeSpans } from './semanticTokens/encode';
 import { programSpans } from './semanticTokens/spans';

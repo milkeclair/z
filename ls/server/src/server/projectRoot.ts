@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { InitializeParams } from '../vscode_type';
+import type { InitializeParams } from 'vscode-languageserver/node';
 
 export function workspaceProjectRoot(params: InitializeParams): string {
   for (const folder of params.workspaceFolders ?? []) {

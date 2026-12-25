@@ -1,4 +1,6 @@
 import type { Connection } from 'vscode-languageserver/node';
+import { DocumentDiagnosticReportKind, type TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { zCompletion } from '../connection/completion';
 import { zCompletionResolve } from '../connection/completionResolve';
 import { zDefinition } from '../connection/definition';
@@ -9,11 +11,6 @@ import { validateTextDocument } from '../diagnosticSnapshot/document';
 import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { workspaceDiagnostics } from '../diagnosticSnapshot/workspace';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import {
-  DocumentDiagnosticReportKind,
-  type TextDocument,
-  type TextDocuments,
-} from '../vscode_type';
 
 type RequestState = {
   readonly snapshot: FunctionSnapshot;

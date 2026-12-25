@@ -1,3 +1,4 @@
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { sameDocumentRevision } from '../../documentRevision';
 import type { CodeProgram } from '../../embeddedCode';
 import { codeOffset } from '../../embeddedSource/sourceMap';
@@ -5,7 +6,6 @@ import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTargets } from '../../refreshFunctions/target';
 import { again, done, loop } from '../../util/loop';
 import { lowerBound } from '../../util/search';
-import type { TextDocument } from '../../vscode_type';
 import type { ZshFileHydration } from '../../zshHydrator';
 import type { AstNode, SimpleCommandNode } from '../../zshParser/ast';
 import { locate } from '../../zshParser/astTraversal/query';

@@ -1,4 +1,4 @@
-import { type HoverParams, MarkupKind } from '../vscode_type';
+import { type HoverParams, MarkupKind } from 'vscode-languageserver/node';
 import { zArgumentHover } from './argumentHover';
 import { targetAtName } from './ast/context';
 import { cursorAt } from './ast/cursor';
