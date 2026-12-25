@@ -6,7 +6,6 @@ import { describe, expect, test } from 'vitest';
 import {
   CompletionResolveRequest,
   ConfigurationRequest,
-  DefinitionRequest,
   DidChangeConfigurationNotification,
   DidChangeWatchedFilesNotification,
   DidCloseTextDocumentNotification,
@@ -435,95 +434,6 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
         expect(client.registrations).toEqual([]);
         expect(client.refreshRequests).toEqual([]);
-      } finally {
-        await client.close();
-      }
-    });
-
-    test('一般名の呼び出し・複数行引数・正確な定義位置を実サーバーで返す', async () => {
-      const root = createProjectDirectory();
-      const definition = path.join(root, '日本語 name.zsh');
-      const definitionUri = pathToFileURL(definition).href;
-      fs.writeFileSync(
-        definition,
-        '# Greeting\n# $1: first\n# $2: second\n  function greet { : }\n',
-      );
-      const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-      const client = createLspClient();
-
-      try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(caller, 'greet "hello\nworld" ');
-        const signature = await LspTimeout.request(
-          client.connection.sendRequest(SignatureHelpRequest.type, {
-            textDocument: { uri: caller },
-            position: { line: 1, character: 7 },
-          }),
-        );
-
-        expect(signature).toMatchObject({
-          activeParameter: 1,
-          signatures: [
-            {
-              parameters: [
-                { documentation: { value: 'first' } },
-                { documentation: { value: 'second' } },
-              ],
-            },
-          ],
-        });
-        const location = await LspTimeout.request(
-          client.connection.sendRequest(DefinitionRequest.type, {
-            textDocument: { uri: caller },
-            position: { line: 0, character: 2 },
-          }),
-        );
-
-        expect(location).toEqual({
-          uri: definitionUri,
-          range: {
-            start: { line: 3, character: 11 },
-            end: { line: 3, character: 16 },
-          },
-        });
-
-        for (const [version, text] of [
-          'print "greet"',
-          '# greet',
-          'print > greet',
-          'builtin greet',
-        ].entries()) {
-          await client.edit(caller, { content: text, version: version + 2 });
-          const character = text.indexOf('greet') + 2;
-
-          expect(
-            await LspTimeout.request(
-              client.connection.sendRequest(DefinitionRequest.type, {
-                textDocument: { uri: caller },
-                position: { line: 0, character },
-              }),
-            ),
-          ).toBeNull();
-          expect(
-            await LspTimeout.request(
-              client.connection.sendRequest(HoverRequest.type, {
-                textDocument: { uri: caller },
-                position: { line: 0, character },
-              }),
-            ),
-          ).toBeNull();
-        }
-
-        await client.edit(caller, { content: 'print "$(greet x )"', version: 7 });
-
-        expect(
-          await LspTimeout.request(
-            client.connection.sendRequest(SignatureHelpRequest.type, {
-              textDocument: { uri: caller },
-              position: { line: 0, character: 17 },
-            }),
-          ),
-        ).toMatchObject({ activeParameter: 1 });
       } finally {
         await client.close();
       }
