@@ -9,11 +9,11 @@ import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ReadInput } from '../../state/types';
-import { isFunctionDefinitionStart } from './detect';
+import { startsFunctionDefinition } from './detect';
 import { createLeadingDocBlock } from './docBlock';
 import { readFunctionHeader } from './header';
 
-export { isFunctionDefinitionStart };
+export { startsFunctionDefinition };
 
 export function parseFunctionDefinition({
   startState,

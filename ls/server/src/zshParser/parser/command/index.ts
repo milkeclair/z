@@ -8,7 +8,7 @@ import { enterNesting } from '../state/nesting';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ReadInput } from '../state/types';
 import { isCompoundStart, parseCompoundCommand } from './compound';
-import { isFunctionDefinitionStart, parseFunctionDefinition } from './function';
+import { parseFunctionDefinition, startsFunctionDefinition } from './function';
 import { parseGroupCommand } from './group';
 import { parseOpaqueCommandIfStart } from './opaque';
 import { parseSimpleCommand } from './simple';
@@ -77,7 +77,7 @@ function parseCommandInside({
     return createUnknownCommand(current, {
       message: `Unexpected token in command: ${token.value}`,
     });
-  } else if (isFunctionDefinitionStart(current)) {
+  } else if (startsFunctionDefinition(current)) {
     return parseFunctionDefinition({
       startState: current,
       parseBodyCommand: (bodyState) => context.parseNestedCommand(bodyState, 'enclosing'),

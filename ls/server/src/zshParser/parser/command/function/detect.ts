@@ -8,13 +8,13 @@ import { isAssignmentPrefix } from '../../word/assignmentPrefix';
 
 const FunctionKeyword = 'function';
 
-export function isFunctionDefinitionStart(state: ParseState): boolean {
-  const token = currentToken(state);
+export function startsFunctionDefinition(startState: ParseState): boolean {
+  const token = currentToken(startState);
 
   if (isFunctionKeyword(token)) {
     return true;
   } else {
-    return shCompatibleHeaderEndIndex(state.source.tokens, state.index) !== null;
+    return hasShHeader(startState.source.tokens, startState.index);
   }
 }
 
@@ -22,62 +22,45 @@ export function isFunctionKeyword(token: Token): boolean {
   return bareWordText(token) === FunctionKeyword;
 }
 
-function shCompatibleHeaderEndIndex(tokens: readonly Token[], startIndex: number): number | null {
-  const names = readNamePreview({
-    tokens,
-    index: startIndex,
-    count: 0,
-  });
+function hasShHeader(tokens: readonly Token[], startIndex: number): boolean {
+  const names = readNamePreview(tokens, startIndex);
 
-  if (names.count === 0) {
-    return null;
+  if (!names.hasName) {
+    return false;
   } else {
-    const openIndex = nextInlineSyntaxIndex(tokens, names.index);
+    const openIndex = inlineTokenIndex(tokens, names.index);
     const openParen = tokens[openIndex];
 
     if (!isOperator(openParen, 'leftParen')) {
-      return null;
+      return false;
     } else {
-      const closeIndex = nextInlineSyntaxIndex(tokens, openIndex + 1);
-      const closeParen = tokens[closeIndex];
+      const closeIndex = inlineTokenIndex(tokens, openIndex + 1);
 
-      if (isOperator(closeParen, 'rightParen')) {
-        return closeIndex;
-      } else {
-        return null;
-      }
+      return isOperator(tokens[closeIndex], 'rightParen');
     }
   }
 }
 
-function readNamePreview({
-  tokens,
-  index,
-  count,
-}: {
-  readonly tokens: readonly Token[];
-  readonly index: number;
-  readonly count: number;
-}): {
-  readonly count: number;
-  readonly index: number;
-} {
-  const initial = { index: nextInlineSyntaxIndex(tokens, index), count };
+function readNamePreview(
+  tokens: readonly Token[],
+  index: number,
+): { readonly hasName: boolean; readonly index: number } {
+  const initial = { index: inlineTokenIndex(tokens, index), hasName: false };
 
   return loop(initial, (current) => {
     const token = tokens[current.index];
 
-    return token && isFunctionNameCandidate(token)
-      ? again({ index: nextInlineSyntaxIndex(tokens, current.index + 1), count: current.count + 1 })
+    return token && isNameCandidate(token)
+      ? again({ index: inlineTokenIndex(tokens, current.index + 1), hasName: true })
       : done(current);
   });
 }
 
-function isFunctionNameCandidate(token: Token): boolean {
+function isNameCandidate(token: Token): boolean {
   return token.kind === 'word' && !isFunctionKeyword(token) && !isAssignmentPrefix(token.value);
 }
 
-function nextInlineSyntaxIndex(tokens: readonly Token[], index: number): number {
+function inlineTokenIndex(tokens: readonly Token[], index: number): number {
   return loop(index, (cursor) =>
     tokens[cursor]?.kind === 'whitespace' || tokens[cursor]?.kind === 'continuation'
       ? again(cursor + 1)
