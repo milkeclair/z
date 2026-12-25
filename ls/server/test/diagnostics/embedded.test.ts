@@ -59,13 +59,19 @@ function refreshDefinition(
   return refreshDiagnosticSnapshot({ snapshot, environment, previous: project.diagnostics });
 }
 
-/** 予算の試験では実際に構築した呼び出し情報を解析の入力にする。 */
-function embeddedAnalysisInput(project: ReturnType<typeof createDiagnosticProject>) {
-  const report = project.diagnostics.files.get(project.textDocument.uri);
+function reportFor(files: ReturnType<typeof refreshDiagnosticSnapshot>['files'], uri: string) {
+  const report = files.get(uri);
 
   if (!report) {
     throw new Error('caller report expected');
   }
+
+  return report;
+}
+
+/** 予算の試験では実際に構築した呼び出し情報を解析の入力にする。 */
+function embeddedAnalysisInput(project: ReturnType<typeof createDiagnosticProject>) {
+  const report = reportFor(project.diagnostics.files, project.textDocument.uri);
 
   return {
     project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
@@ -158,7 +164,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toHaveLength(1);
+      expect(calls(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('変数だけからなるコード引数は保留する', () => {
@@ -186,7 +192,7 @@ describe('analyzeEmbeddedCode', () => {
       expect(calls(validateTextDocument(project))).toEqual([]);
       const next = refreshDefinition(project, definitions);
 
-      expect(calls(next.files.get(project.textDocument.uri)?.items ?? [])).toHaveLength(1);
+      expect(calls(reportFor(next.files, project.textDocument.uri).items)).toHaveLength(1);
     });
 
     test('単引用された名前付きコード引数を診断する', () => {
@@ -226,7 +232,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toHaveLength(1);
+      expect(calls(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('rest引数の各コードを診断する', () => {
@@ -236,7 +242,10 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toHaveLength(2);
+      expect(calls(diagnostics)).toMatchObject([
+        { code: 'undefined-command', message: expect.stringMatching(/^missing-one /) },
+        { code: 'undefined-command', message: expect.stringMatching(/^missing-two /) },
+      ]);
     });
 
     test('ANSI escapeのコマンド位置を元のescape範囲へ戻す', () => {
@@ -295,17 +304,16 @@ describe('analyzeEmbeddedCode', () => {
 
     test('内側の構文エラーを元の文字列内へ返す', () => {
       const source = "run_code code='if true; then print ok'\n";
-      const items = validateTextDocument(createDiagnosticProject(source)).filter(
-        (item) => item.source === 'z-ls/parser',
-      );
+      const items = validateTextDocument(createDiagnosticProject(source));
+      const parserItems = items.filter((item) => item.source === 'z-ls/parser');
+      const embeddedStart = source.indexOf('if');
 
-      expect(items.length).toBeGreaterThan(0);
-      expect(
-        items.every(
-          (item) =>
-            item.range.start.line === 0 && item.range.start.character >= source.indexOf('if'),
-        ),
-      ).toBe(true);
+      expect(parserItems.length).toBeGreaterThan(0);
+
+      for (const item of parserItems) {
+        expect(item.range.start.line).toBe(0);
+        expect(item.range.start.character).toBeGreaterThanOrEqual(embeddedStart);
+      }
     });
 
     test('内側のignoreを仮想行へ適用し、外側へ漏らさない', () => {
@@ -349,7 +357,7 @@ describe('analyzeEmbeddedCode', () => {
       expect(calls(diagnostics2)).toEqual([]);
       const next = refreshDefinition(project, definitions);
 
-      expect(calls(next.files.get(project.textDocument.uri)?.items ?? [])).toHaveLength(1);
+      expect(calls(reportFor(next.files, project.textDocument.uri).items)).toHaveLength(1);
     });
 
     test('未編集のreportとfactsを再利用する', () => {
@@ -378,7 +386,7 @@ describe('analyzeEmbeddedCode', () => {
         "# $code [code | 'old' | 'new_value']: commands\nrun_code() { print \"$code\" }\n",
       );
 
-      expect(calls(next.files.get(project.textDocument.uri)?.items ?? [])).toEqual([]);
+      expect(calls(reportFor(next.files, project.textDocument.uri).items)).toEqual([]);
     });
 
     test('外部文書のreceiverと内側の関数スコープを解決する', () => {
@@ -397,7 +405,7 @@ describe('analyzeEmbeddedCode', () => {
       });
       const next = refreshDiagnosticSnapshot({ snapshot, environment });
 
-      expect(calls(next.files.get(document.uri)?.items ?? [])).toMatchObject([
+      expect(calls(reportFor(next.files, document.uri).items)).toMatchObject([
         { code: 'undefined-command' },
       ]);
     });
@@ -417,7 +425,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toHaveLength(1);
+      expect(calls(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('展開で位置が不明な位置引数の診断を保留する', () => {
@@ -532,10 +540,16 @@ describe('analyzeEmbeddedCode', () => {
         limits: { maxText: 20 },
       }).diagnostics;
 
-      const byCode = Map.groupBy(items, (item) => item.code);
-
-      expect(byCode.get('embedded-analysis-limit')).toHaveLength(1);
-      expect(byCode.get('undefined-command')).toHaveLength(1);
+      expect(items).toHaveLength(2);
+      expect(items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ code: 'embedded-analysis-limit' }),
+          expect.objectContaining({
+            code: 'undefined-command',
+            message: expect.stringMatching(/^missing-one /),
+          }),
+        ]),
+      );
     });
   });
 });
