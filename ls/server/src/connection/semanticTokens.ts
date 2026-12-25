@@ -1,5 +1,5 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { CodeProgram } from '../embeddedCode';
+import type { CodeProgram } from '../embeddedCode/program';
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import { disjoint } from './semanticTokens/disjoint';

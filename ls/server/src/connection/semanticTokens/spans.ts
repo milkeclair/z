@@ -1,4 +1,4 @@
-import type { CodeProgram } from '../../embeddedCode';
+import type { CodeProgram } from '../../embeddedCode/program';
 import { type CodeSourceMap, codeRanges, textPosition } from '../../embeddedSource/sourceMap';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../util/stack';

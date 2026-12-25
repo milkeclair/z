@@ -1,6 +1,6 @@
 import type { TextDocuments } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { CodeProgram } from '../embeddedCode';
+import type { CodeProgram } from '../embeddedCode/program';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 
 export type LanguageFeatureRequest<Params> = {

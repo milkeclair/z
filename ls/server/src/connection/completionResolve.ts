@@ -1,5 +1,5 @@
 import { type CompletionItem, MarkupKind } from 'vscode-languageserver/node';
-import type { CodeProgram } from '../embeddedCode';
+import type { CodeProgram } from '../embeddedCode/program';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { targetRange } from '../refreshFunctions/target';
 import { functionMarkdown } from './functionDoc';

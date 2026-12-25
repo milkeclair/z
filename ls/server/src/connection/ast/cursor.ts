@@ -1,6 +1,6 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { sameDocumentRevision } from '../../documentRevision';
-import type { CodeProgram } from '../../embeddedCode';
+import type { CodeProgram } from '../../embeddedCode/program';
 import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTargets } from '../../refreshFunctions/target';
