@@ -18,11 +18,13 @@ export function createLspClient(options: LspClientOptions = {}) {
 
   return {
     connection,
-    get registrations(): readonly string[] {
-      return [...trace.registrations];
-    },
-    get refreshRequests(): readonly string[] {
-      return [...trace.refreshRequests];
+    trace: {
+      get registrations(): readonly string[] {
+        return [...trace.registrations];
+      },
+      get refreshRequests(): readonly string[] {
+        return [...trace.refreshRequests];
+      },
     },
     async initialize({
       projectRoot: root,
@@ -51,7 +53,7 @@ export function createLspClient(options: LspClientOptions = {}) {
 
       return result;
     },
-    ...clientDocuments(connection),
+    documents: clientDocuments(connection),
     close,
   };
 }

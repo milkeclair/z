@@ -79,17 +79,19 @@ async function expectFallbackScan({
 
   try {
     await client.initialize({ projectRoot: root, supportsRefresh, includeWorkspace });
-    await client.open(caller, originalPrefix);
-    await client.items(caller, originalPrefix.length);
+    await client.documents.open(caller, originalPrefix);
+    await client.documents.completions(caller, originalPrefix.length);
     fs.writeFileSync(added, 'greet() { : }\n');
-    await client.edit(caller, { content: editedPrefix });
+    await client.documents.edit(caller, { content: editedPrefix });
 
-    expect(await client.items(caller, editedPrefix.length)).toMatchObject([{ label: 'greet' }]);
+    expect(await client.documents.completions(caller, editedPrefix.length)).toMatchObject([
+      { label: 'greet' },
+    ]);
     fs.unlinkSync(added);
-    await client.edit(caller, { content: originalPrefix });
+    await client.documents.edit(caller, { content: originalPrefix });
 
-    expect(await client.items(caller, originalPrefix.length)).toEqual([]);
-    expect(client.registrations).toEqual(expectedRegistrations);
+    expect(await client.documents.completions(caller, originalPrefix.length)).toEqual([]);
+    expect(client.trace.registrations).toEqual(expectedRegistrations);
   } finally {
     await client.close();
   }
@@ -116,19 +118,19 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           supportsRefresh: false,
           includeWorkspace: false,
         });
-        await client.open(uri, 'z.');
+        await client.documents.open(uri, 'z.');
 
-        expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
+        expect(await client.documents.completions(uri)).toMatchObject([{ label: 'z.first' }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: second } },
         });
 
-        expect(await client.items(uri)).toMatchObject([{ label: 'z.second' }]);
+        expect(await client.documents.completions(uri)).toMatchObject([{ label: 'z.second' }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: '' } },
         });
 
-        expect(await client.items(uri)).toEqual([]);
+        expect(await client.documents.completions(uri)).toEqual([]);
       } finally {
         await client.close();
       }
@@ -151,13 +153,17 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           supportsConfiguration: true,
           includeWorkspace: false,
         });
-        await client.open(uri, 'z.');
-        await expect.poll(() => client.registrations).toContain('workspace/didChangeConfiguration');
-        expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
+        await client.documents.open(uri, 'z.');
+        await expect
+          .poll(() => client.trace.registrations)
+          .toContain('workspace/didChangeConfiguration');
+        expect(await client.documents.completions(uri)).toMatchObject([{ label: 'z.first' }]);
 
         await fixture.change([{ zPath: second }], { 'z-ls': { zPath: first } });
 
-        await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.second' }]);
+        await expect
+          .poll(client.documents.completions.bind(client.documents, uri, 2))
+          .toMatchObject([{ label: 'z.second' }]);
       } finally {
         await client.close();
       }
@@ -179,14 +185,18 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           supportsRefresh: false,
           supportsConfiguration: true,
         });
-        await client.open(uri, 'z.');
+        await client.documents.open(uri, 'z.');
         await expect
-          .poll(async () => (await client.items(uri)).map((item) => item.label).toSorted())
+          .poll(async () =>
+            (await client.documents.completions(uri)).map((item) => item.label).toSorted(),
+          )
           .toEqual(['z._private', 'z.open']);
 
         await fixture.change([{ zPath: fallback, completion: { showPrivateFunctions: false } }]);
 
-        await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.open' }]);
+        await expect
+          .poll(client.documents.completions.bind(client.documents, uri, 2))
+          .toMatchObject([{ label: 'z.open' }]);
       } finally {
         await client.close();
       }
@@ -211,19 +221,21 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           supportsConfiguration: true,
           includeWorkspace: false,
         });
-        await client.open(uri, 'z.');
+        await client.documents.open(uri, 'z.');
         await expect.poll(fixture.requests).toBe(1);
 
         await fixture.change(late.promise);
         await expect.poll(fixture.requests).toBe(2);
 
         await fixture.change([{ zPath: latest }]);
-        await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.latest' }]);
+        await expect
+          .poll(client.documents.completions.bind(client.documents, uri, 2))
+          .toMatchObject([{ label: 'z.latest' }]);
 
         late.resolve([{ zPath: second }]);
         await setImmediate();
 
-        expect(await client.items(uri)).toMatchObject([{ label: 'z.latest' }]);
+        expect(await client.documents.completions(uri)).toMatchObject([{ label: 'z.latest' }]);
       } finally {
         late.resolve([{ zPath: second }]);
         await client.close();
@@ -242,14 +254,17 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         const initialized = await client.initialize({ projectRoot: root, supportsRefresh: true });
 
         expect(initialized.capabilities.textDocumentSync).toMatchObject({ save: true });
-        await client.open(callerUri, 'z.');
+        await client.documents.open(callerUri, 'z.');
 
-        expect(await client.items(callerUri)).toContainEqual(
+        expect(await client.documents.completions(callerUri)).toContainEqual(
           expect.objectContaining({ label: 'z.disk' }),
         );
 
-        await client.open(definitionUri, '# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n');
-        const items = await client.items(callerUri);
+        await client.documents.open(
+          definitionUri,
+          '# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n',
+        );
+        const items = await client.documents.completions(callerUri);
 
         expect(items).toContainEqual(expect.objectContaining({ label: 'z.live' }));
         expect(items).not.toContainEqual(expect.objectContaining({ label: 'z.disk' }));
@@ -271,8 +286,8 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           value: expect.stringContaining('- `$1:` unsaved'),
         });
 
-        await client.edit(callerUri, { content: 'z.live' });
-        await client.edit(definitionUri, {
+        await client.documents.edit(callerUri, { content: 'z.live' });
+        await client.documents.edit(definitionUri, {
           content: '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
         });
         const hovered = await LspTimeout.request(
@@ -286,7 +301,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           contents: { value: expect.stringContaining('Edited docs') },
         });
 
-        await client.edit(callerUri, { content: 'z.live ' });
+        await client.documents.edit(callerUri, { content: 'z.live ' });
         const signature = await LspTimeout.request(
           client.connection.sendRequest(SignatureHelpRequest.type, {
             textDocument: { uri: callerUri },
@@ -301,20 +316,20 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         const extra = path.join(root, 'extra.zsh');
         fs.writeFileSync(extra, 'z.extra() { : }\n');
         fs.writeFileSync(definition, 'z.saved() { : }\n');
-        await client.save(definitionUri);
+        await client.documents.save(definitionUri);
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri: pathToFileURL(extra).href, type: FileChangeType.Created }],
         });
-        await client.edit(callerUri, { content: 'z.' });
+        await client.documents.edit(callerUri, { content: 'z.' });
 
-        expect(await client.items(callerUri)).toMatchObject([
+        expect(await client.documents.completions(callerUri)).toMatchObject([
           { label: 'z.extra' },
           { label: 'z.live' },
         ]);
 
-        await client.closeDocument(definitionUri);
+        await client.documents.close(definitionUri);
 
-        expect(await client.items(callerUri)).toMatchObject([
+        expect(await client.documents.completions(callerUri)).toMatchObject([
           { label: 'z.extra' },
           { label: 'z.saved' },
         ]);
@@ -334,7 +349,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           ],
         });
 
-        expect(await client.items(callerUri)).toMatchObject([
+        expect(await client.documents.completions(callerUri)).toMatchObject([
           { label: 'z.saved' },
           { label: 'z.watched' },
         ]);
@@ -345,8 +360,8 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         );
 
         expect(diagnostic).toMatchObject({ kind: 'full', items: expect.any(Array) });
-        await DiagnosticFixture.waitForRefresh(client);
-        expect(client.registrations).toEqual(['workspace/didChangeWatchedFiles']);
+        await DiagnosticFixture.waitForRefresh(client.trace);
+        expect(client.trace.registrations).toEqual(['workspace/didChangeWatchedFiles']);
       } finally {
         await client.close();
       }
@@ -361,10 +376,10 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(uri, '# New docs\ngreet() { : }\n');
-        await client.open(outside, 'z.outside() { : }\n');
-        await client.edit(uri, { content: `${prefix}\n# New docs\ngreet() { : }\n` });
-        const items = await client.items(uri, prefix.length);
+        await client.documents.open(uri, '# New docs\ngreet() { : }\n');
+        await client.documents.open(outside, 'z.outside() { : }\n');
+        await client.documents.edit(uri, { content: `${prefix}\n# New docs\ngreet() { : }\n` });
+        const items = await client.documents.completions(uri, prefix.length);
 
         expect(items).toMatchObject([{ label: 'greet' }]);
         expect(items[0].textEdit).toMatchObject({
@@ -388,7 +403,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           value: expect.stringContaining('New docs'),
         });
         expect(hovered).toBeNull();
-        await client.edit(uri, { content: 'greet\n# New docs\ngreet() { : }\n' });
+        await client.documents.edit(uri, { content: 'greet\n# New docs\ngreet() { : }\n' });
         const fullHover = await LspTimeout.request(
           client.connection.sendRequest(HoverRequest.type, {
             textDocument: { uri },
@@ -408,13 +423,15 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           },
         });
 
-        expect(await client.items(uri, prefix.length)).toMatchObject([{ label: 'greet' }]);
+        expect(await client.documents.completions(uri, prefix.length)).toMatchObject([
+          { label: 'greet' },
+        ]);
         const refreshObservationMs = 650;
 
         await setTimeout(refreshObservationMs);
 
-        expect(client.registrations).toEqual([]);
-        expect(client.refreshRequests).toEqual([]);
+        expect(client.trace.registrations).toEqual([]);
+        expect(client.trace.refreshRequests).toEqual([]);
       } finally {
         await client.close();
       }
@@ -456,29 +473,31 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: true });
-        await client.open(caller, 'z.');
-        await client.items(caller);
+        await client.documents.open(caller, 'z.');
+        await client.documents.completions(caller);
 
         // 登録後の更新を確認し、差分更新の経路に入ったことを確かめる。
-        await DiagnosticFixture.waitForRefresh(client);
+        await DiagnosticFixture.waitForRefresh(client.trace);
         fs.writeFileSync(definition, 'z.disk() { : }\n');
         const prefix = 'z.d';
-        await client.edit(caller, { content: prefix });
+        await client.documents.edit(caller, { content: prefix });
 
-        expect(await client.items(caller, prefix.length)).toEqual([]);
+        expect(await client.documents.completions(caller, prefix.length)).toEqual([]);
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri, type: FileChangeType.Created }],
         });
 
-        expect(await client.items(caller, prefix.length)).toMatchObject([{ label: 'z.disk' }]);
-        await client.open(uri, 'z.live() { : }\n');
-        await client.edit(caller, { content: 'z.' });
+        expect(await client.documents.completions(caller, prefix.length)).toMatchObject([
+          { label: 'z.disk' },
+        ]);
+        await client.documents.open(uri, 'z.live() { : }\n');
+        await client.documents.edit(caller, { content: 'z.' });
 
-        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
+        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.writeFileSync(definition, 'z.saved() { : }\n');
-        await client.save(uri);
+        await client.documents.save(uri);
 
-        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
+        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.unlinkSync(definition);
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [
@@ -487,10 +506,10 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           ],
         });
 
-        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
-        await client.closeDocument(uri);
+        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.live' }]);
+        await client.documents.close(uri);
 
-        expect(await client.items(caller)).toEqual([]);
+        expect(await client.documents.completions(caller)).toEqual([]);
       } finally {
         await client.close();
       }

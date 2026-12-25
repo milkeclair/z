@@ -48,8 +48,8 @@ export async function openObservedProject({
   const { client, parsed } = createObservedClient(root);
   onTestFinished(client.close);
   await client.initialize({ projectRoot: root, supportsRefresh });
-  await client.open(uri, content);
-  await client.items(uri);
+  await client.documents.open(uri, content);
+  await client.documents.completions(uri);
 
   return { client, parsed, root, uri };
 }

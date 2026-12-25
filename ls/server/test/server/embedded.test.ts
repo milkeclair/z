@@ -66,7 +66,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
         const source = "run_code code='fixture_embedded_missing'\n";
-        await client.open(caller, source);
+        await client.documents.open(caller, source);
 
         expect(await request()).toMatchObject({
           items: [
@@ -76,11 +76,14 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
             },
           ],
         });
-        await client.edit(caller, { content: 'run_code code=call_original\n' });
+        await client.documents.edit(caller, { content: 'run_code code=call_original\n' });
 
         expect(await request()).toMatchObject({ items: [] });
-        await client.edit(caller, { content: source });
-        await client.open(definitionUri, '# $code?: ordinary text\nrun_code() { print "$code" }\n');
+        await client.documents.edit(caller, { content: source });
+        await client.documents.open(
+          definitionUri,
+          '# $code?: ordinary text\nrun_code() { print "$code" }\n',
+        );
 
         expect(await request()).toMatchObject({ items: [] });
       } finally {
@@ -99,8 +102,8 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         const initialContent = `run_code code='${prefix}'\n`;
         const start = initialContent.indexOf(prefix);
         const end = start + prefix.length;
-        await client.open(uri, initialContent);
-        const items = await client.items(uri, end);
+        await client.documents.open(uri, initialContent);
+        const items = await client.documents.completions(uri, end);
 
         expect(CompletionFixture.atLabel(items, 'greet')).toMatchObject({
           textEdit: {
@@ -113,9 +116,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         });
 
         const incomplete = `run_code code='${prefix}`;
-        await client.edit(uri, { content: incomplete });
+        await client.documents.edit(uri, { content: incomplete });
 
-        expect(await client.items(uri, incomplete.length)).toContainEqual(
+        expect(await client.documents.completions(uri, incomplete.length)).toContainEqual(
           expect.objectContaining({ label: 'greet' }),
         );
       } finally {
@@ -132,13 +135,13 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
         const prefix = 'gr';
         const initialContent = `run_code code='${prefix}'\n`;
-        await client.open(uri, initialContent);
+        await client.documents.open(uri, initialContent);
         expect(
-          await client.items(uri, initialContent.indexOf(prefix) + prefix.length),
+          await client.documents.completions(uri, initialContent.indexOf(prefix) + prefix.length),
         ).toContainEqual(expect.objectContaining({ label: 'greet' }));
 
         const argumentContent = "run_code code='greet value'\n";
-        await client.edit(uri, { content: argumentContent });
+        await client.documents.edit(uri, { content: argumentContent });
         const position = { line: 0, character: argumentContent.indexOf('greet') + 2 };
 
         expect(
@@ -187,15 +190,15 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           full: true,
           legend: { tokenTypes: expect.arrayContaining(['function', 'variable', 'keyword']) },
         });
-        await client.open(uri, "run_code code='gr'\n");
-        await client.edit(uri, { content: "run_code code='greet value'\n" });
+        await client.documents.open(uri, "run_code code='gr'\n");
+        await client.documents.edit(uri, { content: "run_code code='greet value'\n" });
         const colors = await semanticColors(client.connection, uri);
 
         expect(colors?.data.length).toBeGreaterThan(0);
-        await client.edit(uri, { content: 'run_code code=noop\n' });
+        await client.documents.edit(uri, { content: 'run_code code=noop\n' });
 
         expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
-        await client.edit(uri, { content: "print 'greet'\n" });
+        await client.documents.edit(uri, { content: "print 'greet'\n" });
 
         expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
       } finally {
@@ -210,13 +213,13 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(uri, "print 'greet'\n");
+        await client.documents.open(uri, "print 'greet'\n");
         expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
 
         const localContent = "run_code code='inner() { : }; inner'\ninner\n";
-        await client.edit(uri, { content: localContent });
+        await client.documents.edit(uri, { content: localContent });
         const innerPosition = { line: 0, character: localContent.lastIndexOf("inner'") + 2 };
-        const completions = await client.items(uri, innerPosition.character);
+        const completions = await client.documents.completions(uri, innerPosition.character);
         const localItem = CompletionFixture.atLabel(completions, 'inner');
 
         if (!localItem) {

@@ -37,9 +37,9 @@ async function openProviderProject() {
   const client = createLspClient();
   onTestFinished(client.close);
   await client.initialize({ projectRoot: root, supportsRefresh: true });
-  await client.open(uri, InitialDefinition);
-  await client.open(caller, 'greet one\n');
-  await client.items(caller, 'greet'.length);
+  await client.documents.open(uri, InitialDefinition);
+  await client.documents.open(caller, 'greet one\n');
+  await client.documents.completions(caller, 'greet'.length);
 
   return { client, root, filename, uri, caller };
 }
@@ -56,15 +56,18 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         supportsRefresh: true,
       });
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-      await client.open(caller, GreetPrefix);
-      await client.items(caller, GreetPrefix.length);
+      await client.documents.open(caller, GreetPrefix);
+      await client.documents.completions(caller, GreetPrefix.length);
       const before = parsed();
 
       for (const version of BurstVersions) {
-        await client.edit(uri, { content: `# Version ${version}\ngreet_final() { : }\n`, version });
+        await client.documents.edit(uri, {
+          content: `# Version ${version}\ngreet_final() { : }\n`,
+          version,
+        });
       }
 
-      expect(await client.items(caller, GreetPrefix.length)).toMatchObject([
+      expect(await client.documents.completions(caller, GreetPrefix.length)).toMatchObject([
         { label: 'greet_final' },
       ]);
       const additions = parsed().slice(before.length);
@@ -81,7 +84,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const before = parsed();
 
       for (const version of BurstVersions) {
-        await client.edit(uri, {
+        await client.documents.edit(uri, {
           content: `# Version ${version}\nquiet_latest() { : }\n`,
           version,
         });
@@ -98,9 +101,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     test('以前の補完項目を解決しても最新の文書情報を返す', async () => {
       const { client, uri, caller } = await openProviderProject();
       const prefix = 'gre';
-      await client.edit(caller, { content: prefix });
+      await client.documents.edit(caller, { content: prefix });
       const completion = CompletionFixture.atLabel(
-        await client.items(caller, prefix.length),
+        await client.documents.completions(caller, prefix.length),
         'greet',
       );
 
@@ -108,7 +111,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         throw new Error('greet completion required');
       }
 
-      await client.edit(uri, { content: InitialDefinition.replace('First', 'Later') });
+      await client.documents.edit(uri, { content: InitialDefinition.replace('First', 'Later') });
 
       expect(
         await LspTimeout.request(
@@ -119,7 +122,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
     test('定義の位置を最新のbufferに合わせる', async () => {
       const { client, uri, caller } = await openProviderProject();
-      await client.edit(uri, { content: `\n${InitialDefinition}` });
+      await client.documents.edit(uri, { content: `\n${InitialDefinition}` });
       const params = { textDocument: { uri: caller }, position: { line: 0, character: 2 } };
 
       expect(
@@ -129,7 +132,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
     test('hoverに最新のドキュメントを反映する', async () => {
       const { client, uri, caller } = await openProviderProject();
-      await client.edit(uri, { content: InitialDefinition.replace('First', 'Fresh') });
+      await client.documents.edit(uri, { content: InitialDefinition.replace('First', 'Fresh') });
       const params = { textDocument: { uri: caller }, position: { line: 0, character: 2 } };
 
       expect(
@@ -141,7 +144,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('保留中の編集を診断・署名要求で反映する場合', () => {
     test('文書診断では最新の引数契約を使う', async () => {
       const { client, uri, caller } = await openProviderProject();
-      await client.edit(uri, { content: InitialDefinition.replace('$1: first', '$2: second') });
+      await client.documents.edit(uri, {
+        content: InitialDefinition.replace('$1: first', '$2: second'),
+      });
 
       expect(
         await LspTimeout.request(
@@ -158,9 +163,11 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
     test('署名では最新の引数説明を使う', async () => {
       const { client, uri, caller } = await openProviderProject();
-      await client.edit(uri, { content: InitialDefinition.replace('$1: first', '$1: newest') });
+      await client.documents.edit(uri, {
+        content: InitialDefinition.replace('$1: first', '$1: newest'),
+      });
       const call = 'greet ';
-      await client.edit(caller, { content: call });
+      await client.documents.edit(caller, { content: call });
 
       expect(
         await LspTimeout.request(
@@ -175,7 +182,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     test('workspace診断では最新の版と診断を一致させる', async () => {
       const { client, uri } = await openProviderProject();
       const editedVersion = 7;
-      await client.edit(uri, {
+      await client.documents.edit(uri, {
         content: `\n${InitialDefinition}fixture_debounce_never_defined\n`,
         version: editedVersion,
       });
@@ -200,20 +207,20 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
         changes: [{ uri: pathToFileURL(watched).href, type: FileChangeType.Created }],
       });
-      await client.edit(uri, { content: 'greet_live() { : }\n' });
-      await client.save(uri);
+      await client.documents.edit(uri, { content: 'greet_live() { : }\n' });
+      await client.documents.save(uri);
       const watchPrefix = 'watch_';
-      await client.edit(caller, { content: watchPrefix });
+      await client.documents.edit(caller, { content: watchPrefix });
 
-      expect(await client.items(caller, watchPrefix.length)).toMatchObject([
+      expect(await client.documents.completions(caller, watchPrefix.length)).toMatchObject([
         { label: 'watch_merged' },
       ]);
-      await client.edit(uri, { content: 'greet_pending() { : }\n' });
+      await client.documents.edit(uri, { content: 'greet_pending() { : }\n' });
       fs.writeFileSync(filename, 'greet_disk() { : }\n');
-      await client.closeDocument(uri);
-      await client.edit(caller, { content: GreetPrefix });
+      await client.documents.close(uri);
+      await client.documents.edit(caller, { content: GreetPrefix });
 
-      expect(await client.items(caller, GreetPrefix.length)).toMatchObject([
+      expect(await client.documents.completions(caller, GreetPrefix.length)).toMatchObject([
         { label: 'greet_disk' },
       ]);
     });
@@ -224,7 +231,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         supportsRefresh: false,
       });
       const before = parsed();
-      await client.edit(uri, { content: 'discarded_on_shutdown() { : }\n' });
+      await client.documents.edit(uri, { content: 'discarded_on_shutdown() { : }\n' });
       await client.close();
 
       expect(parsed()).toEqual(before);

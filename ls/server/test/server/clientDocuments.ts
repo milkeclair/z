@@ -39,13 +39,13 @@ export function clientDocuments(connection: ProtocolConnection) {
         textDocument: { uri },
       });
     },
-    async closeDocument(uri: string) {
+    async close(uri: string) {
       await connection.sendNotification(DidCloseTextDocumentNotification.type, {
         textDocument: { uri },
       });
       versions.delete(uri);
     },
-    async items(uri: string, character = 2): Promise<CompletionItem[]> {
+    async completions(uri: string, character = 2): Promise<CompletionItem[]> {
       const result = await LspTimeout.request(
         connection.sendRequest(CompletionRequest.type, {
           textDocument: { uri },

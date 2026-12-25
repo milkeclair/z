@@ -35,7 +35,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(caller, source);
+        await client.documents.open(caller, source);
 
         expect(await request()).toMatchObject({ kind: 'full', items: [] });
         const position = { line: 0, character: source.indexOf('expected') };
@@ -56,7 +56,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
             }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining('error message') } });
-        await client.edit(caller, { content: 'z.t._log.failure.handle first\n' });
+        await client.documents.edit(caller, { content: 'z.t._log.failure.handle first\n' });
 
         expect(await request()).toMatchObject({
           kind: 'full',
@@ -95,7 +95,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(
+        await client.documents.open(
           caller,
           'greet "hello\nworld"\nfixture-protocol-command\nfixture-protocol-alias\nfixture-protocol-autoload\n',
         );
@@ -106,15 +106,17 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
             { code: 'missing-positional-argument', message: 'Missing required argument(s): $2' },
           ],
         });
-        await client.open(definitionUri, '# $1: first\ngreet() { print "$1" }\n');
+        await client.documents.open(definitionUri, '# $1: first\ngreet() { print "$1" }\n');
 
         expect(await request()).toMatchObject({ kind: 'full', items: [] });
-        await client.edit(caller, { content: 'greet # zls: ignore\nfixture-unresolved-command\n' });
+        await client.documents.edit(caller, {
+          content: 'greet # zls: ignore\nfixture-unresolved-command\n',
+        });
 
         expect(await request()).toMatchObject({
           items: [{ code: 'undefined-command', range: { start: { line: 1, character: 0 } } }],
         });
-        await client.edit(caller, { content: 'greet # zls: ignore\n' });
+        await client.documents.edit(caller, { content: 'greet # zls: ignore\n' });
 
         expect(await request()).toMatchObject({ items: [] });
         const removed = path.join(root, 'removed.zsh');
@@ -172,14 +174,14 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(caller, 'zpty\n');
+        await client.documents.open(caller, 'zpty\n');
 
         expect(await request()).toMatchObject({ items: [] });
-        await client.open(declarationUri, 'zmodload zsh/zpty\n');
-        await client.edit(declarationUri, { content: '' });
+        await client.documents.open(declarationUri, 'zmodload zsh/zpty\n');
+        await client.documents.edit(declarationUri, { content: '' });
 
         expect(await request()).toMatchObject({ items: [{ code: 'undefined-command' }] });
-        await client.edit(declarationUri, { content: 'zmodload zsh/zpty\n' });
+        await client.documents.edit(declarationUri, { content: 'zmodload zsh/zpty\n' });
 
         expect(await request()).toMatchObject({ items: [] });
         const workspace = await LspTimeout.request(

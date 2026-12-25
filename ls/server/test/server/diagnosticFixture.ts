@@ -17,8 +17,8 @@ function reportAt<Report extends { readonly uri: string }>(
   return items.find((item) => item.uri === uri);
 }
 
-async function waitForRefresh(client: { readonly refreshRequests: readonly string[] }) {
-  await expect.poll(() => client.refreshRequests.length).toBeGreaterThan(0);
+async function waitForRefresh(trace: { readonly refreshRequests: readonly string[] }) {
+  await expect.poll(() => trace.refreshRequests.length).toBeGreaterThan(0);
 }
 
 export const DiagnosticFixture = { request, reportAt, waitForRefresh };

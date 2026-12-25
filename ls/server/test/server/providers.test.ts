@@ -15,7 +15,7 @@ async function openNavigationProject(content: string) {
   const client = createLspClient();
   onTestFinished(client.close);
   await client.initialize({ projectRoot: root, supportsRefresh: false });
-  await client.open(caller, content);
+  await client.documents.open(caller, content);
 
   return {
     client,
@@ -43,7 +43,7 @@ async function expectNoNavigation(content: string): Promise<void> {
       }),
     ),
   ).not.toBeNull();
-  await client.edit(caller, { content });
+  await client.documents.edit(caller, { content });
   const params = {
     textDocument: { uri: caller },
     position: { line: 0, character: content.indexOf('greet') + 'gr'.length },
@@ -116,7 +116,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     test('コマンド置換内の引数の情報を返す', async () => {
       const { client, caller, signatureAt } = await openNavigationProject('builtin greet');
       await expect(signatureAt({ line: 0, character: 'builtin greet'.length })).resolves.toBeNull();
-      await client.edit(caller, { content: 'print "$(greet x )"' });
+      await client.documents.edit(caller, { content: 'print "$(greet x )"' });
 
       expect(await signatureAt({ line: 0, character: 'print "$(greet x '.length })).toMatchObject({
         activeParameter: 1,
