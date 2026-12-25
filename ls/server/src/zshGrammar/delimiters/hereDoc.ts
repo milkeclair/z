@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, stackValues } from '../../util/stack';
-import { hereDocEnd, type HereDocDelimiter } from '../hereDocument';
+import { type HereDocDelimiter, hereDocEnd } from '../hereDocument';
 import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
 import { replace } from './progress';
 
