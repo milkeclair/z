@@ -14,11 +14,6 @@ export type ArgumentUsage =
   | { readonly kind: 'all' }
   | { readonly kind: 'uncertain' };
 
-type UsageNode = Extract<
-  AstNode,
-  { kind: 'simpleCommand' | 'word' | 'opaqueCommand' | 'unknown' | 'hereDocument' }
->;
-
 function use(usage: ArgumentUsage, name: string): ArgumentUsage {
   if (usage.kind !== 'tracked') {
     return usage;
@@ -69,7 +64,7 @@ function wordArgumentUsage(word: WordNode, initial: ArgumentUsage): ArgumentUsag
 }
 
 /** 静的に追跡できる読み取りだけを記録する。全引数読み取りや不確定な構文では未使用を判定しない。 */
-export function observeArgumentUsage(usage: ArgumentUsage, node: UsageNode): ArgumentUsage {
+export function observeArgumentUsage(usage: ArgumentUsage, node: AstNode): ArgumentUsage {
   if (usage.kind !== 'tracked') {
     return usage;
   }

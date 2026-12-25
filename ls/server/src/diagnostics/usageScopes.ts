@@ -1,8 +1,8 @@
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import { documentationOf } from '../zshHydrator';
-import type { FunctionDefinitionNode } from '../zshParser/ast';
-import type { ArgumentUsage } from './argumentUsage';
+import type { AstNode, FunctionDefinitionNode } from '../zshParser/ast';
+import { type ArgumentUsage, observeArgumentUsage } from './argumentUsage';
 import type { Diagnostics } from './type';
 import { unusedArguments } from './unusedArguments';
 
@@ -43,21 +43,15 @@ function closeScopes(scopes: UsageScopes, depth: number): UsageScopes {
   });
 }
 
-/** 構文順の深さに従ってスコープを終了し、必要なら新しい関数へ入る。 */
-export function advanceScopes(
-  scopes: UsageScopes,
+/** 新しい関数定義を使用状況の追跡対象に追加する。 */
+function openScope(
+  closed: UsageScopes,
   entry: {
-    readonly definition: FunctionDefinitionNode | null;
+    readonly definition: FunctionDefinitionNode;
     readonly depth: number;
     readonly uncertain: boolean;
   },
 ): UsageScopes {
-  const closed = closeScopes(scopes, entry.depth);
-
-  if (!entry.definition) {
-    return closed;
-  }
-
   const parameters = documentationOf(entry.definition)?.parameters;
   const tracked: ArgumentUsage = entry.uncertain
     ? { kind: 'uncertain' }
@@ -78,7 +72,7 @@ export function advanceScopes(
   };
 }
 
-export function recordUsage(scopes: UsageScopes, usage: ArgumentUsage): UsageScopes {
+function recordUsage(scopes: UsageScopes, usage: ArgumentUsage): UsageScopes {
   if (!scopes.active || scopes.active.value.usage === usage) {
     return scopes;
   }
@@ -90,10 +84,39 @@ export function recordUsage(scopes: UsageScopes, usage: ArgumentUsage): UsageSco
 }
 
 /** 入れ子の解析終了順に関係なく、関数の開始順で診断を返す。 */
-export function scopeDiagnostics(scopes: UsageScopes): readonly Diagnostics[] {
+function scopeDiagnostics(scopes: UsageScopes): readonly Diagnostics[] {
   const completed = closeScopes(scopes, -1);
 
   return Array.from(stackValues(completed.reports))
     .toSorted((left, right) => left.ordinal - right.ordinal)
     .flatMap((report) => report.diagnostics);
 }
+
+function createScopes(): UsageScopes {
+  return { active: null, reports: null, nextOrdinal: 0 };
+}
+
+/** ASTの訪問ごとにスコープ境界と使用状況を同時に更新し、内部のスタックを呼び出し元へ委ねない。 */
+function observeScopes(
+  scopes: UsageScopes,
+  {
+    node,
+    depth,
+    uncertain,
+  }: { readonly node: AstNode; readonly depth: number; readonly uncertain: boolean },
+): UsageScopes {
+  const closed = closeScopes(scopes, depth);
+  const entered =
+    node.kind === 'functionDefinition'
+      ? openScope(closed, { definition: node, depth, uncertain })
+      : closed;
+  const usage = entered.active?.value.usage;
+
+  return usage ? recordUsage(entered, observeArgumentUsage(usage, node)) : entered;
+}
+
+export const UsageScopes = {
+  create: createScopes,
+  observe: observeScopes,
+  diagnostics: scopeDiagnostics,
+};
