@@ -19,12 +19,12 @@ function applySettings(context: ServerContext, settings: ServerSettings): void {
     return;
   }
 
-  if (current.client.showPrivateFunctions !== settings.shouldShowPrivateFunctions) {
+  if (current.client.showPrivateFunctions !== settings.showPrivateFunctions) {
     sessionState.update((previous) => ({
       ...previous,
       client: {
         ...previous.client,
-        showPrivateFunctions: settings.shouldShowPrivateFunctions,
+        showPrivateFunctions: settings.showPrivateFunctions,
       },
     }));
   }

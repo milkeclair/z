@@ -26,12 +26,12 @@ function* completionReferences({
   projectTargets,
   location,
   prefix,
-  shouldShowPrivateFunctions,
+  showPrivateFunctions,
 }: {
   readonly projectTargets: FunctionTargets;
   readonly location: LookupLocation;
   readonly prefix: string;
-  readonly shouldShowPrivateFunctions: boolean;
+  readonly showPrivateFunctions: boolean;
 }): Generator<CompletionReference> {
   const names = candidateNames(projectTargets, {
     scope: location.scope,
@@ -39,7 +39,7 @@ function* completionReferences({
   });
 
   for (const name of names) {
-    if (!name.startsWith(prefix) || (!shouldShowPrivateFunctions && /(^|\.)_/.test(name))) {
+    if (!name.startsWith(prefix) || (!showPrivateFunctions && /(^|\.)_/.test(name))) {
       continue;
     }
 
@@ -125,7 +125,7 @@ export function zCompletion({
       projectTargets: snapshot.targets,
       location,
       prefix,
-      shouldShowPrivateFunctions: showPrivateFunctions,
+      showPrivateFunctions,
     }),
     (candidate) => completionItem(candidate, edit),
   );

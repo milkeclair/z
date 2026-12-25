@@ -6,16 +6,16 @@ describe('readSettings', () => {
     test('外部設定をサーバーが使う値に変換する', () => {
       expect(
         readSettings({ zPath: '/project', completion: { showPrivateFunctions: true } }),
-      ).toEqual({ zPath: '/project', shouldShowPrivateFunctions: true });
+      ).toEqual({ zPath: '/project', showPrivateFunctions: true });
     });
 
     test('不正な型には既定値を適用する', () => {
       expect(readSettings({ zPath: 123, completion: { showPrivateFunctions: 'true' } })).toEqual({
         zPath: '~/.z',
-        shouldShowPrivateFunctions: false,
+        showPrivateFunctions: false,
       });
-      expect(readSettings(null)).toEqual({ zPath: '~/.z', shouldShowPrivateFunctions: false });
-      expect(readSettings([])).toEqual({ zPath: '~/.z', shouldShowPrivateFunctions: false });
+      expect(readSettings(null)).toEqual({ zPath: '~/.z', showPrivateFunctions: false });
+      expect(readSettings([])).toEqual({ zPath: '~/.z', showPrivateFunctions: false });
     });
   });
 
@@ -29,10 +29,10 @@ describe('readSettings', () => {
           },
           'notification',
         ),
-      ).toEqual({ zPath: '/project', shouldShowPrivateFunctions: false });
+      ).toEqual({ zPath: '/project', showPrivateFunctions: false });
       expect(readSettings({ zPath: '/unused' }, 'notification')).toEqual({
         zPath: '~/.z',
-        shouldShowPrivateFunctions: false,
+        showPrivateFunctions: false,
       });
     });
   });

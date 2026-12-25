@@ -1,6 +1,6 @@
 export type ServerSettings = {
   readonly zPath: string;
-  readonly shouldShowPrivateFunctions: boolean;
+  readonly showPrivateFunctions: boolean;
 };
 
 type SettingsFormat = 'section' | 'notification';
@@ -22,7 +22,6 @@ export function readSettings(value: unknown, format: SettingsFormat = 'section')
 
   return {
     zPath: typeof configuredPath === 'string' ? configuredPath : '~/.z',
-    shouldShowPrivateFunctions:
-      typeof configuredVisibility === 'boolean' ? configuredVisibility : false,
+    showPrivateFunctions: typeof configuredVisibility === 'boolean' ? configuredVisibility : false,
   };
 }
