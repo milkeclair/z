@@ -8,13 +8,13 @@ import { collectFileFacts } from '../diagnostics/facts';
 import { syntaxDiagnostics } from '../diagnostics/syntax';
 import type { Diagnostics } from '../diagnostics/type';
 import { codeRange } from '../embeddedSource/sourceMap';
+import { documentedParameters } from '../functionResolution/documentedParameters';
 import type { DefinitionProject } from '../functionResolution/project';
 import type { CallScope } from '../functionResolution/resolveDefinition';
 import { protocolRange } from '../protocol/range';
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
 import type { CodeArgument } from './arguments';
 import { codeArguments } from './arguments';
 import { DEFAULT_CODE_LIMITS } from './limits';
@@ -148,9 +148,7 @@ function analyzePending({
   };
 
   return analysis.targets.entries().reduce((progress, [command, target]) => {
-    const parameters = (documentationOf(target)?.parameters ?? []).map(
-      ({ parameter }) => parameter,
-    );
+    const parameters = documentedParameters(target);
     const batch = codeArguments({
       words: command.syntax.arguments,
       parameters,

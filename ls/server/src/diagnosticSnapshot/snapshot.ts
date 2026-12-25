@@ -1,6 +1,5 @@
 import { pathToFileURL } from 'node:url';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
-import { sameCallContracts } from '../diagnostics/contracts';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import {
   type Declarations,
@@ -10,6 +9,7 @@ import {
 } from '../diagnostics/declarations';
 import type { FileFacts } from '../diagnostics/facts';
 import { collectFileFacts } from '../diagnostics/facts';
+import { sameCallContracts } from '../diagnostics/sameCallContracts';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { Diagnostics } from '../diagnostics/type';

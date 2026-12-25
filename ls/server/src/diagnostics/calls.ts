@@ -1,4 +1,5 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import { documentedParameters } from '../functionResolution/documentedParameters';
 import type { DefinitionProject } from '../functionResolution/project';
 import {
   type CallScope,
@@ -77,8 +78,11 @@ function analyzeCommand(
     const diagnostics = context.incomplete
       ? []
       : argumentDiagnostics({
-          command,
-          definition: target,
+          call: {
+            words: command.syntax.arguments,
+            range: command.syntax.commandName?.range ?? command.range,
+          },
+          parameters: documentedParameters(target),
           context: context.resolution,
           mapRange: context.mapRange,
         }).filter(

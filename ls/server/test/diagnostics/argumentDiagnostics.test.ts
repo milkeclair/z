@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { argumentDiagnostics } from '../../src/diagnostics/argumentDiagnostics';
 import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
+import { documentedParameters } from '../../src/functionResolution/documentedParameters';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
@@ -20,8 +21,11 @@ describe('argumentDiagnostics', () => {
       }
 
       const diagnostics = argumentDiagnostics({
-        command,
-        definition: file.definitions[0],
+        call: {
+          words: command.syntax.arguments,
+          range: command.syntax.commandName?.range ?? command.range,
+        },
+        parameters: documentedParameters(file.definitions[0]),
         context: {
           declarations: emptyDeclarations(),
           environment: emptyShellEnvironment(),

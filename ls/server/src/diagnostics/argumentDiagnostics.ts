@@ -1,70 +1,59 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import { missingArguments } from '../functionResolution/missingArguments';
 import { suppliedArguments } from '../functionResolution/suppliedArguments';
 import { protocolRange } from '../protocol/range';
-import { documentationOf } from '../zshHydrator';
-import type { FunctionDefinitionNode, SimpleCommandNode } from '../zshParser/ast';
+import type { FunctionParameter } from '../zshHydrator';
+import type { WordNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
 import type { ResolutionContext } from './commandResolution';
 import type { Diagnostics } from './type';
 import { uncertainWord } from './uncertainWord';
 
+type CallArguments = {
+  readonly words: readonly WordNode[];
+  readonly range: SourceRange;
+};
+
 export function argumentDiagnostics({
-  command,
-  definition,
+  call,
+  parameters,
   context,
   mapRange,
 }: {
-  readonly command: SimpleCommandNode;
-  readonly definition: FunctionDefinitionNode;
+  readonly call: CallArguments;
+  readonly parameters: readonly FunctionParameter[];
   readonly context: ResolutionContext;
   readonly mapRange: (range: SourceRange) => SourceRange;
 }): readonly Diagnostics[] {
-  const parameters = (documentationOf(definition)?.parameters ?? []).map(
-    ({ parameter }) => parameter,
-  );
-
-  if (!parameters.length || command.syntax.arguments.some((word) => uncertainWord(word, context))) {
+  if (!parameters.length || call.words.some((word) => uncertainWord(word, context))) {
     return [];
   }
 
-  const supplied = suppliedArguments(command.syntax.arguments, parameters);
+  const missing = missingArguments(parameters, suppliedArguments(call.words, parameters));
 
-  const range = protocolRange(mapRange(command.syntax.commandName?.range ?? command.range));
-  const missing = parameters.filter(
-    (parameter) =>
-      parameter.kind === 'positional' &&
-      !parameter.optional &&
-      parameter.position > supplied.positional,
-  );
+  if (!missing.positional.length && !missing.named.length) {
+    return [];
+  }
 
-  const positionalDiagnostics: readonly Diagnostics[] = missing.length
+  const range = protocolRange(mapRange(call.range));
+  const positional: readonly Diagnostics[] = missing.positional.length
     ? [
         {
           severity: DiagnosticSeverity.Error,
           code: 'missing-positional-argument',
           range,
           source: 'z-ls',
-          message:
-            'Missing required argument(s): ' +
-            missing
-              .map((parameter) => (parameter.kind === 'positional' ? `$${parameter.position}` : ''))
-              .join(', '),
+          message: `Missing required argument(s): ${missing.positional.map((position) => `$${position}`).join(', ')}`,
         },
       ]
     : [];
-  const namedDiagnostics = parameters.flatMap((parameter): readonly Diagnostics[] =>
-    parameter.kind === 'named' && !parameter.optional && !supplied.named.has(parameter.name)
-      ? [
-          {
-            severity: DiagnosticSeverity.Error,
-            code: 'missing-named-argument',
-            range,
-            source: 'z-ls',
-            message: `Missing required named argument: ${parameter.name}`,
-          },
-        ]
-      : [],
-  );
+  const named: readonly Diagnostics[] = missing.named.map((name) => ({
+    severity: DiagnosticSeverity.Error,
+    code: 'missing-named-argument',
+    range,
+    source: 'z-ls',
+    message: `Missing required named argument: ${name}`,
+  }));
 
-  return [...positionalDiagnostics, ...namedDiagnostics];
+  return [...positional, ...named];
 }
