@@ -1,8 +1,9 @@
 import { resolveFunction } from '../connection/ast/context';
-import { functionCommand, protocolRange } from '../connection/ast/cursor';
-import { namedKey } from '../connection/ast/word';
+import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { literalWord } from '../refreshFunctions/word';
+import { functionCommand } from '../shellSemantics/functionCommand';
+import { literalWord } from '../shellSemantics/literalWord';
+import { namedKey } from '../shellSemantics/namedKey';
 import {
   addValue,
   appendItems,

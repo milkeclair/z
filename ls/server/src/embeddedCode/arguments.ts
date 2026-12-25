@@ -1,12 +1,11 @@
-import { namedKey } from '../connection/ast/word';
 import type { ResolutionContext } from '../diagnostics/calls';
 import { uncertainWord } from '../diagnostics/calls';
+import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
+import { namedKey } from '../shellSemantics/namedKey';
 import { appendItems, collectArray } from '../util/collections';
 import { documentationOf } from '../zshHydrator';
 import type { ParameterDoc } from '../zshHydrator/documentation';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
-import type { DecodedLiteral } from './literal';
-import { decodeLiteral, literalValue } from './literal';
 
 export type CodeArgument =
   | {

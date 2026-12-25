@@ -1,4 +1,4 @@
-import { literalWord } from '../refreshFunctions/word';
+import { literalWord } from '../shellSemantics/literalWord';
 import { addValue, deleteValue, makeSet, unionValues } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import type { SimpleCommandNode } from '../zshParser/ast';

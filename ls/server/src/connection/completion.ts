@@ -1,13 +1,15 @@
 import type { Position } from 'vscode-languageserver/node';
 import { codeEdit } from '../embeddedCode/edit';
-import { textPosition } from '../embeddedCode/sourceMap';
+import { textPosition } from '../embeddedSource/sourceMap';
+import { protocolRange } from '../protocol/range';
 import { targetRange } from '../refreshFunctions/target';
-import { literalWord } from '../refreshFunctions/word';
+import { functionCommand } from '../shellSemantics/functionCommand';
+import { literalWord } from '../shellSemantics/literalWord';
 import { type CompletionItem, CompletionItemKind, type CompletionParams } from '../vscode_type';
 import type { SourceRange, Token } from '../zshParser/lexer';
 import { candidateNames, resolveFunction } from './ast/context';
 import type { Cursor } from './ast/cursor';
-import { callAt, cursorAt, functionCommand, inside, protocolRange } from './ast/cursor';
+import { callAt, cursorAt, inside } from './ast/cursor';
 import { commandInsertion } from './ast/word';
 import type { LanguageFeatureRequest } from './type';
 

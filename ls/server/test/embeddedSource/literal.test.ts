@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { decodeLiteral, literalValue } from '../../src/embeddedCode/literal';
-import { codeRange, createCodeSourceMap } from '../../src/embeddedCode/sourceMap';
+import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
+import { codeRange, createCodeSourceMap } from '../../src/embeddedSource/sourceMap';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/ast';
 

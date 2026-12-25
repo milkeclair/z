@@ -1,6 +1,6 @@
 import type { FuncArg } from '../../getFunctions/type';
 import type { FunctionTarget } from '../../refreshFunctions/target';
-import { literalWord } from '../../refreshFunctions/word';
+import { literalWord } from '../../shellSemantics/literalWord';
 import { appendItems, collectArray } from '../../util/collections';
 import type { AstNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/ast';

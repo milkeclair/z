@@ -1,7 +1,8 @@
+import { codeTokenTypes } from '../../protocol/semanticTokenTypes';
 import { produce } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { TextDocument } from '../../vscode_type';
-import { codeTokenTypes, MAX_HIGHLIGHT_SPANS, type Span } from './types';
+import { MAX_HIGHLIGHT_SPANS, type Span } from './types';
 
 type Encoded = {
   readonly lastLine: number;

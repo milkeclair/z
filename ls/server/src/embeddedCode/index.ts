@@ -1,4 +1,3 @@
-import { protocolRange } from '../connection/ast/cursor';
 import type { CallScope, ResolutionContext } from '../diagnostics/calls';
 import { analyzeCalls } from '../diagnostics/calls';
 import type { IgnoreControls } from '../diagnostics/controls';
@@ -6,6 +5,14 @@ import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import type { Declarations } from '../diagnostics/facts';
 import { collectFileFacts } from '../diagnostics/facts';
 import type { Diagnostics } from '../diagnostics/type';
+import { type DecodedLiteral } from '../embeddedSource/literal';
+import {
+  type CodeSourceMap,
+  codeRange,
+  createCodeSourceMap,
+  textLineStarts,
+} from '../embeddedSource/sourceMap';
+import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { projectFileFunctions } from '../refreshFunctions/projection';
 import type { FunctionTargets } from '../refreshFunctions/target';
@@ -17,9 +24,6 @@ import { createZshFileHydration } from '../zshHydrator';
 import type { SimpleCommandNode, WordNode } from '../zshParser/ast';
 import type { CodeArgument } from './arguments';
 import { codeArguments } from './arguments';
-import type { DecodedLiteral } from './literal';
-import type { CodeSourceMap } from './sourceMap';
-import { codeRange, createCodeSourceMap, textLineStarts } from './sourceMap';
 
 export type CodeProgram = {
   readonly file: ZshFileHydration;

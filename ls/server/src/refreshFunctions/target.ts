@@ -1,6 +1,5 @@
 import type { Result } from '../document/type';
-import type { CodeSourceMap } from '../embeddedCode/sourceMap';
-import { codeRange } from '../embeddedCode/sourceMap';
+import { type CodeSourceMap, codeRange } from '../embeddedSource/sourceMap';
 import type { Func } from '../getFunctions/type';
 import type { FunctionDefinitionNode, WordNode } from '../zshParser/ast';
 

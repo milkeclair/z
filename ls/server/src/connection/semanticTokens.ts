@@ -7,8 +7,6 @@ import { encodeSpans } from './semanticTokens/encode';
 import { programSpans } from './semanticTokens/spans';
 import { MAX_HIGHLIGHT_SPANS, type Span } from './semanticTokens/types';
 
-export { codeTokenTypes } from './semanticTokens/types';
-
 /** 解析済みのコード引数だけを色分けし、標準semantic token形式へ変換する。 */
 export function zSemanticTokens({
   document,

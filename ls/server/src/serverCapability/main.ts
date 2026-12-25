@@ -1,4 +1,4 @@
-import { codeTokenTypes } from '../connection/semanticTokens';
+import { codeTokenTypes } from '../protocol/semanticTokenTypes';
 import { type InitializeResult, TextDocumentSyncKind } from '../vscode_type';
 
 export function serverCapability(): InitializeResult {

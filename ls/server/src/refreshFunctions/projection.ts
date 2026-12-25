@@ -2,6 +2,7 @@ import { pathToFileURL } from 'node:url';
 import type { Result } from '../document/type';
 import { NAMED_ARG_POSITION } from '../getFunctions/constant';
 import type { Func, FuncArg } from '../getFunctions/type';
+import { literalWord } from '../shellSemantics/literalWord';
 import type {
   FunctionDocumentation,
   ParameterDoc,
@@ -10,7 +11,6 @@ import type {
 } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
 import type { FunctionTarget, FunctionTargets } from './target';
-import { literalWord } from './word';
 
 type FunctionProjection = {
   readonly functions: readonly Func[];

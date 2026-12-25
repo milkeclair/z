@@ -1,7 +1,8 @@
+import { protocolRange } from '../protocol/range';
 import { targetRange } from '../refreshFunctions/target';
 import { type DefinitionParams, Location } from '../vscode_type';
 import { targetAtName } from './ast/context';
-import { cursorAt, protocolRange } from './ast/cursor';
+import { cursorAt } from './ast/cursor';
 import type { LanguageFeatureRequest } from './type';
 
 export function zDefinition({

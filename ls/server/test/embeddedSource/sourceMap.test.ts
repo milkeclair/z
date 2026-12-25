@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { decodeLiteral, literalValue } from '../../src/embeddedCode/literal';
+import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import {
   codeOffset,
   codeRange,
@@ -7,7 +7,7 @@ import {
   createCodeSourceMap,
   textLineStarts,
   textPosition,
-} from '../../src/embeddedCode/sourceMap';
+} from '../../src/embeddedSource/sourceMap';
 import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/ast';

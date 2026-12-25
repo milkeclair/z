@@ -1,11 +1,12 @@
 import type { CodeProgram } from '../../embeddedCode';
-import { codeRanges, textPosition } from '../../embeddedCode/sourceMap';
+import { codeRanges, textPosition } from '../../embeddedSource/sourceMap';
+import type { TokenType } from '../../protocol/semanticTokenTypes';
 import { appendItems, collectArray } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { AstNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/ast';
 import type { SourceRange } from '../../zshParser/lexer';
-import type { Span, TokenType } from './types';
+import type { Span } from './types';
 
 const keywords: ReadonlySet<string> = new Set([
   'if',

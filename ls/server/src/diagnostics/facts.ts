@@ -1,5 +1,5 @@
-import { protocolRange } from '../connection/ast/cursor';
-import { literalWord } from '../refreshFunctions/word';
+import { protocolRange } from '../protocol/range';
+import { literalWord } from '../shellSemantics/literalWord';
 import {
   addValue,
   appendItems,

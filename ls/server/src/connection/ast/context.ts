@@ -3,13 +3,14 @@ import type { CodeProgram } from '../../embeddedCode';
 import type { FuncArg } from '../../getFunctions/type';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTarget } from '../../refreshFunctions/target';
-import { literalWord } from '../../refreshFunctions/word';
+import { functionCommand } from '../../shellSemantics/functionCommand';
+import { literalWord } from '../../shellSemantics/literalWord';
+import { namedKey } from '../../shellSemantics/namedKey';
 import { addValue, makeSet, takeWhile, unionValues } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
 import type { Cursor } from './cursor';
-import { callAt, functionCommand, inside } from './cursor';
-import { namedKey } from './word';
+import { callAt, inside } from './cursor';
 
 function closest(candidates: readonly FunctionTarget[], offset: number): FunctionTarget | null {
   return (

@@ -1,5 +1,5 @@
 import type { CodeProgram } from '../../embeddedCode';
-import { codeOffset } from '../../embeddedCode/sourceMap';
+import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTargets } from '../../refreshFunctions/target';
 import { again, done, loop } from '../../util/loop';
@@ -153,21 +153,8 @@ export function callAt(cursor: Cursor): SimpleCommandNode | null {
   return null;
 }
 
-export function functionCommand(command: SimpleCommandNode): boolean {
-  return !command.syntax.precommandModifiers.some(
-    (modifier) => modifier.type === 'builtin' || modifier.type === 'command',
-  );
-}
-
 export function inside(range: SourceRange, offset: number): boolean {
   return range.start.offset <= offset && offset <= range.end.offset;
-}
-
-export function protocolRange(range: SourceRange) {
-  return {
-    start: { line: range.start.line, character: range.start.character },
-    end: { line: range.end.line, character: range.end.character },
-  };
 }
 
 function tokenAtOffset(tokens: readonly Token[], offset: number): Token | null {
