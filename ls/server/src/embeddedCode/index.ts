@@ -156,7 +156,12 @@ function analyzePending({
       maxText: progress.textBudget,
       mode: 'editing',
     });
-    const bounded = { ...progress, textBudget: progress.textBudget - batch.inspected };
+    const bounded: AnalysisProgress = {
+      pending: progress.pending,
+      textBudget: progress.textBudget - batch.inspected,
+      diagnostics: progress.diagnostics,
+      programs: progress.programs,
+    };
 
     return batch.arguments.reduce(
       (previous, argument) =>
