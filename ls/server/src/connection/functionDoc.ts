@@ -1,4 +1,3 @@
-import { MarkupKind } from 'vscode-languageserver/node';
 import type { FunctionInfo } from '../refreshFunctions/functionInfo';
 import type { FunctionParameter } from '../zshHydrator';
 
@@ -34,16 +33,6 @@ export function argumentMarkdown(name: string, argument: FunctionParameter): str
   const header = `\`${name} ${argumentDisplay(argument)}\``;
 
   return argument.description ? `${header}\n\n${argument.description}` : header;
-}
-
-export function markdownDocumentation(value: string): {
-  readonly kind: 'markdown';
-  readonly value: string;
-} {
-  return {
-    kind: MarkupKind.Markdown,
-    value,
-  };
 }
 
 function formatArgument(argument: FunctionParameter): string {

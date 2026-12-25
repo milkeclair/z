@@ -1,10 +1,10 @@
-import {
-  MarkupKind,
-  type ParameterInformation,
-  type SignatureHelp,
-  type SignatureHelpParams,
-  type SignatureInformation,
+import type {
+  ParameterInformation,
+  SignatureHelp,
+  SignatureHelpParams,
+  SignatureInformation,
 } from 'vscode-languageserver/node';
+import { markdownContent } from '../protocol/markdown';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import type { FunctionParameter } from '../zshHydrator';
 import { CallArgument } from './ast/callArgument';
@@ -12,7 +12,7 @@ import { callAt } from './ast/callAt';
 import { cursorAt } from './ast/cursor';
 import { calledFunction } from './ast/functionContext';
 import { lookupLocation } from './ast/lookupLocation';
-import { argumentDisplay, markdownDocumentation } from './functionDoc';
+import { argumentDisplay } from './functionDoc';
 import type { LanguageFeatureRequest } from './type';
 
 function signatureToken(arg: FunctionParameter): string {
@@ -24,7 +24,7 @@ function signatureToken(arg: FunctionParameter): string {
 function parameterInformation(arg: FunctionParameter): ParameterInformation {
   return {
     label: argumentDisplay(arg),
-    documentation: markdownDocumentation(arg.description),
+    documentation: markdownContent(arg.description),
   };
 }
 
@@ -36,7 +36,7 @@ function signatureInformation(
 
   return {
     label: [target.name, ...func.args.map(signatureToken)].join(' '),
-    documentation: { kind: MarkupKind.Markdown, value: func.documentation.description },
+    documentation: markdownContent(func.documentation.description),
     parameters: func.args.map(parameterInformation),
     activeParameter: index,
   };

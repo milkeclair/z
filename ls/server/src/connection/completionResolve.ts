@@ -1,5 +1,6 @@
-import { type CompletionItem, MarkupKind } from 'vscode-languageserver/node';
+import type { CompletionItem } from 'vscode-languageserver/node';
 import type { CodeProgram } from '../embeddedCode/program';
+import { markdownContent } from '../protocol/markdown';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { functionMarkdown } from './functionDoc';
 import type { CompletionReference } from './type';
@@ -64,9 +65,6 @@ export function zCompletionResolve(
   return {
     ...result,
     detail: `${target.location.displayPath}:${target.location.range.start.line + 1}`,
-    documentation: {
-      kind: MarkupKind.Markdown,
-      value: functionMarkdown(target.name, target.info),
-    },
+    documentation: markdownContent(functionMarkdown(target.name, target.info)),
   };
 }

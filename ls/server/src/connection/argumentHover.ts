@@ -1,4 +1,4 @@
-import { MarkupKind } from 'vscode-languageserver/node';
+import { markdownContent } from '../protocol/markdown';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
@@ -22,10 +22,7 @@ export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) 
 
   if (target && active) {
     return {
-      contents: {
-        kind: MarkupKind.Markdown,
-        value: argumentMarkdown(target.name, active.argument),
-      },
+      contents: markdownContent(argumentMarkdown(target.name, active.argument)),
     };
   }
 
@@ -36,10 +33,7 @@ export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) 
 
   return owner && argument
     ? {
-        contents: {
-          kind: MarkupKind.Markdown,
-          value: argumentMarkdown(owner.name, argument),
-        },
+        contents: markdownContent(argumentMarkdown(owner.name, argument)),
       }
     : null;
 }
