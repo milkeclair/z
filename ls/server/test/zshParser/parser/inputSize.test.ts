@@ -112,6 +112,47 @@ describe('Parser.parse', () => {
       );
     }, 20000);
 
+    test('1000の変数参照とリテラルを含む単語を出現順に解析する', () => {
+      const raw = '$x-'.repeat(1000);
+      const result = parse(`echo ${raw}`);
+      const word = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+
+      expect(result.diagnostics).toEqual([]);
+      expect(word.parts).toHaveLength(2000);
+      expect(
+        word.parts
+          .map((part) =>
+            raw.slice(
+              part.range.start.offset - word.range.start.offset,
+              part.range.end.offset - word.range.start.offset,
+            ),
+          )
+          .join(''),
+      ).toBe(raw);
+      expect(word.parts.at(-1)?.range.end.offset).toBe(raw.length + 5);
+    });
+
+    test('1000コマンドを含む置換の内側も元文書の範囲を保持する', () => {
+      const raw = 'echo x; '.repeat(1000);
+      const result = parse(`echo $(${raw})`);
+      const word = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+
+      expect(result.diagnostics).toEqual([]);
+      expect(word.parts).toHaveLength(1);
+      expect(word.parts[0]).toMatchObject({ kind: 'commandSubstitution' });
+      const part = word.parts[0];
+      if (part.kind !== 'commandSubstitution' || !part.body) {
+        throw new Error('コマンド置換ではありません');
+      }
+      expect(part.body.items).toHaveLength(1000);
+      expect(simpleCommandFromItem(part.body.items[0]).syntax.commandName?.range.start.offset).toBe(
+        7,
+      );
+      expect(
+        simpleCommandFromItem(part.body.items.at(-1)).syntax.arguments[0].range.end.offset,
+      ).toBe(7 + raw.length - 2);
+    });
+
     test('長い単語をスタック上限に達せず解析する', () => {
       const word = 'x'.repeat(20000);
       const result = parse(`echo ${word}\n`);

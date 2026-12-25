@@ -1,4 +1,5 @@
-import { appendItems, collectArray } from '../../../../util/collections';
+import { collectArray } from '../../../../util/collections';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type {
   CommandSubstitutionNode,
   ListNode,
@@ -7,7 +8,7 @@ import type {
   WordPartNode,
 } from '../../../ast';
 import { Lexer } from '../../../lexer';
-import { rangeWithinText } from '../../../source/rangeWithinText';
+import { createTextRangeIndex } from '../../../source/textRangeIndex';
 import { type CommentContext, mergeComments } from '../../comment';
 import type { ParseSubstitution } from '../../context';
 import type { ParserDiagnostic } from '../../diagnostic';
@@ -38,10 +39,9 @@ function readSubstitutionBody(
   const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ')');
   const content = raw.slice(prefix, closed ? -1 : undefined);
   const lexed = Lexer.tokenize(content, { sourceFile });
+  const rangeAt = createTextRangeIndex(range.start, raw);
   const tokens = lexed.tokens.map((token) => {
-    const translatedRange = rangeWithinText(
-      range,
-      raw,
+    const translatedRange = rangeAt(
       token.range.start.offset + prefix,
       token.range.end.offset + prefix,
     );
@@ -70,12 +70,7 @@ function readSubstitutionBody(
       kind: 'unexpectedToken',
       message: diagnostic.message,
       sourceFile,
-      range: rangeWithinText(
-        range,
-        raw,
-        diagnostic.range.start.offset + prefix,
-        diagnostic.range.end.offset + prefix,
-      ),
+      range: rangeAt(diagnostic.range.start.offset + prefix, diagnostic.range.end.offset + prefix),
     }),
   );
   const closing: readonly ParserDiagnostic[] = closed
@@ -105,10 +100,14 @@ export function readWordNode(
     result.tokens.length === 1
       ? createWordNode(result.tokens[0])
       : createCompositeWordNode(result.tokens);
-  const parsed = syntax.parts.reduce(
+  const parsed = syntax.parts.reduce<{
+    readonly parts: Stack<WordPartNode> | null;
+    readonly comments: CommentContext;
+    readonly diagnostics: readonly ParserDiagnostic[];
+  }>(
     (previous, part) => {
       if (part.kind !== 'commandSubstitution' && part.kind !== 'processSubstitution') {
-        return { ...previous, parts: appendItems(previous.parts, part) };
+        return { ...previous, parts: pushStack(part, previous.parts) };
       }
 
       const body = readSubstitutionBody(
@@ -122,13 +121,13 @@ export function readWordNode(
       );
 
       return {
-        parts: appendItems(previous.parts, { ...part, body: body.body }),
+        parts: pushStack({ ...part, body: body.body }, previous.parts),
         comments: body.comments,
         diagnostics: previous.diagnostics.concat(body.diagnostics),
       };
     },
     {
-      parts: collectArray<WordPartNode>(),
+      parts: null,
       comments: state.observations.comments,
       diagnostics: collectArray<ParserDiagnostic>(),
     },
@@ -136,7 +135,7 @@ export function readWordNode(
   const next = advanceState(state, result.nextIndex - state.index);
 
   return {
-    node: { ...syntax, parts: parsed.parts },
+    node: { ...syntax, parts: Array.from(stackValues(parsed.parts)).toReversed() },
     state: {
       ...next,
       stopped:

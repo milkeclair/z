@@ -1,34 +1,14 @@
-import { numberRange } from '../../util/collections';
-import { advancePosition } from './advancePosition';
-import type { SourcePosition, SourceRange } from './location';
+import type { SourceRange } from './location';
+import { createTextRangeIndex } from './textRangeIndex';
 
+/** 一度だけ部分範囲を求める場合も、繰り返し取得する場合と同じ座標規則を使う。 */
 export function rangeWithinText(
   range: SourceRange,
   text: string,
   startOffset: number,
   endOffset: number,
 ): SourceRange {
-  return {
-    start: positionAfterText({
-      position: range.start,
-      text: text.slice(0, startOffset),
-    }),
-    end: positionAfterText({
-      position: range.start,
-      text: text.slice(0, endOffset),
-    }),
-  };
-}
+  const rangeAt = createTextRangeIndex(range.start, text);
 
-function positionAfterText({
-  position,
-  text,
-}: {
-  readonly position: SourcePosition;
-  readonly text: string;
-}): SourcePosition {
-  return numberRange(0, text.length).reduce(
-    (current, index) => advancePosition(current, text[index] ?? '', text[index + 1] ?? ''),
-    position,
-  );
+  return rangeAt(text.slice(0, startOffset).length, text.slice(0, endOffset).length);
 }

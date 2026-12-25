@@ -1,13 +1,12 @@
 import { again, done, loop } from '../../../../util/loop';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
-import { rangeWithinText } from '../../../source/rangeWithinText';
 import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
 import { createVariableNameNode, isNameStart, readNameEnd } from '../variableName';
-import type { ActiveQuote, ExpansionReadResult, WordContext, WordSource } from './types';
+import type { ActiveQuote, ExpansionReadResult, WordContext, IndexedWordSource } from './types';
 
 type ExpansionInput = {
-  readonly source: WordSource;
+  readonly source: IndexedWordSource;
   readonly context: WordContext;
   readonly processStarts?: ReadonlySet<number>;
   readonly index: number;
@@ -88,7 +87,7 @@ function readDelimited({
   index,
   syntax,
 }: {
-  readonly source: WordSource;
+  readonly source: IndexedWordSource;
   readonly context: WordContext;
   readonly index: number;
   readonly syntax: DelimitedSyntax;
@@ -96,7 +95,7 @@ function readDelimited({
   const end =
     delimitedEnd(source.text, syntax.delimiterStart, syntax.delimiter) ?? source.text.length;
   const raw = source.text.slice(index, end);
-  const range = rangeWithinText(source.range, source.text, index, end);
+  const range = source.rangeAt(index, end);
 
   if (syntax.kind === 'processSubstitution') {
     return {
@@ -128,8 +127,11 @@ function processDirection(raw: string): ProcessSubstitutionNode['direction'] {
   }
 }
 
-function readVariableReference(source: WordSource, index: number): ExpansionReadResult | null {
-  const { text, range } = source;
+function readVariableReference(
+  source: IndexedWordSource,
+  index: number,
+): ExpansionReadResult | null {
+  const { text, rangeAt } = source;
   const nameStart = index + 1;
 
   if (!isNameStart(text[nameStart] ?? '')) {
@@ -138,13 +140,13 @@ function readVariableReference(source: WordSource, index: number): ExpansionRead
     const nameEnd = readNameEnd({ value: text, index: nameStart + 1, max: text.length });
     const name = createVariableNameNode({
       value: text.slice(nameStart, nameEnd),
-      range: rangeWithinText(range, text, nameStart, nameEnd),
+      range: rangeAt(nameStart, nameEnd),
     });
 
     return {
       node: {
         kind: 'variableReference',
-        range: rangeWithinText(range, text, index, nameEnd),
+        range: rangeAt(index, nameEnd),
         sigil: '$',
         name,
       } satisfies VariableReferenceNode,
@@ -153,8 +155,11 @@ function readVariableReference(source: WordSource, index: number): ExpansionRead
   }
 }
 
-function readSpecialParameter(source: WordSource, index: number): ExpansionReadResult | null {
-  const { text, range } = source;
+function readSpecialParameter(
+  source: IndexedWordSource,
+  index: number,
+): ExpansionReadResult | null {
+  const { text, rangeAt } = source;
   const end = specialParameterEnd(text, index + 1);
 
   if (end === null) {
@@ -163,7 +168,7 @@ function readSpecialParameter(source: WordSource, index: number): ExpansionReadR
     return {
       node: createExpansionNode({
         kind: 'parameterExpansion',
-        range: rangeWithinText(range, text, index, end),
+        range: rangeAt(index, end),
         raw: text.slice(index, end),
       }),
       nextIndex: end,

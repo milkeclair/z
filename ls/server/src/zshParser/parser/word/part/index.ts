@@ -1,33 +1,47 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, stackValues } from '../../../../util/stack';
 import type { StringLiteralNode, WordPartNode } from '../../../ast';
-import { rangeWithinText } from '../../../source/rangeWithinText';
+import { createTextRangeIndex } from '../../../source/textRangeIndex';
 import { readExpansion } from './expansion';
-import type { ActiveQuote, WordPartInput, WordPartProgress, WordSource } from './types';
+import type {
+  ActiveQuote,
+  IndexedWordSource,
+  WordPartInput,
+  WordPartProgress,
+  WordPartScan,
+} from './types';
 
 export function createWordParts(input: WordPartInput): readonly WordPartNode[] {
+  const scan: WordPartScan = {
+    ...input,
+    source: {
+      text: input.source.text,
+      rangeAt: createTextRangeIndex(input.source.range.start, input.source.text),
+    },
+  };
   const initial: WordPartProgress = {
     index: 0,
     literalStart: 0,
     quote: 'none',
-    parts: collectArray(),
+    parts: null,
   };
 
   const progress = loop(initial, (current) =>
-    current.index < input.source.text.length ? again(readWordPart(input, current)) : done(current),
+    current.index < scan.source.text.length ? again(readWordPart(scan, current)) : done(current),
   );
 
-  if (progress.literalStart < progress.index || progress.parts.length === 0) {
-    return appendItems(
-      progress.parts,
-      literalNode({ source: input.source, start: progress.literalStart, end: progress.index }),
-    );
-  } else {
-    return progress.parts;
-  }
+  const parts =
+    progress.literalStart < progress.index || !progress.parts
+      ? pushStack(
+          literalNode({ source: scan.source, start: progress.literalStart, end: progress.index }),
+          progress.parts,
+        )
+      : progress.parts;
+
+  return Array.from(stackValues(parts)).toReversed();
 }
 
-function readWordPart(input: WordPartInput, progress: WordPartProgress): WordPartProgress {
+function readWordPart(input: WordPartScan, progress: WordPartProgress): WordPartProgress {
   const { text } = input.source;
   const { index, quote } = progress;
   const literalEnd = input.hints?.literalEnds?.get(index);
@@ -53,7 +67,7 @@ function readWordPart(input: WordPartInput, progress: WordPartProgress): WordPar
   }
 }
 
-function readExpansionPart(input: WordPartInput, progress: WordPartProgress): WordPartProgress {
+function readExpansionPart(input: WordPartScan, progress: WordPartProgress): WordPartProgress {
   const { index, literalStart, quote, parts } = progress;
   const expansion = readExpansion({
     source: input.source,
@@ -66,14 +80,14 @@ function readExpansionPart(input: WordPartInput, progress: WordPartProgress): Wo
   if (expansion) {
     const before =
       literalStart < index
-        ? appendItems(parts, literalNode({ source: input.source, start: literalStart, end: index }))
+        ? pushStack(literalNode({ source: input.source, start: literalStart, end: index }), parts)
         : parts;
 
     return {
       ...progress,
       index: expansion.nextIndex,
       literalStart: expansion.nextIndex,
-      parts: appendItems(before, expansion.node),
+      parts: pushStack(expansion.node, before),
     };
   } else {
     return { ...progress, index: index + 1 };
@@ -105,13 +119,13 @@ function literalNode({
   start,
   end,
 }: {
-  readonly source: WordSource;
+  readonly source: IndexedWordSource;
   readonly start: number;
   readonly end: number;
 }): StringLiteralNode {
   return {
     kind: 'stringLiteral',
-    range: rangeWithinText(source.range, source.text, start, end),
+    range: source.rangeAt(start, end),
     value: source.text.slice(start, end),
   };
 }
