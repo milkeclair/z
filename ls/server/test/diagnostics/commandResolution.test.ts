@@ -6,7 +6,7 @@ import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createDiagnosticFixture } from './diagnosticFixture';
+import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
 

@@ -5,7 +5,7 @@ import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { hydrateZshFile } from '../../src/zshHydrator';
-import { createDiagnosticFixture } from './diagnosticFixture';
+import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
 

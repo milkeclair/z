@@ -9,28 +9,33 @@ import {
   type ShellEnvironment,
 } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createTemporaryDirectories } from '../support/tempDirectories';
+import { createTemporaryDirectories } from './tempDirectories';
 
 const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
 
-/** 同じシェル環境と定義を使う診断テストで、スイートと個別プロジェクトの資源を分ける。 */
-export function createDiagnosticFixture() {
+const shellConfig = [
+  "alias fixture-shell-alias='print value'",
+  "alias -g FIXTURE_GLOBAL='one two'",
+  'alias -s fixture_suffix=cat',
+  'fixture-shell-function() { : }',
+  'autoload -Uz fixture-shell-autoload',
+].join('\n');
+
+/** 診断テストでシェル環境と個別プロジェクトの資源を分ける。 */
+export function createDiagnosticFixture({
+  definitionFile = 'definition.zsh',
+  zshrc = shellConfig,
+}: {
+  readonly definitionFile?: string;
+  readonly zshrc?: string;
+} = {}) {
   const shellDirectories = createTemporaryDirectories();
   const projects = createTemporaryDirectories();
   const shellRoot = shellDirectories.create('z-diag-shell-');
   const shell = { environment: emptyShellEnvironment() };
 
   async function initialize(): Promise<ShellEnvironment> {
-    fs.writeFileSync(
-      path.join(shellRoot, '.zshrc'),
-      [
-        "alias fixture-shell-alias='print value'",
-        "alias -g FIXTURE_GLOBAL='one two'",
-        'alias -s fixture_suffix=cat',
-        'fixture-shell-function() { : }',
-        'autoload -Uz fixture-shell-autoload',
-      ].join('\n'),
-    );
+    fs.writeFileSync(path.join(shellRoot, '.zshrc'), zshrc);
     shell.environment = await readShellEnvironment({
       env: { ...process.env, ZDOTDIR: shellRoot },
     });
@@ -46,7 +51,7 @@ export function createDiagnosticFixture() {
     }: { readonly definitions?: string; readonly environment?: ShellEnvironment } = {},
   ) {
     const root = projects.create('z-diag-');
-    const filename = path.join(root, 'definition.zsh');
+    const filename = path.join(root, definitionFile);
     const definitionUri = pathToFileURL(filename).href;
     fs.writeFileSync(filename, definitions);
     const document = TextDocument.create(
