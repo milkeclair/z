@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { sameCallContracts } from '../../src/diagnostics/sameCallContracts';
 import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
-import { hydrateZshFile } from '../../src/zshHydrator';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function targets(annotation: string) {
   const sourceFile = 'fixture.zsh';
 
   return projectFileFunctions(
-    hydrateZshFile({
-      sourceFile,
+    hydrateFixture({
       file: sourceFile,
       content: `# $code${annotation}: commands\nhelper() { : }`,
     }),

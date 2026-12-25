@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { documentationOf, hydrateZshFile } from '../../../src/zshHydrator';
+import { documentationOf } from '../../../src/zshHydrator';
+import { hydrateFixture } from '../../support/hydrateFixture';
 
 function hydrate(comment: string) {
   const content = `${comment}\nhelper() { : }\n`;
-  const file = hydrateZshFile({
-    sourceFile: 'parameters.zsh',
+  const file = hydrateFixture({
     file: 'parameters.zsh',
     content,
   });

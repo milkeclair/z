@@ -2,11 +2,11 @@ import { describe, expect, test } from 'vitest';
 import type { ArgumentUsage } from '../../src/diagnostics/argumentUsage';
 import { unusedArguments } from '../../src/diagnostics/unusedArguments';
 import { pushStack } from '../../src/util/stack';
-import { hydrateZshFile } from '../../src/zshHydrator';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function documentedFunction() {
   const content = '# $1: first\n# $option: named\n# $@: rest\nowner() { : }\n';
-  const file = hydrateZshFile({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
+  const file = hydrateFixture({ file: 'fixture.zsh', content });
 
   return file.indexes.definitions[0];
 }

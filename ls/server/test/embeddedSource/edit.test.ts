@@ -3,11 +3,11 @@ import { codeEditPlan } from '../../src/embeddedSource/edit';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { flattenSourceMap } from '../../src/embeddedSource/sourceMap';
 import { textLineStarts, textPosition } from '../../src/embeddedSource/textCoordinates';
-import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function prepare(content: string) {
-  const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
+  const file = hydrateFixture({ file: 'x', content });
   const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
   const decoded = decodeLiteral(word);
 

@@ -2,8 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { createCodeProgram } from '../../src/embeddedCode/program';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
 import { codeRange } from '../../src/embeddedSource/sourceMap';
-import { hydrateZshFile, type ZshFileHydration } from '../../src/zshHydrator';
+import type { ZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function argument(ast: ZshFileHydration['analysis']['ast']) {
   const word = findAll(ast, 'simpleCommand')[0].syntax.arguments[0];
@@ -20,7 +21,7 @@ describe('createCodeProgram', () => {
   describe('元文書との位置対応を構築する場合', () => {
     test('入れ子のコードを元文書まで対応付け、親のスコープを保持する', () => {
       const content = 'run "run \'print ok\'"\n';
-      const root = hydrateZshFile({ sourceFile: 'root.zsh', file: 'root.zsh', content });
+      const root = hydrateFixture({ file: 'root.zsh', content });
       const parent = createCodeProgram({ root, argument: argument(root.analysis.ast) });
       const child = createCodeProgram({
         root,
@@ -40,7 +41,7 @@ describe('createCodeProgram', () => {
 
     test('コード内の関数を元文書の位置を持つローカル定義として扱う', () => {
       const content = "run 'local_function() { : }'\n";
-      const root = hydrateZshFile({ sourceFile: 'root.zsh', file: 'root.zsh', content });
+      const root = hydrateFixture({ file: 'root.zsh', content });
       const program = createCodeProgram({ root, argument: argument(root.analysis.ast) });
       const targets = program.scope.targets.get('local_function');
 
@@ -64,8 +65,7 @@ describe('createCodeProgram', () => {
 
   describe('未完成の引用を解析する場合', () => {
     test('外側が未完成なら内側の完結したコードも診断可能にはしない', () => {
-      const root = hydrateZshFile({
-        sourceFile: 'root.zsh',
+      const root = hydrateFixture({
         file: 'root.zsh',
         content: "run \"run 'print ok'\n",
       });

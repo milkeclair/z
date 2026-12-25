@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { codeRange, flattenSourceMap } from '../../src/embeddedSource/sourceMap';
-import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function word(argument: string, prefix = 'run ') {
   const content = `${prefix + argument}\n`;
-  const file = hydrateZshFile({ sourceFile: 'literal.zsh', file: 'literal.zsh', content });
+  const file = hydrateFixture({ file: 'literal.zsh', content });
 
   return { content, word: findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0] };
 }

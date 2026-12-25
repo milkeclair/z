@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { createDefinitionResolver } from '../../src/functionResolution/resolveDefinition';
 import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
-import { hydrateZshFile } from '../../src/zshHydrator';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 describe('createDefinitionResolver', () => {
   describe('ローカルな関数の定義を解決する場合', () => {
     test('複数名と同名の再定義を位置に応じて解決する', () => {
-      const file = hydrateZshFile({
-        sourceFile: 'local.zsh',
+      const file = hydrateFixture({
         file: 'local.zsh',
         content: 'function alpha beta () { : }\nalpha\nalpha() { : }\nalpha\n',
       });
@@ -29,13 +28,11 @@ describe('createDefinitionResolver', () => {
   describe('プロジェクトの登録済みファイルと解析対象が異なる場合', () => {
     test('同じパスであっても解析対象のローカルな定義を優先する', () => {
       const sourceFile = 'example.zsh';
-      const registered = hydrateZshFile({
-        sourceFile,
+      const registered = hydrateFixture({
         file: sourceFile,
         content: 'alpha() { : }\nbeta() { : }',
       });
-      const document = hydrateZshFile({
-        sourceFile,
+      const document = hydrateFixture({
         file: sourceFile,
         content: 'alpha() { print changed }',
       });
@@ -55,18 +52,15 @@ describe('createDefinitionResolver', () => {
 
   describe('外側の埋め込みコードとプロジェクトを参照する場合', () => {
     test('外側の最も近いスコープをプロジェクトより先に解決する', () => {
-      const file = hydrateZshFile({
-        sourceFile: 'inner.zsh',
+      const file = hydrateFixture({
         file: 'inner.zsh',
         content: 'alpha',
       });
-      const parent = hydrateZshFile({
-        sourceFile: 'parent.zsh',
+      const parent = hydrateFixture({
         file: 'parent.zsh',
         content: 'alpha() { : }',
       });
-      const project = hydrateZshFile({
-        sourceFile: 'project.zsh',
+      const project = hydrateFixture({
         file: 'project.zsh',
         content: 'alpha() { : }\nbeta() { : }',
       });

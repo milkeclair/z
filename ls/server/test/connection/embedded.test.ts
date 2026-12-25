@@ -15,9 +15,9 @@ import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { numberRange } from '../../src/util/numberRange';
-import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../src/zshParser/lexer';
+import { hydrateFixture } from '../support/hydrateFixture';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -375,7 +375,7 @@ describe('zCompletion', () => {
         }
 
         const edited = TextDocument.applyEdits(document, [item.textEdit]);
-        const outer = hydrateZshFile({ sourceFile: 'x', file: 'x', content: edited });
+        const outer = hydrateFixture({ file: 'x', content: edited });
 
         expect(outer.analysis.diagnostics.lexer).toEqual([]);
         const word = findAll(outer.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
@@ -385,8 +385,7 @@ describe('zCompletion', () => {
           throw new Error('literal expected');
         }
 
-        const inner = hydrateZshFile({
-          sourceFile: 'x',
+        const inner = hydrateFixture({
           file: 'x',
           content: literalValue(decoded, 5).text,
         });
@@ -486,7 +485,7 @@ describe('zCompletion', () => {
 
         const initial = TextDocument.applyEdits(document, [item.textEdit]);
         const text = numberRange({ start: 0, end: 2 }).reduce((previous) => {
-          const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content: previous });
+          const file = hydrateFixture({ file: 'x', content: previous });
 
           expect(file.analysis.diagnostics.lexer).toEqual([]);
           const argument = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
@@ -498,7 +497,7 @@ describe('zCompletion', () => {
 
           return literalValue(decoded, 5).text;
         }, initial);
-        const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content: text });
+        const file = hydrateFixture({ file: 'x', content: text });
         const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.commandName?.word;
 
         if (!word) {

@@ -3,14 +3,13 @@ import { argumentDiagnostics } from '../../src/diagnostics/argumentDiagnostics';
 import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { documentedParameters } from '../../src/functionResolution/documentedParameters';
-import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 describe('argumentDiagnostics', () => {
   describe('名前付き引数を照合する場合', () => {
     test('同じ名前を複数回指定しても位置引数として数えない', () => {
-      const file = hydrateZshFile({
-        sourceFile: 'sample.zsh',
+      const file = hydrateFixture({
         file: 'sample.zsh',
         content: '# $1: first\n# $option: value\nhelper() { : }\nhelper option=one option=two\n',
       });

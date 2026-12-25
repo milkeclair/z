@@ -4,12 +4,11 @@ import { emptyDeclarations } from '../../../src/diagnostics/declarations';
 import { collectFileFacts } from '../../../src/diagnostics/facts';
 import { emptyShellEnvironment } from '../../../src/diagnostics/shellEnvironment';
 import { analyzeEmbeddedCode } from '../../../src/embeddedCode';
-import { hydrateZshFile } from '../../../src/zshHydrator';
+import { hydrateFixture } from '../../support/hydrateFixture';
 
 function embedded(content: string) {
   const source = `# $1 [code]: commands\nrun_code() { : }\n${content}`;
-  const file = hydrateZshFile({
-    sourceFile: 'example.zsh',
+  const file = hydrateFixture({
     file: 'example.zsh',
     content: source,
   });

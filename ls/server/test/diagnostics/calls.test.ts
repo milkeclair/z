@@ -4,8 +4,8 @@ import { analyzeCalls } from '../../src/diagnostics/calls';
 import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { hydrateZshFile } from '../../src/zshHydrator';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 const fixture = createDiagnosticFixture();
 
@@ -447,8 +447,7 @@ describe('validateTextDocument', () => {
   describe('多数の呼び出しを解析する場合', () => {
     test('1000件の診断と参照先を出現順に保持する', () => {
       const count = 1000;
-      const file = hydrateZshFile({
-        sourceFile: 'sample.zsh',
+      const file = hydrateFixture({
         file: 'sample.zsh',
         content: `# $1: value\nhelper() { : }\n${'helper\n'.repeat(count)}`,
       });

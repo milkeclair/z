@@ -2,11 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/create';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
-import { hydrateZshFile } from '../../src/zshHydrator';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function input(content: string) {
-  const file = hydrateZshFile({
-    sourceFile: 'embedded.zsh',
+  const file = hydrateFixture({
     file: 'embedded.zsh',
     content: `# $1 [code]: commands\nrun_code() { : }\n${content}`,
   });

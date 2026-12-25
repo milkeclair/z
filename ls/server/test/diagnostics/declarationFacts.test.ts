@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { declarationFacts } from '../../src/diagnostics/declarationFacts';
-import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import { hydrateFixture } from '../support/hydrateFixture';
 
 function commandSyntax(content: string) {
-  const file = hydrateZshFile({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
+  const file = hydrateFixture({ file: 'fixture.zsh', content });
   const command = findAll(file.analysis.ast, 'simpleCommand')[0];
 
   return command.syntax;
