@@ -39,8 +39,8 @@ function isCommandSeparator(token: Token | null): boolean {
   );
 }
 
-function followsCommandKeyword(cursor: Pick<Cursor, 'token' | 'offset'>): boolean {
-  const token = cursor.token;
+function followsCommandKeyword(cursor: Pick<Cursor, 'syntax' | 'offset'>): boolean {
+  const token = cursor.syntax.token;
 
   return (
     token?.kind === 'word' &&
@@ -50,8 +50,8 @@ function followsCommandKeyword(cursor: Pick<Cursor, 'token' | 'offset'>): boolea
   );
 }
 
-function startsSubstitutionBody(cursor: Pick<Cursor, 'path' | 'offset'>): boolean {
-  const substitution = cursor.path.findLast(
+function startsSubstitutionBody(cursor: Pick<Cursor, 'syntax' | 'offset'>): boolean {
+  const substitution = cursor.syntax.path.findLast(
     (node) => node.kind === 'commandSubstitution' || node.kind === 'processSubstitution',
   );
 
@@ -66,8 +66,8 @@ function startsSubstitutionBody(cursor: Pick<Cursor, 'path' | 'offset'>): boolea
   );
 }
 
-function insideCompoundHeader(cursor: Pick<Cursor, 'path' | 'offset'>): boolean {
-  return cursor.path.some((node) => {
+function insideCompoundHeader(cursor: Pick<Cursor, 'syntax' | 'offset'>): boolean {
+  return cursor.syntax.path.some((node) => {
     switch (node.kind) {
       case 'forCommand':
       case 'selectCommand':
@@ -85,19 +85,19 @@ function insideCompoundHeader(cursor: Pick<Cursor, 'path' | 'offset'>): boolean 
   });
 }
 
-function canStartCommand(cursor: Pick<Cursor, 'path' | 'token' | 'offset'>): boolean {
+function canStartCommand(cursor: Pick<Cursor, 'syntax' | 'offset'>): boolean {
   if (startsSubstitutionBody(cursor)) {
     return true;
   }
 
   const keyword = followsCommandKeyword(cursor);
-  const token = cursor.token;
+  const token = cursor.syntax.token;
 
   if (token && token.kind !== 'eof' && !isCommandSeparator(token) && !keyword) {
     return false;
   }
 
-  const insideWord = cursor.path.some(
+  const insideWord = cursor.syntax.path.some(
     (node) =>
       node.kind === 'word' ||
       node.kind === 'assign' ||
@@ -110,13 +110,13 @@ function canStartCommand(cursor: Pick<Cursor, 'path' | 'token' | 'offset'>): boo
 }
 
 export function completionAtCursor(
-  cursor: Pick<Cursor, 'path' | 'token' | 'offset' | 'program'>,
+  cursor: Pick<Cursor, 'syntax' | 'offset' | 'program'>,
   requestPosition: Position,
 ): {
   readonly prefix: string;
   readonly range: SourceRange;
 } | null {
-  const call = callAt(cursor.path);
+  const call = callAt(cursor.syntax.path);
   const word = call?.syntax.commandName?.word;
 
   if (word && containsCursor(word.range, cursor.offset)) {

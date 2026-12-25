@@ -9,7 +9,7 @@ import { parameterArgument } from './ast/parameter';
 import { argumentMarkdown } from './functionDoc';
 
 export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) {
-  const command = callAt(cursor.path);
+  const command = callAt(cursor.syntax.path);
   const site = command ? { command, offset: cursor.offset } : null;
   const target =
     site &&

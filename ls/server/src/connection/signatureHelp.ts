@@ -65,7 +65,7 @@ export function zSignatureHelp({
     return null;
   }
 
-  const command = callAt(cursor.path);
+  const command = callAt(cursor.syntax.path);
 
   if (!command) {
     return null;

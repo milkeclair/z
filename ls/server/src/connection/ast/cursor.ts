@@ -8,8 +8,10 @@ import type { CursorRequest, CursorSource } from './cursorSource';
 import { sourceAt } from './cursorSource';
 
 export type Cursor = Omit<CursorSource, 'content'> & {
-  readonly path: readonly AstNode[];
-  readonly token: Token | null;
+  readonly syntax: {
+    readonly path: readonly AstNode[];
+    readonly token: Token | null;
+  };
 };
 
 type TokenSelection = {
@@ -52,12 +54,7 @@ function previousSyntaxToken({ tokens, content, offset }: TokenInput): TokenSele
 
 type SyntaxInput = TokenInput & { readonly query: ZshFileHydration['indexes']['query'] };
 
-function syntaxAt({
-  query,
-  tokens,
-  content,
-  offset,
-}: SyntaxInput): Pick<Cursor, 'path' | 'token'> | null {
+function syntaxAt({ query, tokens, content, offset }: SyntaxInput): Cursor['syntax'] | null {
   const direct = locate(query, offset);
 
   if (direct?.kind === 'comment') {
@@ -112,7 +109,7 @@ export function cursorAt(request: CursorRequest): Cursor | null {
     offset: context.offset,
   });
 
-  return syntax ? { ...context, ...syntax } : null;
+  return syntax ? { ...context, syntax } : null;
 }
 
 function tokenAtOffset(tokens: readonly Token[], offset: number): Token | null {

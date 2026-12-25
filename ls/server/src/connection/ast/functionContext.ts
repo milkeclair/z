@@ -9,7 +9,7 @@ import type { Cursor } from './cursor';
 import { containsCursor } from './cursorRange';
 import { lookupLocation } from './lookupLocation';
 
-type DefinitionCursor = Pick<Cursor, 'path' | 'offset' | 'program' | 'documentTargets'>;
+type DefinitionCursor = Pick<Cursor, 'syntax' | 'offset' | 'program' | 'documentTargets'>;
 type FunctionCursor = DefinitionCursor & Pick<Cursor, 'file'>;
 
 function nearestDefinition(path: readonly AstNode[]): FunctionDefinitionNode | undefined {
@@ -29,7 +29,7 @@ function declarationAt(
   projectTargets: FunctionTargets,
   cursor: DefinitionCursor,
 ): FunctionTarget | null {
-  const definition = nearestDefinition(cursor.path);
+  const definition = nearestDefinition(cursor.syntax.path);
   const word = definition?.syntax.header.names.find((name) =>
     containsCursor(name.range, cursor.offset),
   );
@@ -51,7 +51,7 @@ export function ownerFunction(
   projectTargets: FunctionTargets,
   cursor: DefinitionCursor,
 ): FunctionTarget | null {
-  const definition = nearestDefinition(cursor.path);
+  const definition = nearestDefinition(cursor.syntax.path);
 
   if (!definition) {
     return null;
@@ -104,7 +104,7 @@ export function targetAtName(
     return declared;
   }
 
-  const command = callAt(cursor.path);
+  const command = callAt(cursor.syntax.path);
   const word = command?.syntax.commandName?.word;
 
   if (!command || !word || !containsCursor(word.range, cursor.offset)) {

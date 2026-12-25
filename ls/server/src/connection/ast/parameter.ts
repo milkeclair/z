@@ -10,7 +10,7 @@ import { parameterName } from './parameterReference';
 type ParameterRequest = {
   readonly body: FunctionDefinitionNode['syntax']['body'];
   readonly parameters: readonly FunctionParameter[];
-  readonly cursor: Pick<Cursor, 'path' | 'offset'>;
+  readonly cursor: Pick<Cursor, 'syntax' | 'offset'>;
 };
 
 export function parameterArgument({
@@ -22,17 +22,17 @@ export function parameterArgument({
     return findAliasArgument({
       body,
       parameters,
-      path: cursor.path,
+      path: cursor.syntax.path,
       offset: cursor.offset,
       name,
     });
   }
 
-  const reference = cursor.path.findLast(
+  const reference = cursor.syntax.path.findLast(
     (
       node,
     ): node is Extract<
-      Cursor['path'][number],
+      Cursor['syntax']['path'][number],
       { readonly kind: 'parameterExpansion' | 'variableReference' }
     > =>
       containsCursor(node.range, cursor.offset) &&

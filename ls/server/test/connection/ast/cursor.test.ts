@@ -25,9 +25,11 @@ describe('cursorAt', () => {
 
       expect(cursor).toMatchObject({
         offset: request.offset,
-        token: { kind: 'word', value: 'greet' },
+        syntax: { token: { kind: 'word', value: 'greet' } },
       });
-      expect(cursor?.path).toContainEqual(expect.objectContaining({ kind: 'simpleCommand' }));
+      expect(cursor?.syntax.path).toContainEqual(
+        expect.objectContaining({ kind: 'simpleCommand' }),
+      );
     });
 
     test('コメント中では構文を選択しない', () => {
