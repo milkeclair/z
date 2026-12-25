@@ -1,80 +1,26 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
-import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { analyzeCalls } from '../../src/diagnostics/calls';
 import { emptyDeclarations } from '../../src/diagnostics/declarations';
-import { readShellEnvironment } from '../../src/diagnostics/environment';
 import { collectFileFacts } from '../../src/diagnostics/facts';
-import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { hydrateZshFile } from '../../src/zshHydrator';
-import { createTemporaryDirectories } from '../support/tempDirectories';
+import { createDiagnosticFixture } from './diagnosticFixture';
 
-const temporaryDirectories = createTemporaryDirectories();
-
-const environmentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-shell-'));
-
-const shellFixture: { environment: ShellEnvironment } = { environment: emptyShellEnvironment() };
+const fixture = createDiagnosticFixture();
 
 beforeAll(async () => {
-  fs.writeFileSync(
-    path.join(environmentRoot, '.zshrc'),
-    [
-      "alias fixture-shell-alias='print value'",
-      "alias -g FIXTURE_GLOBAL='one two'",
-      'alias -s fixture_suffix=cat',
-      'fixture-shell-function() { : }',
-      'autoload -Uz fixture-shell-autoload',
-    ].join('\n'),
-  );
-  shellFixture.environment = await readShellEnvironment({
-    env: { ...process.env, ZDOTDIR: environmentRoot },
-  });
+  const environment = await fixture.initialize();
 
-  expect(shellFixture.environment.kind).toBe('available');
+  expect(environment.kind).toBe('available');
 });
 
-afterAll(() => fs.rmSync(environmentRoot, { recursive: true, force: true }));
+afterAll(() => fixture.closeShell());
 
 afterEach(() => {
   vi.restoreAllMocks();
-  temporaryDirectories.cleanup();
+  fixture.cleanupProjects();
 });
-
-const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
-
-function createDiagnosticProject(
-  content: string,
-  definitions = definition,
-  shell = shellFixture.environment,
-) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-'));
-  temporaryDirectories.track(root);
-  const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
-  fs.writeFileSync(path.join(root, 'definition.zsh'), definitions);
-  const document = TextDocument.create(
-    pathToFileURL(path.join(root, 'caller.zsh')).href,
-    'shellscript',
-    1,
-    content,
-  );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: shell });
-
-  return {
-    root,
-    snapshot,
-    diagnostics,
-    textDocument: document,
-    definitionUri,
-  };
-}
 
 const semantic = (items: ReturnType<typeof validateTextDocument>) =>
   items.filter((item) =>
@@ -86,7 +32,7 @@ const semantic = (items: ReturnType<typeof validateTextDocument>) =>
 describe('validateTextDocument', () => {
   describe('呼び出しの引数を診断する場合', () => {
     test('一般名の関数・正確なコマンドrangeと位置番号で不足を判定する', () => {
-      const project = createDiagnosticProject('  "greet" one\n');
+      const project = fixture.prepare('  "greet" one\n');
 
       const diagnostics = validateTextDocument(project);
 
@@ -97,10 +43,9 @@ describe('validateTextDocument', () => {
           range: { start: { line: 0, character: 2 }, end: { line: 0, character: 9 } },
         },
       ]);
-      const project2 = createDiagnosticProject(
-        'greet one two\n',
-        '# $3: third\ngreet() { print "$3" }\n',
-      );
+      const project2 = fixture.prepare('greet one two\n', {
+        definitions: '# $3: third\ngreet() { print "$3" }\n',
+      });
 
       const diagnostics2 = validateTextDocument(project2);
 
@@ -112,7 +57,7 @@ describe('validateTextDocument', () => {
     test('通常の引数にある関数名を呼び出しにしない', () => {
       const source = 'print greet\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -122,7 +67,7 @@ describe('validateTextDocument', () => {
     test('文字列中の関数名を呼び出しにしない', () => {
       const source = 'print "greet"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -132,7 +77,7 @@ describe('validateTextDocument', () => {
     test('コメント中の関数名を呼び出しにしない', () => {
       const source = '# greet\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -142,7 +87,7 @@ describe('validateTextDocument', () => {
     test('リダイレクト先の関数名を呼び出しにしない', () => {
       const source = 'print > greet\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -152,7 +97,7 @@ describe('validateTextDocument', () => {
     test('複数行の引用を一つの引数として数える', () => {
       const source = 'greet "one\ntwo" three\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -162,7 +107,7 @@ describe('validateTextDocument', () => {
     test('コマンド置換の中の呼び出しを診断する', () => {
       const source = 'print "$(greet one two)"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -172,7 +117,7 @@ describe('validateTextDocument', () => {
     test('行継続でつながる引数を同じ呼び出しで数える', () => {
       const source = `greet one \\\n two\n`;
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -182,7 +127,7 @@ describe('validateTextDocument', () => {
     test('パイプの後のコマンドを引数に数えない', () => {
       const source = 'greet one | print two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -192,7 +137,7 @@ describe('validateTextDocument', () => {
     test('リダイレクト先を引数に数えない', () => {
       const source = 'greet one > two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -202,7 +147,7 @@ describe('validateTextDocument', () => {
     test('セミコロンの後のコマンドを引数に数えない', () => {
       const source = 'greet one; print two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -212,7 +157,7 @@ describe('validateTextDocument', () => {
     test('論理積の後のコマンドを引数に数えない', () => {
       const source = 'greet one && print two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -222,7 +167,7 @@ describe('validateTextDocument', () => {
     test('引用されていない変数の展開数を保留する', () => {
       const source = 'greet $values\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -232,7 +177,7 @@ describe('validateTextDocument', () => {
     test('全位置引数の展開数を保留する', () => {
       const source = 'greet "$@"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -242,7 +187,7 @@ describe('validateTextDocument', () => {
     test('globの展開数を保留する', () => {
       const source = 'greet *\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -252,7 +197,7 @@ describe('validateTextDocument', () => {
     test('グローバルaliasの展開数を保留する', () => {
       const source = 'greet FIXTURE_GLOBAL\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -262,7 +207,7 @@ describe('validateTextDocument', () => {
     test('配列の展開数を保留する', () => {
       const source = 'greet "$' + '{array[@]}"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -270,7 +215,7 @@ describe('validateTextDocument', () => {
     });
 
     test('引用したscalar展開は一つの引数として扱う', () => {
-      const project = createDiagnosticProject('greet "$value"\n');
+      const project = fixture.prepare('greet "$value"\n');
 
       const diagnostics = validateTextDocument(project);
 
@@ -282,17 +227,17 @@ describe('validateTextDocument', () => {
     test('名前付き引数を静的なkeyから照合する', () => {
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet option=""\n', doc);
+      const project = fixture.prepare('greet option=""\n', { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
       expect(semantic(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject('greet option=\n', doc);
+      const project2 = fixture.prepare('greet option=\n', { definitions: doc });
 
       const diagnostics2 = validateTextDocument(project2);
 
       expect(semantic(diagnostics2)).toEqual([]);
-      const project3 = createDiagnosticProject('greet "option=value"\n', doc);
+      const project3 = fixture.prepare('greet "option=value"\n', { definitions: doc });
 
       const diagnostics3 = validateTextDocument(project3);
 
@@ -304,7 +249,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -316,7 +261,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -328,7 +273,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -340,7 +285,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -352,7 +297,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -364,7 +309,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -376,7 +321,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -388,7 +333,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -400,7 +345,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -414,7 +359,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -428,7 +373,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -442,7 +387,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
@@ -454,14 +399,14 @@ describe('validateTextDocument', () => {
     test('引用した名前付き引数を位置引数へ数えない', () => {
       const doc = '# $1: first\n# $option: value\ngreet() { print "$1" "$option" }\n';
 
-      const project = createDiagnosticProject('greet "option=value"\n', doc);
+      const project = fixture.prepare('greet "option=value"\n', { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
       expect(semantic(diagnostics)).toMatchObject([
         { code: 'missing-positional-argument', message: 'Missing required argument(s): $1' },
       ]);
-      const project2 = createDiagnosticProject('greet "option=$value" first\n', doc);
+      const project2 = fixture.prepare('greet "option=$value" first\n', { definitions: doc });
 
       const diagnostics2 = validateTextDocument(project2);
 
@@ -473,7 +418,7 @@ describe('validateTextDocument', () => {
       const source =
         'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"\n';
 
-      const project = createDiagnosticProject(source, doc);
+      const project = fixture.prepare(source, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 

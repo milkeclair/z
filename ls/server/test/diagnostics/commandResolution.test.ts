@@ -1,76 +1,27 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { readShellEnvironment } from '../../src/diagnostics/environment';
-import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createTemporaryDirectories } from '../support/tempDirectories';
+import { createDiagnosticFixture } from './diagnosticFixture';
 
-const temporaryDirectories = createTemporaryDirectories();
-
-const environmentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-shell-'));
-
-const shellFixture: { environment: ShellEnvironment } = { environment: emptyShellEnvironment() };
+const fixture = createDiagnosticFixture();
 
 beforeAll(async () => {
-  fs.writeFileSync(
-    path.join(environmentRoot, '.zshrc'),
-    [
-      "alias fixture-shell-alias='print value'",
-      "alias -g FIXTURE_GLOBAL='one two'",
-      'alias -s fixture_suffix=cat',
-      'fixture-shell-function() { : }',
-      'autoload -Uz fixture-shell-autoload',
-    ].join('\n'),
-  );
-  shellFixture.environment = await readShellEnvironment({
-    env: { ...process.env, ZDOTDIR: environmentRoot },
-  });
+  const environment = await fixture.initialize();
 
-  expect(shellFixture.environment.kind).toBe('available');
+  expect(environment.kind).toBe('available');
 });
 
-afterAll(() => fs.rmSync(environmentRoot, { recursive: true, force: true }));
+afterAll(() => fixture.closeShell());
 
 afterEach(() => {
   vi.restoreAllMocks();
-  temporaryDirectories.cleanup();
+  fixture.cleanupProjects();
 });
-
-const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
-
-function createDiagnosticProject(
-  content: string,
-  definitions = definition,
-  shell = shellFixture.environment,
-) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-'));
-  temporaryDirectories.track(root);
-  const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
-  fs.writeFileSync(path.join(root, 'definition.zsh'), definitions);
-  const document = TextDocument.create(
-    pathToFileURL(path.join(root, 'caller.zsh')).href,
-    'shellscript',
-    1,
-    content,
-  );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: shell });
-
-  return {
-    root,
-    snapshot,
-    diagnostics,
-    textDocument: document,
-    definitionUri,
-  };
-}
 
 const semantic = (items: ReturnType<typeof validateTextDocument>) =>
   items.filter((item) =>
@@ -84,7 +35,7 @@ describe('validateTextDocument', () => {
     test('シェルのbuiltinを解決する', () => {
       const source = 'print x\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -94,7 +45,7 @@ describe('validateTextDocument', () => {
     test('外部コマンドを解決する', () => {
       const source = 'env\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -104,7 +55,7 @@ describe('validateTextDocument', () => {
     test('通常のaliasを解決する', () => {
       const source = 'fixture-shell-alias\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -114,7 +65,7 @@ describe('validateTextDocument', () => {
     test('シェル関数を解決する', () => {
       const source = 'fixture-shell-function\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -124,7 +75,7 @@ describe('validateTextDocument', () => {
     test('autoload関数を解決する', () => {
       const source = 'fixture-shell-autoload\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -134,7 +85,7 @@ describe('validateTextDocument', () => {
     test('suffix aliasを解決する', () => {
       const source = 'file.fixture_suffix\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -144,7 +95,7 @@ describe('validateTextDocument', () => {
     test('builtin修飾子の後のコマンドを解決する', () => {
       const source = 'builtin print x\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -154,7 +105,7 @@ describe('validateTextDocument', () => {
     test('commandの照会対象を未定義として診断しない', () => {
       const source = 'command -v fixture-missing-command\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
@@ -162,14 +113,14 @@ describe('validateTextDocument', () => {
     });
 
     test('command -pでは現在のPATHから未定義と断定しない', () => {
-      const project = createDiagnosticProject('command -p fixture-missing-command\n');
+      const project = fixture.prepare('command -p fixture-missing-command\n');
 
       expect(semantic(validateTextDocument(project))).toEqual([]);
     });
 
     test('一般名とz名の未定義コマンドを同じルールで診断する', () => {
       for (const command of ['fixture-missing-command', 'z.fixture.missing']) {
-        const project = createDiagnosticProject(`${command}\n`);
+        const project = fixture.prepare(`${command}\n`);
 
         const diagnostics = validateTextDocument(project);
 
@@ -184,7 +135,7 @@ describe('validateTextDocument', () => {
         'alias -s fixture_local=print\nfile.fixture_local\n',
         'autoload -Uz fixture-local-autoload\nfixture-local-autoload\n',
       ]) {
-        const project = createDiagnosticProject(source);
+        const project = fixture.prepare(source);
 
         const diagnostics = validateTextDocument(project);
 
@@ -196,7 +147,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/zpty';
       const command = 'zpty';
 
-      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
+      const project = fixture.prepare(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -207,7 +158,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/zselect';
       const command = 'zselect';
 
-      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
+      const project = fixture.prepare(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -218,7 +169,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/system';
       const command = 'sysread';
 
-      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
+      const project = fixture.prepare(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -229,7 +180,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/system';
       const command = 'zsystem';
 
-      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
+      const project = fixture.prepare(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -240,7 +191,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/net/tcp';
       const command = 'ztcp';
 
-      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
+      const project = fixture.prepare(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -251,7 +202,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/datetime';
       const command = 'strftime';
 
-      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
+      const project = fixture.prepare(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -259,7 +210,7 @@ describe('validateTextDocument', () => {
     });
 
     test('読み込み宣言のないmodule builtinは未定義として残す', () => {
-      const project = createDiagnosticProject('zpty\nzselect\nsysread\nzsystem\n');
+      const project = fixture.prepare('zpty\nzselect\nsysread\nzsystem\n');
 
       const diagnostics = validateTextDocument(project);
 
@@ -269,7 +220,7 @@ describe('validateTextDocument', () => {
     test('アンロード指定を読み込み宣言にしない', () => {
       const option = '-u';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -279,7 +230,7 @@ describe('validateTextDocument', () => {
     test('存在確認を読み込み宣言にしない', () => {
       const option = '-e';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -289,7 +240,7 @@ describe('validateTextDocument', () => {
     test('一覧表示を読み込み宣言にしない', () => {
       const option = '-L';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -299,7 +250,7 @@ describe('validateTextDocument', () => {
     test('依存関係の照会を読み込み宣言にしない', () => {
       const option = '-d';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -309,7 +260,7 @@ describe('validateTextDocument', () => {
     test('feature一覧を読み込み宣言にしない', () => {
       const option = '-Fl';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -319,7 +270,7 @@ describe('validateTextDocument', () => {
     test('featureの有効一覧を読み込み宣言にしない', () => {
       const option = '-FL';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -329,7 +280,7 @@ describe('validateTextDocument', () => {
     test('featureの存在確認を読み込み宣言にしない', () => {
       const option = '-Fe';
 
-      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
+      const project = fixture.prepare(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -343,7 +294,7 @@ describe('validateTextDocument', () => {
         'zmodload -Fa fixture/module +b:fixture-module-builtin\nfixture-module-builtin\n',
         'zmodload -F zsh/system b:sysread -b:zsystem\nsysread\n',
       ]) {
-        const project = createDiagnosticProject(source);
+        const project = fixture.prepare(source);
 
         const diagnostics = validateTextDocument(project);
 
@@ -359,7 +310,7 @@ describe('validateTextDocument', () => {
         'command -v zmodload zsh/zpty\nzpty\n',
         'print zmodload zsh/zpty\nzpty\n',
       ]) {
-        const project2 = createDiagnosticProject(source);
+        const project2 = fixture.prepare(source);
 
         const diagnostics2 = validateTextDocument(project2);
 
@@ -368,16 +319,16 @@ describe('validateTextDocument', () => {
     });
 
     test('module builtinでもbuiltinとcommandの解決規則を維持する', () => {
-      const environment = shellFixture.environment;
+      const environment = fixture.environment();
 
       const declaration = 'zmodload zsh/zpty\n';
 
-      const project = createDiagnosticProject(`${declaration}builtin zpty\n`);
+      const project = fixture.prepare(`${declaration}builtin zpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
       expect(semantic(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject(`${declaration}command zpty\n`);
+      const project2 = fixture.prepare(`${declaration}command zpty\n`);
 
       const diagnostics2 = validateTextDocument(project2);
 
@@ -387,9 +338,9 @@ describe('validateTextDocument', () => {
         throw new Error('shell unavailable');
       }
 
-      const project3 = createDiagnosticProject(`${declaration}command zpty\n`, '', {
-        ...environment,
-        commandBuiltins: true,
+      const project3 = fixture.prepare(`${declaration}command zpty\n`, {
+        definitions: '',
+        environment: { ...environment, commandBuiltins: true },
       });
 
       const diagnostics3 = validateTextDocument(project3);
@@ -398,17 +349,17 @@ describe('validateTextDocument', () => {
     });
 
     test('引用されたalias名と明示modifierを区別する', () => {
-      const project = createDiagnosticProject("'fixture-shell-alias'\n");
+      const project = fixture.prepare("'fixture-shell-alias'\n");
 
       const diagnostics = validateTextDocument(project);
 
       expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
-      const project2 = createDiagnosticProject('builtin greet\n');
+      const project2 = fixture.prepare('builtin greet\n');
 
       const diagnostics2 = validateTextDocument(project2);
 
       expect(semantic(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
-      const project3 = createDiagnosticProject('command greet\n');
+      const project3 = fixture.prepare('command greet\n');
 
       const diagnostics3 = validateTextDocument(project3);
 
@@ -416,9 +367,9 @@ describe('validateTextDocument', () => {
     });
 
     test('絶対パス・workspaceからの相対パスは実行権限も確認する', () => {
-      const environment = shellFixture.environment;
+      const environment = fixture.environment();
 
-      const project = createDiagnosticProject('./tool\n');
+      const project = fixture.prepare('./tool\n');
       fs.writeFileSync(path.join(project.root, 'tool'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
       const next = refreshDiagnosticSnapshot({ snapshot: project.snapshot, environment });
 
@@ -462,7 +413,7 @@ describe('validateTextDocument', () => {
         '=fixture-command\n',
         'fixture-*\n',
       ]) {
-        const project = createDiagnosticProject(source);
+        const project = fixture.prepare(source);
 
         const diagnostics = validateTextDocument(project);
 
@@ -471,11 +422,9 @@ describe('validateTextDocument', () => {
     });
 
     test('環境取得失敗時も既知関数の診断を続け、未解決名をエラーと断定しない', () => {
-      const project = createDiagnosticProject(
-        'greet one\nfixture-unknown\n',
-        definition,
-        emptyShellEnvironment(),
-      );
+      const project = fixture.prepare('greet one\nfixture-unknown\n', {
+        environment: emptyShellEnvironment(),
+      });
 
       const diagnostics = validateTextDocument(project);
 
