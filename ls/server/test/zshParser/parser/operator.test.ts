@@ -11,13 +11,10 @@ describe('Parser.parse', () => {
         { operator: { type: 'pipeErr' } },
         { operator: { type: 'pipe' } },
       ]);
-      expect(
-        sublist.first.rest.map((continuation) =>
-          continuation.command.kind === 'simpleCommand'
-            ? continuation.command.syntax.commandName?.value
-            : continuation.command.kind,
-        ),
-      ).toEqual(['bar', 'baz']);
+      expect(sublist.first.rest).toMatchObject([
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'bar' } } } },
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'baz' } } } },
+      ]);
     });
 
     test('sublistはlogicalOperatorと後続pipelineをrestに持つ', () => {
@@ -27,13 +24,14 @@ describe('Parser.parse', () => {
         { operator: { type: 'andIf' } },
         { operator: { type: 'orIf' } },
       ]);
-      expect(
-        sublist.rest.map((continuation) =>
-          continuation.pipeline.first.kind === 'simpleCommand'
-            ? continuation.pipeline.first.syntax.commandName?.value
-            : continuation.pipeline.first.kind,
-        ),
-      ).toEqual(['bar', 'baz']);
+      expect(sublist.rest).toMatchObject([
+        {
+          pipeline: { first: { kind: 'simpleCommand', syntax: { commandName: { value: 'bar' } } } },
+        },
+        {
+          pipeline: { first: { kind: 'simpleCommand', syntax: { commandName: { value: 'baz' } } } },
+        },
+      ]);
     });
 
     test('logicalOperator直後の改行は後続pipelineの前で継続として読む', () => {
@@ -45,13 +43,14 @@ describe('Parser.parse', () => {
         { operator: { type: 'andIf' } },
         { operator: { type: 'orIf' } },
       ]);
-      expect(
-        sublist.rest.map((continuation) =>
-          continuation.pipeline.first.kind === 'simpleCommand'
-            ? continuation.pipeline.first.syntax.commandName?.value
-            : continuation.pipeline.first.kind,
-        ),
-      ).toEqual(['bar', 'baz']);
+      expect(sublist.rest).toMatchObject([
+        {
+          pipeline: { first: { kind: 'simpleCommand', syntax: { commandName: { value: 'bar' } } } },
+        },
+        {
+          pipeline: { first: { kind: 'simpleCommand', syntax: { commandName: { value: 'baz' } } } },
+        },
+      ]);
     });
 
     test('pipelineOperator直後の改行は後続commandの前で継続として読む', () => {
@@ -63,13 +62,10 @@ describe('Parser.parse', () => {
         { operator: { type: 'pipe' } },
         { operator: { type: 'pipeErr' } },
       ]);
-      expect(
-        sublist.first.rest.map((continuation) =>
-          continuation.command.kind === 'simpleCommand'
-            ? continuation.command.syntax.commandName?.value
-            : continuation.command.kind,
-        ),
-      ).toEqual(['bar', 'baz']);
+      expect(sublist.first.rest).toMatchObject([
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'bar' } } } },
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'baz' } } } },
+      ]);
     });
 
     test('pipelineModifierは1つだけ保持する', () => {
@@ -103,13 +99,9 @@ describe('Parser.parse', () => {
           ? sublist.first.first.syntax.commandName?.value
           : null,
       ).toBe('echo');
-      expect(
-        sublist.first.rest.map((continuation) =>
-          continuation.command.kind === 'simpleCommand'
-            ? continuation.command.syntax.commandName?.value
-            : continuation.command.kind,
-        ),
-      ).toEqual(['cat']);
+      expect(sublist.first.rest).toMatchObject([
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'cat' } } } },
+      ]);
     });
   });
 });

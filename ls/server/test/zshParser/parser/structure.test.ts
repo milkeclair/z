@@ -26,9 +26,9 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);
-      expect(result.ast.body.items.map((item) => item.terminator?.type ?? null)).toEqual([
-        'newline',
-        'newline',
+      expect(result.ast.body.items).toMatchObject([
+        { terminator: { type: 'newline' } },
+        { terminator: { type: 'newline' } },
       ]);
       expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.commandName?.value).toBe(
         'source',

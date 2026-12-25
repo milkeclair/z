@@ -139,27 +139,26 @@ describe('Parser.parse', () => {
         parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.body.items[0],
       );
 
-      expect(
-        command.syntax.arguments.map((argument) => ({
-          raw: argument.raw,
-          parts: argument.parts.map((part) => part.kind),
-        })),
-      ).toEqual([
+      expect(command.syntax.arguments).toMatchObject([
         {
           raw: `\${foo}`,
-          parts: ['parameterExpansion'],
+          parts: [{ kind: 'parameterExpansion' }],
         },
         {
           raw: '$(bar)',
-          parts: ['commandSubstitution'],
+          parts: [{ kind: 'commandSubstitution' }],
         },
         {
           raw: '$((1+2))',
-          parts: ['arithmeticExpansion'],
+          parts: [{ kind: 'arithmeticExpansion' }],
         },
         {
           raw: `a\${foo}b`,
-          parts: ['stringLiteral', 'parameterExpansion', 'stringLiteral'],
+          parts: [
+            { kind: 'stringLiteral' },
+            { kind: 'parameterExpansion' },
+            { kind: 'stringLiteral' },
+          ],
         },
       ]);
     });
@@ -169,23 +168,22 @@ describe('Parser.parse', () => {
         parse('echo \'$foo\' \\$bar "$baz"\n').ast.body.items[0],
       );
 
-      expect(
-        command.syntax.arguments.map((argument) => ({
-          raw: argument.raw,
-          parts: argument.parts.map((part) => part.kind),
-        })),
-      ).toEqual([
+      expect(command.syntax.arguments).toMatchObject([
         {
           raw: "'$foo'",
-          parts: ['stringLiteral'],
+          parts: [{ kind: 'stringLiteral' }],
         },
         {
           raw: '\\$bar',
-          parts: ['stringLiteral'],
+          parts: [{ kind: 'stringLiteral' }],
         },
         {
           raw: '"$baz"',
-          parts: ['stringLiteral', 'variableReference', 'stringLiteral'],
+          parts: [
+            { kind: 'stringLiteral' },
+            { kind: 'variableReference' },
+            { kind: 'stringLiteral' },
+          ],
         },
       ]);
     });
@@ -195,39 +193,38 @@ describe('Parser.parse', () => {
         parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.body.items[0],
       );
 
-      expect(
-        command.syntax.arguments.map((argument) => ({
-          raw: argument.raw,
-          parts: argument.parts.map((part) => part.kind),
-        })),
-      ).toEqual([
+      expect(command.syntax.arguments).toMatchObject([
         {
           raw: 'function_name=$1',
-          parts: ['stringLiteral', 'parameterExpansion'],
+          parts: [{ kind: 'stringLiteral' }, { kind: 'parameterExpansion' }],
         },
         {
           raw: '"$@"',
-          parts: ['stringLiteral', 'parameterExpansion', 'stringLiteral'],
+          parts: [
+            { kind: 'stringLiteral' },
+            { kind: 'parameterExpansion' },
+            { kind: 'stringLiteral' },
+          ],
         },
         {
           raw: '$?',
-          parts: ['parameterExpansion'],
+          parts: [{ kind: 'parameterExpansion' }],
         },
         {
           raw: '$!',
-          parts: ['parameterExpansion'],
+          parts: [{ kind: 'parameterExpansion' }],
         },
         {
           raw: '$$',
-          parts: ['parameterExpansion'],
+          parts: [{ kind: 'parameterExpansion' }],
         },
         {
           raw: '$#',
-          parts: ['parameterExpansion'],
+          parts: [{ kind: 'parameterExpansion' }],
         },
         {
           raw: '$#args',
-          parts: ['parameterExpansion'],
+          parts: [{ kind: 'parameterExpansion' }],
         },
       ]);
     });
