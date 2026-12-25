@@ -5,11 +5,9 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zSemanticTokens } from '../../src/connection/semanticTokens';
-import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { numberRange } from '../../src/util/numberRange';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -31,8 +29,7 @@ function rawTokens(content: string) {
     1,
     content,
   );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
+  const { diagnostics } = analyzeFixture({ projectRoot: root, document });
   const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
 
   return { document, result: zSemanticTokens({ document, programs }) };

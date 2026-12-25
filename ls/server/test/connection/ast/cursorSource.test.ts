@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { sourceAt } from '../../../src/connection/ast/cursorSource';
-import { refreshDiagnosticSnapshot } from '../../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../../src/refreshFunctions/main';
+import { analyzeFixture } from '../../support/analyzeFixture';
 
 describe('sourceAt', () => {
   describe('解析済み文書を選択する場合', () => {
@@ -37,11 +36,7 @@ describe('sourceAt', () => {
       const content =
         '# $code [code]: commands\nrun_code() { : }\nrun_code code=\'run_code code="greet"\'\n';
       const document = TextDocument.create('file:///fixture.zsh', 'shellscript', 1, content);
-      const snapshot = refreshFunctionSnapshot({ projectRoot: '', documents: [document] });
-      const diagnostic = refreshDiagnosticSnapshot({
-        snapshot,
-        environment: emptyShellEnvironment(),
-      });
+      const { snapshot, diagnostics: diagnostic } = analyzeFixture({ projectRoot: '', document });
       const programs = diagnostic.files.get(document.uri)?.codePrograms;
 
       const offset = content.indexOf('greet') + 2;

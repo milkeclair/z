@@ -9,13 +9,11 @@ import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
-import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { numberRange } from '../../src/util/numberRange';
 import { Lexer } from '../../src/zshParser/lexer';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 import { createTemporaryDirectories } from '../support/tempDirectories';
@@ -66,8 +64,7 @@ function prepareEmbeddedRequest(
     1,
     source.replace('¦', ''),
   );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
+  const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, document });
   const programsFor = (uri: string) => diagnostics.files.get(uri)?.codePrograms ?? [];
 
   const programs = programsFor(document.uri);

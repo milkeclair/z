@@ -2,13 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../../src/diagnostics/environment';
 import {
   emptyShellEnvironment,
   type ShellEnvironment,
 } from '../../src/diagnostics/shellEnvironment';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { analyzeFixture } from './analyzeFixture';
 import { createTemporaryDirectories } from './tempDirectories';
 
 const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
@@ -60,8 +59,7 @@ export function createDiagnosticFixture({
       1,
       content,
     );
-    const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-    const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment });
+    const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, document, environment });
 
     return { root, snapshot, diagnostics, textDocument: document, definitionUri };
   }

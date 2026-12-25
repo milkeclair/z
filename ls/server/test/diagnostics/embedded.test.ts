@@ -11,6 +11,7 @@ import type { Diagnostics } from '../../src/diagnostics/type';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -52,8 +53,7 @@ function createDiagnosticProject(content: string, documentation = definitions) {
     1,
     content,
   );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment });
+  const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, document, environment });
 
   return {
     root,
