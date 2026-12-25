@@ -104,9 +104,12 @@ describe('zSemanticTokens', () => {
           expect.objectContaining({ text: '# example', type: 'comment' }),
         ]),
       );
-      expect(
-        result.some((token) => token.text.includes('run_code') || token.text.includes('code=')),
-      ).toBe(false);
+      expect(result).not.toContainEqual(
+        expect.objectContaining({ text: expect.stringContaining('run_code') }),
+      );
+      expect(result).not.toContainEqual(
+        expect.objectContaining({ text: expect.stringContaining('code=') }),
+      );
     });
 
     test('通常の引数にある予約語風の文字列をキーワードにしない', () => {
@@ -150,10 +153,7 @@ describe('zSemanticTokens', () => {
   describe('解析量の上限を守る場合', () => {
     test('深いコマンド置換でも色分けを有界に返す', () => {
       const nestingDepth = 1000;
-      const code = numberRange({ start: 0, end: nestingDepth }).reduce(
-        (code) => `print "$(${code})"`,
-        'greet value',
-      );
+      const code = `${'print "$('.repeat(nestingDepth)}greet value${')"'.repeat(nestingDepth)}`;
       const result = tokens(`run_code code='${code}'\n`);
 
       expect(result.length).toBeGreaterThan(0);
