@@ -5,7 +5,7 @@ import type { OperatorKind, Token } from '../../../lexer';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
 import type { ExpansionNodeKind } from '../expansionNode';
 
-export type ExpansionAfterWord = {
+type ExpansionAfterWord = {
   readonly kind: ExpansionNodeKind;
   readonly tokens: readonly Token[];
   readonly endIndex: number;

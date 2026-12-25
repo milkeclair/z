@@ -3,7 +3,7 @@ import { serverCapability } from '../serverCapability/main';
 import type { InitializeParams } from '../vscode_type';
 import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
 
-export type ZLsSettings = {
+type ZLsSettings = {
   readonly zPath: string;
   readonly completion: {
     showPrivateFunctions: boolean;
@@ -49,7 +49,7 @@ function readBoolean(value: unknown, key: string, defaultValue: boolean): boolea
   return typeof child === 'boolean' ? child : defaultValue;
 }
 
-export function zSettingsFromInitializationOptions(value: unknown): ZLsSettings {
+function zSettingsFromInitializationOptions(value: unknown): ZLsSettings {
   const completion = readObject(value, 'completion');
 
   return {

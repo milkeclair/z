@@ -3,7 +3,7 @@ export type NestingState = {
   readonly limit: number;
 };
 
-export type NestingStep =
+type NestingStep =
   | {
       readonly kind: 'enter';
       readonly state: NestingState;

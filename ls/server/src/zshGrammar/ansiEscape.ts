@@ -1,7 +1,7 @@
 import { numberRange } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 
-export type Escape = {
+type Escape = {
   readonly value: string;
   readonly end: number;
   readonly byte: boolean;

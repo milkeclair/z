@@ -9,7 +9,7 @@ import { createFunctionSnapshot } from '../refreshFunctions/main';
 import type { IoState } from '../util/ioState';
 import type { TextDocument, TextDocuments } from '../vscode_type';
 
-export type ServerState = {
+type ServerState = {
   readonly snapshot: FunctionSnapshot;
   readonly diagnosticSnapshot: DiagnosticSnapshot;
   readonly environment: ShellEnvironment;

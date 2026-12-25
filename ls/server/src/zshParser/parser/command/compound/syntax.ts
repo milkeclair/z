@@ -1,4 +1,3 @@
-import type { ListNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
@@ -45,10 +44,4 @@ export function takeKeyword(
       tokens: [token],
     }),
   };
-}
-
-export function emptyList(state: ParseState): ListNode {
-  const position = currentToken(state).range.start;
-
-  return { kind: 'list', range: { start: position, end: position }, items: [] };
 }

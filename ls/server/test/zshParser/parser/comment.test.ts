@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { tokensInRange } from '../../../src/zshParser/parser';
-import { commandFromItem, parse, simpleCommandFromItem } from './helper';
+import { commandFromItem, parse, simpleCommandFromItem, tokensInRange } from './helper';
 
 describe('Parser.parse', () => {
   describe('コメントを解析する場合', () => {

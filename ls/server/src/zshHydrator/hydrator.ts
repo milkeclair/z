@@ -10,7 +10,6 @@ import {
   isRegularFile,
   type ZshHydrationEntry,
 } from './entry';
-import type { HydratedFunction } from './fileHydration';
 import {
   collectOpenProjectDocuments,
   type DocumentInput,
@@ -87,10 +86,6 @@ export function refreshZshHydrator({
   }
 
   return next;
-}
-
-export function functionsFromZshHydrator(hydrator: ZshHydrator): readonly HydratedFunction[] {
-  return [...hydrator.files.values()].flatMap((entry) => [...entry.functions]);
 }
 
 function createHydratorFromInputs({

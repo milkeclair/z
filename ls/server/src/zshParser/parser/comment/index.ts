@@ -44,10 +44,6 @@ export function createCommentContext(
   );
 }
 
-export function createCommentNodes(tokens: readonly Token[]): readonly CommentNode[] {
-  return createCommentContext(tokens).comments;
-}
-
-export function createCommentNode(token: Token): CommentNode {
+function createCommentNode(token: Token): CommentNode {
   return { kind: 'comment', range: token.range, text: token.value };
 }

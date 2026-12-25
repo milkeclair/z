@@ -6,6 +6,8 @@ import type {
 } from '../../../src/zshParser/ast';
 import { Lexer } from '../../../src/zshParser/lexer';
 import { Parser } from '../../../src/zshParser/parser';
+import type { SourceRange } from '../../../src/zshParser/source/location';
+import type { Token } from '../../../src/zshParser/token';
 
 export const TestSourceFile = 'test.zsh';
 
@@ -46,4 +48,11 @@ export function sublistFromItem(item: ListItemNode | undefined): SublistNode {
   } else {
     return item.sublist;
   }
+}
+
+export function tokensInRange(tokens: readonly Token[], range: SourceRange): readonly Token[] {
+  return tokens.filter(
+    (token) =>
+      range.start.offset < token.range.end.offset && token.range.start.offset < range.end.offset,
+  );
 }

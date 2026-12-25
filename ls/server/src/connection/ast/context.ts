@@ -10,7 +10,7 @@ import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
 import type { Cursor } from './cursor';
 import { callAt, inside } from './cursor';
 
-export function declarationAt(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarget | null {
+function declarationAt(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarget | null {
   for (const node of cursor.path.toReversed()) {
     if (node.kind !== 'functionDefinition') {
       continue;

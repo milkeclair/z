@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { WordPartNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { tokensInRange } from '../../../src/zshParser/parser';
-import { parse, simpleCommandFromItem, sublistFromItem } from './helper';
+import { parse, simpleCommandFromItem, sublistFromItem, tokensInRange } from './helper';
 
 function partsRaw(parts: readonly WordPartNode[]): string {
   return parts.map(partRaw).join('');

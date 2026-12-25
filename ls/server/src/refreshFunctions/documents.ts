@@ -6,7 +6,7 @@ import { createZshFileHydration } from '../zshHydrator';
 import { projectFileFunctions } from './projection';
 import type { FunctionTargets } from './target';
 
-export type DocumentSnapshot = {
+type DocumentSnapshot = {
   readonly version: number;
   readonly content: string;
   readonly file: ZshFileHydration;

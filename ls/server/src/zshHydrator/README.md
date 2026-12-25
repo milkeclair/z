@@ -51,9 +51,9 @@ mock() { : }
 
 バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。各snapshotは`ast`、`tokens`、`query`、`functions`、Lexer・Parser・hydratorそれぞれの診断を持つファイルエントリを含みます。
 
-`documentationOf`、`directivesOf`、`isHydratedDocBlock`、`isHydratedComment`で、型を保って付加情報へアクセスできます。ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこの内部処理から参照します。
+`documentationOf`と`directivesOf`は付加情報を型付きで参照します。ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこの内部処理から参照します。
 
-LSP接続はこのAPIを通して、ドキュメントと制御コメントの情報を付加したASTを共有します。
+LSP接続は更新結果から、ドキュメントと制御コメントの情報を付加したASTを共有します。
 
 ## 実装の役割
 

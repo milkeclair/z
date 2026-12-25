@@ -19,12 +19,11 @@ export type {
   FunctionHeader,
 } from './command/function';
 export type { AlwaysClauseNode, GroupCommandNode } from './command/group';
-export type { OpaqueCommandNode, OpaqueCommandSyntax } from './command/opaque';
+export type { OpaqueCommandNode } from './command/opaque';
 export type { OptionNode } from './command/option';
 export type {
   AssignNode,
   CommandNameNode,
-  DeclarationInfo,
   DeclarationKind,
   DeclarationSyntaxMode,
   PrecommandModifierNode,
@@ -32,10 +31,8 @@ export type {
   SimpleCommandNode,
   SimpleCommandSemantic,
   SimpleCommandSyntax,
-  SourceInfo,
 } from './command/simple';
 export type { SubshellCommandNode } from './command/subshell';
-export type { BaseNode } from './common/base';
 export type { DelimiterRanges } from './common/delimiterRanges';
 export type { ParserDiagnosticKind } from './common/diagnostic';
 export type { EofNode } from './common/eof';
@@ -43,12 +40,11 @@ export type { UnknownNode } from './common/unknown';
 export type { CommentNode } from './documentation/comment';
 export type { DocBlockNode } from './documentation/docBlock';
 export type { FileNode } from './file';
-export type { AstNode, AstNodeKind } from './node';
+export type { AstNode } from './node';
 export type { HereDocumentNode, RedirectNode } from './redirect';
 export type { ListNode } from './sequence/list';
 export type { ListItemNode, ListTerminatorNode, ListTerminatorType } from './sequence/listItem';
 export type {
-  PipelineContinuation,
   PipelineModifierNode,
   PipelineNode,
   PipelineOperatorNode,

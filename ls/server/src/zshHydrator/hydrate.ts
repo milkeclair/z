@@ -12,15 +12,15 @@ import type { ControlComment, HydrationOptions } from './directive';
 import { parseDirective } from './directive';
 import { type FunctionDocumentation, parseFunctionDocumentation } from './documentation';
 
-export type HydratedDocBlock = DocBlockNode & {
+type HydratedDocBlock = DocBlockNode & {
   readonly hydration: FunctionDocumentation;
 };
 
-export type HydratedComment = CommentNode & {
+type HydratedComment = CommentNode & {
   readonly hydration: ControlComment;
 };
 
-export function isHydratedDocBlock(node: DocBlockNode): node is HydratedDocBlock {
+function isHydratedDocBlock(node: DocBlockNode): node is HydratedDocBlock {
   return (
     'hydration' in node &&
     typeof node.hydration === 'object' &&
@@ -30,7 +30,7 @@ export function isHydratedDocBlock(node: DocBlockNode): node is HydratedDocBlock
   );
 }
 
-export function isHydratedComment(node: CommentNode): node is HydratedComment {
+function isHydratedComment(node: CommentNode): node is HydratedComment {
   return (
     'hydration' in node &&
     typeof node.hydration === 'object' &&

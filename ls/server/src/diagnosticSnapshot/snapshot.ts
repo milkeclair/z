@@ -13,7 +13,7 @@ import type { FunctionSnapshot } from '../refreshFunctions/main';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import type { ZshFileHydration } from '../zshHydrator';
 
-export type FileDiagnostics = {
+type FileDiagnostics = {
   readonly file: ZshFileHydration;
   readonly facts: FileFacts;
   readonly items: readonly Diagnostics[];
