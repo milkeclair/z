@@ -30,10 +30,10 @@ export function createDiagnosticFixture({
 } = {}) {
   const shellDirectories = createTemporaryDirectories();
   const projects = createTemporaryDirectories();
-  const shellRoot = shellDirectories.create('z-diag-shell-');
   const shell = { environment: emptyShellEnvironment() };
 
   async function initialize(): Promise<ShellEnvironment> {
+    const shellRoot = shellDirectories.create('z-diag-shell-');
     fs.writeFileSync(path.join(shellRoot, '.zshrc'), zshrc);
     shell.environment = await readShellEnvironment({
       env: { ...process.env, ZDOTDIR: shellRoot },

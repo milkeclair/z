@@ -1,7 +1,6 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
@@ -11,14 +10,13 @@ import type { Diagnostics } from '../../src/diagnostics/type';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
-import { analyzeFixture } from '../support/analyzeFixture';
-import { createTemporaryDirectories } from '../support/tempDirectories';
+import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
-const temporaryDirectories = createTemporaryDirectories();
+const fixture = createDiagnosticFixture();
 
 afterEach(() => {
   vi.restoreAllMocks();
-  temporaryDirectories.cleanup();
+  fixture.cleanupProjects();
 });
 
 const environment: ShellEnvironment = {
@@ -43,24 +41,39 @@ const definitions = [
 ].join('\n');
 
 function createDiagnosticProject(content: string, documentation = definitions) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-code-diagnostic-'));
-  temporaryDirectories.track(root);
-  const definitionFile = path.join(root, 'definition.zsh');
-  fs.writeFileSync(definitionFile, documentation);
-  const document = TextDocument.create(
-    pathToFileURL(path.join(root, 'caller.zsh')).href,
-    'shellscript',
-    1,
-    content,
-  );
-  const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, document, environment });
+  return fixture.prepare(content, { definitions: documentation, environment });
+}
+
+/** 定義だけを書き換え、同じ呼び出し文書を以前の解析結果から再診断する。 */
+function refreshDefinition(
+  project: ReturnType<typeof createDiagnosticProject>,
+  documentation: string,
+) {
+  fs.writeFileSync(fileURLToPath(project.definitionUri), documentation);
+  const snapshot = refreshFunctionSnapshot({
+    projectRoot: project.root,
+    documents: [project.textDocument],
+    previous: project.snapshot,
+  });
+
+  return refreshDiagnosticSnapshot({ snapshot, environment, previous: project.diagnostics });
+}
+
+/** 予算の試験では実際に構築した呼び出し情報を解析の入力にする。 */
+function embeddedAnalysisInput(project: ReturnType<typeof createDiagnosticProject>) {
+  const report = project.diagnostics.files.get(project.textDocument.uri);
+
+  if (!report) {
+    throw new Error('caller report expected');
+  }
 
   return {
-    root,
-    definitionFile,
-    textDocument: document,
-    snapshot,
-    diagnostics,
+    project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
+    source: {
+      file: report.source.file,
+      calls: report.source.facts.calls,
+      context: project.diagnostics.context,
+    },
   };
 }
 
@@ -74,7 +87,8 @@ const calls = (items: readonly Diagnostics[]) =>
 describe('analyzeEmbeddedCode', () => {
   describe('型アノテーションのあるコード引数を診断する場合', () => {
     test('一般名の関数のコード引数を診断し、元の文字列へrangeを返す', () => {
-      const source = "run_code code='missing-command'\n";
+      const command = 'missing-command';
+      const source = `run_code code='${command}'\n`;
       const project = createDiagnosticProject(source);
 
       const diagnostics = validateTextDocument(project);
@@ -83,40 +97,46 @@ describe('analyzeEmbeddedCode', () => {
         {
           code: 'undefined-command',
           range: {
-            start: { line: 0, character: source.indexOf('missing-command') },
-            end: { line: 0, character: source.indexOf('missing-command') + 15 },
+            start: { line: 0, character: source.indexOf(command) },
+            end: { line: 0, character: source.indexOf(command) + command.length },
           },
         },
       ]);
     });
 
-    test('文字列内の既知関数の必須引数も検証する', () => {
+    test('文字列内の既知関数の引数不足を診断する', () => {
       const project = createDiagnosticProject("run_code code='needs'\n");
 
       const diagnostics = validateTextDocument(project);
 
       expect(calls(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
-      const project2 = createDiagnosticProject("run_code code='needs value'\n");
-
-      const diagnostics2 = validateTextDocument(project2);
-
-      expect(calls(diagnostics2)).toEqual([]);
     });
 
-    test('通常の文字列と型アノテーションのない引数は診断しない', () => {
+    test('必須引数を満たすコード引数は診断しない', () => {
+      const project = createDiagnosticProject("run_code code='needs value'\n");
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(calls(diagnostics)).toEqual([]);
+    });
+
+    test('通常の文字列はコードとして診断しない', () => {
       const project = createDiagnosticProject("print 'missing-command'\n");
 
       const diagnostics = validateTextDocument(project);
 
       expect(calls(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject(
+    });
+
+    test('型アノテーションのない引数はコードとして診断しない', () => {
+      const project = createDiagnosticProject(
         "run_code code='missing-command'\n",
         '# $code: text\nrun_code() { print "$code" }\n',
       );
 
-      const diagnostics2 = validateTextDocument(project2);
+      const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics2)).toEqual([]);
+      expect(calls(diagnostics)).toEqual([]);
     });
 
     test('許可された特殊値はコードへ変換しない', () => {
@@ -128,24 +148,33 @@ describe('analyzeEmbeddedCode', () => {
       const diagnostics = validateTextDocument(project);
 
       expect(calls(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject("run_code code='missing-command'\n", definition);
-
-      const diagnostics2 = validateTextDocument(project2);
-
-      expect(calls(diagnostics2)).toHaveLength(1);
     });
 
-    test('外側の変数で内容が変わる文字列は保留する', () => {
+    test('許可値以外の文字列をコードとして診断する', () => {
+      const definition =
+        '# $code [code | \'call_original\']: commands\nrun_code() { print "$code" }\n';
+
+      const project = createDiagnosticProject("run_code code='missing-command'\n", definition);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(calls(diagnostics)).toHaveLength(1);
+    });
+
+    test('変数だけからなるコード引数は保留する', () => {
       const project = createDiagnosticProject('run_code code="$commands"\n');
 
       const diagnostics = validateTextDocument(project);
 
       expect(calls(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject('run_code code="missing-command $value"\n');
+    });
 
-      const diagnostics2 = validateTextDocument(project2);
+    test('固定文字列に外側の変数が含まれるコード引数も保留する', () => {
+      const project = createDiagnosticProject('run_code code="missing-command $value"\n');
 
-      expect(calls(diagnostics2)).toEqual([]);
+      const diagnostics = validateTextDocument(project);
+
+      expect(calls(diagnostics)).toEqual([]);
     });
 
     test('引数の型アノテーションの変更で未編集の呼び出しを再評価する', () => {
@@ -153,17 +182,9 @@ describe('analyzeEmbeddedCode', () => {
         "run_code code='missing-command'\n",
         '# $code: text\nrun_code() { print "$code" }\n',
       );
-      fs.writeFileSync(project.definitionFile, definitions);
-      const snapshot = refreshFunctionSnapshot({
-        projectRoot: project.root,
-        documents: [project.textDocument],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
-        environment,
-        previous: project.diagnostics,
-      });
+
+      expect(calls(validateTextDocument(project))).toEqual([]);
+      const next = refreshDefinition(project, definitions);
 
       expect(calls(next.files.get(project.textDocument.uri)?.items ?? [])).toHaveLength(1);
     });
@@ -198,7 +219,7 @@ describe('analyzeEmbeddedCode', () => {
       expect(calls(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
-    test('位置引数とrest引数のコード型を扱う', () => {
+    test('位置引数のコード型を扱う', () => {
       const positional = '# $1 [code]: commands\nrun_code() { print "$1" }\n';
 
       const project = createDiagnosticProject("run_code 'missing-command'\n", positional);
@@ -206,23 +227,27 @@ describe('analyzeEmbeddedCode', () => {
       const diagnostics = validateTextDocument(project);
 
       expect(calls(diagnostics)).toHaveLength(1);
+    });
+
+    test('rest引数の各コードを診断する', () => {
       const rest = '# $@ [code]: commands\nrun_code() { print "$@" }\n';
 
-      const project2 = createDiagnosticProject("run_code 'missing-one' 'missing-two'\n", rest);
+      const project = createDiagnosticProject("run_code 'missing-one' 'missing-two'\n", rest);
 
-      const diagnostics2 = validateTextDocument(project2);
+      const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics2)).toHaveLength(2);
+      expect(calls(diagnostics)).toHaveLength(2);
     });
 
     test('ANSI escapeのコマンド位置を元のescape範囲へ戻す', () => {
-      const source = `${String.raw`run_code code=$'print ok\n\x6dissing-command'`}\n`;
+      const rawCommand = String.raw`\x6dissing-command`;
+      const source = `${String.raw`run_code code=$'print ok\n${rawCommand}'`}\n`;
       const item = calls(validateTextDocument(createDiagnosticProject(source)))[0];
 
       expect(item?.code).toBe('undefined-command');
       expect(item?.range).toEqual({
-        start: { line: 0, character: source.indexOf(String.raw`\x6dissing`) },
-        end: { line: 0, character: source.indexOf(String.raw`\x6dissing`) + 18 },
+        start: { line: 0, character: source.indexOf(rawCommand) },
+        end: { line: 0, character: source.indexOf(rawCommand) + rawCommand.length },
       });
     });
 
@@ -322,17 +347,7 @@ describe('analyzeEmbeddedCode', () => {
       const diagnostics2 = validateTextDocument(project);
 
       expect(calls(diagnostics2)).toEqual([]);
-      fs.writeFileSync(project.definitionFile, definitions);
-      const snapshot = refreshFunctionSnapshot({
-        projectRoot: project.root,
-        documents: [project.textDocument],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
-        environment,
-        previous: project.diagnostics,
-      });
+      const next = refreshDefinition(project, definitions);
 
       expect(calls(next.files.get(project.textDocument.uri)?.items ?? [])).toHaveLength(1);
     });
@@ -358,20 +373,10 @@ describe('analyzeEmbeddedCode', () => {
       const diagnostics2 = validateTextDocument(project);
 
       expect(calls(diagnostics2)).toHaveLength(1);
-      fs.writeFileSync(
-        project.definitionFile,
+      const next = refreshDefinition(
+        project,
         "# $code [code | 'old' | 'new_value']: commands\nrun_code() { print \"$code\" }\n",
       );
-      const snapshot = refreshFunctionSnapshot({
-        projectRoot: project.root,
-        documents: [project.textDocument],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
-        environment,
-        previous: project.diagnostics,
-      });
 
       expect(calls(next.files.get(project.textDocument.uri)?.items ?? [])).toEqual([]);
     });
@@ -413,13 +418,16 @@ describe('analyzeEmbeddedCode', () => {
       const diagnostics = validateTextDocument(project);
 
       expect(calls(diagnostics)).toHaveLength(1);
+    });
+
+    test('展開で位置が不明な位置引数の診断を保留する', () => {
       const positional = '# $2 [code]: commands\nrun_code() { print "$2" }\n';
 
-      const project2 = createDiagnosticProject("run_code $@ 'missing-command'\n", positional);
+      const project = createDiagnosticProject("run_code $@ 'missing-command'\n", positional);
 
-      const diagnostics2 = validateTextDocument(project2);
+      const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics2)).toEqual([]);
+      expect(calls(diagnostics)).toEqual([]);
     });
 
     test('絵文字より後の位置をUTF-16として返す', () => {
@@ -459,20 +467,9 @@ describe('analyzeEmbeddedCode', () => {
       const limits = { maxDepth: 0 };
 
       const project = createDiagnosticProject("run_code code='missing-command'\n");
-      const report = project.diagnostics.files.get(project.textDocument.uri);
-
-      if (!report) {
-        throw new Error('caller report expected');
-      }
-
       const spy = vi.spyOn(Lexer, 'tokenize');
       const items = analyzeEmbeddedCode({
-        project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
-        source: {
-          file: report.source.file,
-          calls: report.source.facts.calls,
-          context: project.diagnostics.context,
-        },
+        ...embeddedAnalysisInput(project),
         limits,
       }).diagnostics;
 
@@ -484,20 +481,9 @@ describe('analyzeEmbeddedCode', () => {
       const limits = { maxText: 4 };
 
       const project = createDiagnosticProject("run_code code='missing-command'\n");
-      const report = project.diagnostics.files.get(project.textDocument.uri);
-
-      if (!report) {
-        throw new Error('caller report expected');
-      }
-
       const spy = vi.spyOn(Lexer, 'tokenize');
       const items = analyzeEmbeddedCode({
-        project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
-        source: {
-          file: report.source.file,
-          calls: report.source.facts.calls,
-          context: project.diagnostics.context,
-        },
+        ...embeddedAnalysisInput(project),
         limits,
       }).diagnostics;
 
@@ -541,19 +527,8 @@ describe('analyzeEmbeddedCode', () => {
         "run_code 'missing-one' 'missing-two'\n",
         '# $@ [code]: commands\nrun_code() { print "$@" }\n',
       );
-      const report = project.diagnostics.files.get(project.textDocument.uri);
-
-      if (!report) {
-        throw new Error('caller report expected');
-      }
-
       const items = analyzeEmbeddedCode({
-        project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
-        source: {
-          file: report.source.file,
-          calls: report.source.facts.calls,
-          context: project.diagnostics.context,
-        },
+        ...embeddedAnalysisInput(project),
         limits: { maxText: 20 },
       }).diagnostics;
 
