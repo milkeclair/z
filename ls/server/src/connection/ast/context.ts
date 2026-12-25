@@ -1,10 +1,11 @@
 import { resolveFunction } from '../../functionResolution/resolve';
+import { suppliedArguments } from '../../functionResolution/suppliedArguments';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { functionCommand } from '../../shellSemantics/functionCommand';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { namedKey } from '../../shellSemantics/namedKey';
-import { addValue, makeSet, takeWhile } from '../../util/collections';
+import { takeWhile } from '../../util/collections';
 import type { FunctionParameter } from '../../zshHydrator';
 import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
 import type { Cursor } from './cursor';
@@ -123,7 +124,7 @@ export function activeArgument(
     return null;
   }
 
-  const current = argumentAt(cursor);
+  const current = command.syntax.arguments.find((word) => inside(word.range, cursor.offset));
   const args = target.info.args;
   const key = current
     ? (namedKey(current) ?? (current.quoteKind === 'none' ? literalWord(current) : null))
@@ -134,22 +135,15 @@ export function activeArgument(
     return { argument: args[named], index: named };
   }
 
-  const supplied = takeWhile(
-    Iterator.from(command.syntax.arguments),
-    (word) => word !== current && word.range.start.offset < cursor.offset,
-  ).reduce(
-    (previous, word) => {
-      const candidate = namedKey(word);
-
-      return candidate &&
-        args.some((argument) => argument.kind === 'named' && argument.name === candidate)
-        ? { ...previous, used: addValue(previous.used, candidate) }
-        : { ...previous, position: previous.position + 1 };
-    },
-    { used: makeSet<string>(), position: 1 },
+  const supplied = suppliedArguments(
+    takeWhile(
+      Iterator.from(command.syntax.arguments),
+      (word) => word !== current && word.range.start.offset < cursor.offset,
+    ),
+    args,
   );
   const positional = args.findIndex(
-    (argument) => argument.kind === 'positional' && argument.position === supplied.position,
+    (argument) => argument.kind === 'positional' && argument.position === supplied.positional + 1,
   );
   const rest =
     positional >= 0 ? positional : args.findIndex((argument) => argument.kind === 'rest');
@@ -157,7 +151,7 @@ export function activeArgument(
     rest >= 0
       ? rest
       : args.findIndex(
-          (argument) => argument.kind === 'named' && !supplied.used.has(argument.name),
+          (argument) => argument.kind === 'named' && !supplied.named.has(argument.name),
         );
 
   return index < 0 ? null : { argument: args[index], index };

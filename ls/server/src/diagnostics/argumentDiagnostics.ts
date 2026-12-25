@@ -1,6 +1,6 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import { suppliedArguments } from '../functionResolution/suppliedArguments';
 import { protocolRange } from '../protocol/range';
-import { namedKey } from '../shellSemantics/namedKey';
 import { documentationOf } from '../zshHydrator';
 import type { FunctionDefinitionNode, SimpleCommandNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
@@ -27,21 +27,14 @@ export function argumentDiagnostics({
     return [];
   }
 
-  const named = new Set(
-    parameters.filter((parameter) => parameter.kind === 'named').map((parameter) => parameter.name),
-  );
-  const suppliedNames = command.syntax.arguments.flatMap((word) => {
-    const key = namedKey(word);
-
-    return key && named.has(key) ? [key] : [];
-  });
-  const present = new Set(suppliedNames);
-  const positional = command.syntax.arguments.length - suppliedNames.length;
+  const supplied = suppliedArguments(command.syntax.arguments, parameters);
 
   const range = protocolRange(mapRange(command.syntax.commandName?.range ?? command.range));
   const missing = parameters.filter(
     (parameter) =>
-      parameter.kind === 'positional' && !parameter.optional && parameter.position > positional,
+      parameter.kind === 'positional' &&
+      !parameter.optional &&
+      parameter.position > supplied.positional,
   );
 
   const positionalDiagnostics: readonly Diagnostics[] = missing.length
@@ -60,7 +53,7 @@ export function argumentDiagnostics({
       ]
     : [];
   const namedDiagnostics = parameters.flatMap((parameter): readonly Diagnostics[] =>
-    parameter.kind === 'named' && !parameter.optional && !present.has(parameter.name)
+    parameter.kind === 'named' && !parameter.optional && !supplied.named.has(parameter.name)
       ? [
           {
             severity: DiagnosticSeverity.Error,
