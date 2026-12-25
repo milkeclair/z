@@ -88,8 +88,8 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
   }
 
   const child = program.document.parsed;
-  return syntaxDiagnostics(child.diagnostics, {
-    controls: collectIgnoreControls(child),
+  return syntaxDiagnostics(child.analysis.diagnostics, {
+    controls: collectIgnoreControls(child.analysis.ast.comments),
     mapRange: (range) => codeRange(program.embedding.positions.root, range),
   });
 }
@@ -173,7 +173,7 @@ function expandArgument(
     complete: complete && !argument.source.unterminated,
     depth: (current.program?.depth ?? 0) + 1,
   };
-  const facts = collectFileFacts(child);
+  const facts = collectFileFacts(child.analysis);
 
   const pending: Pending = {
     file: child,
@@ -228,7 +228,9 @@ export function analyzeEmbeddedCode(
 
     const sourceMap = current.program?.embedding.positions.root;
     const complete = current.program?.complete ?? true;
-    const ignores = sourceMap ? collectIgnoreControls(current.file) : undefined;
+    const ignores = sourceMap
+      ? collectIgnoreControls(current.file.analysis.ast.comments)
+      : undefined;
     const analysis = analyzeCalls(snapshot, current.file, current.calls, current.context, {
       scopes: current.scopes,
       mapRange: sourceMap ? (range) => codeRange(sourceMap, range) : undefined,

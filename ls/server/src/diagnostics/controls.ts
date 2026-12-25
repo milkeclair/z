@@ -1,11 +1,11 @@
-import type { ZshFileHydration } from '../zshHydrator';
 import { directivesOf } from '../zshHydrator';
+import type { CommentNode } from '../zshParser/ast';
 
 export type IgnoreControls = ReadonlyMap<number, ReadonlySet<string>>;
 
 /** 付加済みコメントから制御情報を集める。説明文や例示内の文字列では診断を抑制しない。 */
-export function collectIgnoreControls(file: ZshFileHydration): IgnoreControls {
-  const entries = file.ast.comments.flatMap((comment) =>
+export function collectIgnoreControls(comments: readonly CommentNode[]): IgnoreControls {
+  const entries = comments.flatMap((comment) =>
     directivesOf(comment).flatMap(
       (directive): readonly (readonly [number, ReadonlySet<string>])[] =>
         directive.namespace === 'zls' && directive.command === 'ignore'

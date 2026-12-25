@@ -84,7 +84,7 @@ function suppressed(
   file: ZshFileHydration,
   diagnostics: readonly Diagnostics[],
 ): readonly Diagnostics[] {
-  const controls = collectIgnoreControls(file);
+  const controls = collectIgnoreControls(file.analysis.ast.comments);
 
   return diagnostics.filter(
     (diagnostic) => !ignored(controls, diagnostic.range.start.line, diagnostic.code),
@@ -164,8 +164,8 @@ export function refreshDiagnosticSnapshot({
     [...inputs].map(([uri, input]) => [
       uri,
       previous.files.get(uri)?.file === input.file
-        ? (previous.files.get(uri)?.facts ?? collectFileFacts(input.file))
-        : collectFileFacts(input.file),
+        ? (previous.files.get(uri)?.facts ?? collectFileFacts(input.file.analysis))
+        : collectFileFacts(input.file.analysis),
     ]),
   );
   const projectFacts = [...inputs]

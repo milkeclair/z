@@ -16,14 +16,18 @@ export type AnalysisDiagnostics = {
   readonly documentation: readonly HydrationDiagnostic[];
 };
 
+export type HydratedAnalysis = {
+  readonly ast: FileNode;
+  readonly tokens: readonly Token[];
+  readonly diagnostics: AnalysisDiagnostics;
+};
+
 export type ZshFileHydration = {
   readonly sourceFile: string;
   readonly file: string;
-  readonly ast: FileNode;
-  readonly tokens: readonly Token[];
+  readonly analysis: HydratedAnalysis;
   readonly definitions: readonly FunctionDefinitionNode[];
   readonly query: QueryContext;
-  readonly diagnostics: AnalysisDiagnostics;
 };
 
 export function createZshFileHydration({
@@ -46,14 +50,16 @@ export function createZshFileHydration({
   return {
     sourceFile,
     file,
-    ast,
-    tokens: parsed.tokens,
+    analysis: {
+      ast,
+      tokens: parsed.tokens,
+      diagnostics: {
+        lexer: lexed.diagnostics,
+        parser: parsed.diagnostics,
+        documentation: definitions.flatMap((node) => documentationOf(node)?.diagnostics ?? []),
+      },
+    },
     query: createQueryContext(ast, definitions),
     definitions,
-    diagnostics: {
-      lexer: lexed.diagnostics,
-      parser: parsed.diagnostics,
-      documentation: definitions.flatMap((node) => documentationOf(node)?.diagnostics ?? []),
-    },
   };
 }

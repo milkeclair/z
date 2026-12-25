@@ -126,7 +126,7 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
     words: collectArray(),
     remaining: program.embedding.decoded.literal.text.length * 8,
   };
-  const syntax = foldAst(program.document.parsed.ast, initial, (state, node) => {
+  const syntax = foldAst(program.document.parsed.analysis.ast, initial, (state, node) => {
     const classified = classify(state, node, program, maxSpans);
     const opening =
       'keywords' in node ? node.keywords.open : 'keyword' in node ? node.keyword : null;
@@ -153,7 +153,7 @@ function tokenSpans(program: CodeProgram, syntax: Progress, maxSpans: number): r
   const sortedWords = syntax.words.toSorted(
     (left, right) => left.start.offset - right.start.offset,
   );
-  const result = program.document.parsed.tokens.reduce(
+  const result = program.document.parsed.analysis.tokens.reduce(
     (previous, token) => {
       const covered = loop({ index: previous.wordIndex, end: previous.coveredEnd }, (current) =>
         current.index < sortedWords.length &&

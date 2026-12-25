@@ -8,7 +8,7 @@ function word(argument: string, prefix = 'run ') {
   const content = `${prefix + argument}\n`;
   const file = createZshFileHydration({ sourceFile: 'literal.zsh', file: 'literal.zsh', content });
 
-  return { content, word: findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0] };
+  return { content, word: findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0] };
 }
 
 describe('decodeLiteral', () => {

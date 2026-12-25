@@ -12,7 +12,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -25,7 +25,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -38,7 +38,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -51,7 +51,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toMatchObject([
         {
@@ -68,7 +68,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toMatchObject([
         {
@@ -85,7 +85,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toMatchObject([
         {
@@ -102,7 +102,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -115,7 +115,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -128,7 +128,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -141,7 +141,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -154,7 +154,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
     });
@@ -171,7 +171,7 @@ describe('collectFileFacts', () => {
           file: 'arguments.zsh',
           content: `# $option: value\ngreet() { ${body} }\n`,
         });
-        const facts = collectFileFacts(file);
+        const facts = collectFileFacts(file.analysis);
 
         expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
       }
@@ -181,7 +181,7 @@ describe('collectFileFacts', () => {
         file: 'arguments.zsh',
         content: '# $option: value\ngreet() { print option }\n',
       });
-      const facts = collectFileFacts(file);
+      const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter((item) => item.code === 'unused-argument')).toHaveLength(1);
     });

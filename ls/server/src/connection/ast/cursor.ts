@@ -37,7 +37,7 @@ function previousSyntaxToken(
   );
 
   return loop<TokenSelection, TokenSelection>(
-    { selected, token: tokenAtOffset(file.tokens, selected) },
+    { selected, token: tokenAtOffset(file.analysis.tokens, selected) },
     (current) => {
       const token = current.token;
 
@@ -51,7 +51,7 @@ function previousSyntaxToken(
 
       const selected = token.range.start.offset - 1;
 
-      return again({ selected, token: tokenAtOffset(file.tokens, selected) });
+      return again({ selected, token: tokenAtOffset(file.analysis.tokens, selected) });
     },
   );
 }
@@ -95,7 +95,7 @@ export function cursorAt(
     return null;
   }
 
-  const token = tokenAtOffset(file.tokens, offset);
+  const token = tokenAtOffset(file.analysis.tokens, offset);
   const previous =
     token?.kind !== 'word' ||
     offset >= token.range.end.offset ||

@@ -11,7 +11,7 @@ import {
 } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { DiagnosticSeverity } from '../vscode_type';
-import type { AnalysisDiagnostics, ZshFileHydration } from '../zshHydrator';
+import type { AnalysisDiagnostics, HydratedAnalysis } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
 import type {
   AstNode,
@@ -295,12 +295,12 @@ function argumentUsage(usage: Usage, node: AstNode): Usage {
 }
 
 function collectNodeFacts(
-  file: ZshFileHydration,
+  diagnostics: AnalysisDiagnostics,
   previous: FactsProgress,
   node: AstNode,
   depth: number,
 ): FactsProgress {
-  const scoped = enterFunctionScope(file.diagnostics, previous, node, depth);
+  const scoped = enterFunctionScope(diagnostics, previous, node, depth);
 
   const current = scoped.active.at(-1);
   const declared: FactsProgress =
@@ -323,7 +323,7 @@ function collectNodeFacts(
   };
 }
 
-export function collectFileFacts(file: ZshFileHydration): FileFacts {
+export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   const initial: FactsProgress = {
     calls: collectArray(),
     usages: makeMap(),
@@ -337,14 +337,14 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
     },
   };
 
-  const facts = foldAst(file.ast, initial, (previous, node, depth) => ({
-    state: collectNodeFacts(file, previous, node, depth),
+  const facts = foldAst(analysis.ast, initial, (previous, node, depth) => ({
+    state: collectNodeFacts(analysis.diagnostics, previous, node, depth),
   }));
 
   const base: readonly Diagnostics[] = [
-    ...formatDiagnostics(file),
+    ...formatDiagnostics(analysis),
     ...[...facts.usages.values()].flatMap(unusedArguments),
-    ...syntaxDiagnostics(file.diagnostics),
+    ...syntaxDiagnostics(analysis.diagnostics),
   ];
 
   const sets = facts.declarations;

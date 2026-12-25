@@ -29,7 +29,7 @@ describe('createCodeSourceMap', () => {
         source: undefined,
       };
       const { file, source } = numberRange(0, 4).reduce<Layer>((previous) => {
-        const call = findAll(previous.file.ast, 'simpleCommand').find(
+        const call = findAll(previous.file.analysis.ast, 'simpleCommand').find(
           (command) => command.syntax.commandName?.word.raw === 'run',
         );
 
@@ -56,7 +56,7 @@ describe('createCodeSourceMap', () => {
         throw new Error('source map expected');
       }
 
-      const command = findAll(file.ast, 'simpleCommand')[0];
+      const command = findAll(file.analysis.ast, 'simpleCommand')[0];
       const range = codeRange(source, command.range);
 
       expect(physical.slice(range.start.offset, range.end.offset)).toBe('missing-command');
@@ -84,7 +84,7 @@ describe('codeRanges', () => {
     test('引用の接続部分を色分けの範囲へ含めず、上限で断片数を抑える', () => {
       const content = "run code='gr'e'et'";
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
+      const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
       const decoded = decodeLiteral(word);
 
       if (!decoded) {
@@ -115,7 +115,7 @@ describe('codeOffset', () => {
       for (const raw of ["code=''", "code='"]) {
         const content = `run ${raw}`;
         const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-        const word = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
+        const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
         const decoded = decodeLiteral(word, true);
 
         if (!decoded) {
@@ -136,7 +136,7 @@ describe('codeOffset', () => {
 
       const content = "run code=$'\\x67reet'";
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
+      const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
       const decoded = decodeLiteral(word);
 
       if (!decoded) {

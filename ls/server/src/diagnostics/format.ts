@@ -1,11 +1,11 @@
 import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { DiagnosticSeverity } from '../vscode_type';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { HydratedAnalysis } from '../zshHydrator';
 import type { Diagnostics } from './type';
 
-export function formatDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
-  const text = file.tokens.map((token) => token.value).join('');
+export function formatDiagnostics(analysis: HydratedAnalysis): readonly Diagnostics[] {
+  const text = analysis.tokens.map((token) => token.value).join('');
 
   if (!text) {
     return [];
@@ -15,11 +15,12 @@ export function formatDiagnostics(file: ZshFileHydration): readonly Diagnostics[
     (state, physical, lineIndex) => {
       const line = physical.endsWith('\r') ? physical.slice(0, -1) : physical;
       const tokenIndex = loop(state.tokenIndex, (index) =>
-        index + 1 < file.tokens.length && file.tokens[index].range.end.offset <= state.offset
+        index + 1 < analysis.tokens.length &&
+        analysis.tokens[index].range.end.offset <= state.offset
           ? again(index + 1)
           : done(index),
       );
-      const token = file.tokens[tokenIndex];
+      const token = analysis.tokens[tokenIndex];
       const syntaxSpace =
         token?.kind === 'whitespace' || token?.kind === 'newline' || token?.kind === 'eof';
       const message =
@@ -53,8 +54,8 @@ export function formatDiagnostics(file: ZshFileHydration): readonly Diagnostics[
   }
 
   const position = {
-    line: file.ast.eof.range.start.line,
-    character: file.ast.eof.range.start.character,
+    line: analysis.ast.eof.range.start.line,
+    character: analysis.ast.eof.range.start.character,
   };
 
   return appendItems(scanned.diagnostics, {

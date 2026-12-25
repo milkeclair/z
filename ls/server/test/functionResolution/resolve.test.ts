@@ -14,7 +14,7 @@ describe('resolveFunction', () => {
         content: 'helper() { : }\nprint code\nhelper() { : }\n',
       });
       const targets = projectFileFunctions(outer);
-      const commands = findAll(outer.ast, 'simpleCommand');
+      const commands = findAll(outer.analysis.ast, 'simpleCommand');
       const anchor = commands.find((command) => command.syntax.commandName?.value === 'print')
         ?.syntax.arguments[0];
 
