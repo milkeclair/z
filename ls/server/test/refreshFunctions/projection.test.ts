@@ -1,10 +1,8 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { numberRange } from '../../src/util/numberRange';
 import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
@@ -12,8 +10,7 @@ import { createTemporaryDirectories } from '../support/tempDirectories';
 const temporaryDirectories = createTemporaryDirectories();
 
 function createSnapshotFixture(files: Readonly<Record<string, string>>): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-file-projection-'));
-  temporaryDirectories.track(root);
+  const root = temporaryDirectories.create('z-file-projection-');
 
   for (const [file, content] of Object.entries(files)) {
     fs.writeFileSync(path.join(root, file), content);
@@ -29,16 +26,20 @@ afterEach(() => {
 describe('projectFunctions', () => {
   describe('ファイルごとの関数情報を投影する場合', () => {
     test('変更した関数の説明・引数・位置だけを更新し、未変更の関数情報を共有する', () => {
+      const originalDocs = ['# Old description', '# $1: old argument'];
+      const editedDocs = ['', '# New description', '# $2?: next argument'];
+      const definition = 'helper() { : }';
       const root = createSnapshotFixture({
-        'a.zsh': '# Old description\n# $1: old argument\nhelper() { : }\n',
+        'a.zsh': [...originalDocs, definition, ''].join('\n'),
         'b.zsh': '# Stable description\n# $1: stable argument\nstable() { : }\n',
       });
+
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
       const opened = createShellDocument({
         root,
         file: 'a.zsh',
         version: 1,
-        content: '\n# New description\n# $2?: next argument\nhelper() { : }\n',
+        content: [...editedDocs, definition, ''].join('\n'),
       });
       const next = refreshFunctionSnapshot({
         projectRoot: root,
@@ -51,7 +52,7 @@ describe('projectFunctions', () => {
         args: [{ kind: 'positional', position: 2, description: 'next argument', optional: true }],
         documentation: { description: 'New description' },
       });
-      expect(next.targets.get('helper')?.[0].nameNode.range.start.line).toBe(3);
+      expect(next.targets.get('helper')?.[0].nameNode.range.start.line).toBe(editedDocs.length);
       expect(next.targets.get('helper')?.[0].definition).not.toBe(
         previous.targets.get('helper')?.[0].definition,
       );
@@ -62,7 +63,9 @@ describe('projectFunctions', () => {
         previous.targets.get('stable')?.[0].info.documentation,
       );
       expect(next.targets.get('stable')?.[0]).toBe(previous.targets.get('stable')?.[0]);
-      expect(previous.targets.get('helper')?.[0].nameNode.range.start.line).toBe(2);
+      expect(previous.targets.get('helper')?.[0].nameNode.range.start.line).toBe(
+        originalDocs.length,
+      );
       expect(previous.targets.get('helper')?.[0].info).toMatchObject({
         documentation: { description: 'Old description' },
       });
@@ -205,9 +208,10 @@ describe('projectFunctions', () => {
 
       expect([...renamed.fileProjections.keys()]).not.toContain(oldFile);
       expect(renamed.fileProjections.size).toBe(2);
-      expect(
-        [...renamed.targets.values()].flat().map(({ location }) => location.displayPath),
-      ).toEqual(['b.zsh', 'c.zsh']);
+      expect([...renamed.targets.entries()]).toMatchObject([
+        ['second', [{ location: { displayPath: 'b.zsh' } }]],
+        ['first', [{ location: { displayPath: 'c.zsh' } }]],
+      ]);
       expect(renamed.targets.get('second')?.[0]).toBe(previous.targets.get('second')?.[0]);
       expect(renamed.targets.get('first')?.[0].location.uri).toBe(
         pathToFileURL(path.join(root, 'c.zsh')).href,
@@ -231,31 +235,39 @@ describe('projectFunctions', () => {
 
     test('連続編集でも現在のhydrationだけをキャッシュに保持する', () => {
       const root = createSnapshotFixture({ 'a.zsh': 'helper() { : }\n' });
+      const editCount = 20;
       const initial = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
-      numberRange({ start: 1, end: 21 }).reduce((previous, version) => {
-        const next = refreshFunctionSnapshot({
-          projectRoot: root,
-          previous,
-          changedPaths: [],
-          documents: [
-            createShellDocument({
-              root,
-              file: 'a.zsh',
-              version,
-              content: `# edit ${version}\nhelper() { : }\n`,
-            }),
-          ],
-        });
+      const latest = Array.from({ length: editCount })
+        .keys()
+        .reduce((previous, index) => {
+          const version = index + 1;
+          const next = refreshFunctionSnapshot({
+            projectRoot: root,
+            previous,
+            changedPaths: [],
+            documents: [
+              createShellDocument({
+                root,
+                file: 'a.zsh',
+                version,
+                content: `# edit ${version}\nhelper() { : }\n`,
+              }),
+            ],
+          });
 
-        expect(next.fileProjections.size).toBe(1);
-        expect([...next.fileProjections.keys()]).toEqual([...next.hydrator.files.values()]);
-        expect([...next.fileProjections.keys()]).not.toContain(
-          [...previous.fileProjections.keys()][0],
-        );
-        expect(previous.fileProjections.size).toBe(1);
+          expect(next.fileProjections.size).toBe(1);
+          expect([...next.fileProjections.keys()]).toEqual([...next.hydrator.files.values()]);
+          expect([...next.fileProjections.keys()]).not.toContain(
+            [...previous.fileProjections.keys()][0],
+          );
+          expect(previous.fileProjections.size).toBe(1);
 
-        return next;
-      }, initial);
+          return next;
+        }, initial);
+
+      expect(latest.targets.get('helper')?.[0].info.documentation?.description).toBe(
+        `edit ${editCount}`,
+      );
     });
 
     test('同じ相対パスのroot切替とproject解除で古い投影を解放する', () => {
