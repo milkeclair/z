@@ -2,7 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
-import type { ParserContext, ReadWord } from '../../context';
+import type { CommandReaders, ReadWord } from '../../readers';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
 import { endAt, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
@@ -61,7 +61,7 @@ function readPatterns(
   });
 }
 
-function readCaseArm(state: ParseState, context: ParserContext): NodeResult<CaseArmNode> {
+function readCaseArm(state: ParseState, context: CommandReaders): NodeResult<CaseArmNode> {
   const open = currentToken(state);
   const patterns = readPatterns(
     isOperator(open, 'leftParen') ? advanceState(state) : state,
@@ -108,7 +108,7 @@ function readCaseArm(state: ParseState, context: ParserContext): NodeResult<Case
 
 export function readCaseBody(
   state: ParseState,
-  context: ParserContext,
+  context: CommandReaders,
 ): NodeResult<CompoundContents> {
   const subject = readSubject(state, context.readWord);
   const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.state), 'in').state);

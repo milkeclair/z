@@ -5,7 +5,7 @@ import type { Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
-import type { ReadWord } from '../context';
+import type { ReadWord, RedirectOwner } from '../readers';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
 import { readHereDocumentTokens } from '../state/hereDocuments';
@@ -29,10 +29,19 @@ export function isRedirectStart(state: ParseState): boolean {
   );
 }
 
-export function readPostCommandRedirects(
-  state: ParseState,
-  readWord: ReadWord,
-): RedirectsReadResult {
+export function readPostCommandRedirects({
+  state,
+  readWord,
+  owner,
+}: {
+  readonly state: ParseState;
+  readonly readWord: ReadWord;
+  readonly owner: RedirectOwner;
+}): RedirectsReadResult {
+  if (owner === 'enclosing') {
+    return { state, redirects: [] };
+  }
+
   const initial: { readonly current: ParseState; readonly redirects: Stack<RedirectNode> | null } =
     { current: state, redirects: null };
 

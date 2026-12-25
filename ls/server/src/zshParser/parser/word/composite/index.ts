@@ -9,7 +9,7 @@ import type {
 import { Lexer } from '../../../lexer';
 import { createTextRangeIndex } from '../../../source/textRangeIndex';
 import { type CommentContext, mergeComments } from '../../comment';
-import type { ParseSubstitution } from '../../context';
+import type { ParseSubstitution } from '../../readers';
 import type { ParserDiagnostic } from '../../diagnostic';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState } from '../../state';

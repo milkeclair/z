@@ -4,7 +4,7 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
-import type { ParserContext } from '../../context';
+import type { CommandReaders, RedirectOwner } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
@@ -18,8 +18,8 @@ export function isCompoundStart(token: Token): boolean {
 
 type CompoundInput = {
   readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
 };
 
 export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundCommandNode> {
@@ -66,7 +66,7 @@ export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundC
 /** repeatの回数の直後にdoがなければ、単一コマンド形式として読んだ回数を再利用する。 */
 function readShortRepeatCount(
   state: ParseState,
-  context: ParserContext,
+  context: CommandReaders,
 ): NodeResult<WordNode> | null {
   const header = skipTrivia(advanceState(state));
 
@@ -109,14 +109,16 @@ function listFromCommand(command: CommandNode): ListNode {
 }
 
 function parseShortRepeat(
-  { state, context, readPostBodyRedirects }: CompoundInput,
+  { state, context, redirectOwner }: CompoundInput,
   count: NodeResult<WordNode>,
 ): NodeResult<CompoundCommandNode> {
   const keyword = currentToken(state);
-  const result = context.parseNestedCommand(skipTrivia(count.state), false);
-  const post = readPostBodyRedirects
-    ? readPostCommandRedirects(result.state, context.readWord)
-    : { state: result.state, redirects: [] };
+  const result = context.parseNestedCommand(skipTrivia(count.state), 'enclosing');
+  const post = readPostCommandRedirects({
+    state: result.state,
+    readWord: context.readWord,
+    owner: redirectOwner,
+  });
   const tokens = tokenSlice(post.state, state.index, post.state.index);
 
   const headerRange = rangeFromTokens(tokens, keyword.range);
@@ -140,15 +142,17 @@ function parseShortRepeat(
 }
 
 function parseCompoundWithin(
-  { state, context, readPostBodyRedirects }: CompoundInput,
+  { state, context, redirectOwner }: CompoundInput,
   rule: CompoundRule,
 ): NodeResult<CompoundCommandNode> {
   const open = currentToken(state);
   const contents = rule.read(advanceState(state), context, open);
   const close = takeKeyword(contents.state, rule.close);
-  const post = readPostBodyRedirects
-    ? readPostCommandRedirects(close.state, context.readWord)
-    : { state: close.state, redirects: [] };
+  const post = readPostCommandRedirects({
+    state: close.state,
+    readWord: context.readWord,
+    owner: redirectOwner,
+  });
   const tokens = tokenSlice(post.state, state.index, post.state.index);
 
   const headerRange = rangeFromTokens(tokens, open.range);

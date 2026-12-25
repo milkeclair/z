@@ -2,10 +2,10 @@ import type { FileNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parseCommand } from '../command';
-import type { ParserContext } from '../context';
 import type { ParserDiagnostic } from '../diagnostic';
 import { createEofNode } from '../eof';
 import { parseList } from '../list';
+import type { CommandReaders, ReadCommand } from '../readers';
 import type { ParseOptions } from '../state';
 import { createParseState } from '../state';
 import type { ParseStateOptions } from '../state/types';
@@ -23,10 +23,12 @@ export function parse(tokens: readonly Token[], options: ParseOptions = {}): Par
 
 function parseWithContext(tokens: readonly Token[], options: ParseStateOptions): ParseResult {
   const state = createParseState(tokens, options);
-  const context: ParserContext = {
-    parseNestedList: (nestedState, isEnd) => parseList(nestedState, isEnd, context),
-    parseNestedCommand: (nestedState, readPostBodyRedirects) =>
-      parseCommand({ state: nestedState, readPostBodyRedirects, context }),
+  const readCommand: ReadCommand = (commandState) =>
+    parseCommand({ state: commandState, context, redirectOwner: 'command' });
+  const context: CommandReaders = {
+    parseNestedList: (nestedState, isEnd) => parseList({ state: nestedState, isEnd, readCommand }),
+    parseNestedCommand: (nestedState, redirectOwner) =>
+      parseCommand({ state: nestedState, redirectOwner, context }),
     readWord: (wordState) => readWordNode(wordState, parseWithContext),
   };
   const bodyResult = context.parseNestedList(state, isFileEnd);

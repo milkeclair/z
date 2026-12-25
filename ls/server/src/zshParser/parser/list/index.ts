@@ -3,7 +3,7 @@ import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { ListItemNode, ListNode } from '../../ast';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { listTerminatorType } from '../boundary';
-import type { ParserContext } from '../context';
+import type { ReadCommand } from '../readers';
 import { parseListItem } from '../listItem';
 import type { NodeResult, ParseState } from '../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
@@ -14,15 +14,19 @@ type ListItemsResult = {
   readonly state: ParseState;
 };
 
-export function parseList(
-  state: ParseState,
-  isEnd: ListEnd,
-  context: ParserContext,
-): NodeResult<ListNode> {
+export function parseList({
+  state,
+  isEnd,
+  readCommand,
+}: {
+  readonly state: ParseState;
+  readonly isEnd: ListEnd;
+  readonly readCommand: ReadCommand;
+}): NodeResult<ListNode> {
   const startIndex = state.index;
   const result = parseListItems({
     state,
-    context,
+    readCommand,
     isEnd,
   });
   const tokens = tokenSlice(result.state, startIndex, result.state.index);
@@ -42,11 +46,11 @@ export function parseList(
 
 function parseListItems({
   state,
-  context,
+  readCommand,
   isEnd,
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
+  readonly readCommand: ReadCommand;
   readonly isEnd: ListEnd;
 }): ListItemsResult {
   type Progress = {
@@ -81,7 +85,7 @@ function parseListItems({
       return again({ state: skipTrivia(advanceState(current)), items });
     }
 
-    const item = parseListItem({ state: current, context });
+    const item = parseListItem({ state: current, readCommand });
     const next =
       item.state.index === current.index && !isEnd(currentToken(item.state))
         ? advanceState(item.state)

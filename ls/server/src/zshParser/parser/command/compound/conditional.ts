@@ -2,7 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
-import type { ParserContext } from '../../context';
+import type { CommandReaders } from '../../readers';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken } from '../../state';
 import { endAt, isWord, takeKeyword } from './syntax';
@@ -10,7 +10,7 @@ import type { CompoundContents } from './types';
 
 export function readIfBody(
   state: ParseState,
-  context: ParserContext,
+  context: CommandReaders,
   open: Token,
 ): NodeResult<CompoundContents> {
   const initial: {
@@ -55,7 +55,7 @@ export function readIfBody(
 
 export function readConditionalLoopBody(
   state: ParseState,
-  context: ParserContext,
+  context: CommandReaders,
   kind: 'whileCommand' | 'untilCommand',
 ): NodeResult<CompoundContents> {
   const condition = context.parseNestedList(state, endAt('do', 'done'));

@@ -3,7 +3,7 @@ import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { SublistContinuation, SublistNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
-import type { ParserContext } from '../context';
+import type { ReadCommand } from '../readers';
 import { parsePipeline } from '../pipeline';
 import type { NodeResult, ParseState } from '../state';
 import {
@@ -22,20 +22,20 @@ type SublistRestResult = {
 
 export function parseSublist({
   state,
-  context,
+  readCommand,
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
+  readonly readCommand: ReadCommand;
 }): NodeResult<SublistNode> {
   const startState = skipTrivia(state);
   const startIndex = startState.index;
   const first = parsePipeline({
     state: startState,
-    context,
+    readCommand,
   });
   const rest = readSublistRest({
     state: first.state,
-    context,
+    readCommand,
   });
   const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
 
@@ -55,10 +55,10 @@ export function parseSublist({
 
 function readSublistRest({
   state,
-  context,
+  readCommand,
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
+  readonly readCommand: ReadCommand;
 }): SublistRestResult {
   type Progress = {
     readonly current: ParseState;
@@ -77,7 +77,7 @@ function readSublistRest({
 
     const parsed = parsePipeline({
       state: skipLineContinuingTrivia(advanceState(current)),
-      context,
+      readCommand,
     });
 
     return again({

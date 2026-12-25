@@ -3,7 +3,7 @@ import type { Token } from '../../lexer';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
-import type { ParserContext } from '../context';
+import type { CommandReaders, RedirectOwner } from '../readers';
 import { readPostCommandRedirects } from '../redirect';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
@@ -11,11 +11,11 @@ import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } fro
 export function parseSubshellCommand({
   state,
   context,
-  readPostBodyRedirects,
+  redirectOwner,
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
 }): NodeResult<SubshellCommandNode> {
   const openParen = currentToken(state);
   const startIndex = state.index;
@@ -25,12 +25,11 @@ export function parseSubshellCommand({
 
   if (isOperator(closeToken, 'rightParen')) {
     const nextState = advanceState(closeState);
-    const postBodyRedirects = readPostBodyRedirects
-      ? readPostCommandRedirects(nextState, context.readWord)
-      : {
-          redirects: [],
-          state: nextState,
-        };
+    const postBodyRedirects = readPostCommandRedirects({
+      state: nextState,
+      readWord: context.readWord,
+      owner: redirectOwner,
+    });
     const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
 
     return {

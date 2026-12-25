@@ -5,7 +5,7 @@ import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isCommandBoundary } from '../../boundary';
-import type { ReadWord } from '../../context';
+import type { ReadWord } from '../../readers';
 import { isRedirectStart, readRedirectNode } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import {

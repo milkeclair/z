@@ -3,7 +3,7 @@ import type { Token } from '../../lexer';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
-import type { ParserContext } from '../context';
+import type { CommandReaders, RedirectOwner } from '../readers';
 import { readPostCommandRedirects } from '../redirect';
 import type { NodeResult, ParseState } from '../state';
 import {
@@ -19,11 +19,11 @@ import { skipCommandTerm } from './term';
 export function parseGroupCommand({
   state,
   context,
-  readPostBodyRedirects,
+  redirectOwner,
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
 }): NodeResult<GroupCommandNode> {
   const openBrace = currentToken(state);
   const startIndex = state.index;
@@ -36,14 +36,13 @@ export function parseGroupCommand({
     const always = readAlwaysClause({
       state: nextState,
       context,
-      readPostBodyRedirects,
+      redirectOwner,
     });
-    const postBodyRedirects = readPostBodyRedirects
-      ? readPostCommandRedirects(always.state, context.readWord)
-      : {
-          redirects: [],
-          state: always.state,
-        };
+    const postBodyRedirects = readPostCommandRedirects({
+      state: always.state,
+      readWord: context.readWord,
+      owner: redirectOwner,
+    });
     const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
 
     return {
@@ -90,11 +89,11 @@ function isGroupEnd(token: Token): boolean {
 function readAlwaysClause({
   state,
   context,
-  readPostBodyRedirects,
+  redirectOwner,
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
 }): NodeResult<AlwaysClauseNode | null> {
   const current = skipInlineTrivia(state);
   const token = currentToken(current);
@@ -114,7 +113,7 @@ function readAlwaysClause({
         state,
       };
     } else {
-      const body = context.parseNestedCommand(bodyState, readPostBodyRedirects);
+      const body = context.parseNestedCommand(bodyState, redirectOwner);
 
       if (body.node.kind !== 'groupCommand' && body.node.kind !== 'unknown') {
         throw new Error('Expected group or partial unknown for always body');

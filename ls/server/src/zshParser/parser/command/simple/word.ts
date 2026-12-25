@@ -1,7 +1,7 @@
 import { pushStack } from '../../../../util/stack';
 import type { CommandNameNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
-import type { ReadWord } from '../../context';
+import type { ReadWord } from '../../readers';
 import { createAssignNodeFromWord } from './assign';
 import { precommandModifierType, readPrecommandModifierNode } from './modifier';
 import type { SimpleCommandAccumulator } from './types';

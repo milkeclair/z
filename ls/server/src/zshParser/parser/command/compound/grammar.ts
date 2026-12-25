@@ -1,5 +1,5 @@
 import type { Token } from '../../../lexer';
-import type { ParserContext } from '../../context';
+import type { CommandReaders } from '../../readers';
 import type { NodeResult, ParseState } from '../../state';
 import { readCaseBody } from './case';
 import { readConditionalLoopBody, readIfBody } from './conditional';
@@ -11,7 +11,7 @@ export type CompoundRule = {
   readonly close: 'fi' | 'esac' | 'end' | 'done';
   readonly read: (
     state: ParseState,
-    context: ParserContext,
+    context: CommandReaders,
     open: Token,
   ) => NodeResult<CompoundContents>;
 };

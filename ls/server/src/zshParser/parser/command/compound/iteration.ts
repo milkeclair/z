@@ -6,7 +6,7 @@ import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
-import type { ParserContext, ReadWord } from '../../context';
+import type { CommandReaders, ReadWord } from '../../readers';
 import type { NodeResult, ParseState } from '../../state';
 import {
   addDiagnostic,
@@ -203,7 +203,7 @@ function readVariableHeader(
 
 export function readIterationBody(
   state: ParseState,
-  context: ParserContext,
+  context: CommandReaders,
   syntax: 'for' | 'select' | 'foreach' | 'repeat',
   closeWord: string,
 ): NodeResult<CompoundContents> {

@@ -2,7 +2,7 @@ import { appendItems, collectArray, numberRange } from '../../../../../util/coll
 import { again, done, loop } from '../../../../../util/loop';
 import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
 import type { Token } from '../../../../lexer';
-import type { ReadWord } from '../../../context';
+import type { ReadWord } from '../../../readers';
 import { createOptionNodeFromToken } from '../../../option';
 import type { NodeResult, ParseState } from '../../../state';
 import { advanceState, currentToken, skipInlineTrivia } from '../../../state';

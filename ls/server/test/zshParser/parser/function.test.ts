@@ -198,6 +198,32 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('関数本体のsubshellの後続redirectは外側の関数が所有する', () => {
+      const command = commandFromItem(parse('f() ( : ) > out\n').ast.body.items[0]);
+
+      expect(command).toMatchObject({
+        syntax: {
+          body: { kind: 'subshellCommand', postBodyRedirects: [] },
+          postBodyRedirects: [{ operator: '>', target: { raw: 'out' } }],
+        },
+      });
+    });
+
+    test('関数本体のalways節も外側の関数に後続redirectを残す', () => {
+      const command = commandFromItem(parse('f() { : } always { : } > out\n').ast.body.items[0]);
+
+      expect(command).toMatchObject({
+        syntax: {
+          body: {
+            kind: 'groupCommand',
+            postBodyRedirects: [],
+            always: { body: { kind: 'groupCommand', postBodyRedirects: [] } },
+          },
+          postBodyRedirects: [{ operator: '>', target: { raw: 'out' } }],
+        },
+      });
+    });
+
     test('改行後のredirectは関数定義のpostBodyRedirectsに入れない', () => {
       const result = parse('foo() { echo hi }\n> out\n');
       const command = commandFromItem(result.ast.body.items[0]);

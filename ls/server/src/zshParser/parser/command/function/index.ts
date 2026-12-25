@@ -1,14 +1,9 @@
-import type {
-  CommandNode,
-  FunctionBodyNode,
-  FunctionDefinitionNode,
-  UnknownNode,
-} from '../../../ast';
+import type { FunctionBodyNode, FunctionDefinitionNode, UnknownNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
-import type { ReadWord } from '../../context';
+import type { ReadCommand, ReadWord } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, currentToken, skipTrivia, tokenSlice } from '../../state';
@@ -16,8 +11,6 @@ import { skipCommandTerm } from '../term';
 import { isFunctionDefinitionStart } from './detect';
 import { createLeadingDocBlock } from './docBlock';
 import { readFunctionHeader } from './header';
-
-type ParseCommand = (state: ParseState) => NodeResult<CommandNode>;
 
 export { isFunctionDefinitionStart };
 
@@ -27,7 +20,7 @@ export function parseFunctionDefinition({
   readWord,
 }: {
   readonly state: ParseState;
-  readonly parseBodyCommand: ParseCommand;
+  readonly parseBodyCommand: ReadCommand;
   readonly readWord: ReadWord;
 }): NodeResult<FunctionDefinitionNode> {
   const startState = skipTrivia(state);
@@ -37,7 +30,11 @@ export function parseFunctionDefinition({
     state: skipCommandTerm(headerResult.state),
     parseBodyCommand,
   });
-  const postBodyRedirects = readPostCommandRedirects(body.state, readWord);
+  const postBodyRedirects = readPostCommandRedirects({
+    state: body.state,
+    readWord,
+    owner: 'command',
+  });
 
   const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
   const functionRange = enclosingRange(rangeFromTokens(tokens, body.node.range), [
@@ -71,7 +68,7 @@ function readFunctionBody({
   parseBodyCommand,
 }: {
   readonly state: ParseState;
-  readonly parseBodyCommand: ParseCommand;
+  readonly parseBodyCommand: ReadCommand;
 }): NodeResult<FunctionBodyNode> {
   const current = skipTrivia(state);
   const token = currentToken(current);

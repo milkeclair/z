@@ -1,7 +1,7 @@
 import type { CommandNode } from '../../ast';
 import { isOperator } from '../../token';
 import { isCommandBoundary } from '../boundary';
-import type { ParserContext } from '../context';
+import type { CommandReaders, RedirectOwner } from '../readers';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, currentToken, skipTrivia } from '../state';
 import { enterNesting } from '../state/nesting';
@@ -15,8 +15,8 @@ import { createUnknownCommand } from './unknown';
 
 export function parseCommand(input: {
   readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects?: boolean;
+  readonly context: CommandReaders;
+  readonly redirectOwner?: RedirectOwner;
 }): NodeResult<CommandNode> {
   const state = skipTrivia(input.state);
   const nesting = enterNesting(state.nesting);
@@ -49,11 +49,11 @@ export function parseCommand(input: {
 function parseCommandInside({
   state,
   context,
-  readPostBodyRedirects = true,
+  redirectOwner = 'command',
 }: {
   readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects?: boolean;
+  readonly context: CommandReaders;
+  readonly redirectOwner?: RedirectOwner;
 }): NodeResult<CommandNode> {
   const current = skipTrivia(state);
   const token = currentToken(current);
@@ -69,27 +69,27 @@ function parseCommandInside({
   } else if (isFunctionDefinitionStart(current)) {
     return parseFunctionDefinition({
       state: current,
-      parseBodyCommand: (bodyState) => context.parseNestedCommand(bodyState, false),
+      parseBodyCommand: (bodyState) => context.parseNestedCommand(bodyState, 'enclosing'),
       readWord: context.readWord,
     });
   } else if (isOperator(token, 'leftBrace')) {
     return parseGroupCommand({
       state: current,
       context,
-      readPostBodyRedirects,
+      redirectOwner,
     });
   } else if (isOperator(token, 'leftParen')) {
     return parseSubshellCommand({
       state: current,
       context,
-      readPostBodyRedirects,
+      redirectOwner,
     });
   } else if (isCompoundStart(token)) {
-    return parseCompoundCommand({ state: current, context, readPostBodyRedirects });
+    return parseCompoundCommand({ state: current, context, redirectOwner });
   } else {
     const opaqueCommand = parseOpaqueCommandIfStart({
       state: current,
-      readPostBodyRedirects,
+      redirectOwner,
       readWord: context.readWord,
     });
 

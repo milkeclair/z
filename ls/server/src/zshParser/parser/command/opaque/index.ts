@@ -5,18 +5,18 @@ import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
-import type { ReadWord } from '../../context';
+import type { ReadWord, RedirectOwner } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, tokenSlice } from '../../state';
 
 export function parseOpaqueCommandIfStart({
   state,
-  readPostBodyRedirects,
+  redirectOwner,
   readWord,
 }: {
   readonly state: ParseState;
-  readonly readPostBodyRedirects: boolean;
+  readonly redirectOwner: RedirectOwner;
   readonly readWord: ReadWord;
 }): NodeResult<OpaqueCommandNode> | null {
   const open = currentToken(state);
@@ -46,8 +46,8 @@ export function parseOpaqueCommandIfStart({
         }
       : advanceState(state, endIndex - state.index + 1);
   const post =
-    endIndex !== null && readPostBodyRedirects
-      ? readPostCommandRedirects(next, readWord)
+    endIndex !== null
+      ? readPostCommandRedirects({ state: next, readWord, owner: redirectOwner })
       : { state: next, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
 
