@@ -12,8 +12,9 @@ import type {
   RedirectNode,
 } from '../ast';
 import type { SourceRange } from '../source/location';
-import { type ChildCursor, syntaxChildCursor } from './children';
+import type { ChildCursor } from './children';
 import { findAll } from './findAll';
+import { PositionChildren } from './positionChildren';
 
 type DocContext = {
   readonly docBlock: DocBlockNode;
@@ -23,6 +24,7 @@ type DocContext = {
 export type QueryContext = {
   readonly file: FileNode;
   readonly documentationByOffset: ReadonlyMap<number, DocContext>;
+  readonly positions: ReturnType<typeof PositionChildren.index>;
 };
 
 export function createQueryContext(
@@ -47,7 +49,11 @@ export function createQueryContext(
           ]);
         });
 
-  return { file, documentationByOffset: new Map(entries) };
+  return {
+    file,
+    documentationByOffset: new Map(entries),
+    positions: PositionChildren.index(file),
+  };
 }
 
 function commentAt(comments: readonly CommentNode[], offset: number): CommentNode | null {
@@ -243,7 +249,17 @@ function betterPosition(candidate: PositionRank, best: PositionRank): boolean {
   return width < previousWidth || (width === previousWidth && candidate.depth > best.depth);
 }
 
-function childPositionFrame(parent: PositionFrame, node: AstNode, offset: number): PositionFrame {
+function childPositionFrame({
+  parent,
+  node,
+  offset,
+  children,
+}: {
+  readonly parent: PositionFrame;
+  readonly node: AstNode;
+  readonly offset: number;
+  readonly children: ChildCursor | null;
+}): PositionFrame {
   const score = positionScore(node, offset);
   const inherited =
     !score.owned &&
@@ -252,7 +268,7 @@ function childPositionFrame(parent: PositionFrame, node: AstNode, offset: number
     score.end === parent.rank.score.end;
   const child: PositionFrame = {
     node: node,
-    children: syntaxChildCursor(node),
+    children,
     parent,
     rank: {
       depth: parent.rank.depth + 1,
@@ -263,10 +279,11 @@ function childPositionFrame(parent: PositionFrame, node: AstNode, offset: number
   return child;
 }
 
-function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
+function closestSyntaxFrame(query: QueryContext, offset: number): PositionFrame {
+  const { file, positions } = query;
   const first: PositionFrame = {
     node: file,
-    children: syntaxChildCursor(file),
+    children: PositionChildren.at({ index: positions, node: file, offset }),
     parent: null,
     rank: { depth: 0, score: positionScore(file, offset) },
   };
@@ -298,7 +315,12 @@ function closestSyntaxFrame(file: FileNode, offset: number): PositionFrame {
       return again({ ...progress, stack: remaining });
     }
 
-    const child = childPositionFrame(parent, candidate.node, offset);
+    const child = childPositionFrame({
+      parent,
+      node: candidate.node,
+      offset,
+      children: PositionChildren.at({ index: positions, node: candidate.node, offset }),
+    });
 
     return again({
       stack: pushStack(child, remaining),
@@ -352,7 +374,7 @@ export function locate(query: QueryContext, offset: number): AstLocation | null 
     return null;
   }
 
-  const frame = closestSyntaxFrame(file, offset);
+  const frame = closestSyntaxFrame(query, offset);
 
   return { kind: 'syntax', node: frame.node, path: syntaxPath(frame) };
 }
