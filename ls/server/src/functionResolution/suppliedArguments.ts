@@ -15,8 +15,18 @@ export function suppliedArguments(
   const named = new Set(
     parameters.filter((parameter) => parameter.kind === 'named').map((parameter) => parameter.name),
   );
-  const keys = Array.from(words, namedKey);
-  const supplied = keys.filter((key): key is string => key !== null && named.has(key));
+  const supplied = new Set<string>();
+  const positional = Iterator.from(words).reduce((count, word) => {
+    const key = namedKey(word);
 
-  return { named: new Set(supplied), positional: keys.length - supplied.length };
+    if (key !== null && named.has(key)) {
+      supplied.add(key);
+
+      return count;
+    }
+
+    return count + 1;
+  }, 0);
+
+  return { named: supplied, positional };
 }

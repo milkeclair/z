@@ -12,6 +12,6 @@ export type LookupScopes = {
 };
 
 export type LookupLocation = LookupScopes & {
-  readonly sourceFile: string;
+  readonly uri: string;
   readonly offset: number;
 };

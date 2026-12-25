@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import { literalWord } from '../shellSemantics/literalWord';
 import type { ZshFileHydration } from '../zshHydrator';
@@ -71,6 +72,7 @@ export function createDefinitionResolver({
     definitions: localDefinitions(files, scope.file),
   }));
   const origin = scopes.at(-1);
+  const uri = pathToFileURL((origin?.file ?? file).sourceFile).href;
 
   return (name, offset) => {
     const direct = localDefinition(local, name, offset);
@@ -91,7 +93,7 @@ export function createDefinitionResolver({
       projectTargets: targets,
       name,
       location: {
-        sourceFile: (origin?.file ?? file).sourceFile,
+        uri,
         offset: origin?.offset ?? offset,
       },
     })?.definition;

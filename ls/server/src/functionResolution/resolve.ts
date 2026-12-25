@@ -1,4 +1,3 @@
-import { pathToFileURL } from 'node:url';
 import type { FunctionTarget, FunctionTargets } from '../refreshFunctions/target';
 import { again, done, loop } from '../util/loop';
 import type { FunctionScope, LookupLocation } from './scope';
@@ -48,10 +47,17 @@ export function resolveFunction({
       }
 
       const candidates = projectTargets.get(name) ?? [];
-      const uri = pathToFileURL(location.sourceFile).href;
-      const local = candidates.filter((candidate) => candidate.location.uri === uri);
-
-      return done(closest(local, current.offset) ?? candidates[0] ?? null);
+      const nearest = candidates.findLast(
+        (candidate) =>
+          candidate.location.uri === location.uri &&
+          candidate.nameNode.range.start.offset <= current.offset,
+      );
+      return done(
+        nearest ??
+          candidates.find((candidate) => candidate.location.uri === location.uri) ??
+          candidates[0] ??
+          null,
+      );
     },
   );
 }

@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { cursorAt } from '../../../src/connection/ast/cursor';
@@ -31,7 +32,7 @@ describe('lookupLocation', () => {
       const location = lookupLocation(cursor);
 
       expect(location.offset).toBe(2);
-      expect(location.sourceFile).toBe(cursor.file.sourceFile);
+      expect(location.uri).toBe(pathToFileURL(cursor.file.sourceFile).href);
       expect(location.scope).toBe(cursor.program?.scope);
       expect(location.documentTargets).toBe(cursor.documentTargets);
     });

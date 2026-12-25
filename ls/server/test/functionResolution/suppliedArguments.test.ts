@@ -40,5 +40,18 @@ describe('suppliedArguments', () => {
         positional: 0,
       });
     });
+
+    test('一度だけ走査できる引数列でも重複した名前付き引数を正しく数える', () => {
+      const command = simpleCommandFromItem(
+        parse('helper option=one text option=two').ast.body.items[0],
+      );
+      const words = command.syntax.arguments.values();
+
+      expect(suppliedArguments(words, parameters)).toEqual({
+        named: new Set(['option']),
+        positional: 1,
+      });
+      expect(words.next().done).toBe(true);
+    });
   });
 });

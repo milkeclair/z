@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { resolveFunction } from '../../src/functionResolution/resolve';
 import { projectFileFunctions } from '../../src/refreshFunctions/projection';
@@ -31,7 +32,7 @@ describe('resolveFunction', () => {
         projectTargets: targets,
         name: 'helper',
         location: {
-          sourceFile,
+          uri: pathToFileURL(sourceFile).href,
           offset: 100,
           scope: {
             targets: new Map(),
