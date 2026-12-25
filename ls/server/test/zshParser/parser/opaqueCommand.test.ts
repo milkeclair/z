@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { commandFromItem, parse } from './helper';
 
 describe('Parser.parse', () => {
-  describe('条件式と算術式を解析する場合', () => {
+  describe('条件式の終端記号と文字クラスを識別する場合', () => {
     test('置換内部の]]で外側の条件を閉じない', () => {
       const source = '[[ $( [[ -n x ]] && print x ) == x ]]';
       const result = parse(`${source} && print yes`);
@@ -31,7 +31,9 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
 
+  describe('条件コマンドの範囲と診断を取得する場合', () => {
     test('条件コマンドはunknown診断にせずopaqueCommandとして読む', () => {
       const result = parse('[[ -n $value ]] && echo ok\n');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
@@ -43,21 +45,6 @@ describe('Parser.parse', () => {
         outerSyntax: {
           raw: '[[ -n $value ]]',
           delimiters: { close: { start: { offset: 13 } } },
-        },
-      });
-    });
-
-    test('算術コマンドはunknown診断にせずopaqueCommandとして読む', () => {
-      const result = parse('(( count++ ))\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(command).toMatchObject({
-        kind: 'opaqueCommand',
-        syntax: 'arithmetic',
-        outerSyntax: {
-          raw: '(( count++ ))',
-          delimiters: { close: { start: { offset: 11 } } },
         },
       });
     });
@@ -78,6 +65,37 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('条件コマンドの終端がない場合は専用diagnosticを返す', () => {
+      const result = parse('[[ -n $value\n');
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(result.diagnostics).toMatchObject([{ kind: 'missingConditionEnd' }]);
+      expect(command).toMatchObject({
+        kind: 'opaqueCommand',
+        syntax: 'condition',
+        outerSyntax: {
+          delimiters: { close: null },
+        },
+      });
+    });
+  });
+
+  describe('算術コマンドを解析する場合', () => {
+    test('算術コマンドはunknown診断にせずopaqueCommandとして読む', () => {
+      const result = parse('(( count++ ))\n');
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(command).toMatchObject({
+        kind: 'opaqueCommand',
+        syntax: 'arithmetic',
+        outerSyntax: {
+          raw: '(( count++ ))',
+          delimiters: { close: { start: { offset: 11 } } },
+        },
+      });
+    });
+
     test('算術コマンドは改行を含んで終端まで読む', () => {
       const result = parse('(( 1 +\n  2 ))\n');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
@@ -90,20 +108,6 @@ describe('Parser.parse', () => {
         outerSyntax: {
           raw: '(( 1 +\n  2 ))',
           delimiters: { close: { start: { offset: 11 } } },
-        },
-      });
-    });
-
-    test('条件コマンドの終端がない場合は専用diagnosticを返す', () => {
-      const result = parse('[[ -n $value\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(result.diagnostics).toMatchObject([{ kind: 'missingConditionEnd' }]);
-      expect(command).toMatchObject({
-        kind: 'opaqueCommand',
-        syntax: 'condition',
-        outerSyntax: {
-          delimiters: { close: null },
         },
       });
     });
