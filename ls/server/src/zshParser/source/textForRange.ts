@@ -1,10 +1,17 @@
-import { takeWhile } from '../../util/collections';
+import { numberRange, takeWhile } from '../../util/collections';
+import { lowerBound } from '../../util/search';
 import type { Token } from '../token';
 import type { SourceRange } from './location';
 
+/** 原文順に並んだ字句列の、指定範囲に重なる部分だけを復元する。 */
 export function textForRange(tokens: readonly Token[], range: SourceRange): string {
+  const first = lowerBound(
+    tokens.length,
+    (index) => tokens[index].range.end.offset <= range.start.offset,
+  );
+
   return takeWhile(
-    Iterator.from(tokens).filter((token) => token.range.end.offset > range.start.offset),
+    numberRange(first, tokens.length).map((index) => tokens[index]),
     (token) => token.range.start.offset < range.end.offset,
   )
     .map((token) =>
