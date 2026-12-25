@@ -22,8 +22,10 @@ function rebuildPipeline(node: PipelineNode, mapChild: ChildMapper): PipelineNod
 function rebuildAssignment(node: AssignNode, mapChild: ChildMapper): AssignNode {
   return {
     ...node,
-    name: mapChild.node(node.name),
-    subscript: mapChild.optional(node.subscript),
+    target: {
+      name: mapChild.node(node.target.name),
+      subscript: mapChild.optional(node.target.subscript),
+    },
     value: mapChild.optional(node.value),
   };
 }

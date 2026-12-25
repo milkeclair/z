@@ -29,6 +29,10 @@ describe('aliasSource', () => {
       expect(sourceOf('z.arg.named option "$@" && local value=$REPLY')).toBe('option');
     });
 
+    test('添字付きの代入は変数全体の引数の別名とみなさない', () => {
+      expect(sourceOf('local value[1]=$1')).toBeNull();
+    });
+
     test('別コマンドを経たREPLYや追記代入は引数の別名とみなさない', () => {
       expect(sourceOf('z.arg.named option "$@"; local value=$REPLY')).toBeNull();
       expect(sourceOf('local value+=$1')).toBeNull();

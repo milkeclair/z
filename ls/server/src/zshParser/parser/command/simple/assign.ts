@@ -31,8 +31,7 @@ export function createAssignNodeFromWord(word: WordNode): AssignNode | null {
     return {
       kind: 'assign',
       range: word.range,
-      name,
-      subscript,
+      target: { name, subscript },
       operator: parts.operator,
       value,
     };

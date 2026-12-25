@@ -84,12 +84,15 @@ describe('Parser.parse', () => {
         declaration: {
           assignments: [
             {
-              name: {
-                value: 'somevar',
-                range: {
-                  start: { offset: 6, line: 0, character: 6 },
-                  end: { offset: 13, line: 0, character: 13 },
+              target: {
+                name: {
+                  value: 'somevar',
+                  range: {
+                    start: { offset: 6, line: 0, character: 6 },
+                    end: { offset: 13, line: 0, character: 13 },
+                  },
                 },
+                subscript: null,
               },
               value: {
                 range: {
@@ -125,7 +128,7 @@ describe('Parser.parse', () => {
       const assignment = command.semantic.declaration.assignments[0];
 
       expect(
-        tokensInRange(result.tokens, assignment.name.range).map((token) => token.value),
+        tokensInRange(result.tokens, assignment.target.name.range).map((token) => token.value),
       ).toEqual(['somevar=$other']);
       expect(
         tokensInRange(result.tokens, assignment.value?.range ?? assignment.range).map(
@@ -259,7 +262,7 @@ describe('Parser.parse', () => {
         declaration: {
           assignments: [
             {
-              name: { value: 'arr' },
+              target: { name: { value: 'arr' } },
               operator: '=',
               value: {
                 value: {
@@ -268,7 +271,7 @@ describe('Parser.parse', () => {
               },
             },
             {
-              name: { value: 'empty' },
+              target: { name: { value: 'empty' } },
               operator: '=',
               value: {
                 value: {
@@ -277,7 +280,7 @@ describe('Parser.parse', () => {
               },
             },
             {
-              name: { value: 'name' },
+              target: { name: { value: 'name' } },
               operator: '+=',
               value: {
                 value: {
@@ -317,7 +320,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.prefixAssignments).toMatchObject([
         {
-          name: { value: 'args' },
+          target: { name: { value: 'args' } },
           value: {
             value: {
               raw: '($@)',
@@ -339,8 +342,7 @@ describe('Parser.parse', () => {
       expect(first.syntax.commandName).toBeNull();
       expect(first.syntax.prefixAssignments).toMatchObject([
         {
-          name: { value: 'hash' },
-          subscript: { raw: 'name' },
+          target: { name: { value: 'hash' }, subscript: { raw: 'name' } },
           operator: '=',
           value: {
             value: {
@@ -352,8 +354,7 @@ describe('Parser.parse', () => {
       expect(second.syntax.commandName).toBeNull();
       expect(second.syntax.prefixAssignments).toMatchObject([
         {
-          name: { value: 'z_completion_docs' },
-          subscript: { raw: 'z.example' },
+          target: { name: { value: 'z_completion_docs' }, subscript: { raw: 'z.example' } },
           operator: '=',
           value: {
             value: {
@@ -407,7 +408,7 @@ describe('Parser.parse', () => {
         declaration: {
           assignments: [
             {
-              name: { value: 'z_root' },
+              target: { name: { value: 'z_root' } },
               value: {
                 value: {
                   raw: `\${Z_ROOT:-\${\${(%):-%N}:A:h}}`,
@@ -436,7 +437,7 @@ describe('Parser.parse', () => {
         declaration: {
           assignments: [
             {
-              name: { value: 'line_count' },
+              target: { name: { value: 'line_count' } },
               value: {
                 value: {
                   raw: `\${#lines[@]}`,
@@ -448,7 +449,7 @@ describe('Parser.parse', () => {
       });
       expect(secondCommand.syntax.prefixAssignments).toMatchObject([
         {
-          name: { value: 'str' },
+          target: { name: { value: 'str' } },
           value: {
             value: {
               raw: `\${str##[[:space:]]##}`,

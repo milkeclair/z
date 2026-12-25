@@ -23,7 +23,7 @@ describe('Parser.parse', () => {
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       expect(command.syntax).toMatchObject({
-        prefixAssignments: [{ name: { value: 'MODE' } }],
+        prefixAssignments: [{ target: { name: { value: 'MODE' } } }],
         precommandModifiers: [{ type: 'builtin' }],
         commandName: { value: 'source' },
         arguments: [{ raw: './script.zsh' }],
@@ -64,9 +64,7 @@ describe('Parser.parse', () => {
           assignments: [
             {
               kind: 'assign',
-              name: {
-                value: 'somevar',
-              },
+              target: { name: { value: 'somevar' } },
               value: {
                 value: {
                   raw: '$other',

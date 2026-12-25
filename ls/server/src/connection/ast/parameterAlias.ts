@@ -67,7 +67,7 @@ function commandArgument({
     (command.syntax.commandName ? [] : command.syntax.prefixAssignments);
   const assignment = assignments.findLast(
     (candidate) =>
-      candidate.name.value === context.name && candidate.range.start.offset < context.offset,
+      candidate.target.name.value === context.name && candidate.range.start.offset < context.offset,
   );
 
   if (!assignment) {

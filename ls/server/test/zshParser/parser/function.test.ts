@@ -159,7 +159,7 @@ describe('Parser.parse', () => {
                         syntax: {
                           prefixAssignments: [
                             {
-                              name: { value: 'values' },
+                              target: { name: { value: 'values' } },
                               value: {
                                 value: {
                                   raw: '()',

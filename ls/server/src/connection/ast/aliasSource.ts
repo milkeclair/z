@@ -66,14 +66,14 @@ function namedReply(command: SimpleCommandNode, sublist: SublistNode | undefined
 }
 
 type AliasSource = {
-  readonly assignment: Pick<AssignNode, 'operator' | 'subscript' | 'value'>;
+  readonly assignment: Pick<AssignNode, 'operator' | 'target' | 'value'>;
   readonly command: SimpleCommandNode;
   readonly sublist?: SublistNode;
 };
 
 /** 単純な代入で参照される引数名を識別する。変数や式の実行は行わない。 */
 export function aliasSource({ assignment, command, sublist }: AliasSource): string | null {
-  if (assignment.operator !== '=' || assignment.subscript || !assignment.value) {
+  if (assignment.operator !== '=' || assignment.target.subscript || !assignment.value) {
     return null;
   }
 
