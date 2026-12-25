@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { setImmediate, setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
@@ -177,7 +178,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.latest' }]);
 
         late.resolve([{ zPath: second }]);
-        await new Promise<void>((resolve) => setImmediate(resolve));
+        await setImmediate();
 
         expect(await client.items(uri)).toMatchObject([{ label: 'z.latest' }]);
       } finally {
@@ -368,7 +369,9 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         });
 
         expect(await client.items(uri, 3)).toMatchObject([{ label: 'greet' }]);
-        await new Promise((resolve) => setTimeout(resolve, 650));
+        const refreshObservationMs = 650;
+
+        await setTimeout(refreshObservationMs);
 
         expect(client.registrations).toEqual([]);
         expect(client.refreshRequests).toEqual([]);
