@@ -14,10 +14,6 @@
     ],
     "modules": {
       "boundaries": {
-        "server/src/zshParser/lexer/tokenize": {
-          "kind": "unit",
-          "why": "字句状態と個別readerを集約し、トークン列の生成を一つの入口にするため。"
-        },
         "server/src/zshParser/lexer/tokenize/context": {
           "why": "字句スコープの入れ子・直前トークン・ヒアドキュメントの待機状態を一緒に管理し、原文を読む個別readerと、読取り結果に応じた状態遷移を分離するため。"
         },
@@ -74,7 +70,8 @@
           "why": "ファイルのhydration結果から定義と文書情報の索引を構築し、文書編集時にプロジェクト・未保存文書の索引を一貫して更新するため。"
         },
         "server/src/connection": {
-          "why": "補完・hover・定義・署名・semantic tokensの要求を内部の解析結果からLSP応答へ変換し、接続の初期化・通知・状態管理とは独立させるため。"
+          "entry": ["zCompletion", "zDefinition", "zHover", "zSemanticTokens", "zSignatureHelp"],
+          "why": "サーバーのLSP要求登録は補完・定義・hover・色分け・署名の各応答構築を直接呼び、解析済みASTの参照・座標変換をそれぞれの実装が所有する。接続状態やVSCode以外の利用者に内部処理を公開しない。"
         },
         "server/src/diagnostics": {
           "why": "ASTに基づくファイルの事実・シェル宣言・コマンドと引数の契約・制御コメントの診断を計算し、文書版に応じた結果の管理とLSP要求の処理を独立させるため。"
