@@ -13,7 +13,7 @@ export function readPipelineTiming(state: ParseState): PipelineTimingResult {
   const current = skipTrivia(state);
   const token = currentToken(current);
 
-  if (token.kind === 'word' && !token.quoted && token.value === Time) {
+  if (token.kind === 'word' && token.quoteKind === 'none' && token.value === Time) {
     return {
       timing: {
         kind: 'pipelineTiming',

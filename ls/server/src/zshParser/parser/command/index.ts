@@ -1,4 +1,5 @@
 import type { CommandNode } from '../../ast';
+import { isOperator } from '../../lexer/token';
 import { isCommandBoundary } from '../boundary';
 import type { ParserContext } from '../context';
 import type { NodeResult, ParseState } from '../state';
@@ -59,7 +60,7 @@ function parseCommandInside({
 
   if (token.kind === 'eof') {
     return createUnknownCommand(current, token, 'Unexpected EOF in command');
-  } else if (token.operatorKind === 'rightBrace' || token.operatorKind === 'rightParen') {
+  } else if (isOperator(token, 'rightBrace') || isOperator(token, 'rightParen')) {
     return createUnknownCommand(current, token, `Unexpected token in command: ${token.value}`, {
       consume: false,
     });
@@ -75,13 +76,13 @@ function parseCommandInside({
           readPostBodyRedirects: false,
         }),
     });
-  } else if (token.operatorKind === 'leftBrace') {
+  } else if (isOperator(token, 'leftBrace')) {
     return parseGroupCommand({
       state: current,
       context,
       readPostBodyRedirects,
     });
-  } else if (token.operatorKind === 'leftParen') {
+  } else if (isOperator(token, 'leftParen')) {
     return parseSubshellCommand({
       state: current,
       context,

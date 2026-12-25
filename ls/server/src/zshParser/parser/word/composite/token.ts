@@ -1,6 +1,7 @@
 import { collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
+import { isOperator } from '../../../lexer/token';
 import { areAdjacentTokens } from '../../range';
 import { findNestedOperatorEnd, readExpansionAfterWord } from './expansion';
 
@@ -20,7 +21,7 @@ export function isProcessSubstitutionStart(tokens: readonly Token[], index: numb
   return Boolean(
     token &&
       ['<', '>', '='].includes(token.value) &&
-      next?.operatorKind === 'leftParen' &&
+      isOperator(next, 'leftParen') &&
       areAdjacentTokens(token, next),
   );
 }
@@ -28,7 +29,7 @@ export function isProcessSubstitutionStart(tokens: readonly Token[], index: numb
 /** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
 export function isParenthesizedWordStart(tokens: readonly Token[], index: number): boolean {
   return (
-    tokens[index]?.operatorKind === 'leftParen' &&
+    isOperator(tokens[index], 'leftParen') &&
     findNestedOperatorEnd({
       tokens,
       index,
@@ -59,7 +60,7 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
     return { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
   }
 
-  if (token.operatorKind === 'leftParen') {
+  if (isOperator(token, 'leftParen')) {
     const end = findNestedOperatorEnd({
       tokens,
       index,
@@ -85,9 +86,9 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
   if (
     next &&
     areAdjacentTokens(token, next) &&
-    (next.operatorKind === 'leftParen' || next.operatorKind === 'leftBrace')
+    (isOperator(next, 'leftParen') || isOperator(next, 'leftBrace'))
   ) {
-    const brace = next.operatorKind === 'leftBrace';
+    const brace = isOperator(next, 'leftBrace');
     const end = findNestedOperatorEnd({
       tokens,
       index: index + 1,
@@ -102,7 +103,7 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
       : { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
   }
 
-  return next?.operatorKind === 'conditionEnd' && areAdjacentTokens(token, next)
+  return isOperator(next, 'conditionEnd') && areAdjacentTokens(token, next)
     ? { tokens: [token, next], nextIndex: index + 2 }
     : { tokens: [token], nextIndex: index + 1 };
 }

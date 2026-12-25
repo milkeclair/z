@@ -28,21 +28,27 @@ function readSubstitutionBody(
   const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ')');
   const content = raw.slice(prefix, closed ? -1 : undefined);
   const lexed = Lexer.tokenize(content, { sourceFile: state.sourceFile });
-  const tokens = lexed.tokens.map((token) => ({
-    ...token,
-    range: rangeWithinText(
+  const tokens = lexed.tokens.map((token) => {
+    const translatedRange = rangeWithinText(
       range,
       raw,
       token.range.start.offset + prefix,
       token.range.end.offset + prefix,
-    ),
-    hereDoc: token.hereDoc
-      ? {
+    );
+
+    if (token.kind === 'hereDocBody' || token.kind === 'hereDocEnd') {
+      return {
+        ...token,
+        range: translatedRange,
+        hereDoc: {
           ...token.hereDoc,
           operatorOffset: token.hereDoc.operatorOffset + range.start.offset + prefix,
-        }
-      : undefined,
-  }));
+        },
+      };
+    } else {
+      return { ...token, range: translatedRange };
+    }
+  });
 
   const parsed = parseWithContext(tokens, {
     sourceFile: state.sourceFile,

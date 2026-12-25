@@ -1,4 +1,4 @@
-import type { HereDocRequest } from './heredoc';
+import type { HereDocRequest } from '../hereDocument';
 
 /** コマンド内の here-document 宣言と、その本文の読み取り開始を管理する。 */
 export type HereDocumentQueue = {

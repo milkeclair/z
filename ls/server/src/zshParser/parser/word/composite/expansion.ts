@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../util/loop';
-import type { Token } from '../../../lexer';
+import type { OperatorKind, Token } from '../../../lexer';
 import type { DelimiterKind } from '../../../lexer/delimiter';
 import { delimitedEnd } from '../../../lexer/delimiter';
 import { areAdjacentTokens } from '../../range';
@@ -11,7 +11,7 @@ export type ExpansionAfterWord = {
   readonly endIndex: number;
 };
 
-function expansionForOperator(kind: Token['operatorKind']): ExpansionNodeKind | null {
+function expansionForOperator(kind: OperatorKind): ExpansionNodeKind | null {
   switch (kind) {
     case 'leftBrace':
       return 'parameterExpansion';
@@ -24,7 +24,7 @@ function expansionForOperator(kind: Token['operatorKind']): ExpansionNodeKind | 
   }
 }
 
-function delimiterForOperator(kind: Token['operatorKind']): DelimiterKind {
+function delimiterForOperator(kind: OperatorKind): DelimiterKind {
   switch (kind) {
     case 'leftBrace':
       return 'brace';
@@ -42,7 +42,12 @@ export function readExpansionAfterWord(
   const token = tokens[index];
   const next = tokens[index + 1];
 
-  if (!token || !next || !token.value.endsWith('$') || !areAdjacentTokens(token, next)) {
+  if (
+    !token ||
+    next?.kind !== 'operator' ||
+    !token.value.endsWith('$') ||
+    !areAdjacentTokens(token, next)
+  ) {
     return null;
   }
 
@@ -73,8 +78,8 @@ export function findNestedOperatorEnd({
   readonly index: number;
   readonly depth: number;
   readonly lexicalKind?: DelimiterKind;
-  readonly startOperatorKind: NonNullable<Token['operatorKind']>;
-  readonly endOperatorKind: NonNullable<Token['operatorKind']>;
+  readonly startOperatorKind: OperatorKind;
+  readonly endOperatorKind: OperatorKind;
 }): number | null {
   return findDelimitedTokenEnd(
     tokens,

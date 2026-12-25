@@ -123,7 +123,7 @@ function followsCommandKeyword(cursor: Cursor): boolean {
   return (
     token?.kind === 'word' &&
     cursor.offset >= token.range.end.offset &&
-    !token.quoted &&
+    token.quoteKind === 'none' &&
     COMMAND_KEYWORDS.has(token.value)
   );
 }

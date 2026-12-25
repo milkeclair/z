@@ -5,6 +5,7 @@ import type {
   UnknownNode,
 } from '../../../ast';
 import type { Token } from '../../../lexer';
+import { isOperator } from '../../../lexer/token';
 import { enclosingRange, rangeFromTokens } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
@@ -73,7 +74,7 @@ function readFunctionBody({
   const current = skipTrivia(state);
   const token = currentToken(current);
 
-  if (token.kind === 'eof' || token.kind === 'newline' || token.operatorKind === 'semicolon') {
+  if (token.kind === 'eof' || token.kind === 'newline' || isOperator(token, 'semicolon')) {
     return createMissingFunctionBody(current, token);
   } else {
     return parseBodyCommand(current);

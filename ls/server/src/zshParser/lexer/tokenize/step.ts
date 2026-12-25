@@ -5,7 +5,6 @@ import { advance, current, position } from '../cursor';
 import { delimitedEnd, hereDocHeader } from '../delimiter';
 import type { LexerDiagnostic } from '../diagnostic';
 import type { Token } from '../token';
-import { createToken } from '../token';
 import type { LexicalContext } from './context';
 import { advanceLexicalContext } from './contextTransition';
 import { emptyHereDocs } from './hereDocumentQueue';
@@ -43,7 +42,7 @@ export function readTokenizeStep(input: TokenizeStepInput): TokenizeState {
       }
     : result.value.tokens.reduce(advanceLexicalContext, state.context);
   const closesContext = result.value.tokens.some(
-    (token) => token.operatorKind === state.context.close,
+    (token) => token.kind === 'operator' && token.operatorKind === state.context.close,
   );
   const unclosed: readonly LexerDiagnostic[] = closesContext
     ? state.context.hereDocuments.pendingRequests.map((request) => ({
@@ -80,13 +79,12 @@ function lineToken(
   result: ReadResult<string>,
   sourceFile: string,
 ): TokenReadResult {
-  const token = createToken({
+  const token: Token = {
     kind,
     value: result.value,
     sourceFile,
-    start: position(cursor),
-    end: position(result.cursor),
-  });
+    range: { start: position(cursor), end: position(result.cursor) },
+  };
 
   return { cursor: result.cursor, value: { tokens: [token], diagnostics: [] } };
 }
@@ -166,13 +164,13 @@ function readNext({
 
       return singleToken({
         cursor: result.cursor,
-        value: createToken({
+        value: {
           kind: 'word',
           value: result.value,
           sourceFile,
-          start,
-          end: position(result.cursor),
-        }),
+          range: { start, end: position(result.cursor) },
+          quoteKind: 'none',
+        },
       });
     }
   }

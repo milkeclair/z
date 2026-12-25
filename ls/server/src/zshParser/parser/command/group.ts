@@ -1,5 +1,6 @@
 import type { AlwaysClauseNode, GroupCommandNode } from '../../ast';
 import type { Token } from '../../lexer';
+import { isOperator } from '../../lexer/token';
 import type { ParserContext } from '../context';
 import { enclosingRange, rangeFromTokens } from '../range';
 import { readPostCommandRedirects } from '../redirect';
@@ -30,7 +31,7 @@ export function parseGroupCommand({
   const closeState = skipTrivia(body.state);
   const closeToken = currentToken(closeState);
 
-  if (closeToken.operatorKind === 'rightBrace') {
+  if (isOperator(closeToken, 'rightBrace')) {
     const nextState = advanceState(closeState);
     const always = readAlwaysClause({
       state: nextState,
@@ -85,7 +86,7 @@ export function parseGroupCommand({
 }
 
 function isGroupEnd(token: Token): boolean {
-  return token.kind === 'eof' || token.operatorKind === 'rightBrace';
+  return token.kind === 'eof' || isOperator(token, 'rightBrace');
 }
 
 function readAlwaysClause({
@@ -100,7 +101,7 @@ function readAlwaysClause({
   const current = skipInlineTrivia(state);
   const token = currentToken(current);
 
-  if (token.kind !== 'word' || token.quoted || token.value !== 'always') {
+  if (token.kind !== 'word' || token.quoteKind !== 'none' || token.value !== 'always') {
     return {
       node: null,
       state,
@@ -109,7 +110,7 @@ function readAlwaysClause({
     const bodyState = skipCommandTerm(advanceState(current));
     const bodyStart = currentToken(bodyState);
 
-    if (bodyStart.operatorKind !== 'leftBrace') {
+    if (!isOperator(bodyStart, 'leftBrace')) {
       return {
         node: null,
         state,

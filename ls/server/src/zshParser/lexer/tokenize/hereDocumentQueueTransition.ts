@@ -1,6 +1,7 @@
+import { hereDocDelimiter } from '../delimiter';
 import type { Token } from '../token';
+import { isOperator } from '../token';
 import type { HereDocumentQueue } from './hereDocumentQueue';
-import { hereDocDelimiter } from './heredoc';
 
 export function advanceHereDocs(
   queue: HereDocumentQueue,
@@ -13,7 +14,7 @@ export function advanceHereDocs(
   }
 
   if (
-    commandToken.operatorKind === 'redirect' &&
+    isOperator(commandToken, 'redirect') &&
     (commandToken.value === '<<' || commandToken.value === '<<-')
   ) {
     return {

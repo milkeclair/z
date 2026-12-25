@@ -2,7 +2,6 @@ import type { OperatorDefinition } from '../../character';
 import type { Cursor } from '../../cursor';
 import { advance, position } from '../../cursor';
 import type { Token } from '../../token';
-import { createToken } from '../../token';
 import type { ReadResult } from './result';
 
 type OperatorReadContext = {
@@ -20,14 +19,13 @@ export function readOperator({
   const result = advance(cursor, operator.value.length);
 
   return {
-    value: createToken({
+    value: {
       kind: 'operator',
       value: result.value,
       sourceFile,
-      start,
-      end: position(result.cursor),
+      range: { start, end: position(result.cursor) },
       operatorKind: operator.kind,
-    }),
+    },
     cursor: result.cursor,
   };
 }

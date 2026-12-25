@@ -2,6 +2,7 @@ import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { FunctionDefinitionForm, OptionNode, WordNode } from '../../../ast';
 import type { SourceRange, Token } from '../../../lexer';
+import { isOperator } from '../../../lexer/token';
 import { createOptionNodeFromToken } from '../../option';
 import type { ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
@@ -115,7 +116,7 @@ function readOptionalParens(state: ParseState): {
   const current = skipTrivia(state);
   const openParen = currentToken(current);
 
-  if (openParen.operatorKind !== 'leftParen') {
+  if (!isOperator(openParen, 'leftParen')) {
     return {
       openParen: null,
       closeParen: null,
@@ -137,7 +138,7 @@ function readCloseParen(
   const closeState = skipTrivia(advanceState(state));
   const closeParen = currentToken(closeState);
 
-  if (closeParen.operatorKind === 'rightParen') {
+  if (isOperator(closeParen, 'rightParen')) {
     return {
       openParen: openParen.range,
       closeParen: closeParen.range,

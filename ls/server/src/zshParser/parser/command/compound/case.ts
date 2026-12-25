@@ -1,6 +1,7 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { CaseArmNode, WordNode } from '../../../ast';
+import { isOperator } from '../../../lexer/token';
 import type { ParserContext } from '../../context';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
@@ -39,7 +40,7 @@ function readPatterns(state: ParseState): {
   >(initial, (progress) => {
     const token = currentToken(progress.current);
 
-    if (token.kind === 'eof' || token.operatorKind === 'rightParen') {
+    if (token.kind === 'eof' || isOperator(token, 'rightParen')) {
       return done({ patterns: progress.patterns, state: progress.current });
     }
 
@@ -54,7 +55,7 @@ function readPatterns(state: ParseState): {
 
 function readCaseArm(state: ParseState, context: ParserContext): NodeResult<CaseArmNode> {
   const open = currentToken(state);
-  const patterns = readPatterns(open.operatorKind === 'leftParen' ? advanceState(state) : state);
+  const patterns = readPatterns(isOperator(open, 'leftParen') ? advanceState(state) : state);
   const diagnosed =
     patterns.patterns.length === 0
       ? addDiagnostic({
@@ -64,15 +65,16 @@ function readCaseArm(state: ParseState, context: ParserContext): NodeResult<Case
           tokens: [currentToken(patterns.state)],
         })
       : patterns.state;
-  const current =
-    currentToken(diagnosed).operatorKind === 'rightParen' ? advanceState(diagnosed) : diagnosed;
+  const current = isOperator(currentToken(diagnosed), 'rightParen')
+    ? advanceState(diagnosed)
+    : diagnosed;
   const body = context.parseNestedList(
     current,
     (token) =>
       endAt('esac')(token) ||
-      token.operatorKind === 'doubleSemicolon' ||
-      token.operatorKind === 'caseFallthrough' ||
-      token.operatorKind === 'caseContinue',
+      isOperator(token, 'doubleSemicolon') ||
+      isOperator(token, 'caseFallthrough') ||
+      isOperator(token, 'caseContinue'),
   );
 
   const close = currentToken(body.state);

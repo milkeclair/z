@@ -3,7 +3,6 @@ import { position } from '../../../cursor';
 import type { LexerDiagnostic } from '../../../diagnostic';
 import { scan } from '../../../scan';
 import type { Token } from '../../../token';
-import { createToken } from '../../../token';
 import type { ReadResult } from '../result';
 import { readWordDone, readWordStep } from './part';
 import type { WordState } from './state';
@@ -36,15 +35,13 @@ export function readWord({
 
   return {
     value: {
-      token: createToken({
+      token: {
         kind: 'word',
         value: result.accumulatedText,
         sourceFile,
-        start,
-        end: position(result.cursor),
-        quoted: result.quoted,
-        quoteKindValue: result.tokenQuoteKind,
-      }),
+        range: { start, end: position(result.cursor) },
+        quoteKind: result.quoteKind,
+      },
       diagnostics: result.diagnostics,
     },
     cursor: result.cursor,

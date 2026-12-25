@@ -1,5 +1,6 @@
 import type { SubshellCommandNode } from '../../ast';
 import type { Token } from '../../lexer';
+import { isOperator } from '../../lexer/token';
 import type { ParserContext } from '../context';
 import { enclosingRange, rangeFromTokens } from '../range';
 import { readPostCommandRedirects } from '../redirect';
@@ -21,7 +22,7 @@ export function parseSubshellCommand({
   const closeState = skipTrivia(body.state);
   const closeToken = currentToken(closeState);
 
-  if (closeToken.operatorKind === 'rightParen') {
+  if (isOperator(closeToken, 'rightParen')) {
     const nextState = advanceState(closeState);
     const postBodyRedirects = readPostBodyRedirects
       ? readPostCommandRedirects(nextState)
@@ -69,5 +70,5 @@ export function parseSubshellCommand({
 }
 
 function isSubshellEnd(token: Token): boolean {
-  return token.kind === 'eof' || token.operatorKind === 'rightParen';
+  return token.kind === 'eof' || isOperator(token, 'rightParen');
 }

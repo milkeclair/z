@@ -2,6 +2,7 @@ import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { ArithmeticExpansionNode, WordNode } from '../../../ast';
 import { delimitedEnd } from '../../../lexer/delimiter';
+import { isOperator } from '../../../lexer/token';
 import type { ParserContext } from '../../context';
 import { rangeFromTokens } from '../../range';
 import type { NodeResult, ParseState } from '../../state';
@@ -140,8 +141,8 @@ function readValues(state: ParseState): {
     if (
       token.kind === 'eof' ||
       token.kind === 'newline' ||
-      token.operatorKind === 'semicolon' ||
-      token.operatorKind === 'rightParen'
+      isOperator(token, 'semicolon') ||
+      isOperator(token, 'rightParen')
     ) {
       return done({ state: progress.current, words: progress.words });
     }
@@ -169,13 +170,13 @@ function readVariableHeader(state: ParseState, syntax: string): LoopHeader {
   const token = currentToken(current);
   const base = { ...headerAt(current), variables: variables.variables };
 
-  if (!isWord(token, 'in') && token.operatorKind !== 'leftParen' && syntax !== 'foreach') {
+  if (!isWord(token, 'in') && !isOperator(token, 'leftParen') && syntax !== 'foreach') {
     return base;
   }
 
   const values = readValues(skipTrivia(advanceState(current)));
   const next =
-    token.operatorKind === 'leftParen' && currentToken(values.state).operatorKind === 'rightParen'
+    isOperator(token, 'leftParen') && isOperator(currentToken(values.state), 'rightParen')
       ? advanceState(values.state)
       : values.state;
 
@@ -192,7 +193,7 @@ export function readIterationBody(
   const header =
     syntax === 'repeat'
       ? readRepeatHeader(current)
-      : currentToken(current).operatorKind === 'arithmeticStart'
+      : isOperator(currentToken(current), 'arithmeticStart')
         ? readArithmeticHeader(current)
         : readVariableHeader(current, syntax);
   const terms = skipCommandTerm(header.state);

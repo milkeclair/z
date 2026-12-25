@@ -17,7 +17,7 @@ import type { CompoundContents } from './types';
 const reserved = ['if', 'while', 'until', 'for', 'select', 'foreach', 'repeat', 'case'];
 
 export function isCompoundStart(token: Token): boolean {
-  return token.kind === 'word' && !token.quoted && reserved.includes(token.value);
+  return token.kind === 'word' && token.quoteKind === 'none' && reserved.includes(token.value);
 }
 
 export function parseCompoundCommand({

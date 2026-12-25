@@ -1,5 +1,6 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
+import { isOperator } from '../../../lexer/token';
 import type { ParseState } from '../../state';
 import { currentToken } from '../../state';
 import { isAssignmentPrefix } from '../../word';
@@ -17,7 +18,7 @@ export function isFunctionDefinitionStart(state: ParseState): boolean {
 }
 
 export function isFunctionKeyword(token: Token): boolean {
-  return token.kind === 'word' && !token.quoted && token.value === FunctionKeyword;
+  return token.kind === 'word' && token.quoteKind === 'none' && token.value === FunctionKeyword;
 }
 
 function shCompatibleHeaderEndIndex(tokens: readonly Token[], startIndex: number): number | null {
@@ -33,13 +34,13 @@ function shCompatibleHeaderEndIndex(tokens: readonly Token[], startIndex: number
     const openIndex = nextInlineSyntaxIndex(tokens, names.index);
     const openParen = tokens[openIndex];
 
-    if (openParen?.operatorKind !== 'leftParen') {
+    if (!isOperator(openParen, 'leftParen')) {
       return null;
     } else {
       const closeIndex = nextInlineSyntaxIndex(tokens, openIndex + 1);
       const closeParen = tokens[closeIndex];
 
-      if (closeParen?.operatorKind === 'rightParen') {
+      if (isOperator(closeParen, 'rightParen')) {
         return closeIndex;
       } else {
         return null;

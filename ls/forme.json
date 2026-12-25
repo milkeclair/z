@@ -37,7 +37,10 @@
         }
       },
       "public": [
-        "server/src/util/ioState.ts"
+        "server/src/util/ioState.ts",
+        "server/src/zshParser/lexer/token/index.ts",
+        "server/src/zshParser/lexer/token/quoteKind.ts",
+        "server/src/zshParser/lexer/hereDocument/index.ts"
       ]
     }
   }

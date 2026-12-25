@@ -12,9 +12,9 @@ export function tokenSummaries(input: string, options?: TokenizeOptions) {
     kind: token.kind,
     value: token.value,
     range: token.range,
-    quoted: token.quoted,
-    quoteKind: token.quoteKind,
-    operatorKind: token.operatorKind ?? null,
+    quoted: token.kind === 'word' && token.quoteKind !== 'none',
+    quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
+    operatorKind: token.kind === 'operator' ? token.operatorKind : null,
     sourceFile: token.sourceFile,
   }));
 }

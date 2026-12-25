@@ -1,13 +1,4 @@
-type TokenKind =
-  | 'word'
-  | 'hereDocBody'
-  | 'hereDocEnd'
-  | 'operator'
-  | 'comment'
-  | 'whitespace'
-  | 'newline'
-  | 'continuation'
-  | 'eof';
+import type { HereDocMetadata } from '../hereDocument';
 
 export type OperatorKind =
   | 'leftParen'
@@ -45,63 +36,42 @@ export type SourceRange = {
   readonly end: SourcePosition;
 };
 
-export type Token = {
-  readonly kind: TokenKind;
+type TokenText = {
   readonly value: string;
   readonly sourceFile: string;
   readonly range: SourceRange;
-  readonly quoted: boolean;
-  readonly quoteKind: QuoteKind;
-  readonly operatorKind?: OperatorKind;
-  readonly hereDoc?: {
-    readonly operatorOffset: number;
-    readonly delimiter: string;
-    readonly quoted: boolean;
-    readonly stripTabs: boolean;
-    readonly closed: boolean;
-  };
 };
+
+type WordToken = TokenText & {
+  readonly kind: 'word';
+  readonly quoteKind: QuoteKind;
+};
+
+type OperatorToken<Kind extends OperatorKind = OperatorKind> = TokenText & {
+  readonly kind: 'operator';
+  readonly operatorKind: Kind;
+};
+
+type HereDocumentToken = TokenText & {
+  readonly kind: 'hereDocBody' | 'hereDocEnd';
+  readonly hereDoc: HereDocMetadata;
+};
+
+type PlainToken = TokenText & {
+  readonly kind: 'comment' | 'whitespace' | 'newline' | 'continuation' | 'eof';
+};
+
+/** 種類ごとに有効な情報だけを持ち、単語の引用状態・演算子・here-documentの情報を区別する。 */
+export type Token = WordToken | OperatorToken | HereDocumentToken | PlainToken;
 
 export type TokenizeOptions = {
   readonly sourceFile?: string;
 };
 
-export function createToken({
-  kind,
-  value,
-  sourceFile,
-  start,
-  end,
-  quoted = false,
-  quoteKindValue = 'none',
-  operatorKind,
-}: {
-  readonly kind: Token['kind'];
-  readonly value: string;
-  readonly sourceFile: string;
-  readonly start: SourcePosition;
-  readonly end: SourcePosition;
-  readonly quoted?: boolean;
-  readonly quoteKindValue?: QuoteKind;
-  readonly operatorKind?: OperatorKind;
-}): Token {
-  return {
-    kind,
-    value,
-    sourceFile,
-    range: { start, end },
-    quoted,
-    quoteKind: quoteKindValue,
-    operatorKind,
-  };
-}
-
-export function quoteKind(current: QuoteKind, next: QuoteKind): QuoteKind {
-  if (current === 'none') {
-    return next;
-  } else if (current === next) {
-    return current;
-  } else {
-    return 'mixed';
-  }
+/** 種類と演算子の両方を確認して、適切なトークンに絞る。 */
+export function isOperator<Kind extends OperatorKind>(
+  token: Token | null | undefined,
+  kind: Kind,
+): token is OperatorToken<Kind> {
+  return token?.kind === 'operator' && token.operatorKind === kind;
 }

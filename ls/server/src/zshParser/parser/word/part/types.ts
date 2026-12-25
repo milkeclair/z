@@ -40,8 +40,8 @@ export function wordSegmentFromToken({
   return {
     text: token.value,
     range: token.range,
-    quoted: token.quoted,
-    quoteKind: token.quoteKind,
+    quoted: token.kind === 'word' && token.quoteKind !== 'none',
+    quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
     start,
     end,
   };

@@ -1,4 +1,5 @@
 import type { OpaqueCommandNode } from '../../../ast';
+import { isOperator } from '../../../lexer/token';
 import { enclosingRange, rangeFromTokens, textForRange } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
@@ -14,11 +15,11 @@ export function parseOpaqueCommandIfStart({
 }): NodeResult<OpaqueCommandNode> | null {
   const open = currentToken(state);
 
-  if (open.operatorKind !== 'conditionStart' && open.operatorKind !== 'arithmeticStart') {
+  if (!isOperator(open, 'conditionStart') && !isOperator(open, 'arithmeticStart')) {
     return null;
   }
 
-  const condition = open.operatorKind === 'conditionStart';
+  const condition = isOperator(open, 'conditionStart');
   const endIndex = findOperatorEndIndex({
     tokens: state.tokens,
     index: state.index + 1,

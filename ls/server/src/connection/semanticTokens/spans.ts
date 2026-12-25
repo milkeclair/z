@@ -161,7 +161,7 @@ function tokenSpans(program: CodeProgram, syntax: Progress, maxSpans: number): r
           : token.kind === 'comment'
             ? 'comment'
             : token.kind === 'word' &&
-                !token.quoted &&
+                token.quoteKind === 'none' &&
                 keywords.has(token.value) &&
                 covered.end < token.range.end.offset
               ? 'keyword'

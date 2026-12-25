@@ -2,6 +2,7 @@ import { numberRange } from '../../../util/collections';
 import type { LoopStep } from '../../../util/loop';
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack } from '../../../util/stack';
+import type { HereDocDelimiter } from '../hereDocument';
 import { doubleEscape, hereDocEnd, removeHereDocQuotes } from './heredoc';
 
 export type DelimiterKind =
@@ -18,17 +19,11 @@ export type DelimiterKind =
 
 type CasePhase = 'header' | 'pattern' | 'body';
 
-type HereDoc = {
-  readonly delimiter: string;
-  readonly quoted: boolean;
-  readonly stripTabs: boolean;
-};
-
 type Frame = {
   readonly kind: DelimiterKind;
   readonly cases: readonly CasePhase[];
   readonly commandStart: boolean;
-  readonly hereDocs?: readonly HereDoc[];
+  readonly hereDocs?: readonly HereDocDelimiter[];
 };
 
 type Progress = {
@@ -65,7 +60,7 @@ function replace(progress: Progress, frame: Frame, index: number): Progress {
 function pendingHereDocEnd(
   text: string,
   start: number,
-  requests: readonly HereDoc[],
+  requests: readonly HereDocDelimiter[],
 ): number | null {
   return loop<
     {
@@ -504,12 +499,7 @@ function headerWordEnd(text: string, start: number): number | null {
 export function hereDocHeader(
   text: string,
   start: number,
-): {
-  readonly delimiter: string;
-  readonly quoted: boolean;
-  readonly stripTabs: boolean;
-  readonly end: number;
-} | null {
+): (HereDocDelimiter & { readonly end: number }) | null {
   const stripTabs = text[start + 2] === '-';
   const first = skipHeaderWhitespace(text, start + (stripTabs ? 3 : 2));
 

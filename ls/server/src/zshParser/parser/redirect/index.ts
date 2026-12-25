@@ -2,6 +2,7 @@ import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { SourceRange, Token } from '../../lexer';
+import { isOperator } from '../../lexer/token';
 import { areAdjacentTokens } from '../range';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
@@ -22,7 +23,7 @@ export function isRedirectStart(state: ParseState): boolean {
 
   return (
     !isProcessSubstitutionStart(state.tokens, state.index) &&
-    (token.operatorKind === 'redirect' || isFdRedirectStart(state))
+    (isOperator(token, 'redirect') || isFdRedirectStart(state))
   );
 }
 
@@ -68,27 +69,29 @@ export function readRedirectNode(state: ParseState): RedirectReadResult {
         ? state.tokens.find(
             (token) =>
               token.kind === 'hereDocBody' &&
-              token.hereDoc?.operatorOffset === operator.range.start.offset,
+              token.hereDoc.operatorOffset === operator.range.start.offset,
           )
         : undefined;
-    const closingToken = bodyToken?.hereDoc?.closed
-      ? state.tokens.find(
-          (token) =>
-            token.kind === 'hereDocEnd' &&
-            token.hereDoc?.operatorOffset === operator.range.start.offset,
-        )
-      : undefined;
-    const hereDocument: HereDocumentNode | null = bodyToken?.hereDoc
-      ? {
-          kind: 'hereDocument',
-          range: bodyToken.range,
-          raw: bodyToken.value,
-          delimiter: bodyToken.hereDoc.delimiter,
-          quoted: bodyToken.hereDoc.quoted,
-          stripTabs: bodyToken.hereDoc.stripTabs,
-          close: closingToken?.range ?? null,
-        }
-      : null;
+    const closingToken =
+      bodyToken?.kind === 'hereDocBody' && bodyToken.hereDoc.closed
+        ? state.tokens.find(
+            (token) =>
+              token.kind === 'hereDocEnd' &&
+              token.hereDoc.operatorOffset === operator.range.start.offset,
+          )
+        : undefined;
+    const hereDocument: HereDocumentNode | null =
+      bodyToken?.kind === 'hereDocBody'
+        ? {
+            kind: 'hereDocument',
+            range: bodyToken.range,
+            raw: bodyToken.value,
+            delimiter: bodyToken.hereDoc.delimiter,
+            quoted: bodyToken.hereDoc.quoted,
+            stripTabs: bodyToken.hereDoc.stripTabs,
+            close: closingToken?.range ?? null,
+          }
+        : null;
 
     return {
       node: {
@@ -137,7 +140,7 @@ function isFdRedirectStart(state: ParseState): boolean {
   return (
     token.kind === 'word' &&
     isDigits(token.value) &&
-    next.operatorKind === 'redirect' &&
+    isOperator(next, 'redirect') &&
     areAdjacentTokens(token, next)
   );
 }
@@ -169,8 +172,8 @@ function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
       kind: 'word',
       range: token.range,
       raw: token.value,
-      quoted: token.quoted,
-      quoteKind: token.quoteKind,
+      quoted: token.kind === 'word' && token.quoteKind !== 'none',
+      quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
       parts: [{ kind: 'stringLiteral', range: token.range, value: token.value }],
     },
     state: advanceState(state),

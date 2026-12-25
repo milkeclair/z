@@ -11,7 +11,7 @@ export function isWordStart(state: ParseState): boolean {
 }
 
 export function isWord(token: Token, value: string): boolean {
-  return token.kind === 'word' && !token.quoted && token.value === value;
+  return token.kind === 'word' && token.quoteKind === 'none' && token.value === value;
 }
 
 export function endAt(...words: readonly string[]) {

@@ -1,6 +1,7 @@
 import { addValue, makeMap, makeSet, setEntry } from '../../../../util/collections';
 import type { WordNode } from '../../../ast';
 import type { QuoteKind, Token } from '../../../lexer';
+import { mergeQuoteKinds } from '../../../lexer/token/quoteKind';
 import { rangeFromTokens } from '../../range';
 import { createWordParts } from '../part';
 import type { WordContext } from '../part/types';
@@ -35,35 +36,33 @@ export function createCompositeWordNode(
   const literalEnds = new Map(offsets.literalEnds);
   const processStarts = new Set(offsets.processStarts);
 
+  const quoteKind = compositeQuoteKind(tokens);
+  const range = rangeFromTokens(tokens);
+
   return {
     kind: 'word',
-    range: rangeFromTokens(tokens),
+    range,
     raw,
-    quoted: tokens.some((token) => token.quoted),
-    quoteKind: compositeQuoteKind(tokens),
+    quoted: quoteKind !== 'none',
+    quoteKind,
     parts: createWordParts({
       literalEnds,
       processStarts,
       ...context,
       text: raw,
-      range: rangeFromTokens(tokens),
+      range,
       start: 0,
       end: raw.length,
-      quoted: tokens.some((token) => token.quoted),
-      quoteKind: compositeQuoteKind(tokens),
+      quoted: quoteKind !== 'none',
+      quoteKind,
     }),
   };
 }
 
 function compositeQuoteKind(tokens: readonly Token[]): QuoteKind {
-  const quoted = tokens.filter((token) => token.quoteKind !== 'none');
-  const first = quoted[0];
-
-  if (!first) {
-    return 'none';
-  } else if (quoted.every((token) => token.quoteKind === first.quoteKind)) {
-    return first.quoteKind;
-  } else {
-    return 'mixed';
-  }
+  return tokens.reduce<QuoteKind>(
+    (quoteKind, token) =>
+      token.kind === 'word' ? mergeQuoteKinds(quoteKind, token.quoteKind) : quoteKind,
+    'none',
+  );
 }

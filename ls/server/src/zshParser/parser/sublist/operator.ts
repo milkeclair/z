@@ -13,6 +13,10 @@ export function createLogicalOperatorNode(
 }
 
 export function logicalOperatorType(token: Token): LogicalOperatorNode['type'] | null {
+  if (token.kind !== 'operator') {
+    return null;
+  }
+
   const type = token.operatorKind;
 
   if (type === 'andIf' || type === 'orIf') {

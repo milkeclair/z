@@ -1,5 +1,6 @@
 import { appendItems, collectArray, numberRange } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import type { HereDocDelimiter } from '../hereDocument';
 
 export type Escape = {
   readonly value: string;
@@ -261,19 +262,13 @@ export function removeHereDocQuotes(
   };
 }
 
-type HereDocRequest = {
-  readonly delimiter: string;
-  readonly quoted: boolean;
-  readonly stripTabs: boolean;
-};
-
 type LogicalLine = {
   readonly index: number;
   readonly line: string;
   readonly physicalStart: boolean;
 };
 
-function logicalLine(text: string, start: number, request: HereDocRequest): LogicalLine {
+function logicalLine(text: string, start: number, request: HereDocDelimiter): LogicalLine {
   return loop<LogicalLine, LogicalLine>(
     { index: start, line: '', physicalStart: true },
     (state) => {
@@ -314,7 +309,7 @@ function logicalLine(text: string, start: number, request: HereDocRequest): Logi
 export function hereDocEnd(
   text: string,
   start: number,
-  request: HereDocRequest,
+  request: HereDocDelimiter,
 ): {
   readonly start: number;
   readonly end: number;

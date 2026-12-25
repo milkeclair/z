@@ -58,8 +58,5 @@ function createEofToken(sourceFile: string, position: SourcePosition): Token {
       start: position,
       end: position,
     },
-    quoted: false,
-    quoteKind: 'none',
-    operatorKind: undefined,
   };
 }

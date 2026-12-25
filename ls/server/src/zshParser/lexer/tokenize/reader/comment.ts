@@ -1,7 +1,6 @@
 import type { Cursor } from '../../cursor';
 import { position } from '../../cursor';
 import type { Token } from '../../token';
-import { createToken } from '../../token';
 import { isNewline } from '../predicate';
 import type { ReadResult } from './result';
 import { readTextWhile } from './text';
@@ -19,13 +18,12 @@ export function readComment({ sourceFile, cursor }: CommentReadContext): ReadRes
   });
 
   return {
-    value: createToken({
+    value: {
       kind: 'comment',
       value: result.value,
       sourceFile,
-      start,
-      end: position(result.cursor),
-    }),
+      range: { start, end: position(result.cursor) },
+    },
     cursor: result.cursor,
   };
 }

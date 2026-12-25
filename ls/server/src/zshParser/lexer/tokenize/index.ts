@@ -3,7 +3,6 @@ import type { Cursor } from '../cursor';
 import { createCursor, eof, position } from '../cursor';
 import type { LexerDiagnostic } from '../diagnostic';
 import type { Token, TokenizeOptions } from '../token';
-import { createToken } from '../token';
 import { isWordBoundary } from './boundary';
 import { createLexicalContext, type LexicalContext } from './context';
 import { Reader } from './reader';
@@ -53,7 +52,7 @@ function* readTokens(
   const end = position(state.cursor);
   yield {
     tokens: [
-      createToken({ kind: 'eof', value: SpecialCharacters.empty, sourceFile, start: end, end }),
+      { kind: 'eof', value: SpecialCharacters.empty, sourceFile, range: { start: end, end } },
     ],
     diagnostics: Array.from(unclosedHereDocuments(state.context, sourceFile, end)),
   };

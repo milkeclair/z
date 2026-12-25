@@ -13,6 +13,10 @@ export function createPipelineOperatorNode(
 }
 
 export function pipelineOperatorType(token: Token): PipelineOperatorNode['type'] | null {
+  if (token.kind !== 'operator') {
+    return null;
+  }
+
   const type = token.operatorKind;
 
   if (type === 'pipe' || type === 'pipeErr') {

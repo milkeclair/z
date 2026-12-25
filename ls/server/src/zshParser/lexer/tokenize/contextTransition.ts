@@ -1,4 +1,5 @@
 import type { OperatorKind, Token } from '../token';
+import { isOperator } from '../token';
 import { createLexicalContext, type LexicalContext, type LexicalKind } from './context';
 import { advanceHereDocs } from './hereDocumentQueueTransition';
 import { type ExpansionOpening, expansionOpening } from './opening';
@@ -76,26 +77,26 @@ function parenthesisContextKind({
 }
 
 export function advanceLexicalContext(context: LexicalContext, token: Token): LexicalContext {
-  if (context.close === token.operatorKind && context.parent) {
+  if (token.kind === 'operator' && context.close === token.operatorKind && context.parent) {
     return { ...context.parent, previous: token };
   }
 
   const { kind, previous } = context;
 
-  if (token.operatorKind === 'arithmeticStart') {
+  if (isOperator(token, 'arithmeticStart')) {
     return enter({ context, token, kind: 'arithmetic', close: 'arithmeticEnd' });
   }
 
-  if (token.operatorKind === 'conditionStart' && kind === 'command') {
+  if (isOperator(token, 'conditionStart') && kind === 'command') {
     return enter({ context, token, kind: 'condition', close: 'conditionEnd' });
   }
 
-  if (token.operatorKind === 'leftBrace' || token.operatorKind === 'leftParen') {
+  if (isOperator(token, 'leftBrace') || isOperator(token, 'leftParen')) {
     const offset = token.range.start.offset;
     const opening = expansionOpening(previous, offset);
     const isAdjacent = previous?.kind === 'word' && previous.range.end.offset === offset;
 
-    if (token.operatorKind === 'leftBrace') {
+    if (isOperator(token, 'leftBrace')) {
       return enter({
         context,
         token,

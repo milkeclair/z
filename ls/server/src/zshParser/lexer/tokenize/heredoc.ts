@@ -3,16 +3,9 @@ import type { Cursor } from '../cursor';
 import { advance, position } from '../cursor';
 import { hereDocEnd } from '../delimiter/heredoc';
 import type { LexerDiagnostic } from '../diagnostic';
+import type { HereDocRequest } from '../hereDocument';
 import type { Token } from '../token';
-import { createToken } from '../token';
 
-export type HereDocRequest = {
-  readonly operatorOffset: number;
-  readonly delimiter: string;
-  readonly quoted: boolean;
-  readonly stripTabs: boolean;
-};
-export { hereDocDelimiter } from '../delimiter';
 export function readHereDocuments(
   cursor: Cursor,
   requests: readonly HereDocRequest[],
@@ -55,14 +48,11 @@ function readHereDocument(
 
   const body = advance(cursor, bodyEnd - start.offset);
   const metadata = { ...request, closed: delimiterStart >= 0 };
-  const bodyToken = {
-    ...createToken({
-      kind: 'hereDocBody',
-      value: body.value,
-      sourceFile,
-      start,
-      end: position(body.cursor),
-    }),
+  const bodyToken: Token = {
+    kind: 'hereDocBody',
+    value: body.value,
+    sourceFile,
+    range: { start, end: position(body.cursor) },
     hereDoc: metadata,
   };
 
@@ -82,14 +72,11 @@ function readHereDocument(
   }
 
   const ending = advance(body.cursor, delimiterEnd - delimiterStart);
-  const endToken = {
-    ...createToken({
-      kind: 'hereDocEnd',
-      value: ending.value,
-      sourceFile,
-      start: position(body.cursor),
-      end: position(ending.cursor),
-    }),
+  const endToken: Token = {
+    kind: 'hereDocEnd',
+    value: ending.value,
+    sourceFile,
+    range: { start: position(body.cursor), end: position(ending.cursor) },
     hereDoc: metadata,
   };
 

@@ -1,4 +1,5 @@
 import type { Token } from '../token';
+import { isOperator } from '../token';
 
 export type ExpansionOpening = 'dollar' | 'process' | 'none';
 
@@ -13,7 +14,7 @@ export function expansionOpening(previous: Token | null, offset: number): Expans
   }
 
   if (
-    (previous.operatorKind === 'redirect' && (previous.value === '<' || previous.value === '>')) ||
+    (isOperator(previous, 'redirect') && (previous.value === '<' || previous.value === '>')) ||
     (previous.kind === 'word' && (previous.value === '=' || previous.value.endsWith('==')))
   ) {
     return 'process';
