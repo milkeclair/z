@@ -1,7 +1,7 @@
 import type { Token } from '../../lexer';
 import type { TokenTextIndex } from '../../source/tokenTextIndex';
 import type { CommentContext } from '../comment';
-import type { ParserDiagnostic } from '../diagnostic';
+import type { DiagnosticLog } from '../diagnostic';
 import type { HereDocumentIndex } from './hereDocuments';
 import type { NestingState } from './nesting';
 
@@ -25,7 +25,7 @@ type ParseSource = {
 
 type ParseObservations = {
   readonly comments: CommentContext;
-  readonly diagnostics: readonly ParserDiagnostic[];
+  readonly diagnostics: DiagnosticLog;
 };
 
 export type ParseState = {

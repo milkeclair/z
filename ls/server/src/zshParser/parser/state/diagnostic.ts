@@ -1,7 +1,7 @@
 import type { ParserDiagnosticKind } from '../../ast';
 import type { Token } from '../../lexer';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
-import { createParserDiagnostic } from '../diagnostic';
+import { appendDiagnostics } from '../diagnostic';
 import { currentToken } from './cursor';
 import type { ParseState } from './types';
 
@@ -24,15 +24,14 @@ export function addDiagnostic({
     ...state,
     observations: {
       ...state.observations,
-      diagnostics: [
-        ...state.observations.diagnostics,
-        createParserDiagnostic({
+      diagnostics: appendDiagnostics(state.observations.diagnostics, [
+        {
           kind,
           message,
           sourceFile: state.source.sourceFile,
           range: rangeFromTokens(tokens, currentToken(state).range),
-        }),
-      ],
+        },
+      ]),
     },
   };
 }

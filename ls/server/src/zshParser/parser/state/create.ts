@@ -43,7 +43,7 @@ export function createParseState(
     stopped: false,
     observations: {
       comments: createCommentContext(normalized, options.comments),
-      diagnostics: [],
+      diagnostics: null,
     },
   };
 }

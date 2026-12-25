@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../src/zshParser/lexer';
+import { collectDiagnostics } from '../../../../src/zshParser/parser/diagnostic';
 import { createParseState } from '../../../../src/zshParser/parser/state/create';
 
 describe('createParseState', () => {
@@ -15,7 +16,7 @@ describe('createParseState', () => {
       expect(state.source.eof.kind).toBe('eof');
       expect(state.source.eof).toBe(state.source.tokens.at(-1));
       expect(state.index).toBe(0);
-      expect(state.observations.diagnostics).toEqual([]);
+      expect(collectDiagnostics(state.observations.diagnostics)).toEqual([]);
     });
   });
 });

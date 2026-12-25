@@ -10,7 +10,7 @@ import { Lexer } from '../../../lexer';
 import { createTextRangeIndex } from '../../../source/textRangeIndex';
 import { type CommentContext, mergeComments } from '../../comment';
 import type { ParseSubstitution } from '../../readers';
-import type { ParserDiagnostic } from '../../diagnostic';
+import { appendDiagnostics, type ParserDiagnostic } from '../../diagnostic';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState } from '../../state';
 import { createWordNode } from '../single';
@@ -143,7 +143,7 @@ export function readWordNode(
       stopped: next.stopped || diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
       observations: {
         comments: parsed.comments,
-        diagnostics: [...next.observations.diagnostics, ...diagnostics],
+        diagnostics: appendDiagnostics(next.observations.diagnostics, diagnostics),
       },
     },
   };
