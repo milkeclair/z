@@ -1,6 +1,6 @@
 import type { Token } from '../../token';
 import { position } from '../cursor';
-import type { LexerDiagnostic } from '../diagnostic';
+import { type LexerDiagnostic, unclosedHereDoc } from '../diagnostic';
 import { emptyHereDocs } from './context/hereDocumentQueue';
 import type { LexicalPosition } from './context/position';
 import { advanceLexicalContext } from './context/transition';
@@ -31,12 +31,13 @@ export function readTokenizeStep({
     (token) => token.kind === 'operator' && token.operatorKind === location.context.close,
   );
   const unclosed: readonly LexerDiagnostic[] = closesContext
-    ? location.context.hereDocuments.pendingRequests.map((request) => ({
-        kind: 'unclosedHereDocument',
-        message: `Missing here-document delimiter ${request.delimiter}`,
-        sourceFile,
-        range: { start: position(location.cursor), end: position(result.cursor) },
-      }))
+    ? location.context.hereDocuments.pendingRequests.map((request) =>
+        unclosedHereDoc({
+          sourceFile,
+          delimiter: request.delimiter,
+          range: { start: position(location.cursor), end: position(result.cursor) },
+        }),
+      )
     : [];
 
   return {

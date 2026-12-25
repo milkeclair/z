@@ -1,41 +1,29 @@
-import type { SourcePosition } from '../../source/location';
+import type { SourceRange } from '../../source/location';
 import type { QuoteKind } from '../../token';
 
 type LexerDiagnosticKind = 'unclosedQuote' | 'unclosedHereDocument';
-
-type DiagnosticRange = {
-  readonly start: SourcePosition;
-  readonly end: SourcePosition;
-};
 
 export type LexerDiagnostic = {
   readonly kind: LexerDiagnosticKind;
   readonly message: string;
   readonly sourceFile: string;
-  readonly range: DiagnosticRange;
+  readonly range: SourceRange;
   readonly quoteKind?: QuoteKind;
 };
 
-export function createLexerDiagnostic({
-  kind,
-  message,
+export function unclosedHereDoc({
   sourceFile,
-  start,
-  end,
-  quoteKind,
+  delimiter,
+  range,
 }: {
-  readonly kind: LexerDiagnostic['kind'];
-  readonly message: string;
   readonly sourceFile: string;
-  readonly start: SourcePosition;
-  readonly end: SourcePosition;
-  readonly quoteKind?: QuoteKind;
+  readonly delimiter: string;
+  readonly range: SourceRange;
 }): LexerDiagnostic {
   return {
-    kind,
-    message,
+    kind: 'unclosedHereDocument',
+    message: `Missing here-document delimiter ${delimiter}`,
     sourceFile,
-    range: { start, end },
-    quoteKind,
+    range,
   };
 }

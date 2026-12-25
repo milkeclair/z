@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../../util/loop';
 import type { Token, TokenizeOptions } from '../../token';
 import { createCursor, eof, position } from '../cursor';
-import type { LexerDiagnostic } from '../diagnostic';
+import { type LexerDiagnostic, unclosedHereDoc } from '../diagnostic';
 import type { LexicalPosition } from './context/position';
 import { createLexicalContext, type LexicalContext } from './context/scope';
 import { readTokenizeStep } from './step';
@@ -60,12 +60,13 @@ function unclosedHereDocuments(
     }
 
     for (const request of scope.hereDocuments.pendingRequests) {
-      diagnostics.push({
-        kind: 'unclosedHereDocument',
-        message: `Missing here-document delimiter ${request.delimiter}`,
-        sourceFile: origin.sourceFile,
-        range: { start: origin.end, end: origin.end },
-      });
+      diagnostics.push(
+        unclosedHereDoc({
+          sourceFile: origin.sourceFile,
+          delimiter: request.delimiter,
+          range: { start: origin.end, end: origin.end },
+        }),
+      );
     }
 
     return again(scope.parent);

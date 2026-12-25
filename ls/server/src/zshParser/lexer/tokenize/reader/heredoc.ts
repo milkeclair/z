@@ -3,7 +3,7 @@ import { type HereDocRequest, hereDocEnd } from '../../../../zshGrammar/hereDocu
 import type { Token } from '../../../token';
 import type { Cursor } from '../../cursor';
 import { advance, position } from '../../cursor';
-import type { LexerDiagnostic } from '../../diagnostic';
+import { type LexerDiagnostic, unclosedHereDoc } from '../../diagnostic';
 
 export function readHereDocuments(
   cursor: Cursor,
@@ -64,12 +64,11 @@ function readHereDocument(
       cursor: body.cursor,
       tokens: [bodyToken],
       diagnostics: [
-        {
-          kind: 'unclosedHereDocument',
-          message: `Missing here-document delimiter ${request.delimiter}`,
+        unclosedHereDoc({
           sourceFile,
+          delimiter: request.delimiter,
           range: { start, end: position(body.cursor) },
-        },
+        }),
       ],
     };
   }
