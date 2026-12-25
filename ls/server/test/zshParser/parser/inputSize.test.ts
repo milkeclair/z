@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parse, simpleCommandFromItem } from './helper';
+import { parse, simpleCommandFromItem, sublistFromItem } from './helper';
 
 describe('Parser.parse', () => {
   describe('長い入力を解析する場合', () => {
@@ -44,13 +44,32 @@ describe('Parser.parse', () => {
       expect(result.ast.eof.range.end.offset).toBe(source.length);
     });
 
-    test('長い論理式とpipelineを水平方向の再帰なしで解析する', () => {
-      for (const operator of [' && ', ' | ']) {
-        const result = parse(Array.from({ length: 5000 }, () => 'true').join(operator));
+    test('5000個のcommandを持つpipelineを出現順に解析する', () => {
+      const commands = Array.from({ length: 5000 }, (_, index) => `cmd${index}`);
+      const result = parse(commands.join(' | '));
+      const pipeline = sublistFromItem(result.ast.body.items[0]).first;
 
-        expect(result.diagnostics).toEqual([]);
-        expect(result.ast.body.items).toHaveLength(1);
-      }
+      expect(result.diagnostics).toEqual([]);
+      expect(result.ast.body.items).toHaveLength(1);
+      expect(
+        [pipeline.first, ...pipeline.rest.map((item) => item.command)].map((command) =>
+          command.kind === 'simpleCommand' ? command.syntax.commandName?.value : command.kind,
+        ),
+      ).toEqual(commands);
+    });
+
+    test('5000個のpipelineを持つ論理式を出現順に解析する', () => {
+      const commands = Array.from({ length: 5000 }, (_, index) => `cmd${index}`);
+      const result = parse(commands.join(' && '));
+      const sublist = sublistFromItem(result.ast.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.ast.body.items).toHaveLength(1);
+      expect(
+        [sublist.first, ...sublist.rest.map((item) => item.pipeline)].map(({ first }) =>
+          first.kind === 'simpleCommand' ? first.syntax.commandName?.value : first.kind,
+        ),
+      ).toEqual(commands);
     });
 
     test('コメント付き1000関数を再走査の再帰なしで解析する', () => {

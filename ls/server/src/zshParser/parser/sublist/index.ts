@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { SublistContinuation, SublistNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
@@ -36,7 +36,6 @@ export function parseSublist({
   const rest = readSublistRest({
     state: first.state,
     context,
-    rest: [],
   });
   const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
 
@@ -57,23 +56,23 @@ export function parseSublist({
 function readSublistRest({
   state,
   context,
-  rest,
 }: {
   readonly state: ParseState;
   readonly context: ParserContext;
-  readonly rest: readonly SublistContinuation[];
 }): SublistRestResult {
-  const initial = {
-    current: skipTrivia(state),
-    collected: collectArray<SublistContinuation>(rest),
+  type Progress = {
+    readonly current: ParseState;
+    readonly collected: Stack<SublistContinuation> | null;
   };
 
-  return loop<typeof initial, SublistRestResult>(initial, ({ current, collected }) => {
+  const initial: Progress = { current: skipTrivia(state), collected: null };
+
+  return loop<Progress, SublistRestResult>(initial, ({ current, collected }) => {
     const token = currentToken(current);
     const type = logicalOperatorType(token);
 
     if (current.stopped || !type) {
-      return done({ rest: collected, state: current });
+      return done({ rest: Array.from(stackValues(collected)).toReversed(), state: current });
     }
 
     const parsed = parsePipeline({
@@ -83,10 +82,13 @@ function readSublistRest({
 
     return again({
       current: skipTrivia(parsed.state),
-      collected: appendItems(collected, {
-        operator: createLogicalOperatorNode(token, type),
-        pipeline: parsed.node,
-      }),
+      collected: pushStack(
+        {
+          operator: createLogicalOperatorNode(token, type),
+          pipeline: parsed.node,
+        },
+        collected,
+      ),
     });
   });
 }

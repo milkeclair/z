@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { PipelineNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
@@ -41,7 +41,6 @@ export function parsePipeline({
   const rest = readPipelineRest({
     state: command.state,
     context,
-    rest: [],
   });
   const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
 
@@ -64,23 +63,23 @@ export function parsePipeline({
 function readPipelineRest({
   state,
   context,
-  rest,
 }: {
   readonly state: ParseState;
   readonly context: ParserContext;
-  readonly rest: PipelineNode['rest'];
 }): PipelineRestResult {
-  const initial = {
-    current: skipTrivia(state),
-    collected: collectArray<PipelineNode['rest'][number]>(rest),
+  type Progress = {
+    readonly current: ParseState;
+    readonly collected: Stack<PipelineNode['rest'][number]> | null;
   };
 
-  return loop<typeof initial, PipelineRestResult>(initial, ({ current, collected }) => {
+  const initial: Progress = { current: skipTrivia(state), collected: null };
+
+  return loop<Progress, PipelineRestResult>(initial, ({ current, collected }) => {
     const token = currentToken(current);
     const type = pipelineOperatorType(token);
 
     if (current.stopped || !type) {
-      return done({ rest: collected, state: current });
+      return done({ rest: Array.from(stackValues(collected)).toReversed(), state: current });
     }
 
     const parsed = parseCommand({
@@ -90,10 +89,13 @@ function readPipelineRest({
 
     return again({
       current: skipTrivia(parsed.state),
-      collected: appendItems(collected, {
-        operator: createPipelineOperatorNode(token, type),
-        command: parsed.node,
-      }),
+      collected: pushStack(
+        {
+          operator: createPipelineOperatorNode(token, type),
+          command: parsed.node,
+        },
+        collected,
+      ),
     });
   });
 }
