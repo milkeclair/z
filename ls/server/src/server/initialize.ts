@@ -1,7 +1,7 @@
 import type { InitializeParams } from 'vscode-languageserver/node';
 import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFunctions/main';
 import { serverCapability } from './capability';
-import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
+import { resolveProjectRoot, workspaceProjectRoot } from './projectRoot';
 
 import { readSettings, type ServerSettings } from './settings';
 
@@ -13,7 +13,7 @@ export function zInitialize(params: InitializeParams): {
 } {
   const settings = readSettings(params.initializationOptions);
   const workspaceRoot = workspaceProjectRoot(params);
-  const projectRoot = projectRootFromSettings(workspaceRoot, settings.zPath);
+  const projectRoot = resolveProjectRoot(workspaceRoot, settings.zPath);
   const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [] });
 
   return {

@@ -5,7 +5,7 @@ import {
 } from 'vscode-languageserver/node';
 import { createIoState, type IoState } from '../util/ioState';
 import { refreshAll } from './analysis';
-import { projectRootFromSettings } from './projectRoot';
+import { resolveProjectRoot } from './projectRoot';
 import { readSettings, type ServerSettings } from './settings';
 import type { ServerContext } from './state';
 
@@ -13,7 +13,7 @@ import type { ServerContext } from './state';
 function applySettings(context: ServerContext, settings: ServerSettings): void {
   const { sessionState } = context;
   const current = sessionState.read();
-  const root = projectRootFromSettings(current.client.workspaceRoot, settings.zPath);
+  const root = resolveProjectRoot(current.client.workspaceRoot, settings.zPath);
 
   if (current.stopped) {
     return;

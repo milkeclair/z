@@ -15,7 +15,7 @@ export function workspaceProjectRoot(params: InitializeParams): string {
   return localRoot(params.rootUri) || (params.rootPath ? path.resolve(params.rootPath) : '');
 }
 
-export function projectRootFromSettings(workspaceRoot: string, fallback: string): string {
+export function resolveProjectRoot(workspaceRoot: string, fallback: string): string {
   if (workspaceRoot) {
     return workspaceRoot;
   }
