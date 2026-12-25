@@ -15,6 +15,29 @@ function parameterMarkerEnd(text: string, first: string): number | null {
   return readDecimal(text, 1) ?? readVariableName(text, 1);
 }
 
+type ParameterIdentity =
+  | { readonly kind: 'positional'; readonly position: number }
+  | { readonly kind: 'rest'; readonly name: '@' | '*' }
+  | { readonly kind: 'named'; readonly name: string };
+
+function parameterIdentity(name: string): ParameterIdentity | null {
+  if (readDecimal(name) === name.length) {
+    const position = Number(name);
+
+    if (!Number.isSafeInteger(position) || position < 1) {
+      return null;
+    }
+
+    return { kind: 'positional', position };
+  }
+
+  if (name === '@' || name === '*') {
+    return { kind: 'rest', name };
+  }
+
+  return { kind: 'named', name };
+}
+
 export function parseParameter(comment: CommentNode): ParameterDoc | null {
   const payload = commentPayload(comment);
   const text = payload.text;
@@ -51,19 +74,7 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
     code: annotation?.literalValues ?? null,
   };
 
-  if (readDecimal(name) === name.length) {
-    const position = Number(name);
+  const identity = parameterIdentity(name);
 
-    if (!Number.isSafeInteger(position) || position < 1) {
-      return null;
-    }
-
-    return { syntax, parameter: { ...details, kind: 'positional', position } };
-  }
-
-  if (first === '@' || first === '*') {
-    return { syntax, parameter: { ...details, kind: 'rest', name: first } };
-  }
-
-  return { syntax, parameter: { ...details, kind: 'named', name } };
+  return identity ? { syntax, parameter: { ...details, ...identity } } : null;
 }
