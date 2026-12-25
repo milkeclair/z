@@ -1,5 +1,4 @@
-import type { Result } from '../document/type';
-import type { FuncArg } from '../getFunctions/type';
+import type { FunctionArgument, FunctionDocumentationView } from '../refreshFunctions/functionInfo';
 import { argumentType } from './functionDoc';
 
 function findParameterDescription(
@@ -24,7 +23,7 @@ function findParameterDescription(
 }
 
 function formatArgument(
-  arg: FuncArg,
+  arg: FunctionArgument,
   parameters: readonly {
     readonly name: string;
     readonly description: string;
@@ -44,9 +43,9 @@ function formatArgument(
 }
 
 function commentToMarkDown(
-  comment: Result,
+  comment: FunctionDocumentationView,
   funcName: string,
-  args: readonly FuncArg[] = [],
+  args: readonly FunctionArgument[] = [],
 ): string {
   const description = comment.description
     ? [...comment.description.split('\n').map((line) => `${line}  `), '']

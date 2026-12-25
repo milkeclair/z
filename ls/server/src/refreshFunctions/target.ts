@@ -1,16 +1,13 @@
-import type { Result } from '../document/type';
 import { type CodeSourceMap, codeRange } from '../embeddedSource/sourceMap';
-import type { Func } from '../getFunctions/type';
 import type { FunctionDefinitionNode, WordNode } from '../zshParser/ast';
+import type { FunctionInfo } from './functionInfo';
 
 export type FunctionTarget = {
   readonly name: string;
   readonly uri: string;
   readonly definition: FunctionDefinitionNode;
   readonly nameNode: WordNode;
-  readonly info: Func & {
-    documentation: Result;
-  };
+  readonly info: FunctionInfo;
   readonly source?: CodeSourceMap;
 };
 

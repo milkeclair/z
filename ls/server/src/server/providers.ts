@@ -1,15 +1,13 @@
 import type { Connection } from 'vscode-languageserver/node';
+import { zCompletion } from '../connection/completion';
+import { zCompletionResolve } from '../connection/completionResolve';
+import { zDefinition } from '../connection/definition';
+import { zHover } from '../connection/hover';
 import { zSemanticTokens } from '../connection/semanticTokens';
+import { zSignatureHelp } from '../connection/signatureHelp';
+import { validateTextDocument } from '../diagnosticSnapshot/document';
 import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
-import {
-  validateTextDocument,
-  workspaceDiagnostics,
-  zCompletion,
-  zCompletionResolve,
-  zDefinition,
-  zHover,
-  zSignatureHelp,
-} from '../main';
+import { workspaceDiagnostics } from '../diagnosticSnapshot/workspace';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import {
   DocumentDiagnosticReportKind,

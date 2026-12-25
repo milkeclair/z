@@ -1,5 +1,4 @@
-import type { Result } from '../document/type';
-import type { FuncArg } from '../getFunctions/type';
+import type { FunctionArgument, FunctionDocumentationView } from '../refreshFunctions/functionInfo';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import {
   MarkupKind,
@@ -13,13 +12,16 @@ import { cursorAt } from './ast/cursor';
 import { argumentDescription, argumentDisplay, markdownDocumentation } from './functionDoc';
 import type { LanguageFeatureRequest } from './type';
 
-function signatureToken(arg: FuncArg): string {
+function signatureToken(arg: FunctionArgument): string {
   const token = argumentDisplay(arg);
 
   return arg.optional ? `[${token}]` : token;
 }
 
-function parameterInformation(doc: Result, arg: FuncArg): ParameterInformation {
+function parameterInformation(
+  doc: FunctionDocumentationView,
+  arg: FunctionArgument,
+): ParameterInformation {
   return {
     label: argumentDisplay(arg),
     documentation: markdownDocumentation(argumentDescription(doc, arg)),

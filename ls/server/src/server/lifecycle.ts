@@ -1,9 +1,9 @@
 import type { DidChangeConfigurationParams, InitializeParams } from 'vscode-languageserver/node';
+import { zInitialize, zSettingsFromConfigurationNotification } from '../connection/initialize';
 import { projectRootFromSettings } from '../connection/projectRoot';
 import { startPeriodicRescan } from '../connection/rescan';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../diagnostics/environment';
-import { zInitialize, zSettingsFromConfigurationNotification } from '../main';
 import { DidChangeWatchedFilesNotification } from '../vscode_type';
 import { flushAnalysis, refreshAll, scheduleAnalysis, scheduleUriChanges } from './analysis';
 import type { ServerContext } from './state';

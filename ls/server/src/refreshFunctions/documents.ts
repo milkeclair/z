@@ -61,7 +61,7 @@ function snapshotForDocument(
         version: document.version,
         content,
         file,
-        ...(local ? { targets: projectFileFunctions(file).targets } : {}),
+        ...(local ? { targets: projectFileFunctions(file) } : {}),
       },
     ],
   ];

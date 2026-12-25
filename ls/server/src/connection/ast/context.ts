@@ -1,5 +1,5 @@
 import { resolveFunction } from '../../functionResolution/resolve';
-import type { FuncArg } from '../../getFunctions/type';
+import type { FunctionArgument } from '../../refreshFunctions/functionInfo';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { functionCommand } from '../../shellSemantics/functionCommand';
@@ -111,7 +111,7 @@ export function activeArgument(
   target: FunctionTarget,
   cursor: Cursor,
 ): {
-  readonly argument: FuncArg;
+  readonly argument: FunctionArgument;
   readonly index: number;
 } | null {
   const command = callAt(cursor);

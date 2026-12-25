@@ -55,7 +55,7 @@ function programTargets(
   name: string,
 ): FunctionTargets {
   return new Map(
-    [...projectFileFunctions(file).targets].map(([key, targets]) => [
+    [...projectFileFunctions(file)].map(([key, targets]) => [
       key,
       targets.map((target) => ({
         ...target,

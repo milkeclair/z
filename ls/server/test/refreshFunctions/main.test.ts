@@ -4,11 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import {
-  createFunctionSnapshot,
-  refreshFunctionSnapshot,
-  refreshFunctions,
-} from '../../src/refreshFunctions/main';
+import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -49,12 +45,12 @@ describe('refreshFunctionSnapshot', () => {
 
       expect(next).not.toBe(first);
       expect(next.hydrator.files.has('caller.zsh')).toBe(true);
-      expect(next.functions).toBe(first.functions);
+      expect(next.targets).toBe(first.targets);
       expect(next.fileProjections).toBe(first.fileProjections);
       expect(first.hydrator.files.has('caller.zsh')).toBe(false);
     });
 
-    test('一般名・入れ子・function形式をASTから互換ビューへ変換する', () => {
+    test('一般名・入れ子・function形式をASTから関数索引へ変換する', () => {
       const root = createSnapshotFixture();
       fs.writeFileSync(
         path.join(root, 'sample.zsh'),
@@ -72,12 +68,14 @@ describe('refreshFunctionSnapshot', () => {
       );
       const result = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
 
-      expect(result.functions.map((fn) => [fn.name, fn.line])).toEqual([
-        ['greet', 6],
-        ['inner', 6],
-        ['alternative', 7],
-      ]);
-      expect(result.functions[0]).toMatchObject({
+      expect([...result.targets.values()].flat().map(({ info }) => [info.name, info.line])).toEqual(
+        [
+          ['greet', 6],
+          ['inner', 6],
+          ['alternative', 7],
+        ],
+      );
+      expect(result.targets.get('greet')?.[0].info).toMatchObject({
         name: 'greet',
         file: 'sample.zsh',
         line: 6,
@@ -89,17 +87,19 @@ describe('refreshFunctionSnapshot', () => {
           { position: -1, name: 'one', optional: false, isNamed: true },
         ],
       });
-      expect(result.functions[0].documentation?.parameters).toEqual([
+      expect(result.targets.get('greet')?.[0].info.documentation?.parameters).toEqual([
         { name: '$2', description: 'second' },
         { name: '$1', description: 'first' },
         { name: '$@', description: 'tail' },
         { name: '$one', description: 'option one' },
         { name: '$two', description: 'option two' },
       ]);
-      expect(refreshFunctions({ projectRoot: root, documents: [] })).toEqual(result.functions);
+      expect(refreshFunctionSnapshot({ projectRoot: root, documents: [] }).targets).toEqual(
+        result.targets,
+      );
     });
 
-    test('例示中の引数タグを互換引数へ混ぜない', () => {
+    test('例示中の引数タグを表示用の引数へ混ぜない', () => {
       const root = createSnapshotFixture();
       const result = refreshFunctionSnapshot({
         projectRoot: root,
@@ -108,12 +108,12 @@ describe('refreshFunctionSnapshot', () => {
         ],
       });
 
-      expect(result.functions[0].args).toEqual([
+      expect(result.targets.get('helper')?.[0].info.args).toEqual([
         { position: 1, name: 'real', optional: false, isNamed: false },
       ]);
     });
 
-    test('編集したbufferだけを再解析し、変更のないsnapshotと互換ビューを再利用する', () => {
+    test('編集したbufferだけを再解析し、変更のないsnapshotと関数索引を再利用する', () => {
       const root = createSnapshotFixture();
       fs.writeFileSync(path.join(root, 'a.zsh'), 'first() { : }\n');
       fs.writeFileSync(path.join(root, 'b.zsh'), 'second() { : }\n');
@@ -132,8 +132,8 @@ describe('refreshFunctionSnapshot', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(changed.hydrator.files.get('b.zsh')).toBe(first.hydrator.files.get('b.zsh'));
-      expect(changed.functions.map((fn) => fn.name)).toEqual(['edited', 'second']);
-      expect(first.functions.map((fn) => fn.name)).toEqual(['first', 'second']);
+      expect([...changed.targets.keys()]).toEqual(['edited', 'second']);
+      expect([...first.targets.keys()]).toEqual(['first', 'second']);
     });
 
     test('保存・close・disk削除と文書の開き直しを反映する', () => {
@@ -152,20 +152,21 @@ describe('refreshFunctionSnapshot', () => {
       });
       const closed = refreshFunctionSnapshot({ previous: saved, projectRoot: root, documents: [] });
 
-      expect(closed.functions[0].name).toBe('saved');
+      expect([...closed.targets.keys()][0]).toBe('saved');
       const reopened = refreshFunctionSnapshot({
         previous: closed,
         projectRoot: root,
         documents: [document(root, 'sample.zsh', 1, 'other() { : }\n')],
       });
 
-      expect(reopened.functions[0].name).toBe('other');
+      expect([...reopened.targets.keys()][0]).toBe('other');
       fs.unlinkSync(file);
 
       expect(
-        refreshFunctionSnapshot({ previous: reopened, projectRoot: root, documents: [] }).functions,
-      ).toEqual([]);
-      expect(first.functions[0].name).toBe('live');
+        refreshFunctionSnapshot({ previous: reopened, projectRoot: root, documents: [] }).targets
+          .size,
+      ).toBe(0);
+      expect([...first.targets.keys()][0]).toBe('live');
     });
 
     test('workspace外・非file URI・対象外拡張子を追加しない', () => {
@@ -179,14 +180,14 @@ describe('refreshFunctionSnapshot', () => {
         ],
       });
 
-      expect(result.functions).toEqual([]);
+      expect(result.targets.size).toBe(0);
     });
 
-    test('空の互換ビューを別の接続と共有しない', () => {
+    test('空の関数索引を別の接続と共有しない', () => {
       const first = createFunctionSnapshot();
       const second = createFunctionSnapshot();
 
-      expect(first.functions).not.toBe(second.functions);
+      expect(first.targets).not.toBe(second.targets);
       expect(first.fileProjections).not.toBe(second.fileProjections);
       expect(first.hydrator.files.size).toBe(0);
     });

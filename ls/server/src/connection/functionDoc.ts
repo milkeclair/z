@@ -1,8 +1,11 @@
-import type { Result } from '../document/type';
-import type { Func, FuncArg } from '../getFunctions/type';
+import type {
+  FunctionArgument,
+  FunctionDocumentationView,
+  FunctionInfo,
+} from '../refreshFunctions/functionInfo';
 import { MarkupKind } from '../vscode_type';
 
-export function argumentName(arg: FuncArg): string {
+export function argumentName(arg: FunctionArgument): string {
   if (arg.isNamed) {
     return arg.name;
   }
@@ -14,7 +17,7 @@ export function argumentName(arg: FuncArg): string {
   return arg.position.toString();
 }
 
-export function argumentToken(arg: FuncArg): string {
+export function argumentToken(arg: FunctionArgument): string {
   if (arg.isNamed) {
     return `${arg.name}=`;
   }
@@ -27,7 +30,7 @@ export function argumentToken(arg: FuncArg): string {
 }
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
-export function argumentType(arg: FuncArg): string {
+export function argumentType(arg: FunctionArgument): string {
   if (arg.valueType !== 'code') {
     return '';
   }
@@ -40,13 +43,16 @@ export function argumentType(arg: FuncArg): string {
 }
 
 /** 呼び出し用の引数表記へ、型アノテーションを付ける。 */
-export function argumentDisplay(arg: FuncArg): string {
+export function argumentDisplay(arg: FunctionArgument): string {
   const annotation = argumentType(arg);
 
   return argumentToken(arg) + (annotation ? ` ${annotation}` : '');
 }
 
-export function argumentDescription(doc: Result | null, arg: FuncArg): string {
+export function argumentDescription(
+  doc: FunctionDocumentationView | null,
+  arg: FunctionArgument,
+): string {
   if (!doc) {
     return '';
   }
@@ -58,7 +64,11 @@ export function argumentDescription(doc: Result | null, arg: FuncArg): string {
   return parameter?.description ?? '';
 }
 
-export function argumentMarkdown(func: Func, arg: FuncArg, doc: Result): string {
+export function argumentMarkdown(
+  func: FunctionInfo,
+  arg: FunctionArgument,
+  doc: FunctionDocumentationView,
+): string {
   const description = argumentDescription(doc, arg);
   const header = `\`${func.name} ${argumentDisplay(arg)}\``;
 

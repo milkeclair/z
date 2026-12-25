@@ -37,7 +37,7 @@ describe('zInitialize', () => {
       });
 
       expect(result.projectRoot).toBe(root);
-      expect(result.functions.map((fn) => fn.name)).toEqual(['greet']);
+      expect([...result.snapshot.targets.keys()]).toEqual(['greet']);
       expect(result.snapshot.hydrator.projectRoot).toBe(root);
       expect(result.serverCapabilities.capabilities.textDocumentSync).toMatchObject({ save: true });
     });
@@ -57,7 +57,7 @@ describe('zInitialize', () => {
 
       expect(result.workspaceRoot).toBe('');
       expect(result.projectRoot).toBe(root);
-      expect(result.functions[0].name).toBe('z.legacy');
+      expect([...result.snapshot.targets.keys()][0]).toBe('z.legacy');
     });
   });
 });

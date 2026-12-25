@@ -55,7 +55,7 @@ describe('projectFunctions', () => {
         changedPaths: [],
       });
 
-      expect(next.functions[0]).toMatchObject({
+      expect(next.targets.get('helper')?.[0].info).toMatchObject({
         line: 4,
         args: [{ position: 2, name: 'next argument', optional: true }],
         documentation: { description: 'New description' },
@@ -64,17 +64,19 @@ describe('projectFunctions', () => {
       expect(next.targets.get('helper')?.[0].definition).not.toBe(
         previous.targets.get('helper')?.[0].definition,
       );
-      expect(next.functions[1]).toBe(previous.functions[1]);
-      expect(next.functions[1].args).toBe(previous.functions[1].args);
-      expect(next.functions[1].documentation).toBe(previous.functions[1].documentation);
+      expect(next.targets.get('stable')?.[0].info.args).toBe(
+        previous.targets.get('stable')?.[0].info.args,
+      );
+      expect(next.targets.get('stable')?.[0].info.documentation).toBe(
+        previous.targets.get('stable')?.[0].info.documentation,
+      );
       expect(next.targets.get('stable')?.[0]).toBe(previous.targets.get('stable')?.[0]);
-      expect(previous.functions[0]).toMatchObject({
+      expect(previous.targets.get('helper')?.[0].info).toMatchObject({
         line: 3,
         documentation: { description: 'Old description' },
       });
       const fresh = refreshFunctionSnapshot({ projectRoot: root, documents: [opened] });
 
-      expect(next.functions).toEqual(fresh.functions);
       expect(next.targets).toEqual(fresh.targets);
     });
 
@@ -98,7 +100,7 @@ describe('projectFunctions', () => {
       expect(next.targets.get('helper')?.[0]).toBe(candidates?.[1]);
       expect(previous.targets.get('helper')).toBe(candidates);
       expect(candidates?.map((target) => target.info.file)).toEqual(['a.zsh', 'b.zsh']);
-      expect(next.functions.map((info) => info.name)).toEqual(['renamed', 'helper']);
+      expect([...next.targets.keys()]).toEqual(['renamed', 'helper']);
     });
 
     test('保存とcloseで最新のdiskへ戻し、無関係なファイルの投影を共有する', () => {
@@ -124,18 +126,16 @@ describe('projectFunctions', () => {
         changedPaths: [],
       });
 
-      expect(saved.functions[0].documentation?.description).toBe('Saved');
-      expect(closed.functions[0]).toMatchObject({
+      expect(saved.targets.get('helper')?.[0].info.documentation?.description).toBe('Saved');
+      expect(closed.targets.get('helper')?.[0].info).toMatchObject({
         line: 3,
         documentation: { description: 'Latest disk' },
       });
-      expect(closed.functions[1]).toBe(previous.functions[1]);
       expect(saved.targets.get('stable')?.[0]).toBe(previous.targets.get('stable')?.[0]);
       expect(closed.targets.get('stable')?.[0]).toBe(previous.targets.get('stable')?.[0]);
-      expect(previous.functions[0].documentation?.description).toBe('Buffer');
+      expect(previous.targets.get('helper')?.[0].info.documentation?.description).toBe('Buffer');
       const fresh = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
 
-      expect(closed.functions).toEqual(fresh.functions);
       expect(closed.targets).toEqual(fresh.targets);
     });
 
@@ -146,9 +146,11 @@ describe('projectFunctions', () => {
       });
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
 
-      expect(previous.functions.map((info) => info.name)).toEqual(['first', 'second', 'other']);
-      expect(previous.functions[0].args).toBe(previous.functions[1].args);
-      expect(previous.functions[0].args).toHaveLength(1);
+      expect([...previous.targets.keys()]).toEqual(['first', 'second', 'other']);
+      expect(previous.targets.get('first')?.[0].info.args).toBe(
+        previous.targets.get('second')?.[0].info.args,
+      );
+      expect(previous.targets.get('first')?.[0].info.args).toHaveLength(1);
       expect(previous.targets.get('first')?.[0].definition).toBe(
         previous.targets.get('second')?.[0].definition,
       );
@@ -159,10 +161,9 @@ describe('projectFunctions', () => {
         documents: [document(root, 'b.zsh', 1, 'edited() { : }\n')],
       });
 
-      expect(next.functions[0]).toBe(previous.functions[0]);
-      expect(next.functions[1]).toBe(previous.functions[1]);
+      expect(next.targets.get('first')?.[0]).toBe(previous.targets.get('first')?.[0]);
       expect(next.targets.get('second')?.[0]).toBe(previous.targets.get('second')?.[0]);
-      expect(next.functions.map((info) => info.name)).toEqual(['first', 'second', 'edited']);
+      expect([...next.targets.keys()]).toEqual(['first', 'second', 'edited']);
     });
 
     test('rename・削除・関数の消失で不要な投影を外し、候補を全走査と一致させる', () => {
@@ -184,14 +185,16 @@ describe('projectFunctions', () => {
 
       expect([...renamed.fileProjections.keys()]).not.toContain(oldFile);
       expect(renamed.fileProjections.size).toBe(2);
-      expect(renamed.functions.map((info) => info.file)).toEqual(['b.zsh', 'c.zsh']);
+      expect([...renamed.targets.values()].flat().map(({ info }) => info.file)).toEqual([
+        'b.zsh',
+        'c.zsh',
+      ]);
       expect(renamed.targets.get('second')?.[0]).toBe(previous.targets.get('second')?.[0]);
       expect(renamed.targets.get('first')?.[0].uri).toBe(
         pathToFileURL(path.join(root, 'c.zsh')).href,
       );
       const fresh = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
 
-      expect(renamed.functions).toEqual(fresh.functions);
       expect(renamed.targets).toEqual(fresh.targets);
       fs.unlinkSync(path.join(root, 'c.zsh'));
       fs.writeFileSync(path.join(root, 'b.zsh'), 'print done\n');
@@ -203,7 +206,6 @@ describe('projectFunctions', () => {
       });
 
       expect(removed.fileProjections.size).toBe(0);
-      expect(removed.functions).toEqual([]);
       expect(removed.targets.size).toBe(0);
       expect(previous.fileProjections.size).toBe(2);
     });
@@ -241,7 +243,7 @@ describe('projectFunctions', () => {
         changedPaths: [],
       });
 
-      expect(next.functions[0].documentation?.description).toBe('Second root');
+      expect(next.targets.get('helper')?.[0].info.documentation?.description).toBe('Second root');
       expect(next.targets.get('helper')?.[0].uri).toBe(
         pathToFileURL(path.join(other, 'a.zsh')).href,
       );
@@ -252,8 +254,9 @@ describe('projectFunctions', () => {
 
       expect(cleared.fileProjections.size).toBe(0);
       expect(cleared.targets.size).toBe(0);
-      expect(cleared.functions).toEqual([]);
-      expect(previous.functions[0].documentation?.description).toBe('First root');
+      expect(previous.targets.get('helper')?.[0].info.documentation?.description).toBe(
+        'First root',
+      );
     });
   });
 });

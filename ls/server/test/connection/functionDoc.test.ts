@@ -1,11 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { argumentDisplay, argumentType } from '../../src/connection/functionDoc';
-import type { FuncArg } from '../../src/getFunctions/type';
+import type { FunctionArgument } from '../../src/refreshFunctions/functionInfo';
 
 describe('argumentType', () => {
   describe('型アノテーションがない場合', () => {
     test('空の文字列を返す', () => {
-      const argument: FuncArg = { name: 'behavior', position: -1, optional: true, isNamed: true };
+      const argument: FunctionArgument = {
+        name: 'behavior',
+        position: -1,
+        optional: true,
+        isNamed: true,
+      };
 
       const annotation = argumentType(argument);
 
@@ -15,7 +20,7 @@ describe('argumentType', () => {
 
   describe('code型を表示する場合', () => {
     test('型名を角括弧で囲む', () => {
-      const argument: FuncArg = {
+      const argument: FunctionArgument = {
         name: 'behavior',
         position: -1,
         optional: true,
@@ -29,7 +34,7 @@ describe('argumentType', () => {
     });
 
     test('許可値の引用符とバックスラッシュをエスケープする', () => {
-      const argument: FuncArg = {
+      const argument: FunctionArgument = {
         name: 'behavior',
         position: -1,
         optional: true,
@@ -48,7 +53,12 @@ describe('argumentType', () => {
 describe('argumentDisplay', () => {
   describe('名前付き引数を表示する場合', () => {
     test('型アノテーションがなければ引数名と等号を返す', () => {
-      const argument: FuncArg = { name: 'behavior', position: -1, optional: true, isNamed: true };
+      const argument: FunctionArgument = {
+        name: 'behavior',
+        position: -1,
+        optional: true,
+        isNamed: true,
+      };
 
       const display = argumentDisplay(argument);
 
@@ -56,7 +66,7 @@ describe('argumentDisplay', () => {
     });
 
     test('引数名の後へcode型を付ける', () => {
-      const argument: FuncArg = {
+      const argument: FunctionArgument = {
         name: 'behavior',
         position: -1,
         optional: true,
@@ -72,7 +82,7 @@ describe('argumentDisplay', () => {
 
   describe('位置引数を表示する場合', () => {
     test('位置番号の後へcode型を付ける', () => {
-      const argument: FuncArg = {
+      const argument: FunctionArgument = {
         name: 'command',
         position: 1,
         optional: false,

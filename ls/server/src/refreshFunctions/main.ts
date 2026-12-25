@@ -1,4 +1,3 @@
-import type { Func } from '../getFunctions/type';
 import type { TextDocument, TextDocuments } from '../vscode_type';
 import type { ZshHydrator } from '../zshHydrator';
 import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator';
@@ -10,7 +9,6 @@ import type { FunctionTargets } from './target';
 
 export type FunctionSnapshot = {
   readonly hydrator: ZshHydrator;
-  readonly functions: readonly Func[];
   readonly targets: FunctionTargets;
   readonly documents: DocumentSnapshots;
   readonly fileProjections: FileFunctionProjections;
@@ -19,7 +17,6 @@ export type FunctionSnapshot = {
 export function createFunctionSnapshot(): FunctionSnapshot {
   return {
     hydrator: EmptyZshHydrator,
-    functions: [],
     targets: new Map(),
     documents: new Map(),
     fileProjections: new Map(),
@@ -55,7 +52,6 @@ export function refreshFunctionSnapshot({
 
   const projection = sameFunctionFiles(previous.hydrator, hydrator)
     ? {
-        functions: previous.functions,
         targets: previous.targets,
         fileProjections: previous.fileProjections,
       }
@@ -63,15 +59,10 @@ export function refreshFunctionSnapshot({
 
   return {
     hydrator,
-    functions: projection.functions,
     targets: projection.targets,
     documents: open,
     fileProjections: projection.fileProjections,
   };
-}
-
-export function refreshFunctions(input: RefreshInput): readonly Func[] {
-  return refreshFunctionSnapshot(input).functions;
 }
 
 function sameFunctionFiles(left: ZshHydrator, right: ZshHydrator): boolean {

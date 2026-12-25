@@ -17,8 +17,8 @@ describe('candidateNames', () => {
         file: sourceFile,
         content: 'local_helper() { : }\n',
       });
-      const globalTargets = projectFileFunctions(globalFile).targets;
-      const localTargets = projectFileFunctions(localFile).targets;
+      const globalTargets = projectFileFunctions(globalFile);
+      const localTargets = projectFileFunctions(localFile);
       const target = globalTargets.get('global_helper')?.[0];
 
       if (!target) {

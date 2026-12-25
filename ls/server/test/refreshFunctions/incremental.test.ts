@@ -41,8 +41,7 @@ describe('refreshFunctionSnapshot', () => {
       expect(stat).not.toHaveBeenCalled();
       expect(read).not.toHaveBeenCalled();
       expect(changed.hydrator.files.get('b.zsh')).toBe(previous.hydrator.files.get('b.zsh'));
-      expect(changed.functions.map((fn) => fn.name)).toEqual(['edited', 'second']);
-      expect(changed.functions[1]).toBe(previous.functions[1]);
+      expect([...changed.targets.keys()]).toEqual(['edited', 'second']);
       const unchanged = previous.targets.get('second')?.[0];
 
       expect(unchanged).toBeDefined();
@@ -82,7 +81,7 @@ describe('refreshFunctionSnapshot', () => {
       expect(next.targets.get('helper')?.[1]).toBe(previous.targets.get('helper')?.[0]);
       const fresh = refreshFunctionSnapshot({ projectRoot: root, documents: [opened] });
 
-      expect(next.functions).toEqual(fresh.functions);
+      expect(next.targets).toEqual(fresh.targets);
     });
   });
 });

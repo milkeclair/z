@@ -1,4 +1,4 @@
-import type { FuncArg } from '../../getFunctions/type';
+import type { FunctionArgument } from '../../refreshFunctions/functionInfo';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { appendItems, collectArray } from '../../util/collections';
@@ -54,7 +54,7 @@ function parameterName(raw: string): string | null {
   return null;
 }
 
-function argumentByName(target: FunctionTarget, name: string | null): FuncArg | null {
+function argumentByName(target: FunctionTarget, name: string | null): FunctionArgument | null {
   if (name === null) {
     return null;
   }
@@ -139,11 +139,15 @@ function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {
   return previous.syntax.arguments[0] ? literalWord(previous.syntax.arguments[0]) : null;
 }
 
-function aliasArgument(target: FunctionTarget, cursor: Cursor, name: string): FuncArg | null {
+function aliasArgument(
+  target: FunctionTarget,
+  cursor: Cursor,
+  name: string,
+): FunctionArgument | null {
   const allowed = new Set(cursor.path);
 
   type AliasState = {
-    readonly result: FuncArg | null;
+    readonly result: FunctionArgument | null;
     readonly ancestors: ReadonlyArray<AstNode>;
   };
 
@@ -203,7 +207,7 @@ function aliasArgument(target: FunctionTarget, cursor: Cursor, name: string): Fu
   ).result;
 }
 
-export function parameterArgument(target: FunctionTarget, cursor: Cursor): FuncArg | null {
+export function parameterArgument(target: FunctionTarget, cursor: Cursor): FunctionArgument | null {
   for (const node of cursor.path.toReversed()) {
     if (!inside(node.range, cursor.offset)) {
       continue;
