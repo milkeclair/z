@@ -248,11 +248,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -271,11 +273,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -294,11 +298,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -317,11 +323,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -340,11 +348,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -363,11 +373,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -386,11 +398,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -409,11 +423,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -432,11 +448,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -455,11 +473,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -478,11 +498,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -501,11 +523,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -524,11 +548,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -547,11 +573,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -570,11 +598,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -593,11 +623,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -616,11 +648,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
@@ -639,11 +673,13 @@ describe('Parser.parse', () => {
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
         expect(parsed.ast.body.items).toHaveLength(2);
-        const targets = findAll(parsed.ast, 'redirect').map((node) => node.target);
+        const redirects = findAll(parsed.ast, 'redirect');
 
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.parts).toEqual([
-          { kind: 'stringLiteral', range: targets[0]?.range, value: header },
+        expect(redirects).toHaveLength(1);
+        const target = redirects[0]?.target;
+
+        expect(target?.parts).toEqual([
+          { kind: 'stringLiteral', range: target?.range, value: header },
         ]);
       }
     });
