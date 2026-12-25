@@ -5,11 +5,11 @@ import { protocolRange } from '../protocol/range';
 import type { FunctionParameter } from '../zshHydrator';
 import type { WordNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
-import type { ResolutionContext } from './commandResolution';
+import type { ResolutionContext } from './resolutionContext';
 import type { Diagnostics } from './type';
 import { uncertainWord } from './uncertainWord';
 
-type CallArguments = {
+export type CallArguments = {
   readonly words: readonly WordNode[];
   readonly range: SourceRange;
 };

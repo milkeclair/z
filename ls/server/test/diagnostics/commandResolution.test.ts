@@ -162,6 +162,12 @@ describe('validateTextDocument', () => {
       expect(semantic(diagnostics)).toEqual([]);
     });
 
+    test('command -pでは現在のPATHから未定義と断定しない', () => {
+      const project = createDiagnosticProject('command -p fixture-missing-command\n');
+
+      expect(semantic(validateTextDocument(project))).toEqual([]);
+    });
+
     test('一般名とz名の未定義コマンドを同じルールで診断する', () => {
       for (const command of ['fixture-missing-command', 'z.fixture.missing']) {
         const project = createDiagnosticProject(`${command}\n`);

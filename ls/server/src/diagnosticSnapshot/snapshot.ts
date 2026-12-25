@@ -1,9 +1,9 @@
-import type { ResolutionContext } from '../diagnostics/commandResolution';
 import {
   combineDeclarations,
   type Declarations,
   sameDeclarations,
 } from '../diagnostics/declarations';
+import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { sameCallContracts } from '../diagnostics/sameCallContracts';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { DefinitionProject } from '../functionResolution/project';

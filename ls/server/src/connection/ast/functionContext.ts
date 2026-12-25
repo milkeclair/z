@@ -1,7 +1,7 @@
 import { resolveFunction } from '../../functionResolution/resolve';
 import type { LookupLocation } from '../../functionResolution/scope';
 import type { FunctionTarget, FunctionTargets } from '../../refreshFunctions/target';
-import { functionCommand } from '../../shellSemantics/functionCommand';
+import { commandDispatch } from '../../shellSemantics/commandDispatch';
 import { literalWord } from '../../shellSemantics/literalWord';
 import type { AstNode, FunctionDefinitionNode, SimpleCommandNode } from '../../zshParser/ast';
 import { callAt } from './callAt';
@@ -85,7 +85,10 @@ export function calledFunction({
   command,
   location,
 }: FunctionCall): FunctionTarget | null {
-  if (!command.syntax.commandName || !functionCommand(command)) {
+  if (
+    !command.syntax.commandName ||
+    commandDispatch(command.syntax.precommandModifiers).mode !== 'default'
+  ) {
     return null;
   }
 

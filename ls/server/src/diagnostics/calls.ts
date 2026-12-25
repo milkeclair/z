@@ -7,16 +7,17 @@ import {
   type TargetResolver,
 } from '../functionResolution/resolveDefinition';
 import { protocolRange } from '../protocol/range';
-import { functionCommand } from '../shellSemantics/functionCommand';
+import { commandDispatch } from '../shellSemantics/commandDispatch';
 import { literalWord } from '../shellSemantics/literalWord';
-import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { FunctionDefinitionNode, SimpleCommandNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
-import { argumentDiagnostics } from './argumentDiagnostics';
+import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
 import type { CallSource } from './callSource';
-import { isAliasReference, isKnownShellCommand, type ResolutionContext } from './commandResolution';
 import type { IgnoreControls } from './controls';
 import { ignored } from './controls';
+import { isAliasReference } from './isAliasReference';
+import { isKnownCommand } from './isKnownCommand';
+import type { ResolutionContext } from './resolutionContext';
 import type { Diagnostics } from './type';
 import { uncertainWord } from './uncertainWord';
 
@@ -36,13 +37,43 @@ type CommandAnalysis = {
   readonly diagnostics: readonly Diagnostics[];
 };
 
-type AnalysisContext = {
-  readonly resolve: TargetResolver;
-  readonly resolution: ResolutionContext;
+type ReportPolicy = {
   readonly mapRange: (range: SourceRange) => SourceRange;
   readonly incomplete: boolean;
   readonly ignores?: IgnoreControls;
 };
+
+type AnalysisContext = {
+  readonly resolve: TargetResolver;
+  readonly resolution: ResolutionContext;
+  readonly report: ReportPolicy;
+};
+
+function checkedArguments({
+  call,
+  target,
+  resolution,
+  report,
+}: {
+  readonly call: CallArguments;
+  readonly target: FunctionDefinitionNode;
+  readonly resolution: ResolutionContext;
+  readonly report: ReportPolicy;
+}): readonly Diagnostics[] {
+  if (report.incomplete) {
+    return [];
+  }
+
+  return argumentDiagnostics({
+    call,
+    parameters: documentedParameters(target),
+    context: resolution,
+    mapRange: report.mapRange,
+  }).filter(
+    (diagnostic) =>
+      !report.ignores || !ignored(report.ignores, call.range.start.line, diagnostic.code),
+  );
+}
 
 /** 一つのcommandの解決と診断は、他のcommandの蓄積結果に依存しない。 */
 function analyzeCommand(
@@ -61,36 +92,28 @@ function analyzeCommand(
     return null;
   }
 
-  const inspect = command.syntax.precommandModifiers.some(
-    (modifier) =>
-      modifier.type === 'command' &&
-      modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),
-  );
+  const dispatch = commandDispatch(command.syntax.precommandModifiers);
 
-  if (inspect || isAliasReference(name, word, context.resolution)) {
+  if (
+    dispatch.inspect ||
+    isAliasReference({ value: name, raw: word.raw, quoteKind: word.quoteKind }, context.resolution)
+  ) {
     return null;
   }
 
-  const allowsFunction = functionCommand(command);
+  const allowsFunction = dispatch.mode === 'default';
   const target = allowsFunction ? context.resolve(name, word.range.start.offset) : undefined;
 
   if (target) {
-    const diagnostics = context.incomplete
-      ? []
-      : argumentDiagnostics({
-          call: {
-            words: command.syntax.arguments,
-            range: command.syntax.commandName?.range ?? command.range,
-          },
-          parameters: documentedParameters(target),
-          context: context.resolution,
-          mapRange: context.mapRange,
-        }).filter(
-          (diagnostic) =>
-            !context.ignores || !ignored(context.ignores, word.range.start.line, diagnostic.code),
-        );
-
-    return { target, diagnostics };
+    return {
+      target,
+      diagnostics: checkedArguments({
+        call: { words: command.syntax.arguments, range: word.range },
+        target,
+        resolution: context.resolution,
+        report: context.report,
+      }),
+    };
   }
 
   if (allowsFunction && context.resolution.declarations.autoloads.has(name)) {
@@ -98,8 +121,9 @@ function analyzeCommand(
   }
 
   const unknown =
-    isKnownShellCommand(name, command, context.resolution) === false &&
-    (!context.ignores || !ignored(context.ignores, word.range.start.line, 'undefined-command'));
+    isKnownCommand({ name, dispatch, context: context.resolution }) === false &&
+    (!context.report.ignores ||
+      !ignored(context.report.ignores, word.range.start.line, 'undefined-command'));
 
   return unknown
     ? {
@@ -108,7 +132,7 @@ function analyzeCommand(
           {
             severity: DiagnosticSeverity.Error,
             code: 'undefined-command',
-            range: protocolRange(context.mapRange(word.range)),
+            range: protocolRange(context.report.mapRange(word.range)),
             source: 'z-ls',
             message: `${name} is not defined in the project or shell environment.`,
           },
@@ -116,13 +140,6 @@ function analyzeCommand(
       }
     : null;
 }
-
-type ResolvedTarget = readonly [SimpleCommandNode, FunctionDefinitionNode];
-
-type AnalysisProgress = {
-  readonly diagnostics: Stack<readonly Diagnostics[]> | null;
-  readonly targets: Stack<ResolvedTarget> | null;
-};
 
 /** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
 export function analyzeCalls({
@@ -141,34 +158,32 @@ export function analyzeCalls({
       scopes: options.scopes ?? [],
     }),
     resolution: source.context,
-    mapRange: options.mapRange ?? ((range) => range),
-    incomplete:
-      source.file.analysis.diagnostics.lexer.length > 0 ||
-      source.file.analysis.diagnostics.parser.length > 0,
-    ignores: options.ignores,
-  };
-  const result = source.calls.reduce<AnalysisProgress>(
-    (previous, command) => {
-      const resolved = analyzeCommand(command, analysis);
-
-      if (!resolved) {
-        return previous;
-      }
-
-      return {
-        diagnostics: resolved.diagnostics.length
-          ? pushStack(resolved.diagnostics, previous.diagnostics)
-          : previous.diagnostics,
-        targets: resolved.target
-          ? pushStack<ResolvedTarget>([command, resolved.target], previous.targets)
-          : previous.targets,
-      };
+    report: {
+      mapRange: options.mapRange ?? ((range) => range),
+      incomplete:
+        source.file.analysis.diagnostics.lexer.length > 0 ||
+        source.file.analysis.diagnostics.parser.length > 0,
+      ignores: options.ignores,
     },
-    { diagnostics: null, targets: null },
-  );
-
-  return {
-    diagnostics: Array.from(stackValues(result.diagnostics)).toReversed().flat(),
-    targets: new Map(Array.from(stackValues(result.targets)).toReversed()),
   };
+  const diagnostics: Diagnostics[] = [];
+  const targets = new Map<SimpleCommandNode, FunctionDefinitionNode>();
+
+  for (const command of source.calls) {
+    const resolved = analyzeCommand(command, analysis);
+
+    if (!resolved) {
+      continue;
+    }
+
+    for (const diagnostic of resolved.diagnostics) {
+      diagnostics.push(diagnostic);
+    }
+
+    if (resolved.target) {
+      targets.set(command, resolved.target);
+    }
+  }
+
+  return { diagnostics, targets };
 }

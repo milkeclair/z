@@ -10,7 +10,7 @@ import { candidateNames } from '../functionResolution/names';
 import { resolveFunction } from '../functionResolution/resolve';
 import { protocolRange } from '../protocol/range';
 import { targetRange } from '../refreshFunctions/target';
-import { functionCommand } from '../shellSemantics/functionCommand';
+import { commandDispatch } from '../shellSemantics/commandDispatch';
 import { literalWord } from '../shellSemantics/literalWord';
 import type { Token } from '../zshParser/lexer';
 import type { SourceRange } from '../zshParser/source/location';
@@ -219,7 +219,10 @@ function completionAtCursor(
   const word = call?.syntax.commandName?.word;
 
   if (word && containsCursor(word.range, cursor.offset)) {
-    if (!functionCommand(call) || word.range.start.line !== word.range.end.line) {
+    if (
+      commandDispatch(call.syntax.precommandModifiers).mode !== 'default' ||
+      word.range.start.line !== word.range.end.line
+    ) {
       return null;
     }
 

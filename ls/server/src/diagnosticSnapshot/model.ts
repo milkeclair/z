@@ -1,5 +1,5 @@
-import type { ResolutionContext } from '../diagnostics/commandResolution';
 import type { FileFacts } from '../diagnostics/facts';
+import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import type { Diagnostics } from '../diagnostics/type';
 import type { CodeProgram } from '../embeddedCode/program';
 import type { FunctionTargets } from '../refreshFunctions/target';

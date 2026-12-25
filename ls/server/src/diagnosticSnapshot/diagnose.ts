@@ -1,6 +1,6 @@
-import type { ResolutionContext } from '../diagnostics/commandResolution';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import { mergeDeclarations } from '../diagnostics/declarations';
+import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import type { Diagnostics } from '../diagnostics/type';
 import { analyzeEmbeddedCode } from '../embeddedCode';
 import type { DefinitionProject } from '../functionResolution/project';

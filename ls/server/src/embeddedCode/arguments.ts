@@ -1,4 +1,4 @@
-import type { ResolutionContext } from '../diagnostics/commandResolution';
+import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { uncertainWord } from '../diagnostics/uncertainWord';
 import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import { namedKey } from '../shellSemantics/namedKey';
