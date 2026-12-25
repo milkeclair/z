@@ -6,20 +6,46 @@ import {
   tokenTextFrom,
 } from '../../../src/zshParser/source/tokenTextIndex';
 
+/** 字句の内容は変えず、実際には隣接しない座標を持つ入力を作る。 */
+function discontiguousTokens(source: string, gap: number) {
+  const { tokens } = Lexer.tokenize(source);
+  const physicalOrigin = 50;
+
+  return tokens.map((token, ordinal) => {
+    const displacement = physicalOrigin + ordinal * gap;
+    const { start, end } = token.range;
+
+    return {
+      ...token,
+      range: {
+        start: {
+          ...start,
+          offset: start.offset + displacement,
+          character: start.character + displacement,
+        },
+        end: {
+          ...end,
+          offset: end.offset + displacement,
+          character: end.character + displacement,
+        },
+      },
+    };
+  });
+}
+
 describe('indexTokenText', () => {
   describe('字句を連結した文字列の位置を求める場合', () => {
     test('物理的な座標に間隔があっても文字列のUTF-16長で索引を作る', () => {
-      const { tokens } = Lexer.tokenize('a 😀 b');
-      const physicalOrigin = 50;
-      const adjusted = tokens.map((token) => ({
-        ...token,
-        range: {
-          start: { ...token.range.start, offset: token.range.start.offset + physicalOrigin },
-          end: { ...token.range.end, offset: token.range.end.offset + physicalOrigin },
-        },
-      }));
+      const physicalGap = 4;
+      const adjusted = discontiguousTokens('a 😀 b', physicalGap);
       const tokenText = indexTokenText(adjusted);
-      const emoji = adjusted.findIndex((token) => token.value === '😀');
+      const emojiIndex = 2;
+      const emoji = adjusted[emojiIndex];
+
+      expect(emoji.value).toBe('😀');
+      expect(emoji.range.start.offset - adjusted[emojiIndex - 1].range.end.offset).toBe(
+        physicalGap,
+      );
 
       expect(tokenText.text).toBe('a 😀 b');
       expect(tokenText.ends).toEqual([
@@ -30,10 +56,14 @@ describe('indexTokenText', () => {
         'a 😀 b'.length,
         'a 😀 b'.length,
       ]);
-      expect(tokenTextFrom({ tokens: adjusted, tokenText }, emoji)).toBe('😀 b');
+      expect(tokenTextFrom({ tokens: adjusted, tokenText }, emojiIndex)).toBe('😀 b');
       expect(
-        tokenIndexAtLength({ source: { tokens: adjusted, tokenText }, index: emoji, length: 2 }),
-      ).toBe(emoji);
+        tokenIndexAtLength({
+          source: { tokens: adjusted, tokenText },
+          index: emojiIndex,
+          length: '😀'.length,
+        }),
+      ).toBe(emojiIndex);
     });
 
     test('字句がなければ空の文字列と索引を返す', () => {
