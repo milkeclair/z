@@ -3,6 +3,10 @@ import { parse, simpleCommandFromItem, sublistFromItem } from './helper';
 
 const INPUT_TIMEOUT_MS = 20_000;
 
+function expectedCommand(name: string) {
+  return { kind: 'simpleCommand', syntax: { commandName: { value: name } } };
+}
+
 describe('Parser.parse', () => {
   describe('長い入力を解析する場合', () => {
     test('置換の処理上限が外側へ伝わり、後続をUnknownとして保持する', () => {
@@ -57,11 +61,10 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
-      expect(
-        [pipeline.first, ...pipeline.rest.map((item) => item.command)].map((command) =>
-          command.kind === 'simpleCommand' ? command.syntax.commandName?.value : command.kind,
-        ),
-      ).toEqual(commands);
+      const expected = commands.map(expectedCommand);
+
+      expect(pipeline.first).toMatchObject(expected[0]);
+      expect(pipeline.rest).toMatchObject(expected.slice(1).map((command) => ({ command })));
     });
 
     test('5000個のpipelineを持つ論理式を出現順に解析する', () => {
@@ -71,11 +74,12 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
-      expect(
-        [sublist.first, ...sublist.rest.map((item) => item.pipeline)].map(({ first }) =>
-          first.kind === 'simpleCommand' ? first.syntax.commandName?.value : first.kind,
-        ),
-      ).toEqual(commands);
+      const expected = commands.map(expectedCommand);
+
+      expect(sublist.first.first).toMatchObject(expected[0]);
+      expect(sublist.rest).toMatchObject(
+        expected.slice(1).map((first) => ({ pipeline: { first } })),
+      );
     });
 
     test('コメント付き1000関数を再走査の再帰なしで解析する', () => {
