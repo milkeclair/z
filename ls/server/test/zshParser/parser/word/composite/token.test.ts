@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../../src/zshParser/lexer';
 import { readWordTokens } from '../../../../../src/zshParser/parser/word/composite/token';
 import { indexTokenText } from '../../../../../src/zshParser/source/tokenTextIndex';
+import { reconstructedSource } from '../../../../support/reconstructedSource';
 
 describe('readWordTokens', () => {
   describe('隣接する複合単語を読む場合', () => {
@@ -13,7 +14,7 @@ describe('readWordTokens', () => {
         index: 0,
       });
 
-      expect(result.tokens.map((token) => token.value).join('')).toBe(raw);
+      expect(reconstructedSource(result.tokens)).toBe(raw);
       expect(result.tokens).toEqual(tokens.slice(0, result.nextIndex));
       expect(result.tokens[0]).toBe(tokens[0]);
       expect(tokens[result.nextIndex].kind).toBe('whitespace');

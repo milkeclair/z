@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { reconstructedSource } from '../../../support/reconstructedSource';
 import { TestSourceFile, tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
@@ -18,6 +19,18 @@ describe('Lexer.tokenize', () => {
         ],
         diagnostics: [],
       });
+    });
+  });
+
+  describe('未終端のヒアドキュメントがある場合', () => {
+    test('深い未完成の終端語でもヒアドキュメント検出を再帰させない', () => {
+      const delimiterDepth = 2000;
+      const delimiter = `${'$(cat <<'.repeat(delimiterDepth)}EOF${')'.repeat(delimiterDepth)}`;
+      const source = `cat <<${delimiter}\n`;
+      const lexed = tokenize(source);
+
+      expect(reconstructedSource(lexed.tokens)).toBe(source);
+      expect(lexed.diagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
     });
   });
 });

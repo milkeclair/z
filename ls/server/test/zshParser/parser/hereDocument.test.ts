@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
-import { Lexer } from '../../../src/zshParser/lexer';
+import { reconstructedSource } from '../../support/reconstructedSource';
 import { astContractViolations } from './contractViolations';
 import { parse, simpleCommandFromItem } from './helper';
 
@@ -18,10 +18,9 @@ function expectHeredocContexts({
   for (const nested of [false, true]) {
     const command = `cat <<${header}\n${input}`;
     const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-    const lexed = Lexer.tokenize(source);
     const parsed = parse(source);
 
-    expect(lexed.diagnostics).toEqual([]);
+    expect(parsed.lexerDiagnostics).toEqual([]);
     expect(parsed.diagnostics).toEqual([]);
     expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
     expect(parsed.ast.syntax.body.items).toHaveLength(2);
@@ -48,8 +47,55 @@ function expectHeredocContexts({
   }
 }
 
+/** 終端語には引用解除だけを適用し、元の語のASTは展開せず保持する。 */
+function expectLiteralHeader({
+  header,
+  delimiter,
+  placement = 'both',
+}: {
+  readonly header: string;
+  readonly delimiter: string;
+  readonly placement?: 'direct' | 'both';
+}): void {
+  for (const nested of placement === 'direct' ? [false] : [false, true]) {
+    const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+    const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
+    const parsed = parse(source);
+
+    expect(parsed.lexerDiagnostics).toEqual([]);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
+    expect(parsed.ast.syntax.body.items).toHaveLength(2);
+    const redirects = findAll(parsed.ast, 'redirect');
+
+    expect(redirects).toHaveLength(1);
+    const target = redirects[0]?.target;
+
+    expect(target?.parts).toEqual([{ kind: 'stringLiteral', range: target?.range, value: header }]);
+    expect(redirects[0]?.hereDocument).toMatchObject({
+      header: { delimiter },
+      raw: ') # literal\n',
+    });
+  }
+}
+
+/** ヒアドキュメント本文が親の構文範囲に含まれ、本文の位置から参照できる。 */
+function expectBodyLocation(header: string, bodyOffset: number): void {
+  const source = `${header} <<EOF\nbody\nEOF\n`;
+  const parsed = parse(source);
+
+  expect(parsed.diagnostics).toEqual([]);
+  expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
+  expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + bodyOffset)).toMatchObject(
+    {
+      kind: 'syntax',
+      node: { kind: 'hereDocument', raw: 'body\n' },
+    },
+  );
+}
+
 describe('Parser.parse', () => {
-  describe('ヒアドキュメントを解析する場合', () => {
+  describe('終端語の位置にコメントがある場合', () => {
     test('終端語の前に空白とコメントだけがある場合を診断する', () => {
       const header = ' # note';
 
@@ -88,12 +134,14 @@ describe('Parser.parse', () => {
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
+  });
 
+  describe('終端語の行継続や入れ子を解析する場合', () => {
     test('終端語の継続行は本文を引用扱いにしない', () => {
       const source = 'cat <<EO\\\nF\n$value\nEOF\n';
       const parsed = parse(source);
 
-      expect(Lexer.tokenize(source).diagnostics).toEqual([]);
+      expect(parsed.lexerDiagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'hereDocument')[0]).toMatchObject({
         header: { delimiter: 'EOF', quoted: false },
       });
@@ -103,20 +151,13 @@ describe('Parser.parse', () => {
       const source = 'cat <<-EOF\nEO\\\n\tF\nEOF\nprint after\n';
       const parsed = parse(source);
 
-      expect(Lexer.tokenize(source).diagnostics).toEqual([]);
+      expect(parsed.lexerDiagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'hereDocument')[0]?.raw).toBe('EO\\\n\tF\n');
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
+  });
 
-    test('深い未完成の終端語でもヒアドキュメント検出を再帰させない', () => {
-      const delimiter = `${'$(cat <<'.repeat(2000)}EOF${')'.repeat(2000)}`;
-      const source = `cat <<${delimiter}\n`;
-      const lexed = Lexer.tokenize(source);
-
-      expect(lexed.tokens.map((token) => token.value).join('')).toBe(source);
-      expect(lexed.diagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
-    });
-
+  describe('本文と継続行を処理する場合', () => {
     test('継続で連結された終端語を認識する', () => {
       const header = 'EOF';
       const input = 'EO\\\nF\n';
@@ -148,499 +189,146 @@ describe('Parser.parse', () => {
 
       expectHeredocContexts({ header, input, raw });
     });
+  });
 
+  describe('終端語の展開表記と引用を解析する場合', () => {
     test('終端語の変数名を展開せず保持する', () => {
       const header = '$' + '{x}';
       const delimiter = '$' + '{x}';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('終端語の変数展開構文では引用だけを解除する', () => {
       const header = '$' + '{x:-"E"}';
       const delimiter = '$' + '{x:-E}';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('終端語のコマンド置換表記を実行せず保持する', () => {
       const header = '$(print x)';
       const delimiter = '$(print x)';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter, placement: 'direct' });
     });
 
     test('コマンド置換表記の内側の引用符を保持する', () => {
       const header = '$(print "x")';
       const delimiter = '$(print "x")';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter, placement: 'direct' });
     });
 
     test('終端語のバッククォートを実行せず保持する', () => {
       const header = `\`EOF\``;
       const delimiter = `\`EOF\``;
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
+  });
 
+  describe('ANSI引用のバイト列を復号する場合', () => {
     test('ANSI引用のUTF-8バイトを復号する', () => {
       const header = "$'\\xc3\\xa9'";
       const delimiter = 'é';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用のBOMを保持する', () => {
       const header = "$'\\xef\\xbb\\xbfEOF'";
       const delimiter = '\ufeffEOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
+  });
 
+  describe('ANSI引用の文字とエスケープを処理する場合', () => {
     test('ANSI引用の通常文字列を読む', () => {
       const header = "$'EOF'";
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用の16進エスケープを復号する', () => {
       const header = "$'E\\x4fF'";
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用の8進エスケープを復号する', () => {
       const header = "$'E\\117F'";
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用の4桁Unicodeを復号する', () => {
       const header = "$'E\\u004fF'";
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用の8桁Unicodeを復号する', () => {
       const header = "$'E\\U0000004fF'";
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用の未知のエスケープを文字として扱う', () => {
       const header = "$'E\\qF'";
       const delimiter = 'EqF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('ANSI引用のタブを復号する', () => {
       const header = "$'E\\tF'";
       const delimiter = 'E\tF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
+  });
 
+  describe('終端語の通常引用とエスケープを処理する場合', () => {
     test('二重引用内の通常文字へのバックスラッシュを保持する', () => {
       const header = '"E\\OF"';
       const delimiter = 'E\\OF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('引用外のバックスラッシュを解除する', () => {
       const header = 'E\\OF';
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('途中にある二重引用を解除する', () => {
       const header = 'E"OF"';
       const delimiter = 'EOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('単引用内のタブを保持する', () => {
       const header = "'\tEOF'";
       const delimiter = '\tEOF';
 
-      for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual(
-          [],
-        );
-        expect(parsed.ast.syntax.body.items).toHaveLength(2);
-        const redirects = findAll(parsed.ast, 'redirect');
-
-        expect(redirects).toHaveLength(1);
-        const target = redirects[0]?.target;
-
-        expect(target?.parts).toEqual([
-          { kind: 'stringLiteral', range: target?.range, value: header },
-        ]);
-      }
+      expectLiteralHeader({ header, delimiter });
     });
 
     test('<<-は終端語自体の先頭タブも除く', () => {
       const source = "cat <<-'\tEOF'\n\tbody\n\tEOF\nprint after\n";
-      const lexed = Lexer.tokenize(source);
       const parsed = parse(source);
 
-      expect(lexed.diagnostics).toEqual([]);
+      expect(parsed.lexerDiagnostics).toEqual([]);
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
       expect(
         simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
@@ -649,35 +337,23 @@ describe('Parser.parse', () => {
         raw: '\tbody\n',
       });
     });
+  });
 
+  describe('複合構文の範囲と位置を保持する場合', () => {
     test('always節の後の本文まで親の範囲に含める', () => {
       const header = '{ : } always { : }';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body'))).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 0);
     });
 
     test('関数本体コマンドの後の本文まで親の範囲に含める', () => {
       const header = 'helper() cat';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body'))).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 0);
     });
+  });
 
+  describe('複数のヒアドキュメントを対応付ける場合', () => {
     test('置換の内外で別々のheredocキューを保持する', () => {
       const source = 'cat <<OUT $(cat <<IN\ninner\nIN\n)\nouter\nOUT\n';
       const parsed = parse(source);
@@ -730,91 +406,47 @@ describe('Parser.parse', () => {
         [{ raw: 'ok' }],
       );
     });
+  });
 
+  describe('各複合コマンドの位置検索を行う場合', () => {
     test('関数定義の後の本文まで範囲と位置検索を保つ', () => {
       const header = 'helper() { : }';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + 1)).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 1);
     });
 
     test('グループの後の本文まで範囲と位置検索を保つ', () => {
       const header = '{ : }';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + 1)).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 1);
     });
 
     test('サブシェルの後の本文まで範囲と位置検索を保つ', () => {
       const header = '( : )';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + 1)).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 1);
     });
 
     test('ifの後の本文まで範囲と位置検索を保つ', () => {
       const header = 'if true; then :; fi';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + 1)).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 1);
     });
 
     test('条件式の後の本文まで範囲と位置検索を保つ', () => {
       const header = '[[ -n x ]]';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + 1)).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 1);
     });
 
     test('repeatの後の本文まで範囲と位置検索を保つ', () => {
       const header = 'repeat 2 print x';
 
-      const source = `${header} <<EOF\nbody\nEOF\n`;
-      const parsed = parse(source);
-
-      expect(parsed.diagnostics).toEqual([]);
-      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + 1)).toMatchObject({
-        kind: 'syntax',
-        node: { kind: 'hereDocument', raw: 'body\n' },
-      });
+      expectBodyLocation(header, 1);
     });
+  });
 
+  describe('本文を実行構文から分離する場合', () => {
     test('置換内のhere-documentの括弧を置換の終端にしない', () => {
       const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
 
@@ -840,17 +472,18 @@ describe('Parser.parse', () => {
     test('算術式のshiftをhere-documentとして扱わない', () => {
       const source = 'for ((i=1<<2; i<8; i++)); do\nprint "$i"\ndone\n';
 
-      expect(Lexer.tokenize(source).diagnostics).toEqual([]);
-      expect(parse(source).diagnostics).toEqual([]);
+      const parsed = parse(source);
+
+      expect(parsed.lexerDiagnostics).toEqual([]);
+      expect(parsed.diagnostics).toEqual([]);
     });
 
     test('本文のcommandやcommentを実行構文として解析しない', () => {
       const source = "cat <<'EOF'\nif ) # literal $value\nEOF\necho after\n";
-      const lexed = Lexer.tokenize(source);
       const result = parse(source);
 
-      expect(lexed.diagnostics).toEqual([]);
-      expect(lexed.tokens.map((token) => token.value).join('')).toBe(source);
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(reconstructedSource(result.lexerTokens)).toBe(source);
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
       expect(result.ast.comments).toEqual([]);
@@ -866,7 +499,9 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
 
+  describe('本文の終端と未終端を対応させる場合', () => {
     test('同じ行の複数here-documentを出現順に対応させる', () => {
       const result = parse('cat <<A <<-B\none\nA\n\ttwo\n\tB\n');
       const redirects = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects;
@@ -880,10 +515,9 @@ describe('Parser.parse', () => {
     });
 
     test('未終端でも本文とlexer診断を保持する', () => {
-      const lexed = Lexer.tokenize('cat <<EOF\nbody\n');
-
-      expect(lexed.diagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
       const result = parse('cat <<EOF\nbody\n');
+
+      expect(result.lexerDiagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
 
       expect(
         simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
