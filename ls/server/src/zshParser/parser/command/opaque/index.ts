@@ -11,7 +11,7 @@ import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import type { NodeResult, ReadInput } from '../../state/types';
 
-export function parseOpaqueCommandIfStart({
+export function parseOpaqueCommand({
   startState,
   redirectOwner,
   readWord,

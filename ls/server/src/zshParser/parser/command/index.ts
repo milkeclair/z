@@ -10,7 +10,7 @@ import type { NodeResult, ReadInput } from '../state/types';
 import { isCompoundStart, parseCompoundCommand } from './compound';
 import { parseFunctionDefinition, startsFunctionDefinition } from './function';
 import { parseGroupCommand } from './group';
-import { parseOpaqueCommandIfStart } from './opaque';
+import { parseOpaqueCommand } from './opaque';
 import { parseSimpleCommand } from './simple';
 import { parseSubshellCommand } from './subshell';
 import { createUnknownCommand } from './unknown';
@@ -98,7 +98,7 @@ function parseCommandInside({
   } else if (isCompoundStart(token)) {
     return parseCompoundCommand({ startState: current, context, redirectOwner });
   } else {
-    const opaqueCommand = parseOpaqueCommandIfStart({
+    const opaqueCommand = parseOpaqueCommand({
       startState: current,
       redirectOwner,
       readWord: context.readWord,
