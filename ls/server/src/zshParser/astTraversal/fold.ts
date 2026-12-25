@@ -6,7 +6,7 @@ import { relatedChildCursor, syntaxChildCursor } from './children';
 
 type WalkControl = 'skip' | 'stop';
 
-export type WalkOptions = {
+type WalkOptions = {
   readonly includeRelated?: boolean;
 };
 
