@@ -167,7 +167,7 @@ describe('decodeLiteral', () => {
         return;
       }
 
-      const source = literalValue(decoded, 5);
+      const source = literalValue(decoded, 'code='.length);
       const range = codeRange(flattenSourceMap({ word: input.word, literal: source }), {
         start: { offset: 0, line: 0, character: 0 },
         end: { offset: 7, line: 0, character: 7 },
@@ -188,7 +188,7 @@ describe('decodeLiteral', () => {
       const start = decoded.text.indexOf('missing');
       const range = codeRange(flattenSourceMap({ word: input.word, literal: decoded }), {
         start: { offset: start, line: 1, character: 0 },
-        end: { offset: start + 7, line: 1, character: 7 },
+        end: { offset: start + 'missing'.length, line: 1, character: 7 },
       });
 
       expect(input.content.slice(range.start.offset, range.end.offset)).toBe(
