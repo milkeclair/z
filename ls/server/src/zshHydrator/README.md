@@ -12,11 +12,12 @@ hydratorは、LSP内部のZsh AST上の関数ドキュメントと、登録済�
 FunctionDefinition.leadingDoc
   comments -> original CommentNodes
   hydration: FunctionDocumentation
-    description: DocDescription[]
+    sections
+      description: DocDescription[]
+      reply: DocReply | null
+      returns: DocReturn | null
+      examples: DocExample[]
     parameters: ParameterDoc[]（syntaxとFunctionParameterを保持）
-    reply: DocReply | null
-    returns: DocReturn | null
-    examples: DocExample[]
     diagnostics: HydrationDiagnostic[]
 ```
 
@@ -41,7 +42,7 @@ mock() { : }
 
 ## 制御コメント
 
-既定で登録される名前空間は`zls`です。実際のコメント内容の先頭に名前空間がある場合だけ認識します。各directiveは名前空間・コマンド・引数・範囲を記録し、未完成のコマンドも後で解析できる形で保持します。後段のLSP解析で動作の妥当性を検証し、診断を抑制したり、引数の説明と使用状況を照合したりします。
+既定で登録される名前空間は`zls`です。実際のコメント内容の先頭に名前空間がある場合だけ認識します。各directiveは名前空間と原文範囲を持ち、命令名と引数を`invocation`に保持します。名前空間だけの未完成な記述では`invocation`がnullです。後段のLSP解析で動作の妥当性を検証し、診断を抑制したり、引数の説明と使用状況を照合したりします。
 
 ## 更新と診断
 
@@ -49,7 +50,7 @@ mock() { : }
 
 `refreshZshHydrator({ previous, projectRoot, documents, options })`は開いている文書を優先し、バージョンと内容が両方一致すれば文書エントリを再利用します。変更ファイルを再構築し、削除ファイルを取り除き、解釈設定が変われば付加情報を作り直します。走査中に消えたものや通常ファイルでなくなったものはsnapshotへ含めず、それ以外のI/Oエラーは呼び出し元へ返します。
 
-バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。関数名を別の配列として複製せず、複数名の宣言も一つの定義として保持します。各snapshotは構文木・トークン表・解析診断をまとめた`analysis`と、関数定義・位置検索のための索引を持つファイルエントリを含みます。
+バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。関数名を別の配列として複製せず、複数名の宣言も一つの定義として保持します。各ファイルエントリの`analysis`には構文木・トークン表・解析診断を保持します。`indexes.definitions`と`indexes.query`は、その構文木の関数定義と位置検索のための索引です。
 
 `documentationOf`と`directivesOf`は付加情報を型付きで参照します。ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこの内部処理から参照します。
 
