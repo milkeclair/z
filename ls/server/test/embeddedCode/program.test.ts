@@ -5,8 +5,8 @@ import { codeRange } from '../../src/embeddedSource/sourceMap';
 import { hydrateZshFile, type ZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
-function argument(file: ZshFileHydration) {
-  const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
+function argument(ast: ZshFileHydration['analysis']['ast']) {
+  const word = findAll(ast, 'simpleCommand')[0].syntax.arguments[0];
   const source = decodeLiteral(word, 'editing');
 
   if (!source) {
@@ -21,11 +21,11 @@ describe('createCodeProgram', () => {
     test('入れ子のコードを元文書まで対応付け、親のスコープを保持する', () => {
       const content = 'run "run \'print ok\'"\n';
       const root = hydrateZshFile({ sourceFile: 'root.zsh', file: 'root.zsh', content });
-      const parent = createCodeProgram({ root, argument: argument(root) });
+      const parent = createCodeProgram({ root, argument: argument(root.analysis.ast) });
       const child = createCodeProgram({
         root,
         parentProgram: parent,
-        argument: argument(parent.document.parsed),
+        argument: argument(parent.document.parsed.analysis.ast),
       });
       const command = findAll(child.document.parsed.analysis.ast, 'simpleCommand')[0];
 
@@ -41,7 +41,7 @@ describe('createCodeProgram', () => {
     test('コード内の関数を元文書の位置を持つローカル定義として扱う', () => {
       const content = "run 'local_function() { : }'\n";
       const root = hydrateZshFile({ sourceFile: 'root.zsh', file: 'root.zsh', content });
-      const program = createCodeProgram({ root, argument: argument(root) });
+      const program = createCodeProgram({ root, argument: argument(root.analysis.ast) });
       const targets = program.scope.targets.get('local_function');
 
       expect(targets).toHaveLength(1);
@@ -69,11 +69,11 @@ describe('createCodeProgram', () => {
         file: 'root.zsh',
         content: "run \"run 'print ok'\n",
       });
-      const parent = createCodeProgram({ root, argument: argument(root) });
+      const parent = createCodeProgram({ root, argument: argument(root.analysis.ast) });
       const child = createCodeProgram({
         root,
         parentProgram: parent,
-        argument: argument(parent.document.parsed),
+        argument: argument(parent.document.parsed.analysis.ast),
       });
 
       expect(parent.complete).toBe(false);
