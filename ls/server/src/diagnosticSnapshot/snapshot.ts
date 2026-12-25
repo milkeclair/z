@@ -33,8 +33,9 @@ function projectDeclarations(
 
       return (
         report !== undefined &&
-        report.project === input.project &&
-        (!input.project || sameDeclarations(report.facts.declarations, input.facts.declarations))
+        report.source.project === input.project &&
+        (!input.project ||
+          sameDeclarations(report.source.facts.declarations, input.facts.declarations))
       );
     });
 
@@ -55,9 +56,9 @@ function reusableReport(
 ): report is FileDiagnostics {
   return (
     report !== undefined &&
-    report.file === input.file &&
-    report.version === input.version &&
-    report.project === input.project
+    report.source.file === input.file &&
+    report.source.version === input.version &&
+    report.source.project === input.project
   );
 }
 

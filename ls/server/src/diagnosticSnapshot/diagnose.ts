@@ -41,7 +41,7 @@ export function diagnoseFile(
   });
 
   return {
-    ...input,
+    source: input,
     resultId: environment.resultId,
     codePrograms: embedded.programs,
     items: suppressed(input.file.analysis.ast.comments, [

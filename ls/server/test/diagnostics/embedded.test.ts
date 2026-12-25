@@ -469,8 +469,8 @@ describe('analyzeEmbeddedCode', () => {
       const items = analyzeEmbeddedCode({
         project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
         source: {
-          file: report.file,
-          calls: report.facts.calls,
+          file: report.source.file,
+          calls: report.source.facts.calls,
           context: project.diagnostics.context,
         },
         limits,
@@ -494,8 +494,8 @@ describe('analyzeEmbeddedCode', () => {
       const items = analyzeEmbeddedCode({
         project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
         source: {
-          file: report.file,
-          calls: report.facts.calls,
+          file: report.source.file,
+          calls: report.source.facts.calls,
           context: project.diagnostics.context,
         },
         limits,
@@ -550,8 +550,8 @@ describe('analyzeEmbeddedCode', () => {
       const items = analyzeEmbeddedCode({
         project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
         source: {
-          file: report.file,
-          calls: report.facts.calls,
+          file: report.source.file,
+          calls: report.source.facts.calls,
           context: project.diagnostics.context,
         },
         limits: { maxText: 20 },

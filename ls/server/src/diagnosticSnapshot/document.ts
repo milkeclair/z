@@ -6,10 +6,10 @@ export function validateTextDocument({
   diagnostics,
   textDocument,
 }: {
-  readonly diagnostics: DiagnosticSnapshot;
-  readonly textDocument: TextDocument;
+  readonly diagnostics: Pick<DiagnosticSnapshot, 'files'>;
+  readonly textDocument: Pick<TextDocument, 'uri' | 'version'>;
 }): Diagnostics[] {
   const file = diagnostics.files.get(textDocument.uri);
 
-  return file?.version === textDocument.version ? [...file.items] : [];
+  return file?.source.version === textDocument.version ? [...file.items] : [];
 }

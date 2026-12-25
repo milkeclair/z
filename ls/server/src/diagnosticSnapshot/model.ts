@@ -15,7 +15,8 @@ export type AnalyzedInput = DiagnosticInput & {
   readonly facts: FileFacts;
 };
 
-export type FileDiagnostics = AnalyzedInput & {
+export type FileDiagnostics = {
+  readonly source: AnalyzedInput;
   readonly items: readonly Diagnostics[];
   readonly codePrograms: readonly CodeProgram[];
   readonly resultId: string;

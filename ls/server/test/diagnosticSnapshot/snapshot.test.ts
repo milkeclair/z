@@ -214,8 +214,8 @@ describe('refreshDiagnosticSnapshot', () => {
         previous: project.diagnostics,
       });
 
-      expect(next.files.get(project.textDocument.uri)?.facts).toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.facts,
+      expect(next.files.get(project.textDocument.uri)?.source.facts).toBe(
+        project.diagnostics.files.get(project.textDocument.uri)?.source.facts,
       );
       const diagnostics3 = validateTextDocument({
         diagnostics: next,
@@ -325,8 +325,8 @@ describe('refreshDiagnosticSnapshot', () => {
         previous: project.diagnostics,
       });
 
-      expect(next.files.get(project.textDocument.uri)?.facts).toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.facts,
+      expect(next.files.get(project.textDocument.uri)?.source.facts).toBe(
+        project.diagnostics.files.get(project.textDocument.uri)?.source.facts,
       );
       const diagnostics2 = validateTextDocument({
         diagnostics: next,
@@ -340,7 +340,11 @@ describe('refreshDiagnosticSnapshot', () => {
       const project = createDiagnosticProject('greet one\n');
       const report = workspaceDiagnostics({
         diagnostics: project.diagnostics,
-        previousResultIds: [{ uri: 'file:///removed.zsh', value: 'old' }],
+        previousResultIds: [
+          { uri: 'file:///removed.zsh', value: 'old' },
+          { uri: 'file:///removed.zsh', value: 'older' },
+          { uri: project.textDocument.uri, value: 'old' },
+        ],
       });
 
       expect(report.items.find((item) => item.uri === project.textDocument.uri)).toMatchObject({
@@ -349,7 +353,10 @@ describe('refreshDiagnosticSnapshot', () => {
         items: expect.any(Array),
       });
       expect(report.items.find((item) => item.uri === project.definitionUri)?.version).toBeNull();
-      expect(report.items.find((item) => item.uri === 'file:///removed.zsh')?.items).toEqual([]);
+      expect(report.items.filter((item) => item.uri === 'file:///removed.zsh')).toMatchObject([
+        { items: [] },
+      ]);
+      expect(report.items.filter((item) => item.uri === project.textDocument.uri)).toHaveLength(1);
     });
 
     test('CRLFの書式診断は改行を含まないLSP範囲を返す', () => {
