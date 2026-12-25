@@ -12,31 +12,31 @@ type WordQuoteProgress = {
   readonly bytes: Stack<number> | null;
 };
 
-function flushBytes(state: WordQuoteProgress): WordQuoteProgress {
-  if (!state.bytes) {
-    return state;
+function flushBytes(quoteProgress: WordQuoteProgress): WordQuoteProgress {
+  if (!quoteProgress.bytes) {
+    return quoteProgress;
   }
 
   const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
-    Uint8Array.from(stackValues(state.bytes)).toReversed(),
+    Uint8Array.from(stackValues(quoteProgress.bytes)).toReversed(),
   );
 
-  return { ...state, value: state.value + text, bytes: null };
+  return { ...quoteProgress, value: quoteProgress.value + text, bytes: null };
 }
 
-function readAnsiWordEscape(raw: string, state: WordQuoteProgress): WordQuoteProgress {
-  const { index } = state;
+function readAnsiWordEscape(raw: string, quoteProgress: WordQuoteProgress): WordQuoteProgress {
+  const { index } = quoteProgress;
   const escaped = ansiEscape(raw, index);
 
   if (escaped.byte) {
     return {
-      ...state,
+      ...quoteProgress,
       index: escaped.end,
-      bytes: pushStack(escaped.value.charCodeAt(0), state.bytes),
+      bytes: pushStack(escaped.value.charCodeAt(0), quoteProgress.bytes),
     };
   }
 
-  const current = flushBytes(state);
+  const current = flushBytes(quoteProgress);
 
   return {
     ...current,
@@ -77,16 +77,16 @@ type WordQuoteInput = {
 
 function readQuotedCharacter(
   { raw, commandEnd }: WordQuoteInput,
-  state: WordQuoteProgress,
+  quoteProgress: WordQuoteProgress,
 ): WordQuoteProgress {
-  const { index, quote } = state;
+  const { index, quote } = quoteProgress;
   const char = raw[index];
 
   if (quote !== "'" && quote !== 'ansi' && char === '$' && raw[index + 1] === '(') {
     const end = commandEnd(index);
 
     if (end !== null) {
-      const current = flushBytes(state);
+      const current = flushBytes(quoteProgress);
 
       return {
         ...current,
@@ -97,10 +97,10 @@ function readQuotedCharacter(
   }
 
   if (quote === 'ansi' && char === '\\') {
-    return readAnsiWordEscape(raw, state);
+    return readAnsiWordEscape(raw, quoteProgress);
   }
 
-  const current = flushBytes(state);
+  const current = flushBytes(quoteProgress);
 
   if (char === '\\' && quote !== "'") {
     return readWordBackslash(raw, current);
@@ -139,8 +139,10 @@ export function removeWordQuotes(
     bytes: null,
   };
   const input = { raw, commandEnd };
-  const parsed = loop<WordQuoteProgress, WordQuoteProgress>(initial, (state) =>
-    state.index >= raw.length ? done(flushBytes(state)) : again(readQuotedCharacter(input, state)),
+  const parsed = loop<WordQuoteProgress, WordQuoteProgress>(initial, (quoteProgress) =>
+    quoteProgress.index >= raw.length
+      ? done(flushBytes(quoteProgress))
+      : again(readQuotedCharacter(input, quoteProgress)),
   );
 
   return {
