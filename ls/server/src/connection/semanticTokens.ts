@@ -1,7 +1,7 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { CodeProgram } from '../embeddedCode';
-import { collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import { disjoint } from './semanticTokens/disjoint';
 import { encodeSpans } from './semanticTokens/encode';
 import { programSpans } from './semanticTokens/spans';
@@ -17,19 +17,29 @@ export function zSemanticTokens({
 }): {
   readonly data: readonly number[];
 } {
-  const initial = { index: 0, spans: collectArray<Span>() };
-  const spans = loop<typeof initial, readonly Span[]>(initial, (state) => {
-    const program = programs[state.index];
+  type Rendering = {
+    readonly index: number;
+    readonly remaining: number;
+    readonly chunks: Stack<readonly Span[]> | null;
+  };
+  const initial: Rendering = { index: 0, remaining: MAX_HIGHLIGHT_SPANS, chunks: null };
+  const chunks = loop<Rendering, Stack<readonly Span[]> | null>(initial, (rendering) => {
+    const program = programs[rendering.index];
 
-    if (!program || state.spans.length >= MAX_HIGHLIGHT_SPANS) {
-      return done(state.spans);
+    if (!program || rendering.remaining <= 0) {
+      return done(rendering.chunks);
     }
 
+    const spans = programSpans(program, rendering.remaining);
+
     return again({
-      index: state.index + 1,
-      spans: state.spans.concat(programSpans(program, MAX_HIGHLIGHT_SPANS - state.spans.length)),
+      index: rendering.index + 1,
+      remaining: rendering.remaining - spans.length,
+      chunks: spans.length ? pushStack(spans, rendering.chunks) : rendering.chunks,
     });
   });
+
+  const spans = Array.from(stackValues(chunks)).toReversed().flat();
 
   return { data: encodeSpans(document, disjoint(spans)) };
 }
