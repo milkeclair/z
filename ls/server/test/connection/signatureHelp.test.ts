@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe('zSignatureHelp', () => {
-  describe('入力中の引数を選ぶ場合', () => {
+  describe('位置引数を選ぶ場合', () => {
     test('最初の位置引数を入力中は第1引数を選ぶ', () => {
       const source = 'greet ¦';
       const index = 0;
@@ -66,7 +66,9 @@ describe('zSignatureHelp', () => {
         signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
       });
     });
+  });
 
+  describe('名前付き引数を位置引数と区別する場合', () => {
     test('名前付き引数を位置引数として数えない', () => {
       const source = 'greet one=value ¦';
       const index = 0;
@@ -81,9 +83,9 @@ describe('zSignatureHelp', () => {
       });
     });
 
-    test('入力中の名前付き引数に対応する署名を選ぶ', () => {
-      const source = 'greet two=val¦ue';
-      const index = 3;
+    test('引用された名前付き引数を位置引数として数えない', () => {
+      const source = 'greet "one=value" ¦';
+      const index = 0;
 
       const { request } = fixture.prepare(source);
 
@@ -95,9 +97,39 @@ describe('zSignatureHelp', () => {
       });
     });
 
-    test('引用された名前付き引数を位置引数として数えない', () => {
-      const source = 'greet "one=value" ¦';
+    test('供給済みの名前付き引数を除いて位置引数を選ぶ', () => {
+      const source = 'greet "two=value" one=value ¦';
       const index = 0;
+
+      const { request } = fixture.prepare(source);
+
+      const signature = zSignatureHelp(request);
+
+      expect(signature).toMatchObject({
+        activeParameter: index,
+        signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
+      });
+    });
+
+    test('名前付き引数の後の位置引数を数える', () => {
+      const source = 'greet "two=value" first ¦';
+      const index = 1;
+
+      const { request } = fixture.prepare(source);
+
+      const signature = zSignatureHelp(request);
+
+      expect(signature).toMatchObject({
+        activeParameter: index,
+        signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
+      });
+    });
+  });
+
+  describe('入力中の名前付き引数の署名を選ぶ場合', () => {
+    test('入力中の名前付き引数に対応する署名を選ぶ', () => {
+      const source = 'greet two=val¦ue';
+      const index = 3;
 
       const { request } = fixture.prepare(source);
 
@@ -150,35 +182,9 @@ describe('zSignatureHelp', () => {
         signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
       });
     });
+  });
 
-    test('供給済みの名前付き引数を除いて位置引数を選ぶ', () => {
-      const source = 'greet "two=value" one=value ¦';
-      const index = 0;
-
-      const { request } = fixture.prepare(source);
-
-      const signature = zSignatureHelp(request);
-
-      expect(signature).toMatchObject({
-        activeParameter: index,
-        signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
-      });
-    });
-
-    test('名前付き引数の後の位置引数を数える', () => {
-      const source = 'greet "two=value" first ¦';
-      const index = 1;
-
-      const { request } = fixture.prepare(source);
-
-      const signature = zSignatureHelp(request);
-
-      expect(signature).toMatchObject({
-        activeParameter: index,
-        signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
-      });
-    });
-
+  describe('動的な引数名を識別する場合', () => {
     test('動的な引数名を静的な名前へ対応付けない', () => {
       const source = `greet "\${key}=val¦ue"`;
       const index = 0;
@@ -206,9 +212,11 @@ describe('zSignatureHelp', () => {
         signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
       });
     });
+  });
 
-    test('改行を含む引数の後は第2引数を選ぶ', () => {
-      const source = 'greet "hello\nworld" ¦';
+  describe('名前付き引数と複数行入力を組み合わせる場合', () => {
+    test('名前付き引数の後に改行を含む位置引数があっても第2位置引数を選ぶ', () => {
+      const source = 'greet one=value "hello\nworld" ¦';
       const index = 1;
 
       const { request } = fixture.prepare(source);
@@ -221,8 +229,8 @@ describe('zSignatureHelp', () => {
       });
     });
 
-    test('行継続した引数の後は第2引数を選ぶ', () => {
-      const source = `greet a \\\n ¦`;
+    test('名前付き引数と行継続を含む呼び出しで第2位置引数を選ぶ', () => {
+      const source = `greet one=value a \\\n ¦`;
       const index = 1;
 
       const { request } = fixture.prepare(source);
@@ -234,7 +242,9 @@ describe('zSignatureHelp', () => {
         signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
       });
     });
+  });
 
+  describe('置換や区切りに続くコマンド内で引数を選ぶ場合', () => {
     test('コマンド置換内の引数位置を選ぶ', () => {
       const source = 'print "$(greet a ¦)"';
       const index = 1;
@@ -276,7 +286,9 @@ describe('zSignatureHelp', () => {
         signatures: [{ activeParameter: index, parameters: expect.any(Array) }],
       });
     });
+  });
 
+  describe('コマンドの終了を越えて署名を持ち越さない場合', () => {
     test('改行後の別位置へ署名を持ち越さない', () => {
       const source = 'greet a\n¦';
 
@@ -306,7 +318,9 @@ describe('zSignatureHelp', () => {
 
       expect(signature).toBeNull();
     });
+  });
 
+  describe('コマンドではない位置を選ぶ場合', () => {
     test('コメント内で署名を返さない', () => {
       const source = '# greet ¦';
 
