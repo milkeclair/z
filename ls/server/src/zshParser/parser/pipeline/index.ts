@@ -9,7 +9,7 @@ import { advanceState, currentToken, tokenSlice } from '../state/cursor';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
 import { readPipelineModifier } from './modifier';
-import { createPipelineOperatorNode, pipelineOperatorType } from './operator';
+import { pipelineOperator } from './operator';
 import { readPipelineTiming } from './timing';
 
 type PipelineRestResult = ReadTransition<{
@@ -69,10 +69,9 @@ function readPipelineRest({
   const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
   return loop<Progress, PipelineRestResult>(initial, ({ current, collected, end }) => {
-    const token = currentToken(current);
-    const type = pipelineOperatorType(token);
+    const operator = current.stopped ? null : pipelineOperator(currentToken(current));
 
-    if (current.stopped || !type) {
+    if (!operator) {
       return done({
         rest: Array.from(stackValues(collected)).toReversed(),
         nextState: current,
@@ -87,7 +86,7 @@ function readPipelineRest({
       end: laterPosition(end, parsed.node.range.end),
       collected: pushStack(
         {
-          operator: createPipelineOperatorNode(token, type),
+          operator,
           command: parsed.node,
         },
         collected,

@@ -9,7 +9,7 @@ import type { ReadCommand } from '../readers';
 import { advanceState, currentToken, tokenSlice } from '../state/cursor';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
-import { createLogicalOperatorNode, logicalOperatorType } from './operator';
+import { logicalOperator } from './operator';
 
 type SublistRestResult = ReadTransition<{
   readonly rest: readonly SublistContinuation[];
@@ -65,10 +65,9 @@ function readSublistRest({
   const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
   return loop<Progress, SublistRestResult>(initial, ({ current, collected, end }) => {
-    const token = currentToken(current);
-    const type = logicalOperatorType(token);
+    const operator = current.stopped ? null : logicalOperator(currentToken(current));
 
-    if (current.stopped || !type) {
+    if (!operator) {
       return done({
         rest: Array.from(stackValues(collected)).toReversed(),
         nextState: current,
@@ -86,7 +85,7 @@ function readSublistRest({
       end: laterPosition(end, parsed.node.range.end),
       collected: pushStack(
         {
-          operator: createLogicalOperatorNode(token, type),
+          operator,
           pipeline: parsed.node,
         },
         collected,
