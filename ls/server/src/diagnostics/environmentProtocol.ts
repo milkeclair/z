@@ -1,5 +1,5 @@
-import { produce } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { produce } from '../util/produce';
 import type { ShellEnvironment, SymbolTables } from './shellEnvironment';
 
 const query = [

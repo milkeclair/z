@@ -1,5 +1,5 @@
-import { numberRange } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { numberRange } from '../util/numberRange';
 
 type Escape = {
   readonly value: string;
@@ -98,7 +98,7 @@ function escapeValue(raw: string, prefix: EscapePrefix): Escape {
     const first = index + form.prefixLength;
     const boundary = Math.min(raw.length, first + form.maxDigits);
     const end =
-      numberRange(first, boundary).find(
+      numberRange({ start: first, end: boundary }).find(
         (cursor) => !form.digits.includes(raw[cursor].toLowerCase()),
       ) ?? boundary;
 

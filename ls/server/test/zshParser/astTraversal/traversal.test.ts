@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { numberRange } from '../../../src/util/collections';
+import { numberRange } from '../../../src/util/numberRange';
 import type { AstNode, CommandNode, FileNode, GroupCommandNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
@@ -118,7 +118,7 @@ describe('AST traversal', () => {
 
       const initialCommand: CommandNode = first.sublist.first.first;
       const range = initialCommand.range;
-      const command = numberRange(0, 10000).reduce<CommandNode>((previous) => {
+      const command = numberRange({ start: 0, end: 10000 }).reduce<CommandNode>((previous) => {
         const group: GroupCommandNode = {
           kind: 'groupCommand',
           range,

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/numberRange';
 import { documentationOf } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -225,7 +225,7 @@ describe('projectFunctions', () => {
     test('連続編集でも現在のhydrationだけをキャッシュに保持する', () => {
       const root = createSnapshotFixture({ 'a.zsh': 'helper() { : }\n' });
       const initial = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
-      numberRange(1, 21).reduce((previous, version) => {
+      numberRange({ start: 1, end: 21 }).reduce((previous, version) => {
         const next = refreshFunctionSnapshot({
           projectRoot: root,
           previous,

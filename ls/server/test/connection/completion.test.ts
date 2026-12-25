@@ -10,7 +10,7 @@ import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/numberRange';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -500,7 +500,7 @@ describe('zCompletion', () => {
       const request = createLanguageFeatureRequest('gr¦eet');
       const spy = vi.spyOn(Lexer, 'tokenize');
 
-      for (const _attempt of numberRange(0, 10)) {
+      for (const _attempt of numberRange({ start: 0, end: 10 })) {
         const item = zCompletion(request)?.[0];
 
         const definition = zDefinition(request);

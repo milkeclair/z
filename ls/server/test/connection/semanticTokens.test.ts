@@ -9,7 +9,7 @@ import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/numberRange';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -51,7 +51,7 @@ function tokens(content: string) {
     readonly end: number;
   };
 
-  return numberRange(0, result.data.length, SEMANTIC_TOKEN_WIDTH).reduce<{
+  return numberRange({ start: 0, end: result.data.length, step: SEMANTIC_TOKEN_WIDTH }).reduce<{
     readonly line: number;
     readonly character: number;
     readonly tokens: readonly Decoded[];
@@ -150,7 +150,7 @@ describe('zSemanticTokens', () => {
   describe('解析量の上限を守る場合', () => {
     test('深いコマンド置換でも色分けを有界に返す', () => {
       const nestingDepth = 1000;
-      const code = numberRange(0, nestingDepth).reduce(
+      const code = numberRange({ start: 0, end: nestingDepth }).reduce(
         (code) => `print "$(${code})"`,
         'greet value',
       );

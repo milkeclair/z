@@ -6,7 +6,7 @@ import {
   codeRanges,
   createCodeSourceMap,
 } from '../../src/embeddedSource/sourceMap';
-import { numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/numberRange';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
@@ -38,7 +38,7 @@ describe('createCodeSourceMap', () => {
     test('複数段の引用を平坦なmapへ合成する', () => {
       const quote = (value: string) => `'${value.split("'").join("'\\''")}'`;
       const layers = 4;
-      const text = numberRange(0, layers).reduce(
+      const text = numberRange({ start: 0, end: layers }).reduce(
         (text) => `run code=${quote(text)}`,
         'missing-command',
       );
@@ -53,7 +53,7 @@ describe('createCodeSourceMap', () => {
         file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: physical }),
         source: undefined,
       };
-      const { file, source } = numberRange(0, layers).reduce<Layer>((previous) => {
+      const { file, source } = numberRange({ start: 0, end: layers }).reduce<Layer>((previous) => {
         const { word, literal } = codeArgument(previous.file.analysis.ast.body);
 
         return {

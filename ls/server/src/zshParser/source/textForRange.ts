@@ -1,5 +1,6 @@
-import { numberRange, takeWhile } from '../../util/collections';
+import { numberRange } from '../../util/numberRange';
 import { lowerBound } from '../../util/search';
+import { takeWhile } from '../../util/takeWhile';
 import type { Token } from '../token';
 import type { SourceRange } from './location';
 
@@ -11,7 +12,7 @@ export function textForRange(tokens: readonly Token[], range: SourceRange): stri
   );
 
   return takeWhile(
-    numberRange(first, tokens.length).map((index) => tokens[index]),
+    numberRange({ start: first, end: tokens.length }).map((index) => tokens[index]),
     (token) => token.range.start.offset < range.end.offset,
   )
     .map((token) =>

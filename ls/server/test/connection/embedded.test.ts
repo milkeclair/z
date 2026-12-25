@@ -15,7 +15,7 @@ import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/shellSemantics/literalWord';
-import { numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/numberRange';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../src/zshParser/lexer';
@@ -431,7 +431,7 @@ describe('zCompletion', () => {
       const request = createLanguageFeatureRequest("run_code code='gr¦eet value'");
       const spy = vi.spyOn(Lexer, 'tokenize');
 
-      for (const _attempt of numberRange(0, 5)) {
+      for (const _attempt of numberRange({ start: 0, end: 5 })) {
         zCompletion(request);
         zHover(request);
         zDefinition(request);
@@ -483,7 +483,7 @@ describe('zCompletion', () => {
         }
 
         const initial = TextDocument.applyEdits(request.document, [item.textEdit]);
-        const text = numberRange(0, 2).reduce((previous) => {
+        const text = numberRange({ start: 0, end: 2 }).reduce((previous) => {
           const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content: previous });
 
           expect(file.analysis.diagnostics.lexer).toEqual([]);

@@ -1,5 +1,5 @@
-import { numberRange } from '../../util/collections';
 import { again } from '../../util/loop';
+import { numberRange } from '../../util/numberRange';
 import { pushStack } from '../../util/stack';
 import type { ActiveProgress, DelimiterStep, ShellContext } from './progress';
 import { close, move, open, replace } from './progress';
@@ -152,7 +152,7 @@ function readShellWord(text: string, progress: ActiveProgress): DelimiterStep {
   const frame = progress.frames.value;
 
   const end =
-    numberRange(index, text.length).find(
+    numberRange({ start: index, end: text.length }).find(
       (offset) => ' \t\r\n;|&(){}\\"\'$'.includes(text[offset]) || text[offset] === backtick,
     ) ?? text.length;
 

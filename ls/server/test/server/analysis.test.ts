@@ -14,7 +14,7 @@ import {
   SignatureHelpRequest,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import { numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/numberRange';
 import {
   createLspClient,
   createObservedLspClient,
@@ -39,7 +39,7 @@ describe('startServer', () => {
         await client.items(caller, 6);
         const before = parsed();
 
-        for (const version of numberRange(2, 101 + 1)) {
+        for (const version of numberRange({ start: 2, end: 101 + 1 })) {
           await client.edit(uri, {
             content: `# Version ${version}\ngreet_final() { : }\n`,
             version,
@@ -69,7 +69,7 @@ describe('startServer', () => {
         await client.items(uri);
         const before = parsed();
 
-        for (const version of numberRange(2, 101 + 1)) {
+        for (const version of numberRange({ start: 2, end: 101 + 1 })) {
           await client.edit(uri, {
             content: `# Version ${version}\nquiet_latest() { : }\n`,
             version,
