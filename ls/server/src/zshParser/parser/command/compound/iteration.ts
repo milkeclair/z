@@ -2,6 +2,8 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
+import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
+import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { ParserContext, ReadWord } from '../../context';
@@ -14,7 +16,7 @@ import {
   skipTrivia,
   tokenSlice,
 } from '../../state';
-import { findLineBoundaryIndex, findOperatorEndIndex } from '../opaque/scan';
+
 import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
 
@@ -41,10 +43,10 @@ function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<Wor
 
 function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   const start = state.index;
-  const end = findOperatorEndIndex({
-    tokens: state.source.tokens,
-    index: state.index + 1,
-    endOperatorKind: 'arithmeticEnd',
+  const end = findDelimitedTokenEnd({
+    source: state.source,
+    index: state.index,
+    kind: 'arithmetic',
   });
   const diagnosed =
     end === null

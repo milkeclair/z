@@ -1,13 +1,14 @@
 import type { CommandNode, CompoundCommandNode, ListNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
+import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import type { ParserContext } from '../../context';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
-import { findLineBoundaryIndex } from '../opaque/scan';
+
 import { type CompoundRule, compoundRules } from './grammar';
 import { isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 

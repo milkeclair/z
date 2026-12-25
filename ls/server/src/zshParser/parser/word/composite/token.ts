@@ -1,9 +1,10 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
+import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
-import { expansionEndAfterWord, findDelimitedTokenEnd } from './expansion';
+import { expansionEndAfterWord } from './expansion';
 
 type TokenReadResult = {
   readonly tokens: readonly Token[];

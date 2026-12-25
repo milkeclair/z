@@ -1,5 +1,7 @@
 import type { OpaqueCommandNode } from '../../../ast';
+import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import { enclosingRange } from '../../../source/enclosingRange';
+import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
@@ -7,7 +9,6 @@ import type { ReadWord } from '../../context';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, tokenSlice } from '../../state';
-import { findLineBoundaryIndex, findOperatorEndIndex } from './scan';
 
 export function parseOpaqueCommandIfStart({
   state,
@@ -25,10 +26,10 @@ export function parseOpaqueCommandIfStart({
   }
 
   const condition = isOperator(open, 'conditionStart');
-  const endIndex = findOperatorEndIndex({
-    tokens: state.source.tokens,
-    index: state.index + 1,
-    endOperatorKind: condition ? 'conditionEnd' : 'arithmeticEnd',
+  const endIndex = findDelimitedTokenEnd({
+    source: state.source,
+    index: state.index,
+    kind: condition ? 'condition' : 'arithmetic',
   });
   const next =
     endIndex === null
