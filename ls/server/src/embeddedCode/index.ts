@@ -60,12 +60,7 @@ function programTargets(
       key,
       targets.map((target) => ({
         ...target,
-        source,
-        info: {
-          ...target.info,
-          file: name,
-          line: codeRange(source, target.nameNode.range).start.line + 1,
-        },
+        location: { ...target.location, displayPath: name, source },
       })),
     ]),
   );

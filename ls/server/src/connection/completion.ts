@@ -83,10 +83,12 @@ export function zCompletion({
         label: name,
         kind: CompletionItemKind.Function,
         data: {
-          uri: target.uri,
+          uri: target.location.uri,
           name,
           offset: targetRange(target).start.offset,
-          ...(target.source || cursor.targets?.get(name)?.includes(target) ? { local: true } : {}),
+          ...(target.location.source || cursor.targets?.get(name)?.includes(target)
+            ? { local: true }
+            : {}),
         },
         textEdit: { range: protocolRange(edit.range), newText: edit.newText },
       },

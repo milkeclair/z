@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { targetRange } from '../../src/refreshFunctions/target';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -69,15 +70,16 @@ describe('refreshFunctionSnapshot', () => {
       const result = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
 
       expect(
-        [...result.targets.values()].flat().map((target) => [target.name, target.info.line]),
+        [...result.targets.values()]
+          .flat()
+          .map((target) => [target.name, targetRange(target).start.line + 1]),
       ).toEqual([
         ['greet', 6],
         ['inner', 6],
         ['alternative', 7],
       ]);
+      expect(result.targets.get('greet')?.[0].location.displayPath).toBe('sample.zsh');
       expect(result.targets.get('greet')?.[0].info).toMatchObject({
-        file: 'sample.zsh',
-        line: 6,
         args: [
           { kind: 'positional', position: 1, description: 'first', optional: false, code: null },
           { kind: 'positional', position: 2, description: 'second', optional: true, code: null },

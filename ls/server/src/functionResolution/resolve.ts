@@ -43,7 +43,7 @@ export function resolveFunction(
 
       const candidates = targets.get(name) ?? [];
       const uri = pathToFileURL(location.sourceFile).href;
-      const local = candidates.filter((candidate) => candidate.uri === uri);
+      const local = candidates.filter((candidate) => candidate.location.uri === uri);
 
       return done(closest(local, current.offset) ?? candidates[0] ?? null);
     },

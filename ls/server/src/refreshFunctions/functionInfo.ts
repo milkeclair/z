@@ -2,8 +2,6 @@ import type { FunctionParameter } from '../zshHydrator';
 
 export type FunctionInfo = {
   readonly documentation: FunctionDocumentationView;
-  readonly file: string;
-  readonly line: number;
   readonly args: readonly FunctionParameter[];
 };
 

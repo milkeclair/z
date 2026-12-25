@@ -32,8 +32,8 @@ export function zCompletionResolve(
     ? [
         ...(snapshot.documents.get(uri)?.targets?.get(name) ?? []),
         ...programs.flatMap((program) => program.scope.targets.get(name) ?? []),
-      ].filter((target) => target.uri === uri)
-    : snapshot.targets.get(name)?.filter((target) => target.uri === uri);
+      ].filter((target) => target.location.uri === uri)
+    : snapshot.targets.get(name)?.filter((target) => target.location.uri === uri);
 
   const target =
     candidates?.find((candidate) => targetRange(candidate).start.offset === offset) ??
@@ -45,7 +45,7 @@ export function zCompletionResolve(
 
   return {
     ...result,
-    detail: `${target.info.file}:${target.info.line}`,
+    detail: `${target.location.displayPath}:${targetRange(target).start.line + 1}`,
     documentation: {
       kind: MarkupKind.Markdown,
       value: functionMarkdown(target.info.documentation, target.name, target.info.args),

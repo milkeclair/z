@@ -43,7 +43,7 @@ export function projectFunctions(
 
 /** 情報を付加した1ファイルから、静的な関数名と表示用の情報を持つ定義への参照を取り出す。 */
 export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
-  const uri = pathToFileURL(entry.sourceFile).href;
+  const location = { uri: pathToFileURL(entry.sourceFile).href, displayPath: entry.file };
   const targets = entry.definitions.flatMap((definition) => {
     const documentation = documentationOf(definition);
     const parameters = (documentation?.parameters ?? [])
@@ -55,7 +55,7 @@ export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
     const rest = parameters.filter((parameter) => parameter.kind === 'rest');
     const named = parameters.filter((parameter) => parameter.kind === 'named');
     const args = [...positional, ...rest, ...named];
-    const view = displayDocumentation(documentation);
+    const info = { args, documentation: displayDocumentation(documentation) };
 
     return definition.syntax.header.names.flatMap((word): FunctionTarget[] => {
       const name = literalWord(word);
@@ -66,15 +66,10 @@ export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
       return [
         {
           name,
-          uri,
+          location,
           definition,
           nameNode: word,
-          info: {
-            file: entry.file,
-            line: word.range.start.line + 1,
-            args,
-            documentation: view,
-          },
+          info,
         },
       ];
     });

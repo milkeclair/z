@@ -60,7 +60,7 @@ describe('refreshFunctionSnapshot', () => {
       );
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [opened] });
 
-      expect(previous.targets.get('helper')?.map((target) => target.info.file)).toEqual([
+      expect(previous.targets.get('helper')?.map((target) => target.location.displayPath)).toEqual([
         'z.zsh',
         'a.zsh',
       ]);
@@ -72,7 +72,7 @@ describe('refreshFunctionSnapshot', () => {
         changedPaths: ['a.zsh'],
       });
 
-      expect(next.targets.get('helper')?.map((target) => target.info.file)).toEqual([
+      expect(next.targets.get('helper')?.map((target) => target.location.displayPath)).toEqual([
         'a.zsh',
         'z.zsh',
       ]);

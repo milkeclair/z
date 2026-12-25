@@ -387,8 +387,8 @@ describe('refreshDiagnosticSnapshot', () => {
         }),
       };
 
-      expect(snapshot.targets.get('greet')?.[0].uri).not.toBe(
-        project.snapshot.targets.get('greet')?.[0].uri,
+      expect(snapshot.targets.get('greet')?.[0].location.uri).not.toBe(
+        project.snapshot.targets.get('greet')?.[0].location.uri,
       );
       expect(next.diagnostics.files.get(project.document.uri)).not.toBe(
         project.diagnostics.files.get(project.document.uri),

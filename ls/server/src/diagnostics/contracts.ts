@@ -52,7 +52,12 @@ export function sameCallContracts(left: FunctionTargets, right: FunctionTargets)
       candidates.every((target, index) => {
         const other = next[index];
 
-        if (!target || !other || target.name !== other.name || target.uri !== other.uri) {
+        if (
+          !target ||
+          !other ||
+          target.name !== other.name ||
+          target.location.uri !== other.location.uri
+        ) {
           return false;
         }
 

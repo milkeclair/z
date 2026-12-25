@@ -20,5 +20,7 @@ export function zDefinition({
   const cursor = cursorAt(snapshot, document, document.offsetAt(params.position), programs);
   const match = cursor && targetAtName(snapshot, cursor);
 
-  return match ? Location.create(match.target.uri, protocolRange(targetRange(match.target))) : null;
+  return match
+    ? Location.create(match.target.location.uri, protocolRange(targetRange(match.target)))
+    : null;
 }
