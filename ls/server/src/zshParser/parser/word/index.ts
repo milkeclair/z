@@ -29,11 +29,11 @@ function readSubstitutionBody(
     readonly sourceFile: string;
     readonly nesting: ParseState['nesting'];
     readonly comments: CommentContext;
+    readonly parseSubstitution: ParseSubstitution;
   },
-  parseSubstitution: ParseSubstitution,
 ): BodyResult {
   const { raw, range } = part;
-  const { sourceFile, nesting, comments } = source;
+  const { sourceFile, nesting, comments, parseSubstitution } = source;
 
   const usesBacktick = raw.startsWith('`');
   const prefix = usesBacktick ? 1 : 2;
@@ -116,15 +116,12 @@ export function readWordNode(
         };
       }
 
-      const body = readSubstitutionBody(
-        part,
-        {
-          sourceFile: wordStart.source.sourceFile,
-          nesting: wordStart.nesting,
-          comments: previous.comments,
-        },
+      const body = readSubstitutionBody(part, {
+        sourceFile: wordStart.source.sourceFile,
+        nesting: wordStart.nesting,
+        comments: previous.comments,
         parseSubstitution,
-      );
+      });
 
       return {
         parts: pushStack({ ...part, body: body.body }, previous.parts),
