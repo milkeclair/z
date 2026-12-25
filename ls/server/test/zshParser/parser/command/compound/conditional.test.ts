@@ -11,7 +11,7 @@ import { advanceState, currentToken } from '../../../../../src/zshParser/parser/
 
 const readList: ParseList = (startState, isEnd) =>
   parseList({
-    state: startState,
+    startState,
     isEnd,
     readCommand: (commandStart) => ({
       node: { kind: 'unknown', reason: 'unknownCommand', range: currentToken(commandStart).range },

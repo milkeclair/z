@@ -5,7 +5,7 @@ import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { listTerminatorType } from '../boundary';
 import { parseListItem } from '../listItem';
 import type { ReadCommand } from '../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
 import type { ListEnd } from './types';
 
@@ -14,17 +14,16 @@ type ListItemsResult = ReadTransition<{
 }>;
 
 export function parseList({
-  state,
+  startState,
   isEnd,
   readCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly isEnd: ListEnd;
   readonly readCommand: ReadCommand;
-}): NodeResult<ListNode> {
-  const startIndex = state.index;
+}>): NodeResult<ListNode> {
+  const startIndex = startState.index;
   const result = parseListItems({
-    state,
+    startState,
     readCommand,
     isEnd,
   });
@@ -44,54 +43,56 @@ export function parseList({
 }
 
 function parseListItems({
-  state,
+  startState,
   readCommand,
   isEnd,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readCommand: ReadCommand;
   readonly isEnd: ListEnd;
-}): ListItemsResult {
+}>): ListItemsResult {
   type Progress = {
     readonly state: ParseState;
     readonly items: Stack<ListItemNode> | null;
   };
 
-  const result = loop<Progress, Progress>({ state: skipTrivia(state), items: null }, (progress) => {
-    const { state: current, items } = progress;
-    const token = currentToken(current);
+  const result = loop<Progress, Progress>(
+    { state: skipTrivia(startState), items: null },
+    (progress) => {
+      const { state: current, items } = progress;
+      const token = currentToken(current);
 
-    if (isEnd(token)) {
-      return done(progress);
-    }
+      if (isEnd(token)) {
+        return done(progress);
+      }
 
-    if (current.stopped) {
-      const range = { start: token.range.start, end: current.source.eof.range.end };
-      const item: ListItemNode = {
-        kind: 'listItem',
-        range,
-        terminator: null,
-        sublist: { kind: 'unknown', range, reason: 'nestingLimitExceeded' },
-      };
+      if (current.stopped) {
+        const range = { start: token.range.start, end: current.source.eof.range.end };
+        const item: ListItemNode = {
+          kind: 'listItem',
+          range,
+          terminator: null,
+          sublist: { kind: 'unknown', range, reason: 'nestingLimitExceeded' },
+        };
 
-      return done({
-        items: pushStack(item, items),
-        state: { ...current, index: current.source.tokens.length - 1 },
-      });
-    }
+        return done({
+          items: pushStack(item, items),
+          state: { ...current, index: current.source.tokens.length - 1 },
+        });
+      }
 
-    if (listTerminatorType(token)) {
-      return again({ state: skipTrivia(advanceState(current)), items });
-    }
+      if (listTerminatorType(token)) {
+        return again({ state: skipTrivia(advanceState(current)), items });
+      }
 
-    const item = parseListItem({ state: current, readCommand });
-    const next =
-      item.nextState.index === current.index && !isEnd(currentToken(item.nextState))
-        ? advanceState(item.nextState)
-        : item.nextState;
+      const item = parseListItem({ startState: current, readCommand });
+      const next =
+        item.nextState.index === current.index && !isEnd(currentToken(item.nextState))
+          ? advanceState(item.nextState)
+          : item.nextState;
 
-    return again({ state: skipTrivia(next), items: pushStack(item.node, items) });
-  });
+      return again({ state: skipTrivia(next), items: pushStack(item.node, items) });
+    },
+  );
 
   return { items: Array.from(stackValues(result.items)).toReversed(), nextState: result.state };
 }

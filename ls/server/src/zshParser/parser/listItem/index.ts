@@ -2,21 +2,20 @@ import type { ListItemNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
-import type { NodeResult, ParseState } from '../state';
+import type { NodeResult, ReadInput } from '../state';
 import { skipTrivia, tokenSlice } from '../state';
 import { parseSublist } from '../sublist';
 import { readListTerminator } from './terminator';
 
 export function parseListItem({
-  state,
+  startState,
   readCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readCommand: ReadCommand;
-}): NodeResult<ListItemNode> {
-  const startIndex = state.index;
+}>): NodeResult<ListItemNode> {
+  const startIndex = startState.index;
   const sublist = parseSublist({
-    state,
+    startState,
     readCommand,
   });
   const terminator = readListTerminator(skipTrivia(sublist.nextState));

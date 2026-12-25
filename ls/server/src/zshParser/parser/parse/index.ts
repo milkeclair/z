@@ -24,11 +24,12 @@ export function parse(tokens: readonly Token[], options: ParseOptions = {}): Par
 function parseWithContext(tokens: readonly Token[], options: ParseStateOptions): ParseResult {
   const state = createParseState(tokens, options);
   const readCommand: ReadCommand = (commandState) =>
-    parseCommand({ state: commandState, context, redirectOwner: 'command' });
+    parseCommand({ startState: commandState, context, redirectOwner: 'command' });
   const context: CommandReaders = {
-    parseNestedList: (nestedState, isEnd) => parseList({ state: nestedState, isEnd, readCommand }),
+    parseNestedList: (nestedState, isEnd) =>
+      parseList({ startState: nestedState, isEnd, readCommand }),
     parseNestedCommand: (nestedState, redirectOwner) =>
-      parseCommand({ state: nestedState, redirectOwner, context }),
+      parseCommand({ startState: nestedState, redirectOwner, context }),
     readWord: (wordState) => readWordNode(wordState, parseWithContext),
   };
   const bodyResult = context.parseNestedList(state, isFileEnd);

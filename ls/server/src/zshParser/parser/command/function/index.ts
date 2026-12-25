@@ -5,7 +5,7 @@ import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { ReadCommand, ReadWord } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
-import type { NodeResult, ParseState } from '../../state';
+import type { NodeResult, ParseState, ReadInput } from '../../state';
 import { addDiagnostic, currentToken, skipTrivia, tokenSlice } from '../../state';
 import { skipCommandTerm } from '../term';
 import { isFunctionDefinitionStart } from './detect';
@@ -15,23 +15,22 @@ import { readFunctionHeader } from './header';
 export { isFunctionDefinitionStart };
 
 export function parseFunctionDefinition({
-  state,
+  startState,
   parseBodyCommand,
   readWord,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly parseBodyCommand: ReadCommand;
   readonly readWord: ReadWord;
-}): NodeResult<FunctionDefinitionNode> {
-  const startState = skipTrivia(state);
-  const startIndex = startState.index;
-  const headerResult = readFunctionHeader(startState);
+}>): NodeResult<FunctionDefinitionNode> {
+  const functionStart = skipTrivia(startState);
+  const startIndex = functionStart.index;
+  const headerResult = readFunctionHeader(functionStart);
   const body = readFunctionBody({
-    state: skipCommandTerm(headerResult.nextState),
+    startState: skipCommandTerm(headerResult.nextState),
     parseBodyCommand,
   });
   const postBodyRedirects = readPostCommandRedirects({
-    state: body.nextState,
+    startState: body.nextState,
     readWord,
     owner: 'command',
   });
@@ -64,13 +63,12 @@ export function parseFunctionDefinition({
 }
 
 function readFunctionBody({
-  state,
+  startState,
   parseBodyCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly parseBodyCommand: ReadCommand;
-}): NodeResult<FunctionBodyNode> {
-  const current = skipTrivia(state);
+}>): NodeResult<FunctionBodyNode> {
+  const current = skipTrivia(startState);
   const token = currentToken(current);
 
   if (token.kind === 'eof' || token.kind === 'newline' || isOperator(token, 'semicolon')) {

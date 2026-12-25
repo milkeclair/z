@@ -7,19 +7,18 @@ import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
 import type { ReadWord, RedirectOwner } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
-import type { NodeResult, ParseState } from '../../state';
+import type { NodeResult, ReadInput } from '../../state';
 import { addDiagnostic, advanceState, currentToken, tokenSlice } from '../../state';
 
 export function parseOpaqueCommandIfStart({
-  state,
+  startState,
   redirectOwner,
   readWord,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly redirectOwner: RedirectOwner;
   readonly readWord: ReadWord;
-}): NodeResult<OpaqueCommandNode> | null {
-  const open = currentToken(state);
+}>): NodeResult<OpaqueCommandNode> | null {
+  const open = currentToken(startState);
 
   if (!isOperator(open, 'conditionStart') && !isOperator(open, 'arithmeticStart')) {
     return null;
@@ -27,29 +26,29 @@ export function parseOpaqueCommandIfStart({
 
   const condition = isOperator(open, 'conditionStart');
   const endIndex = findDelimitedTokenEnd({
-    source: state.source,
-    index: state.index,
+    source: startState.source,
+    index: startState.index,
     kind: condition ? 'condition' : 'arithmetic',
   });
   const next =
     endIndex === null
       ? {
           ...addDiagnostic({
-            state,
+            state: startState,
             kind: condition ? 'missingConditionEnd' : 'missingArithmeticEnd',
             message: condition
               ? 'Missing closing ]] for condition command'
               : 'Missing closing )) for arithmetic command',
             tokens: [open],
           }),
-          index: findLineBoundaryIndex(state.source.tokens, state.index + 1),
+          index: findLineBoundaryIndex(startState.source.tokens, startState.index + 1),
         }
-      : advanceState(state, endIndex - state.index + 1);
+      : advanceState(startState, endIndex - startState.index + 1);
   const post =
     endIndex !== null
-      ? readPostCommandRedirects({ state: next, readWord, owner: redirectOwner })
+      ? readPostCommandRedirects({ startState: next, readWord, owner: redirectOwner })
       : { nextState: next, redirects: [] };
-  const tokens = tokenSlice(post.nextState, { start: state.index });
+  const tokens = tokenSlice(post.nextState, { start: startState.index });
 
   const headerRange = rangeFromTokens(tokens, open.range);
   const range = enclosingRange(headerRange, post.redirects);
@@ -62,10 +61,10 @@ export function parseOpaqueCommandIfStart({
       raw:
         range.end.offset === headerRange.end.offset
           ? tokens.map((token) => token.value).join('')
-          : textForRange(state.source.tokens, range),
+          : textForRange(startState.source.tokens, range),
       delimiters: {
         open: open.range,
-        close: endIndex === null ? null : state.source.tokens[endIndex].range,
+        close: endIndex === null ? null : startState.source.tokens[endIndex].range,
       },
       postBodyRedirects: post.redirects,
     },

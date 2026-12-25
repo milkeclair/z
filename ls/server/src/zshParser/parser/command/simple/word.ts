@@ -30,7 +30,7 @@ export function readCommandWord(
     modifierRule &&
     (modifierRule.kind !== 'nocorrect' || collected.precommandModifiers === null)
   ) {
-    const modifier = readModifier({ state, rule: modifierRule, readWord });
+    const modifier = readModifier({ startState: state, rule: modifierRule, readWord });
 
     return {
       ...accumulator,

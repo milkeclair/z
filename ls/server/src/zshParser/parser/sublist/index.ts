@@ -5,7 +5,7 @@ import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parsePipeline } from '../pipeline';
 import type { ReadCommand } from '../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
 import {
   advanceState,
   currentToken,
@@ -20,20 +20,19 @@ type SublistRestResult = ReadTransition<{
 }>;
 
 export function parseSublist({
-  state,
+  startState,
   readCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readCommand: ReadCommand;
-}): NodeResult<SublistNode> {
-  const startState = skipTrivia(state);
-  const startIndex = startState.index;
+}>): NodeResult<SublistNode> {
+  const sublistStart = skipTrivia(startState);
+  const startIndex = sublistStart.index;
   const first = parsePipeline({
-    state: startState,
+    startState: sublistStart,
     readCommand,
   });
   const rest = readSublistRest({
-    state: first.nextState,
+    startState: first.nextState,
     readCommand,
   });
   const tokens = tokenSlice(rest.nextState, { start: startIndex });
@@ -53,18 +52,17 @@ export function parseSublist({
 }
 
 function readSublistRest({
-  state,
+  startState,
   readCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readCommand: ReadCommand;
-}): SublistRestResult {
+}>): SublistRestResult {
   type Progress = {
     readonly current: ParseState;
     readonly collected: Stack<SublistContinuation> | null;
   };
 
-  const initial: Progress = { current: skipTrivia(state), collected: null };
+  const initial: Progress = { current: skipTrivia(startState), collected: null };
 
   return loop<Progress, SublistRestResult>(initial, ({ current, collected }) => {
     const token = currentToken(current);
@@ -75,7 +73,7 @@ function readSublistRest({
     }
 
     const parsed = parsePipeline({
-      state: skipLineContinuingTrivia(advanceState(current)),
+      startState: skipLineContinuingTrivia(advanceState(current)),
       readCommand,
     });
 

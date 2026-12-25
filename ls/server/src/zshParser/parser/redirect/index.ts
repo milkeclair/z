@@ -6,7 +6,7 @@ import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
 import type { ReadWord, RedirectOwner } from '../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
 import { readHereDocumentTokens } from '../state/hereDocuments';
 import { isProcessSubstitutionStart } from '../word';
@@ -29,20 +29,19 @@ export function isRedirectStart(state: ParseState): boolean {
 }
 
 export function readPostCommandRedirects({
-  state,
+  startState,
   readWord,
   owner,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readWord: ReadWord;
   readonly owner: RedirectOwner;
-}): RedirectsReadResult {
+}>): RedirectsReadResult {
   if (owner === 'enclosing') {
-    return { nextState: state, redirects: [] };
+    return { nextState: startState, redirects: [] };
   }
 
   const initial: { readonly current: ParseState; readonly redirects: Stack<RedirectNode> | null } =
-    { current: state, redirects: null };
+    { current: startState, redirects: null };
 
   return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
     const candidate = skipInlineTrivia(progress.current);

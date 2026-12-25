@@ -4,7 +4,7 @@ import type { PipelineNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
 import {
   advanceState,
   currentToken,
@@ -21,20 +21,19 @@ type PipelineRestResult = ReadTransition<{
 }>;
 
 export function parsePipeline({
-  state,
+  startState,
   readCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readCommand: ReadCommand;
-}): NodeResult<PipelineNode> {
-  const startState = skipTrivia(state);
-  const startIndex = startState.index;
-  const timing = readPipelineTiming(startState);
+}>): NodeResult<PipelineNode> {
+  const pipelineStart = skipTrivia(startState);
+  const startIndex = pipelineStart.index;
+  const timing = readPipelineTiming(pipelineStart);
   const modifier = readPipelineModifier(timing.nextState);
   const command = readCommand(modifier.nextState);
 
   const rest = readPipelineRest({
-    state: command.nextState,
+    startState: command.nextState,
     readCommand,
   });
   const tokens = tokenSlice(rest.nextState, { start: startIndex });
@@ -56,18 +55,17 @@ export function parsePipeline({
 }
 
 function readPipelineRest({
-  state,
+  startState,
   readCommand,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly readCommand: ReadCommand;
-}): PipelineRestResult {
+}>): PipelineRestResult {
   type Progress = {
     readonly current: ParseState;
     readonly collected: Stack<PipelineNode['rest'][number]> | null;
   };
 
-  const initial: Progress = { current: skipTrivia(state), collected: null };
+  const initial: Progress = { current: skipTrivia(startState), collected: null };
 
   return loop<Progress, PipelineRestResult>(initial, ({ current, collected }) => {
     const token = currentToken(current);

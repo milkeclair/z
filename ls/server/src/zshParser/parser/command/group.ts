@@ -5,7 +5,7 @@ import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
 import { readPostCommandRedirects } from '../redirect';
-import type { NodeResult, ParseState } from '../state';
+import type { NodeResult, ReadInput } from '../state';
 import {
   addDiagnostic,
   advanceState,
@@ -17,29 +17,28 @@ import {
 import { skipCommandTerm } from './term';
 
 export function parseGroupCommand({
-  state,
+  startState,
   context,
   redirectOwner,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly context: CommandReaders;
   readonly redirectOwner: RedirectOwner;
-}): NodeResult<GroupCommandNode> {
-  const openBrace = currentToken(state);
-  const startIndex = state.index;
-  const body = context.parseNestedList(advanceState(state), isGroupEnd);
+}>): NodeResult<GroupCommandNode> {
+  const openBrace = currentToken(startState);
+  const startIndex = startState.index;
+  const body = context.parseNestedList(advanceState(startState), isGroupEnd);
   const closeState = skipTrivia(body.nextState);
   const closeToken = currentToken(closeState);
 
   if (isOperator(closeToken, 'rightBrace')) {
     const nextState = advanceState(closeState);
     const always = readAlwaysClause({
-      state: nextState,
+      startState: nextState,
       context,
       redirectOwner,
     });
     const postBodyRedirects = readPostCommandRedirects({
-      state: always.nextState,
+      startState: always.nextState,
       readWord: context.readWord,
       owner: redirectOwner,
     });
@@ -87,21 +86,20 @@ function isGroupEnd(token: Token): boolean {
 }
 
 function readAlwaysClause({
-  state,
+  startState,
   context,
   redirectOwner,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly context: CommandReaders;
   readonly redirectOwner: RedirectOwner;
-}): NodeResult<AlwaysClauseNode | null> {
-  const current = skipInlineTrivia(state);
+}>): NodeResult<AlwaysClauseNode | null> {
+  const current = skipInlineTrivia(startState);
   const token = currentToken(current);
 
   if (token.kind !== 'word' || token.quoteKind !== 'none' || token.value !== 'always') {
     return {
       node: null,
-      nextState: state,
+      nextState: startState,
     };
   } else {
     const bodyState = skipCommandTerm(advanceState(current));
@@ -110,7 +108,7 @@ function readAlwaysClause({
     if (!isOperator(bodyStart, 'leftBrace')) {
       return {
         node: null,
-        nextState: state,
+        nextState: startState,
       };
     } else {
       const body = context.parseNestedCommand(bodyState, redirectOwner);

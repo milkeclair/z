@@ -3,7 +3,7 @@ import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
 import { endAt, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
@@ -55,7 +55,7 @@ function readCaseArm({
   startState,
   readList,
   readWord,
-}: CompoundReaders & { readonly startState: ParseState }): NodeResult<CaseArmNode> {
+}: ReadInput<CompoundReaders>): NodeResult<CaseArmNode> {
   const open = currentToken(startState);
   const patterns = readPatterns(
     isOperator(open, 'leftParen') ? advanceState(startState) : startState,
@@ -104,7 +104,7 @@ export function readCaseBody({
   startState,
   readList,
   readWord,
-}: CompoundReaders & { readonly startState: ParseState }): NodeResult<CompoundContents> {
+}: ReadInput<CompoundReaders>): NodeResult<CompoundContents> {
   const subject = readSubject(startState, readWord);
   const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.nextState), 'in').nextState);
   const initial: { readonly current: ParseState; readonly arms: Stack<CaseArmNode> | null } = {

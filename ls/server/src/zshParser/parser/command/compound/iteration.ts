@@ -7,7 +7,7 @@ import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state';
 import {
   addDiagnostic,
   advanceState,
@@ -148,11 +148,10 @@ function readVariableHeader({
   startState,
   syntax,
   readWord,
-}: {
-  readonly startState: ParseState;
+}: ReadInput<{
   readonly syntax: 'for' | 'select' | 'foreach';
   readonly readWord: ReadWord;
-}): IterationHeaderResult {
+}>): IterationHeaderResult {
   const variables = readVariables(startState, readWord);
   const current =
     variables.variables.length === 0
@@ -195,10 +194,11 @@ export function readIterationBody({
   readList,
   readWord,
   grammar,
-}: CompoundReaders & {
-  readonly startState: ParseState;
-  readonly grammar: IterationGrammar;
-}): NodeResult<CompoundContents> {
+}: ReadInput<
+  CompoundReaders & {
+    readonly grammar: IterationGrammar;
+  }
+>): NodeResult<CompoundContents> {
   const current = skipTrivia(startState);
   const { syntax, kind, close } = grammar;
 

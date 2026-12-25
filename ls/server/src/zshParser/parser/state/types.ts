@@ -36,6 +36,11 @@ export type ParseState = {
   readonly observations: ParseObservations;
 };
 
+/** 読み取りを開始する状態と、その構文の解析に必要な依存。 */
+export type ReadInput<Context extends object> = Context & {
+  readonly startState: ParseState;
+};
+
 /** 読み取った値と、その直後から解析を続ける状態。 */
 export type ReadTransition<Output extends object> = Output & {
   readonly nextState: ParseState;

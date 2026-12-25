@@ -3,7 +3,7 @@ import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ParseList } from '../../list/types';
-import type { NodeResult, ParseState } from '../../state';
+import type { NodeResult, ParseState, ReadInput } from '../../state';
 import { advanceState, currentToken } from '../../state';
 import { endAt, isWord, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
@@ -12,11 +12,10 @@ export function readIfBody({
   startState,
   readList,
   opening,
-}: {
-  readonly startState: ParseState;
+}: ReadInput<{
   readonly readList: ParseList;
   readonly opening: Token;
-}): NodeResult<CompoundContents> {
+}>): NodeResult<CompoundContents> {
   const initial: {
     readonly current: ParseState;
     readonly keyword: Token;
@@ -61,11 +60,10 @@ export function readConditionalLoopBody({
   startState,
   readList,
   kind,
-}: {
-  readonly startState: ParseState;
+}: ReadInput<{
   readonly readList: ParseList;
   readonly kind: 'whileCommand' | 'untilCommand';
-}): NodeResult<CompoundContents> {
+}>): NodeResult<CompoundContents> {
   const condition = readList(startState, endAt('do', 'done'));
   const keyword = takeKeyword(condition.nextState, 'do');
   const body = readList(keyword.nextState, endAt('done'));

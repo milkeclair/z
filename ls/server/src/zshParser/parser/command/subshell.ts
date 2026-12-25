@@ -5,28 +5,27 @@ import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
 import { readPostCommandRedirects } from '../redirect';
-import type { NodeResult, ParseState } from '../state';
+import type { NodeResult, ReadInput } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
 
 export function parseSubshellCommand({
-  state,
+  startState,
   context,
   redirectOwner,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly context: CommandReaders;
   readonly redirectOwner: RedirectOwner;
-}): NodeResult<SubshellCommandNode> {
-  const openParen = currentToken(state);
-  const startIndex = state.index;
-  const body = context.parseNestedList(advanceState(state), isSubshellEnd);
+}>): NodeResult<SubshellCommandNode> {
+  const openParen = currentToken(startState);
+  const startIndex = startState.index;
+  const body = context.parseNestedList(advanceState(startState), isSubshellEnd);
   const closeState = skipTrivia(body.nextState);
   const closeToken = currentToken(closeState);
 
   if (isOperator(closeToken, 'rightParen')) {
     const nextState = advanceState(closeState);
     const postBodyRedirects = readPostCommandRedirects({
-      state: nextState,
+      startState: nextState,
       readWord: context.readWord,
       owner: redirectOwner,
     });

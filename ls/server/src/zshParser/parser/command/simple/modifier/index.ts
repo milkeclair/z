@@ -3,7 +3,7 @@ import { pushStack, type Stack, stackValues } from '../../../../../util/stack';
 import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
 import { createOptionNodeFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
-import type { NodeResult, ParseState, ReadTransition } from '../../../state';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../../state';
 import { advanceState, currentToken, skipInlineTrivia } from '../../../state';
 import { isProcessSubstitutionStart } from '../../../word';
 
@@ -37,17 +37,16 @@ export function findModifier(value: string): ModifierRule | undefined {
 }
 
 export function readModifier({
-  state,
+  startState,
   rule,
   readWord,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly rule: ModifierRule;
   readonly readWord: ReadWord;
-}): NodeResult<PrecommandModifierNode> {
-  const modifierToken = currentToken(state);
+}>): NodeResult<PrecommandModifierNode> {
+  const modifierToken = currentToken(startState);
   const parsedOptions = readOptions({
-    state: advanceState(state),
+    startState: advanceState(startState),
     grammar: rule.options,
     readWord,
   });
@@ -68,26 +67,25 @@ type OptionsResult = ReadTransition<{
 }>;
 
 function readOptions({
-  state,
+  startState,
   grammar,
   readWord,
-}: {
-  readonly state: ParseState;
+}: ReadInput<{
   readonly grammar: OptionGrammar | undefined;
   readonly readWord: ReadWord;
-}): OptionsResult {
+}>): OptionsResult {
   if (!grammar) {
-    return { options: [], nextState: state };
+    return { options: [], nextState: startState };
   }
 
   const initial: {
     readonly optionCursor: ParseState;
     readonly options: Stack<OptionNode> | null;
-  } = { optionCursor: state, options: null };
+  } = { optionCursor: startState, options: null };
 
   return loop<typeof initial, OptionsResult>(initial, (progress) => {
     const candidate = skipInlineTrivia(progress.optionCursor);
-    const option = readOption({ grammar, state: candidate, readWord });
+    const option = readOption({ grammar, startState: candidate, readWord });
 
     return option
       ? again({ optionCursor: option.nextState, options: pushStack(option.node, progress.options) })
@@ -100,25 +98,27 @@ function readOptions({
 
 function readOption({
   grammar,
-  state,
+  startState,
   readWord,
-}: {
+}: ReadInput<{
   readonly grammar: OptionGrammar;
-  readonly state: ParseState;
   readonly readWord: ReadWord;
-}): NodeResult<OptionNode> | null {
-  const optionToken = currentToken(state);
+}>): NodeResult<OptionNode> | null {
+  const optionToken = currentToken(startState);
 
   if (optionToken.kind !== 'word') {
     return null;
   }
 
   if (grammar.valueOptions.has(optionToken.value)) {
-    return readValueOption(state, readWord);
+    return readValueOption(startState, readWord);
   }
 
   if (isFlagGroup(optionToken.value, grammar.flagLetters)) {
-    return { node: createOptionNodeFromToken(optionToken, null), nextState: advanceState(state) };
+    return {
+      node: createOptionNodeFromToken(optionToken, null),
+      nextState: advanceState(startState),
+    };
   }
 
   return null;

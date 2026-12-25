@@ -1,5 +1,5 @@
 import type { Token } from '../../../lexer';
-import type { NodeResult, ParseState } from '../../state';
+import type { NodeResult, ReadInput } from '../../state';
 import { readCaseBody } from './case';
 import { readConditionalLoopBody, readIfBody } from './conditional';
 import { type IterationGrammar, readIterationBody } from './iteration';
@@ -9,7 +9,7 @@ import type { CompoundContents, CompoundReaders } from './types';
 export type CompoundRule = {
   readonly close: 'fi' | 'esac' | 'end' | 'done';
   readonly read: (
-    input: CompoundReaders & { readonly startState: ParseState; readonly opening: Token },
+    input: ReadInput<CompoundReaders & { readonly opening: Token }>,
   ) => NodeResult<CompoundContents>;
 };
 

@@ -20,7 +20,7 @@ describe('parseList', () => {
       const initial = createParseState(Lexer.tokenize('first; second\n').tokens);
 
       const list = parseList({
-        state: initial,
+        startState: initial,
         readCommand,
         isEnd: (token) => token.kind === 'eof',
       });
@@ -34,7 +34,7 @@ describe('parseList', () => {
       const initial = createParseState(Lexer.tokenize('first; done\n').tokens);
 
       const list = parseList({
-        state: initial,
+        startState: initial,
         readCommand,
         isEnd: (token) => token.kind === 'eof' || token.value === 'done',
       });
