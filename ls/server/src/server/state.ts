@@ -31,24 +31,24 @@ type FileWatching = {
   readonly stopRescan: (() => void) | undefined;
 };
 
-type AnalysisSchedule = {
+type ScheduledWork = {
   readonly pending: PendingAnalysis | null;
-  readonly timer: ReturnType<typeof setTimeout> | undefined;
+  readonly analysisTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly refreshTimer: ReturnType<typeof setTimeout> | undefined;
 };
 
 type ServerState = {
   readonly analysis: AnalysisSnapshots;
   readonly client: ClientSettings;
   readonly watching: FileWatching;
-  readonly scheduled: AnalysisSchedule;
-  readonly diagnosticsTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly scheduled: ScheduledWork;
   readonly stopped: boolean;
 };
 
 export type ServerContext = {
   readonly connection: Connection;
   readonly documents: TextDocuments<TextDocument>;
-  readonly state: IoState<ServerState>;
+  readonly sessionState: IoState<ServerState>;
 };
 
 export function createServerState(): ServerState {
@@ -66,8 +66,7 @@ export function createServerState(): ServerState {
       configuration: { pull: false, dynamicRegistration: false },
     },
     watching: { ready: false, stopRescan: undefined },
-    scheduled: { pending: null, timer: undefined },
-    diagnosticsTimer: undefined,
+    scheduled: { pending: null, analysisTimer: undefined, refreshTimer: undefined },
     stopped: false,
   };
 }

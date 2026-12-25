@@ -31,9 +31,9 @@ function currentScope(scope: AnalysisScope, isWatchingReady: boolean): AnalysisS
 }
 
 function refreshAnalysis(context: ServerContext, request: RefreshRequest): void {
-  const { state, documents, connection } = context;
+  const { sessionState, documents, connection } = context;
 
-  const current = state.read();
+  const current = sessionState.read();
   const scope = currentScope(request.scope, current.watching.ready);
   const snapshot = refreshFunctionSnapshot({
     projectRoot: request.root,
@@ -46,34 +46,41 @@ function refreshAnalysis(context: ServerContext, request: RefreshRequest): void 
     environment: current.analysis.environment,
     previous: current.analysis.diagnosticSnapshot,
   });
-  state.replace({
+  sessionState.replace({
     ...current,
     analysis: { ...current.analysis, snapshot, diagnosticSnapshot },
-    scheduled: { pending: null, timer: undefined },
+    scheduled: { ...current.scheduled, pending: null, analysisTimer: undefined },
   });
   if (current.client.supportsRefresh) {
     const timer = scheduleDiagnosticsRefresh({
-      previousTimer: current.diagnosticsTimer,
+      previousTimer: current.scheduled.refreshTimer,
       notify: () => connection.languages.diagnostics.refresh(),
-      onDispatch: () => state.update((previous) => ({ ...previous, diagnosticsTimer: undefined })),
+      onDispatch: () =>
+        sessionState.update((previous) => ({
+          ...previous,
+          scheduled: { ...previous.scheduled, refreshTimer: undefined },
+        })),
       warn: (message) => connection.console.warn(message),
     });
-    state.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
+    sessionState.update((previous) => ({
+      ...previous,
+      scheduled: { ...previous.scheduled, refreshTimer: timer },
+    }));
   }
 }
 
-function cancelAnalysisTimer({ state }: Pick<ServerContext, 'state'>): void {
-  clearTimeout(state.read().scheduled.timer);
-  state.update((previous) => ({
+function cancelAnalysisTimer({ sessionState }: Pick<ServerContext, 'sessionState'>): void {
+  clearTimeout(sessionState.read().scheduled.analysisTimer);
+  sessionState.update((previous) => ({
     ...previous,
-    scheduled: { ...previous.scheduled, timer: undefined },
+    scheduled: { ...previous.scheduled, analysisTimer: undefined },
   }));
 }
 
 export function flushAnalysis(context: ServerContext): void {
-  const { state } = context;
+  const { sessionState } = context;
   cancelAnalysisTimer(context);
-  const current = state.read();
+  const current = sessionState.read();
   const pending = current.scheduled.pending;
 
   if (!pending) {
@@ -87,9 +94,9 @@ export function flushAnalysis(context: ServerContext): void {
 }
 
 export function scheduleAnalysis(context: ServerContext, scope: AnalysisScope): void {
-  const { state, connection } = context;
+  const { sessionState, connection } = context;
 
-  const current = state.read();
+  const current = sessionState.read();
 
   if (current.stopped) {
     return;
@@ -100,7 +107,7 @@ export function scheduleAnalysis(context: ServerContext, scope: AnalysisScope): 
     scope: currentScope(scope, current.watching.ready),
     now,
   });
-  clearTimeout(current.scheduled.timer);
+  clearTimeout(current.scheduled.analysisTimer);
   const timer = setTimeout(
     () => {
       try {
@@ -111,12 +118,15 @@ export function scheduleAnalysis(context: ServerContext, scope: AnalysisScope): 
     },
     analysisDelay(pendingAnalysis, now),
   );
-  state.replace({ ...current, scheduled: { pending: pendingAnalysis, timer } });
+  sessionState.replace({
+    ...current,
+    scheduled: { ...current.scheduled, pending: pendingAnalysis, analysisTimer: timer },
+  });
 }
 
 export function refreshAll(
   context: ServerContext,
-  root = context.state.read().analysis.snapshot.hydrator.projectRoot,
+  root = context.sessionState.read().analysis.snapshot.hydrator.projectRoot,
 ): void {
   cancelAnalysisTimer(context);
   refreshAnalysis(context, { root, scope: { kind: 'full' } });

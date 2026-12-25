@@ -11,8 +11,8 @@ import type { ServerContext } from './state';
 
 /** 接続に有効な設定だけを更新し、解析対象のルートに反映する。 */
 function applySettings(context: ServerContext, settings: ServerSettings): void {
-  const { state } = context;
-  const current = state.read();
+  const { sessionState } = context;
+  const current = sessionState.read();
   const root = projectRootFromSettings(current.client.workspaceRoot, settings.zPath);
 
   if (current.stopped) {
@@ -20,7 +20,7 @@ function applySettings(context: ServerContext, settings: ServerSettings): void {
   }
 
   if (current.client.showPrivateFunctions !== settings.shouldShowPrivateFunctions) {
-    state.update((previous) => ({
+    sessionState.update((previous) => ({
       ...previous,
       client: {
         ...previous.client,
@@ -36,11 +36,11 @@ function applySettings(context: ServerContext, settings: ServerSettings): void {
 
 /** pull方式の接続では通知を契機に設定を取得し、従来方式の接続では通知の値を読む。 */
 export function configurationLifecycle(context: ServerContext) {
-  const { connection, state } = context;
+  const { connection, sessionState } = context;
   const requests = createIoState(0);
 
   async function pull(): Promise<void> {
-    const current = state.read();
+    const current = sessionState.read();
 
     if (current.stopped) {
       return;
@@ -62,7 +62,7 @@ export function configurationLifecycle(context: ServerContext) {
       // 後から開始された問い合わせ、または終了済みの接続に古い応答を反映しない。
       if (
         requests.read() !== request ||
-        state.read().stopped ||
+        sessionState.read().stopped ||
         typeof value !== 'object' ||
         value === null ||
         Array.isArray(value)
@@ -77,9 +77,9 @@ export function configurationLifecycle(context: ServerContext) {
   }
 
   function start(): void {
-    const { configuration } = state.read().client;
+    const { configuration } = sessionState.read().client;
 
-    if (!configuration.pull || state.read().stopped) {
+    if (!configuration.pull || sessionState.read().stopped) {
       return;
     }
 
@@ -95,7 +95,7 @@ export function configurationLifecycle(context: ServerContext) {
   }
 
   function change(params: DidChangeConfigurationParams): void {
-    if (state.read().client.configuration.pull) {
+    if (sessionState.read().client.configuration.pull) {
       void pull();
     } else {
       applySettings(context, readSettings(params.settings, 'notification'));

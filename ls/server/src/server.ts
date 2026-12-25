@@ -8,7 +8,7 @@ import { createIoState } from './util/ioState';
 
 function currentLanguageState(context: ServerContext) {
   flushAnalysis(context);
-  const { analysis, client } = context.state.read();
+  const { analysis, client } = context.sessionState.read();
 
   return {
     snapshot: analysis.snapshot,
@@ -23,7 +23,7 @@ function startServer(): void {
   const context: ServerContext = {
     connection,
     documents,
-    state: createIoState(createServerState()),
+    sessionState: createIoState(createServerState()),
   };
 
   registerServerLifecycle(context);

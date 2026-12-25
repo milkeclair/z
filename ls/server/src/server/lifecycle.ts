@@ -9,7 +9,7 @@ import { startPeriodicRescan } from './periodicRescan';
 import type { ServerContext } from './state';
 
 async function initializeServer(context: ServerContext, params: InitializeParams) {
-  const { state, connection } = context;
+  const { sessionState, connection } = context;
 
   const initialized = zInitialize(params);
   const environment = await readShellEnvironment();
@@ -18,8 +18,8 @@ async function initializeServer(context: ServerContext, params: InitializeParams
     connection.console.warn(`Shell environment unavailable: ${environment.reason}`);
   }
 
-  const current = state.read();
-  state.replace({
+  const current = sessionState.read();
+  sessionState.replace({
     ...current,
     analysis: {
       snapshot: initialized.snapshot,
@@ -47,9 +47,9 @@ async function initializeServer(context: ServerContext, params: InitializeParams
 }
 
 function startWatching(context: ServerContext) {
-  const { state, connection } = context;
+  const { sessionState, connection } = context;
 
-  const current = state.read();
+  const current = sessionState.read();
 
   if (current.stopped) {
     return;
@@ -58,13 +58,16 @@ function startWatching(context: ServerContext) {
   current.watching.stopRescan?.();
   const stopRescan = startPeriodicRescan(
     () => {
-      if (state.read().analysis.snapshot.hydrator.projectRoot) {
+      if (sessionState.read().analysis.snapshot.hydrator.projectRoot) {
         refreshAll(context);
       }
     },
     (error) => connection.console.error(`Periodic rescan failed: ${String(error)}`),
   );
-  state.update((previous) => ({ ...previous, watching: { ...previous.watching, stopRescan } }));
+  sessionState.update((previous) => ({
+    ...previous,
+    watching: { ...previous.watching, stopRescan },
+  }));
 
   if (current.client.supportsWatchRegistration) {
     void connection.client
@@ -72,12 +75,12 @@ function startWatching(context: ServerContext) {
         watchers: [{ globPattern: '**/*.zsh' }],
       })
       .then(() => {
-        if (state.read().stopped) {
+        if (sessionState.read().stopped) {
           return;
         }
 
         refreshAll(context);
-        state.update((previous) => ({
+        sessionState.update((previous) => ({
           ...previous,
           watching: {
             ...previous.watching,
@@ -94,19 +97,18 @@ function startWatching(context: ServerContext) {
 }
 
 function stopServer(context: ServerContext) {
-  const { state } = context;
+  const { sessionState } = context;
 
-  const current = state.read();
-  state.replace({
+  const current = sessionState.read();
+  sessionState.replace({
     ...current,
     stopped: true,
     watching: { ready: false, stopRescan: undefined },
-    scheduled: { pending: null, timer: undefined },
-    diagnosticsTimer: undefined,
+    scheduled: { pending: null, analysisTimer: undefined, refreshTimer: undefined },
   });
   current.watching.stopRescan?.();
-  clearTimeout(current.scheduled.timer);
-  clearTimeout(current.diagnosticsTimer);
+  clearTimeout(current.scheduled.analysisTimer);
+  clearTimeout(current.scheduled.refreshTimer);
 }
 
 function synchronizeDocument(context: ServerContext, uri: string): void {
