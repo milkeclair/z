@@ -3,8 +3,8 @@ import { again, done, loop } from '../../../../util/loop';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
 import { delimitedEnd } from '../../../lexer/delimiter';
 import { isOperator } from '../../../lexer/token';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import type { ParserContext, ReadWord } from '../../context';
-import { rangeFromTokens } from '../../range';
 import type { NodeResult, ParseState } from '../../state';
 import {
   addDiagnostic,

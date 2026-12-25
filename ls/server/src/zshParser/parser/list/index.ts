@@ -1,12 +1,12 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { ListItemNode, ListNode } from '../../ast';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { listTerminatorType } from '../boundary';
 import type { ParserContext } from '../context';
 import { parseListItem } from '../listItem';
-import { rangeFromTokens } from '../range';
 import type { NodeResult, ParseState } from '../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
-import { listTerminatorType } from '../boundary';
 import type { ListEnd } from './types';
 
 type ListItemsResult = {

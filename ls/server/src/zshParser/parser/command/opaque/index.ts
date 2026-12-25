@@ -1,7 +1,9 @@
 import type { OpaqueCommandNode } from '../../../ast';
 import { isOperator } from '../../../lexer/token';
+import { enclosingRange } from '../../../source/enclosingRange';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import { textForRange } from '../../../source/textForRange';
 import type { ReadWord } from '../../context';
-import { enclosingRange, rangeFromTokens, textForRange } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, tokenSlice } from '../../state';

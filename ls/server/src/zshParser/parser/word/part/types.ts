@@ -1,5 +1,5 @@
 import type { ListNode, WordPartNode } from '../../../ast';
-import type { SourceRange } from '../../../lexer';
+import type { SourceRange } from '../../../source/location';
 
 export type WordContext = {
   readonly readBody?: (raw: string, range: SourceRange) => ListNode | null;

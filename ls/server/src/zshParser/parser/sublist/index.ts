@@ -1,9 +1,10 @@
 import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
 import type { SublistContinuation, SublistNode } from '../../ast';
+import { enclosingRange } from '../../source/enclosingRange';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ParserContext } from '../context';
 import { parsePipeline } from '../pipeline';
-import { enclosingRange, rangeFromTokens } from '../range';
 import type { NodeResult, ParseState } from '../state';
 import {
   advanceState,

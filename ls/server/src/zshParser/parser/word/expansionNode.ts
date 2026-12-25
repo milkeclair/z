@@ -3,7 +3,7 @@ import type {
   CommandSubstitutionNode,
   ParameterExpansionNode,
 } from '../../ast';
-import type { SourceRange } from '../../lexer';
+import type { SourceRange } from '../../source/location';
 import type { WordContext } from './part/types';
 
 export type ExpansionNodeKind =

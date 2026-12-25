@@ -1,4 +1,4 @@
-import type { SourceRange } from '../zshParser/lexer';
+import type { SourceRange } from '../zshParser/source/location';
 
 export function protocolRange(range: SourceRange) {
   return {

@@ -1,7 +1,7 @@
+import type { SourcePosition } from '../../../../source/location';
 import { SpecialCharacters } from '../../../character';
 import type { Cursor } from '../../../cursor';
 import { advance, current, eof, position } from '../../../cursor';
-import type { SourcePosition } from '../../../token';
 import { mergeQuoteKinds } from '../../../token/quoteKind';
 import { readQuote } from '../quote';
 import { createUnclosedQuoteDiagnostic } from './diagnostic';

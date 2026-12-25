@@ -1,4 +1,4 @@
-import type { SourceRange } from '../../zshParser/lexer';
+import type { SourceRange } from '../../zshParser/source/location';
 
 type DocNode<Kind extends string> = {
   readonly kind: Kind;

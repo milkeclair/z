@@ -2,7 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import type { OperatorKind, Token } from '../../../lexer';
 import type { DelimiterKind } from '../../../lexer/delimiter';
 import { delimitedEnd } from '../../../lexer/delimiter';
-import { areAdjacentTokens } from '../../range';
+import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
 import type { ExpansionNodeKind } from '../expansionNode';
 
 export type ExpansionAfterWord = {

@@ -5,7 +5,7 @@ import { appendItems, collectArray } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { AstNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/ast';
-import type { SourceRange } from '../../zshParser/lexer';
+import type { SourceRange } from '../../zshParser/source/location';
 import type { Span } from './types';
 
 const keywords: ReadonlySet<string> = new Set([

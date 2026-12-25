@@ -1,4 +1,5 @@
-import type { QuoteKind, SourcePosition } from '../token';
+import type { SourcePosition } from '../../source/location';
+import type { QuoteKind } from '../token';
 
 type LexerDiagnosticKind = 'unclosedQuote' | 'unclosedHereDocument';
 

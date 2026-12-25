@@ -1,9 +1,10 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { DocBlockNode } from '../../../ast';
-import type { SourceRange, Token } from '../../../lexer';
+import type { Token } from '../../../lexer';
+import type { SourceRange } from '../../../source/location';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import type { CommentContext } from '../../comment';
-import { rangeFromTokens } from '../../range';
 
 type CommentSearchResult = {
   readonly comment: Token;

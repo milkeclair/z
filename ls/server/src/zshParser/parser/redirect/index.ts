@@ -1,10 +1,11 @@
 import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
-import type { SourceRange, Token } from '../../lexer';
+import type { Token } from '../../lexer';
 import { isOperator } from '../../lexer/token';
+import { areAdjacentTokens } from '../../source/areAdjacentTokens';
+import type { SourceRange } from '../../source/location';
 import type { ReadWord } from '../context';
-import { areAdjacentTokens } from '../range';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
 import { isProcessSubstitutionStart } from '../word';

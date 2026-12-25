@@ -1,11 +1,11 @@
 import type { FileNode } from '../../ast';
 import type { Token } from '../../lexer';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parseCommand } from '../command';
 import type { ParserContext } from '../context';
 import type { ParserDiagnostic } from '../diagnostic';
 import { createEofNode } from '../eof';
 import { parseList } from '../list';
-import { rangeFromTokens } from '../range';
 import type { ParseOptions } from '../state';
 import { createParseState } from '../state';
 import type { ParseStateOptions } from '../state/types';

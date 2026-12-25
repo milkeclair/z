@@ -1,6 +1,7 @@
+import { advancePosition } from '../../source/advancePosition';
+import { type SourcePosition, ZeroPosition } from '../../source/location';
 import { SpecialCharacters } from '../character';
 import { scan } from '../scan';
-import type { SourcePosition } from '../token';
 
 export type Cursor = {
   readonly text: string;
@@ -21,11 +22,7 @@ type AdvanceState = {
 export function createCursor(text: string): Cursor {
   return {
     text,
-    position: {
-      offset: 0,
-      line: 0,
-      character: 0,
-    },
+    position: ZeroPosition,
   };
 }
 
@@ -47,17 +44,9 @@ export function startsWith(cursor: Cursor, value: string): boolean {
 
 function advanceOne(cursor: Cursor, char: string): Cursor {
   const nextChar = cursor.text[cursor.position.offset + 1] ?? SpecialCharacters.empty;
-  const newLine =
-    char === SpecialCharacters.lineFeed ||
-    (char === SpecialCharacters.carriageReturn && nextChar !== SpecialCharacters.lineFeed);
-
   return {
     text: cursor.text,
-    position: {
-      offset: cursor.position.offset + 1,
-      line: newLine ? cursor.position.line + 1 : cursor.position.line,
-      character: newLine ? 0 : cursor.position.character + 1,
-    },
+    position: advancePosition(cursor.position, char, nextChar),
   };
 }
 

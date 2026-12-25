@@ -1,4 +1,5 @@
-import type { SourceRange, Token } from '../../lexer';
+import type { Token } from '../../lexer';
+import type { SourceRange } from '../../source/location';
 
 export function tokensInRange(tokens: readonly Token[], range: SourceRange): readonly Token[] {
   return tokens.filter((token) => overlapsToken(range, token));

@@ -1,3 +1,4 @@
+import type { SourceRange } from '../../source/location';
 import type { HereDocMetadata } from '../hereDocument';
 
 export type OperatorKind =
@@ -24,17 +25,6 @@ export type OperatorKind =
 
 export type QuoteKind =
   'none' | 'single' | 'double' | 'dollarSingle' | 'backtick' | 'backslash' | 'mixed';
-
-export type SourcePosition = {
-  readonly offset: number;
-  readonly line: number;
-  readonly character: number;
-};
-
-export type SourceRange = {
-  readonly start: SourcePosition;
-  readonly end: SourcePosition;
-};
 
 type TokenText = {
   readonly value: string;

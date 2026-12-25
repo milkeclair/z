@@ -1,5 +1,6 @@
 import type { OptionNode, WordNode } from '../../ast';
-import type { SourceRange, Token } from '../../lexer';
+import type { Token } from '../../lexer';
+import type { SourceRange } from '../../source/location';
 
 type OptionNodeInput = {
   readonly range: SourceRange;

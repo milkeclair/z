@@ -7,10 +7,10 @@ import type {
   WordPartNode,
 } from '../../../ast';
 import { Lexer } from '../../../lexer';
+import { rangeWithinText } from '../../../source/rangeWithinText';
 import { type CommentContext, mergeComments } from '../../comment';
 import type { ParseSubstitution } from '../../context';
 import type { ParserDiagnostic } from '../../diagnostic';
-import { rangeWithinText } from '../../range';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState } from '../../state';
 import { createWordNode } from '../single';

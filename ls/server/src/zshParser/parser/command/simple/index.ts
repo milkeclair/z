@@ -2,9 +2,10 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, stackValues } from '../../../../util/stack';
 import type { SimpleCommandNode, SimpleCommandSyntax } from '../../../ast';
 import type { Token } from '../../../lexer';
+import { enclosingRange } from '../../../source/enclosingRange';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isCommandBoundary } from '../../boundary';
 import type { ReadWord } from '../../context';
-import { enclosingRange, rangeFromTokens } from '../../range';
 import { isRedirectStart, readRedirectNode } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import {

@@ -1,8 +1,9 @@
 import type { SubshellCommandNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { isOperator } from '../../lexer/token';
+import { enclosingRange } from '../../source/enclosingRange';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ParserContext } from '../context';
-import { enclosingRange, rangeFromTokens } from '../range';
 import { readPostCommandRedirects } from '../redirect';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../state';

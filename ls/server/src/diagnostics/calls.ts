@@ -17,7 +17,7 @@ import { DiagnosticSeverity } from '../vscode_type';
 import type { ZshFileHydration } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
-import type { SourceRange } from '../zshParser/lexer';
+import type { SourceRange } from '../zshParser/source/location';
 import { isAliasReference, isKnownShellCommand, type ResolutionContext } from './commandResolution';
 import type { IgnoreControls } from './controls';
 import { ignored } from './controls';

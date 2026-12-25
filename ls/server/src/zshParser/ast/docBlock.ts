@@ -1,4 +1,4 @@
-import type { SourceRange } from '../lexer';
+import type { SourceRange } from '../source/location';
 import type { BaseNode } from './base';
 import type { CommentNode } from './comment';
 

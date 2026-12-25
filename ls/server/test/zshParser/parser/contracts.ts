@@ -1,7 +1,8 @@
 import { appendItems, collectArray, numberRange } from '../../../src/util/collections';
 import type { AstNode, FileNode } from '../../../src/zshParser/ast';
 import { foldAst } from '../../../src/zshParser/ast';
-import type { SourcePosition, SourceRange, Token } from '../../../src/zshParser/lexer';
+import type { Token } from '../../../src/zshParser/lexer';
+import type { SourcePosition, SourceRange } from '../../../src/zshParser/source/location';
 
 export function astContractViolations(
   ast: FileNode,

@@ -2,7 +2,7 @@ import { appendItems, collectArray, numberRange, replaceItem } from '../util/col
 import { again, done, loop } from '../util/loop';
 import { lowerBound } from '../util/search';
 import type { WordNode } from '../zshParser/ast';
-import type { SourcePosition, SourceRange } from '../zshParser/lexer';
+import type { SourcePosition, SourceRange } from '../zshParser/source/location';
 import type { DecodedLiteral, SourceSpan } from './literal';
 
 export type CodeSourceMap = {

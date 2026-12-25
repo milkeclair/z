@@ -1,5 +1,5 @@
 import type { AssignNode, VariableValueNode, WordNode } from '../../../ast';
-import { rangeWithinText } from '../../range';
+import { rangeWithinText } from '../../../source/rangeWithinText';
 import {
   createVariableNameNode,
   createWordNodeFromWordSlice,

@@ -1,8 +1,8 @@
 import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
 import type { StringLiteralNode, WordNode, WordPartNode } from '../../ast';
-import type { SourceRange } from '../../lexer';
-import { rangeWithinText } from '../range';
+import type { SourceRange } from '../../source/location';
+import { rangeWithinText } from '../../source/rangeWithinText';
 
 export function createWordNodeFromWordSlice({
   word,

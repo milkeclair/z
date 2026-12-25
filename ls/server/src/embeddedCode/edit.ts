@@ -1,6 +1,6 @@
 import { codeRange } from '../embeddedSource/sourceMap';
 import { again, done, loop } from '../util/loop';
-import type { SourceRange } from '../zshParser/lexer';
+import type { SourceRange } from '../zshParser/source/location';
 import type { CodeProgram } from './index';
 
 type Quote = '' | "'" | '"' | 'ansi';

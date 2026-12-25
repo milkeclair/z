@@ -1,7 +1,7 @@
 import { numberRange } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
 import type { VariableNameNode } from '../../ast';
-import type { SourceRange } from '../../lexer';
+import type { SourceRange } from '../../source/location';
 
 const Empty = '';
 const Underscore = '_';

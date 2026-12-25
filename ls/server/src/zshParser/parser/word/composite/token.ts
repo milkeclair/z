@@ -2,7 +2,7 @@ import { collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../lexer/token';
-import { areAdjacentTokens } from '../../range';
+import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
 import { findNestedOperatorEnd, readExpansionAfterWord } from './expansion';
 
 type TokenReadResult = {

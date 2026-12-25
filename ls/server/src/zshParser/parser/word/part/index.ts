@@ -1,7 +1,7 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { StringLiteralNode, WordPartNode } from '../../../ast';
-import { rangeWithinText } from '../../range';
+import { rangeWithinText } from '../../../source/rangeWithinText';
 import { readExpansion } from './expansion';
 import type { ActiveQuote, WordPartInput, WordPartProgress, WordSource } from './types';
 

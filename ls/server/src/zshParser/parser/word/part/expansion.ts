@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
 import { delimitedEnd } from '../../../lexer/delimiter';
-import { rangeWithinText } from '../../range';
+import { rangeWithinText } from '../../../source/rangeWithinText';
 import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
 import { createVariableNameNode, isNameStart, readNameEnd } from '../variableName';
 import type { ActiveQuote, ExpansionReadResult, WordContext, WordSource } from './types';

@@ -1,7 +1,9 @@
 import type { CommandNode, CompoundCommandNode, ListNode } from '../../../ast';
 import type { Token } from '../../../lexer';
+import { enclosingRange } from '../../../source/enclosingRange';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import { textForRange } from '../../../source/textForRange';
 import type { ParserContext } from '../../context';
-import { enclosingRange, rangeFromTokens, textForRange } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';

@@ -9,8 +9,8 @@ import type {
   VariableNameNode,
   WordNode,
 } from '../../../../ast';
+import { rangeWithinText } from '../../../../source/rangeWithinText';
 import { createOptionNodeFromWord } from '../../../option';
-import { rangeWithinText } from '../../../range';
 import { createVariableNameNode, isVariableName } from '../../../word';
 import { createAssignNodeFromWord } from '../assign';
 

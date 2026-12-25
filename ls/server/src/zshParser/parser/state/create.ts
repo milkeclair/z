@@ -1,6 +1,7 @@
-import type { SourcePosition, Token } from '../../lexer';
+import type { Token } from '../../lexer';
+import type { SourcePosition } from '../../source/location';
+import { ZeroPosition } from '../../source/location';
 import { createCommentContext } from '../comment';
-import { ZeroPosition } from '../range';
 import { DefaultNestingLimit } from './nesting';
 import type { ParseState, ParseStateOptions } from './types';
 

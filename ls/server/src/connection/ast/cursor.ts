@@ -8,7 +8,8 @@ import type { TextDocument } from '../../vscode_type';
 import type { ZshFileHydration } from '../../zshHydrator';
 import type { AstNode, SimpleCommandNode } from '../../zshParser/ast';
 import { locate } from '../../zshParser/ast';
-import type { SourceRange, Token } from '../../zshParser/lexer';
+import type { Token } from '../../zshParser/lexer';
+import type { SourceRange } from '../../zshParser/source/location';
 
 export type Cursor = {
   readonly file: ZshFileHydration;

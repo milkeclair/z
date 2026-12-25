@@ -1,5 +1,5 @@
 import type { ParserDiagnosticKind } from '../ast';
-import type { SourceRange } from '../lexer';
+import type { SourceRange } from '../source/location';
 
 export type ParserDiagnostic = {
   readonly kind: ParserDiagnosticKind;

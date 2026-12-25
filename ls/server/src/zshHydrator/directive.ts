@@ -2,8 +2,8 @@ import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { horizontalWhitespaceEnd, textWhileEnd } from '../util/text';
 import type { CommentNode } from '../zshParser/ast';
-import type { SourceRange } from '../zshParser/lexer';
-import { rangeWithinText } from '../zshParser/parser/range';
+import type { SourceRange } from '../zshParser/source/location';
+import { rangeWithinText } from '../zshParser/source/rangeWithinText';
 
 export type DirectiveArgument = {
   readonly kind: 'directiveArgument';
