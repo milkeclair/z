@@ -11,8 +11,8 @@ import type {
   WordNode,
 } from '../../../../ast';
 import { rangeWithinText } from '../../../../source/rangeWithinText';
+import { assignmentFromWord } from '../../../word/assignment';
 import { variableNameNode } from '../../../word/variableName';
-import { assignmentFromWord } from '../assign';
 
 const Empty = '';
 const Dash = '-';
