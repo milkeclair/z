@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { TextDocuments } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { localFilePath } from '../util/localFilePath';
 
 export type DocumentInput = {
   readonly relativePath: string;
@@ -42,7 +42,7 @@ export function collectOpenProjectDocuments(
   documents: readonly TextDocument[] | TextDocuments<TextDocument>,
 ): readonly DocumentInput[] {
   return documentList(documents).flatMap((document) => {
-    const absolutePath = filePathFromUri(document.uri);
+    const absolutePath = localFilePath(document.uri);
     const relativePath = absolutePath ? relativeProjectPath(projectRoot, absolutePath) : null;
 
     if (!absolutePath || !relativePath) {
@@ -57,12 +57,4 @@ export function collectOpenProjectDocuments(
       ];
     }
   });
-}
-
-function filePathFromUri(uri: string): string | null {
-  try {
-    return fileURLToPath(uri);
-  } catch {
-    return null;
-  }
 }

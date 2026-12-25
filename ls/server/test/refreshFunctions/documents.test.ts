@@ -81,4 +81,17 @@ describe('documentSnapshots', () => {
       );
     });
   });
+
+  describe('ローカルファイルではない文書を開いた場合', () => {
+    test('zsh拡張子でもローカルファイルの解析対象にしない', () => {
+      const document = TextDocument.create('untitled:sample.zsh', 'shellscript', 1, 'f() { :; }');
+      const snapshots = documentSnapshots({
+        documents: [document],
+        project: EmptyZshHydrator,
+        previous: new Map(),
+      });
+
+      expect(snapshots.has(document.uri)).toBe(false);
+    });
+  });
 });

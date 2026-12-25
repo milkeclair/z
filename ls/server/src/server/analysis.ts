@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath } from 'node:url';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { refreshFunctionSnapshot } from '../refreshFunctions/main';
+import { localFilePath } from '../util/localFilePath';
 import { scheduleDiagnosticsRefresh } from './diagnosticRefresh';
 import type { AnalysisScope } from './pendingAnalysis';
 import { planAnalysis } from './pendingAnalysis';
@@ -9,11 +9,9 @@ import type { ServerContext } from './state';
 
 function localFilePaths(uris: readonly string[]): readonly string[] {
   return uris.flatMap((uri) => {
-    try {
-      return [fileURLToPath(uri)];
-    } catch {
-      return [];
-    }
+    const file = localFilePath(uri);
+
+    return file === null ? [] : [file];
   });
 }
 

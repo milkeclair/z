@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { InitializeParams } from 'vscode-languageserver/node';
+import { localFilePath } from '../util/localFilePath';
 
 export function workspaceProjectRoot(params: InitializeParams): string {
   for (const folder of params.workspaceFolders ?? []) {
@@ -34,13 +34,7 @@ export function projectRootFromSettings(workspaceRoot: string, fallback: string)
 }
 
 function localRoot(uri: string | null | undefined): string {
-  if (!uri) {
-    return '';
-  }
+  const file = localFilePath(uri);
 
-  try {
-    return path.resolve(fileURLToPath(uri));
-  } catch {
-    return '';
-  }
+  return file === null ? '' : path.resolve(file);
 }

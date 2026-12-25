@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { DocumentRevision } from '../documentRevision';
+import { localFilePath } from '../util/localFilePath';
 import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
 import { projectFileFunctions } from './projectFileFunctions';
@@ -23,14 +23,6 @@ export type DocumentSnapshots = ReadonlyMap<string, DocumentSnapshot>;
 
 type DocumentProject = Pick<ZshHydrator, 'projectRoot' | 'files' | 'options'>;
 
-function sourcePath(uri: string): string | null {
-  try {
-    return fileURLToPath(uri);
-  } catch {
-    return null;
-  }
-}
-
 function snapshotForDocument({
   document,
   project,
@@ -40,7 +32,7 @@ function snapshotForDocument({
   readonly project: DocumentProject;
   readonly previous: DocumentSnapshots;
 }): DocumentSnapshot | null {
-  const sourceFile = sourcePath(document.uri);
+  const sourceFile = localFilePath(document.uri);
 
   if (!sourceFile?.endsWith('.zsh')) {
     return null;
