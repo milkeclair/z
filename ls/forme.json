@@ -18,7 +18,12 @@
         "server/src/zshHydrator/directivesOf.ts",
         "server/src/util/documentRevision.ts",
         "server/src/zshGrammar/hereDocument/index.ts",
-        "server/src/zshGrammar/hereDocument/contracts.ts"
+        "server/src/zshGrammar/hereDocument/contracts.ts",
+        "server/src/zshGrammar/quote/ansiEscape.ts",
+        "server/src/zshGrammar/quote/doubleQuoteEscape.ts",
+        "server/src/zshGrammar/quote/shellQuoteBoundary.ts",
+        "server/src/zshGrammar/quote/staticQuoteBoundary.ts",
+        "server/src/zshGrammar/quote/wordQuotes.ts"
       ],
       "boundaries": {
         "server/src/zshParser/lexer/tokenize/context": {

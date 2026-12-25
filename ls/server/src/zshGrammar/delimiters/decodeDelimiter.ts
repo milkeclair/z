@@ -1,4 +1,4 @@
-import { removeWordQuotes } from '../wordQuotes';
+import { removeWordQuotes } from '../quote/wordQuotes';
 import type { RegionReader } from './regionReader';
 
 /** 終端語の静的な引用を外す。コマンド置換は展開せず原文のまま保持する。 */

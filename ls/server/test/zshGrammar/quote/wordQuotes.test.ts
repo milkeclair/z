@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { removeWordQuotes } from '../../src/zshGrammar/wordQuotes';
+import { removeWordQuotes } from '../../../src/zshGrammar/quote/wordQuotes';
 
 function noCommandEnd(): null {
   return null;

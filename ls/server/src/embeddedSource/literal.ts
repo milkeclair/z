@@ -1,7 +1,7 @@
 import { again, done, loop } from '../util/loop';
-import { ansiEscape } from '../zshGrammar/ansiEscape';
-import { isDoubleEscape } from '../zshGrammar/doubleQuoteEscape';
-import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/staticQuoteBoundary';
+import { ansiEscape } from '../zshGrammar/quote/ansiEscape';
+import { isDoubleEscape } from '../zshGrammar/quote/doubleQuoteEscape';
+import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/quote/staticQuoteBoundary';
 import type { WordNode } from '../zshParser/ast';
 import type { DecodedLiteral } from './literalTypes';
 import { type LiteralWriter, literalWriter } from './literalWriter';

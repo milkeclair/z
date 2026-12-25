@@ -9,7 +9,7 @@ import { readQuotedRegion } from './delimiters/quotes';
 import type { RegionReader } from './delimiters/regionReader';
 import { readShellSyntax } from './delimiters/shell';
 import type { HereDocDelimiter } from './hereDocument/contracts';
-import { removeWordQuotes } from './wordQuotes';
+import { removeWordQuotes } from './quote/wordQuotes';
 
 export type { DelimiterKind } from './delimiters/progress';
 

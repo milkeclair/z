@@ -1,5 +1,5 @@
-import { again, done, loop } from '../util/loop';
-import { numberRange } from '../util/numberRange';
+import { again, done, loop } from '../../util/loop';
+import { numberRange } from '../../util/numberRange';
 
 type Escape = {
   readonly value: string;

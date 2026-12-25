@@ -1,5 +1,5 @@
 import { delimitedEnd } from '../../../../../zshGrammar/delimiters';
-import { shellQuoteBoundary } from '../../../../../zshGrammar/shellQuoteBoundary';
+import { shellQuoteBoundary } from '../../../../../zshGrammar/quote/shellQuoteBoundary';
 import type { Cursor, ReadResult } from '../../../cursor';
 import { advanceCursor } from '../../../cursor';
 

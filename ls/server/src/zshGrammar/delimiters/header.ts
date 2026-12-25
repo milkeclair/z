@@ -1,7 +1,7 @@
 import { again, done, type LoopStep, loop } from '../../util/loop';
-import { isDoubleEscape } from '../doubleQuoteEscape';
 import type { HereDocDelimiter } from '../hereDocument/contracts';
-import { type ShellQuote, shellQuoteBoundary } from '../shellQuoteBoundary';
+import { isDoubleEscape } from '../quote/doubleQuoteEscape';
+import { type ShellQuote, shellQuoteBoundary } from '../quote/shellQuoteBoundary';
 import { decodeDelimiter } from './decodeDelimiter';
 import type { DelimiterKind } from './progress';
 import type { RegionReader } from './regionReader';

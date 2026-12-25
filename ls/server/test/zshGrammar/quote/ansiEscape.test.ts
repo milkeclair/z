@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ansiEscape } from '../../src/zshGrammar/ansiEscape';
+import { ansiEscape } from '../../../src/zshGrammar/quote/ansiEscape';
 
 describe('ansiEscape', () => {
   describe('control文字を読む場合', () => {

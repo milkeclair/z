@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { shellQuoteBoundary } from '../../src/zshGrammar/shellQuoteBoundary';
+import { shellQuoteBoundary } from '../../../src/zshGrammar/quote/shellQuoteBoundary';
 
 describe('shellQuoteBoundary', () => {
   describe('単語の字句境界を判定する場合', () => {

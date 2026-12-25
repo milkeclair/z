@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isDoubleEscape } from '../../src/zshGrammar/doubleQuoteEscape';
+import { isDoubleEscape } from '../../../src/zshGrammar/quote/doubleQuoteEscape';
 
 describe('isDoubleEscape', () => {
   describe('二重引用内でバックスラッシュの扱いを判定する場合', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { staticQuoteBoundary } from '../../src/zshGrammar/staticQuoteBoundary';
+import { staticQuoteBoundary } from '../../../src/zshGrammar/quote/staticQuoteBoundary';
 
 describe('staticQuoteBoundary', () => {
   describe('静的リテラルの引用境界を判定する場合', () => {

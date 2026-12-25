@@ -1,5 +1,5 @@
-import { again, done, loop } from '../util/loop';
-import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
+import { again, done, loop } from '../../util/loop';
+import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import { ansiEscape } from './ansiEscape';
 import { isDoubleEscape } from './doubleQuoteEscape';
 import { type ShellQuote, shellQuoteBoundary } from './shellQuoteBoundary';

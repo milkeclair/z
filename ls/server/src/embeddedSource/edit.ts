@@ -1,5 +1,5 @@
 import { again, done, loop } from '../util/loop';
-import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/staticQuoteBoundary';
+import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/quote/staticQuoteBoundary';
 import type { SourceRange } from '../zshParser/source/location';
 import type { EmbeddedSource } from './embedding';
 import { codeRange } from './sourceMap';
