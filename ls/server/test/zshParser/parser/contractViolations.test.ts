@@ -9,16 +9,28 @@ function parseFixture(source: string) {
   return { ast, tokens, source };
 }
 
+function withFileEnd(
+  fixture: ReturnType<typeof parseFixture>,
+  end: ReturnType<typeof parseFixture>['ast']['range']['end'],
+) {
+  const { ast } = fixture;
+
+  return { ...fixture, ast: { ...ast, range: { ...ast.range, end } } };
+}
+
 describe('astContractViolations', () => {
-  describe('構文木の契約を検証する場合', () => {
-    test('既知のraw破損とword parts欠落を検出する', () => {
-      const source = 'echo value';
-      const parsed = parseFixture(source);
+  describe('単語の構文を検証する場合', () => {
+    test('原文と異なるrawを検出する', () => {
+      const parsed = parseFixture('echo value');
       const rawBroken = mapAst(parsed.ast, {
         transform: { word: (node) => ({ ...node, raw: `${node.raw}broken` }) },
       });
 
       expect(astContractViolations({ ...parsed, ast: rawBroken })).toContain('rawRange:word');
+    });
+
+    test('単語の構成要素の欠落を検出する', () => {
+      const parsed = parseFixture('echo value');
       const partsBroken = mapAst(parsed.ast, {
         transform: { word: (node) => ({ ...node, parts: [] }) },
       });
@@ -26,42 +38,46 @@ describe('astContractViolations', () => {
       expect(astContractViolations({ ...parsed, ast: partsBroken })).toContain('wordParts');
     });
 
-    test('既知の座標・token欠落を検出する', () => {
-      const source = 'echo value\r\n';
-      const parsed = parseFixture(source);
-      const broken = {
-        ...parsed.ast,
-        range: { ...parsed.ast.range, end: { offset: source.length + 1, line: 1, character: 0 } },
-      };
+    test('既知のunsupported構文のunknownも検出する', () => {
+      expect(astContractViolations(parseFixture('}'))).toContain('unknown');
+    });
+  });
 
-      expect(astContractViolations({ ...parsed, ast: broken })).toContain('nodeRange:file');
+  describe('原文の位置と字句の範囲を検証する場合', () => {
+    test('原文の終端を越える座標を検出する', () => {
+      const parsed = parseFixture('echo value\r\n');
+      const broken = withFileEnd(parsed, {
+        ...parsed.ast.range.end,
+        offset: parsed.source.length + 1,
+      });
+
+      expect(astContractViolations(broken)).toContain('nodeRange:file');
+    });
+
+    test('字句列の欠落を検出する', () => {
+      const parsed = parseFixture('echo value\r\n');
+
       expect(astContractViolations({ ...parsed, tokens: parsed.tokens.slice(1) })).toContain(
         'tokenCoverage',
       );
-      expect(astContractViolations(parsed)).toEqual([]);
     });
 
-    test('原文内のoffsetが正しくても異なる行や文字位置を検出する', () => {
-      const source = 'echo value\r\n';
-      const parsed = parseFixture(source);
-      const wrongLine = {
-        ...parsed.ast,
-        range: { ...parsed.ast.range, end: { ...parsed.ast.range.end, line: 0 } },
-      };
-      const wrongCharacter = {
-        ...parsed.ast,
-        range: { ...parsed.ast.range, end: { ...parsed.ast.range.end, character: 1 } },
-      };
-
-      expect(astContractViolations({ ...parsed, ast: wrongLine })).toContain('nodeRange:file');
-      expect(astContractViolations({ ...parsed, ast: wrongCharacter })).toContain('nodeRange:file');
+    test('正しいCRLFの構文木には違反がない', () => {
+      expect(astContractViolations(parseFixture('echo value\r\n'))).toEqual([]);
     });
 
-    test('既知のunsupported構文のunknownも検出する', () => {
-      const source = '}';
-      const parsed = parseFixture(source);
+    test('正しいoffsetでも異なる行番号を検出する', () => {
+      const parsed = parseFixture('echo value\r\n');
+      const wrongLine = withFileEnd(parsed, { ...parsed.ast.range.end, line: 0 });
 
-      expect(astContractViolations(parsed)).toContain('unknown');
+      expect(astContractViolations(wrongLine)).toContain('nodeRange:file');
+    });
+
+    test('正しいoffsetでも異なる文字位置を検出する', () => {
+      const parsed = parseFixture('echo value\r\n');
+      const wrongCharacter = withFileEnd(parsed, { ...parsed.ast.range.end, character: 1 });
+
+      expect(astContractViolations(wrongCharacter)).toContain('nodeRange:file');
     });
   });
 });
