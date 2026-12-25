@@ -64,6 +64,7 @@ describe('refreshZshHydrator', () => {
 
       expect(replaceFile).toHaveBeenCalledOnce();
       expect(result.files.size).toBe(0);
+      expect(result.diskPaths.size).toBe(0);
     });
 
     test('読み取り権限などのI/Oエラーを呼び出し元へ返す', () => {
@@ -91,6 +92,7 @@ describe('refreshZshHydrator', () => {
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
+      expect([...result.diskPaths]).toEqual(['a.zsh']);
       expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
         'first',
       );
@@ -117,6 +119,7 @@ describe('refreshZshHydrator', () => {
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
+      expect([...result.diskPaths]).toEqual(['a.zsh']);
       expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
         'first',
       );
@@ -137,6 +140,7 @@ describe('refreshZshHydrator', () => {
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
+      expect([...result.diskPaths]).toEqual(['a.zsh']);
       expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
         'first',
       );

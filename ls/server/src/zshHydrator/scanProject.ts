@@ -21,7 +21,6 @@ export function scanProject({
     dot: true,
     ignore: DiskScope.ignorePatterns,
   }).toSorted();
-  const diskFileSet = new Set(diskFiles);
   const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));
 
   const diskEntries = diskFiles.flatMap((relativePath) => {
@@ -38,9 +37,11 @@ export function scanProject({
     return entry ? [entry] : [];
   });
   const files = new Map(diskEntries.map((entry) => [entry.file, entry]));
+  // glob以降に読み込み対象から外れたパスは、ディスクの索引にも残さない。
+  const diskPaths = new Set(files.keys());
 
   for (const input of documents) {
-    if (!diskFileSet.has(input.relativePath)) {
+    if (!diskPaths.has(input.relativePath)) {
       const entry = hydrateOpenDocument({
         cached: cachedFiles.get(input.relativePath),
         input,
@@ -55,6 +56,6 @@ export function scanProject({
     projectRoot,
     options,
     files,
-    diskPaths: diskFileSet,
+    diskPaths,
   };
 }
