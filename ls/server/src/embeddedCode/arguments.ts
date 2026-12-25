@@ -159,6 +159,14 @@ function inspectCodeArgument({
   };
 }
 
+type CodeArgumentRequest = {
+  readonly words: readonly WordNode[];
+  readonly parameters: readonly FunctionParameter[];
+  readonly context: ResolutionContext;
+  readonly maxText?: number;
+  readonly mode?: DecodeMode;
+};
+
 /** 文書でコード型を指定した引数を対応付け、引数の個数が不確かな場合は保留し、復号量を文字数の上限に計上する。 */
 export function codeArguments({
   words,
@@ -166,13 +174,7 @@ export function codeArguments({
   context,
   maxText = DEFAULT_CODE_LIMITS.text,
   mode = 'complete',
-}: {
-  readonly words: readonly WordNode[];
-  readonly parameters: readonly FunctionParameter[];
-  readonly context: ResolutionContext;
-  readonly maxText?: number;
-  readonly mode?: DecodeMode;
-}): {
+}: CodeArgumentRequest): {
   readonly arguments: readonly CodeArgument[];
   readonly inspected: number;
 } {
