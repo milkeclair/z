@@ -10,12 +10,12 @@ describe('astContractViolations', () => {
       const source = 'echo value';
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);
       const rawBroken = mapAst(parsed.ast, {
-        transform: (node) => (node.kind === 'word' ? { ...node, raw: `${node.raw}broken` } : node),
+        transform: { word: (node) => ({ ...node, raw: `${node.raw}broken` }) },
       });
 
       expect(astContractViolations(rawBroken, parsed.tokens, source)).toContain('rawRange:word');
       const partsBroken = mapAst(parsed.ast, {
-        transform: (node) => (node.kind === 'word' ? { ...node, parts: [] } : node),
+        transform: { word: (node) => ({ ...node, parts: [] }) },
       });
 
       expect(astContractViolations(partsBroken, parsed.tokens, source)).toContain('wordParts');

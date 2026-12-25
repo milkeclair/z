@@ -18,14 +18,16 @@ describe('mapAst', () => {
     test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
       const original = parse('source config.zsh').ast;
       const transformed = mapAst(original, {
-        transform: (node) => {
-          if (node.kind === 'word' && node.raw === 'config.zsh') {
-            const decorated = { ...node, testFlag: true };
+        transform: {
+          word: (node) => {
+            if (node.raw === 'config.zsh') {
+              const decorated = { ...node, testFlag: true };
 
-            return decorated;
-          }
+              return decorated;
+            }
 
-          return node;
+            return node;
+          },
         },
       });
       const command = commandFromItem(transformed.body.items[0]);
@@ -122,7 +124,7 @@ describe('mapAst', () => {
       const definition = findAll(original, 'functionDefinition')[0];
 
       const mapped = mapAst(original, {
-        transform: (node) => (node.kind === 'word' ? markTransformed(node) : node),
+        transform: { word: markTransformed },
         shouldVisit: (node) => node !== definition,
       });
 

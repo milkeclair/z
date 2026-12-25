@@ -98,14 +98,10 @@ export function hydrateAst({
   }
 
   return mapAst(ast, {
-    transform: (node) => {
-      if (node.kind === 'docBlock') {
-        return hydrateDocumentation(node, plan.documentationByOffset.get(node.range.start.offset));
-      } else if (node.kind === 'comment') {
-        return hydrateComment(node, plan.controlByOffset.get(node.range.start.offset));
-      }
-
-      return node;
+    transform: {
+      docBlock: (node) =>
+        hydrateDocumentation(node, plan.documentationByOffset.get(node.range.start.offset)),
+      comment: (node) => hydrateComment(node, plan.controlByOffset.get(node.range.start.offset)),
     },
     shouldVisit: (node) => {
       if (node.kind !== 'listItem') {

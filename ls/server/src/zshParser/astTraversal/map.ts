@@ -1,8 +1,9 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
-import type { AstNode, FileNode } from '../ast';
+import type { AstNode, AstNodeByKind, FileNode } from '../ast';
 import type { ChildCursor } from './childCursor';
 import { relatedChildCursor } from './children';
+import { isNodeKind } from './kind';
 import { type ChildMapper, childMapper } from './mapping';
 import { rebuildNode } from './rebuildNode';
 
@@ -11,8 +12,14 @@ type Frame = {
   readonly children: ChildCursor | null;
 };
 
+type AstTransform = (node: AstNode) => AstNode;
+type AstKind = AstNode['kind'];
+type SyntaxTransforms = {
+  readonly [Kind in AstKind]?: (node: AstNodeByKind[Kind]) => AstNodeByKind[Kind];
+};
+
 type MapPlan = {
-  readonly transform: (node: AstNode) => AstNode;
+  readonly transform: AstTransform | SyntaxTransforms;
   readonly shouldVisit?: (node: AstNode) => boolean;
 };
 
@@ -73,14 +80,25 @@ function completeNode({
       : again(child.tail());
   });
   const rebuilt = changed ? rebuildNode(node, index.mapChild) : node;
-  const transformed = transform(rebuilt);
-
-  if (transformed.kind !== rebuilt.kind) {
-    throw new Error('AST transformation changed a node kind');
-  }
+  const transformed = transformNode(rebuilt, transform);
 
   index.mapped.set(node, transformed);
   index.active.delete(node);
+}
+
+/** 種別を指定した変換は対応する型だけを受け取り、未指定の種別は元の構文を保持する。 */
+function transformNode<Kind extends AstKind>(
+  node: AstNodeByKind[Kind] & { readonly kind: Kind },
+  transform: MapPlan['transform'],
+): AstNodeByKind[Kind] {
+  const transformed =
+    typeof transform === 'function' ? transform(node) : (transform[node.kind]?.(node) ?? node);
+
+  if (!isNodeKind(transformed, node.kind)) {
+    throw new Error('AST transformation changed a node kind');
+  }
+
+  return transformed;
 }
 
 /** 関連辺を含む共有ノードを1回だけ変換する。shouldVisitがfalseの部分木は元の参照を保つ。 */
