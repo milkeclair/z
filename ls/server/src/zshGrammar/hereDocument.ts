@@ -1,17 +1,48 @@
 import { again, done, loop } from '../util/loop';
-import type { HereDocDelimiter } from './hereDocumentTypes';
+
+/** 終端行の識別と本文に適用する引用・タブの規則。 */
+export type HereDocDelimiter = {
+  readonly delimiter: string;
+  readonly quoted: boolean;
+  readonly stripTabs: boolean;
+};
+
+/** 対応する開始演算子を持つ本文の読み取り要求。 */
+export type HereDocRequest = HereDocDelimiter & {
+  readonly operatorOffset: number;
+};
+
+/** 本文と終端のトークンが共有する読み取り結果。 */
+export type HereDocMetadata = HereDocRequest & {
+  readonly closed: boolean;
+};
+
+type HereDocInput = {
+  readonly text: string;
+  readonly start: number;
+  readonly rules: HereDocDelimiter;
+};
 
 type LogicalLine = {
   readonly index: number;
-  readonly line: string;
+  readonly delimiterOffset: number | null;
   readonly physicalStart: boolean;
 };
 
-function logicalLine(text: string, start: number, request: HereDocDelimiter): LogicalLine {
+function matchFragment(
+  delimiter: string,
+  fragment: { readonly offset: number | null; readonly text: string },
+): number | null {
+  const { offset, text } = fragment;
+
+  return offset !== null && delimiter.startsWith(text, offset) ? offset + text.length : null;
+}
+
+function logicalLine({ text, start, rules }: HereDocInput): LogicalLine {
   return loop<LogicalLine, LogicalLine>(
-    { index: start, line: '', physicalStart: true },
+    { index: start, delimiterOffset: 0, physicalStart: true },
     (state) => {
-      const { index, line } = state;
+      const { index, delimiterOffset } = state;
 
       if (index >= text.length) {
         return done(state);
@@ -19,13 +50,13 @@ function logicalLine(text: string, start: number, request: HereDocDelimiter): Lo
 
       const char = text[index];
 
-      if (state.physicalStart && request.stripTabs && char === '\t') {
+      if (state.physicalStart && rules.stripTabs && char === '\t') {
         return again({ ...state, index: index + 1 });
       }
 
       const current = { ...state, physicalStart: false };
 
-      if (!request.quoted && char === '\\') {
+      if (!rules.quoted && char === '\\') {
         const next = text[index + 1];
 
         if (next === '\n' || (next === '\r' && text[index + 2] === '\n')) {
@@ -33,38 +64,44 @@ function logicalLine(text: string, start: number, request: HereDocDelimiter): Lo
         }
 
         if (next === '\\') {
-          return again({ ...current, index: index + 2, line: `${line}\\\\` });
+          return again({
+            ...current,
+            index: index + 2,
+            delimiterOffset: matchFragment(rules.delimiter, {
+              offset: delimiterOffset,
+              text: '\\\\',
+            }),
+          });
         }
       }
 
       return char === '\r' || char === '\n'
         ? done(current)
-        : again({ ...current, index: index + 1, line: line + char });
+        : again({
+            ...current,
+            index: index + 1,
+            delimiterOffset: matchFragment(rules.delimiter, {
+              offset: delimiterOffset,
+              text: char,
+            }),
+          });
     },
   );
 }
 
-/** ソース全文を保ちながら、論理的な終端行に対応する物理的な範囲を見つける。 */
-export function hereDocEnd(
-  text: string,
-  start: number,
-  request: HereDocDelimiter,
-): {
+/** 本文を複製せず、論理的な終端行に対応する物理的な範囲を見つける。 */
+export function hereDocEnd(input: HereDocInput): {
   readonly start: number;
   readonly end: number;
 } | null {
-  return loop<
-    number,
-    {
-      readonly start: number;
-      readonly end: number;
-    } | null
-  >(start, (index) => {
+  const { text, start, rules } = input;
+
+  return loop<number, { readonly start: number; readonly end: number } | null>(start, (index) => {
     if (index >= text.length) {
       return done(null);
     }
 
-    const line = logicalLine(text, index, request);
+    const line = logicalLine({ text, start: index, rules });
     const next =
       text[line.index] === '\r' && text[line.index + 1] === '\n'
         ? line.index + 2
@@ -72,6 +109,8 @@ export function hereDocEnd(
           ? line.index + 1
           : line.index;
 
-    return line.line === request.delimiter ? done({ start: index, end: next }) : again(next);
+    return line.delimiterOffset === rules.delimiter.length
+      ? done({ start: index, end: next })
+      : again(next);
   });
 }

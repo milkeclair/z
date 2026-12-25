@@ -1,6 +1,6 @@
 import type { LoopStep } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
-import type { HereDocDelimiter } from '../hereDocumentTypes';
+import type { HereDocDelimiter } from '../hereDocument';
 
 export type DelimiterKind =
   | 'single'

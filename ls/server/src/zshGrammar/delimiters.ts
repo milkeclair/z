@@ -6,7 +6,7 @@ import type { DelimiterKind, DelimiterStep, Progress, ScanInput } from './delimi
 import { frameOf } from './delimiters/progress';
 import { readQuotedRegion } from './delimiters/quotes';
 import { readShellSyntax } from './delimiters/shell';
-import type { HereDocDelimiter } from './hereDocumentTypes';
+import type { HereDocDelimiter } from './hereDocument';
 import { removeWordQuotes } from './wordQuotes';
 
 export type { DelimiterKind } from './delimiters/progress';

@@ -1,6 +1,5 @@
-import { collectArray } from '../../../util/collections';
-import { hereDocEnd } from '../../../zshGrammar/hereDocument';
-import type { HereDocRequest } from '../../../zshGrammar/hereDocumentTypes';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { hereDocEnd, type HereDocRequest } from '../../../zshGrammar/hereDocument';
 import type { Token } from '../../token';
 import type { Cursor } from '../cursor';
 import { advance, position } from '../cursor';
@@ -11,23 +10,27 @@ export function readHereDocuments(
   requests: readonly HereDocRequest[],
   sourceFile: string,
 ) {
-  const result = requests.reduce(
-    (progress, request) => {
-      const parsed = readHereDocument(progress.cursor, request, sourceFile);
+  const initial: {
+    readonly cursor: Cursor;
+    readonly tokens: Stack<readonly Token[]> | null;
+    readonly diagnostics: Stack<readonly LexerDiagnostic[]> | null;
+  } = { cursor, tokens: null, diagnostics: null };
+  const result = requests.reduce<typeof initial>((progress, request) => {
+    const parsed = readHereDocument(progress.cursor, request, sourceFile);
 
-      return {
-        cursor: parsed.cursor,
-        tokens: progress.tokens.concat(parsed.tokens),
-        diagnostics: progress.diagnostics.concat(parsed.diagnostics),
-      };
-    },
-    { cursor, tokens: collectArray<Token>(), diagnostics: collectArray<LexerDiagnostic>() },
-  );
+    return {
+      cursor: parsed.cursor,
+      tokens: pushStack(parsed.tokens, progress.tokens),
+      diagnostics: parsed.diagnostics.length
+        ? pushStack(parsed.diagnostics, progress.diagnostics)
+        : progress.diagnostics,
+    };
+  }, initial);
 
   return {
     cursor: result.cursor,
-    tokens: result.tokens,
-    diagnostics: result.diagnostics,
+    tokens: Array.from(stackValues(result.tokens)).toReversed().flat(),
+    diagnostics: Array.from(stackValues(result.diagnostics)).toReversed().flat(),
   };
 }
 
@@ -41,7 +44,7 @@ function readHereDocument(
   readonly diagnostics: readonly LexerDiagnostic[];
 } {
   const start = position(cursor);
-  const endingRange = hereDocEnd(cursor.text, start.offset, request);
+  const endingRange = hereDocEnd({ text: cursor.text, start: start.offset, rules: request });
   const delimiterStart = endingRange?.start ?? -1;
   const delimiterEnd = endingRange?.end ?? cursor.text.length;
   const bodyEnd = delimiterStart < 0 ? cursor.text.length : delimiterStart;

@@ -1,15 +1,18 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, stackValues } from '../../util/stack';
-import { hereDocEnd } from '../hereDocument';
-import type { HereDocDelimiter } from '../hereDocumentTypes';
+import { hereDocEnd, type HereDocDelimiter } from '../hereDocument';
 import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
 import { replace } from './progress';
 
-function pendingHereDocEnd(
-  text: string,
-  start: number,
-  requests: readonly HereDocDelimiter[],
-): number | null {
+function pendingHereDocEnd({
+  text,
+  start,
+  requests,
+}: {
+  readonly text: string;
+  readonly start: number;
+  readonly requests: readonly HereDocDelimiter[];
+}): number | null {
   return loop<
     {
       readonly index: number;
@@ -23,7 +26,7 @@ function pendingHereDocEnd(
       return done(state.offset);
     }
 
-    const ending = hereDocEnd(text, state.offset, request);
+    const ending = hereDocEnd({ text, start: state.offset, rules: request });
 
     return ending ? again({ index: state.index + 1, offset: ending.end }) : done(null);
   });
@@ -62,11 +65,11 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
   }
 
   if (char === '\n' && frame.shell.hereDocs) {
-    const ending = pendingHereDocEnd(
+    const ending = pendingHereDocEnd({
       text,
-      index + 1,
-      [...stackValues(frame.shell.hereDocs)].toReversed(),
-    );
+      start: index + 1,
+      requests: [...stackValues(frame.shell.hereDocs)].toReversed(),
+    });
 
     return ending === null
       ? done(null)

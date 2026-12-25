@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../util/loop';
 import { doubleEscape } from '../doubleEscape';
-import type { HereDocDelimiter } from '../hereDocumentTypes';
+import type { HereDocDelimiter } from '../hereDocument';
 import { removeWordQuotes } from '../wordQuotes';
 import type { DelimiterKind } from './progress';
 

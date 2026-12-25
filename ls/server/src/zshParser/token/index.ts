@@ -1,4 +1,4 @@
-import type { HereDocMetadata } from '../../zshGrammar/hereDocumentTypes';
+import type { HereDocMetadata } from '../../zshGrammar/hereDocument';
 import type { SourceRange } from '../source/location';
 
 export type OperatorKind =
