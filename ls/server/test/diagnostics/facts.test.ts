@@ -9,7 +9,7 @@ function isUnusedArgument({ code }: Pick<FactDiagnostic, 'code'>): boolean {
 }
 
 describe('collectFileFacts', () => {
-  describe('引数の使用状況を調べる場合', () => {
+  describe('位置引数の参照を調べる場合', () => {
     test('位置パラメータの直接使用を数える', () => {
       const body = 'print "$1"';
 
@@ -45,7 +45,9 @@ describe('collectFileFacts', () => {
 
       expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
+  });
 
+  describe('引用やコメントの位置引数を調べる場合', () => {
     test('単引用内の位置パラメータを使用に数えない', () => {
       const body = "print '$1'";
 
@@ -77,7 +79,9 @@ describe('collectFileFacts', () => {
         },
       ]);
     });
+  });
 
+  describe('位置引数の関数スコープを調べる場合', () => {
     test('入れ子の関数の位置パラメータを外側へ数えない', () => {
       const body = 'nested() { print "$1" }';
 
@@ -136,7 +140,9 @@ describe('collectFileFacts', () => {
       expect(unused).toHaveLength(1);
       expect(unused[0].range.start.line).toBe(0);
     });
+  });
 
+  describe('全位置引数の利用を調べる場合', () => {
     test('全位置引数を転送する場合は未使用の判定を保留する', () => {
       const body = 'print "$@"';
 
@@ -160,7 +166,9 @@ describe('collectFileFacts', () => {
 
       expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
+  });
 
+  describe('複雑な構文で判定を保留する場合', () => {
     test('条件式内の位置パラメータは判定を保留する', () => {
       const body = '[[ "$1" = x ]]';
 
@@ -196,27 +204,63 @@ describe('collectFileFacts', () => {
 
       expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
+  });
 
-    test('名前付き引数は実際の参照と取得コマンドで使用を判断する', () => {
-      for (const body of [
-        'print "$option"',
-        'z.arg.named option "$@"',
-        'print "$args[option]"',
-        'print "$' + '{args[option]}"',
-      ]) {
-        const file = hydrateFixture({
-          file: 'arguments.zsh',
-          content: `# $option: value\ngreet() { ${body} }\n`,
-        });
-        const facts = collectFileFacts(file.analysis);
+  describe('名前付き引数の使用状況を調べる場合', () => {
+    test('名前付き引数の変数参照を使用として数える', () => {
+      const body = 'print "$option"';
+      const file = hydrateFixture({
+        file: 'arguments.zsh',
+        content: `# $option: value\ngreet() { ${body} }\n`,
+      });
 
-        expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
-      }
+      const facts = collectFileFacts(file.analysis);
 
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
+    });
+
+    test('z.arg.namedでの引数取得を使用として数える', () => {
+      const body = 'z.arg.named option "$@"';
+      const file = hydrateFixture({
+        file: 'arguments.zsh',
+        content: `# $option: value\ngreet() { ${body} }\n`,
+      });
+
+      const facts = collectFileFacts(file.analysis);
+
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
+    });
+
+    test('named hashの要素参照を使用として数える', () => {
+      const body = 'print "$args[option]"';
+      const file = hydrateFixture({
+        file: 'arguments.zsh',
+        content: `# $option: value\ngreet() { ${body} }\n`,
+      });
+
+      const facts = collectFileFacts(file.analysis);
+
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
+    });
+
+    test('波括弧付きのnamed hash参照を使用として数える', () => {
+      const body = 'print "$' + '{args[option]}"';
+      const file = hydrateFixture({
+        file: 'arguments.zsh',
+        content: `# $option: value\ngreet() { ${body} }\n`,
+      });
+
+      const facts = collectFileFacts(file.analysis);
+
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
+    });
+
+    test('名前と同じ文字列を表示しても引数の使用とはみなさない', () => {
       const file = hydrateFixture({
         file: 'arguments.zsh',
         content: '# $option: value\ngreet() { print option }\n',
       });
+
       const facts = collectFileFacts(file.analysis);
 
       expect(facts.base.filter(isUnusedArgument)).toHaveLength(1);
