@@ -12,7 +12,7 @@ import { readShellEnvironment } from '../../src/diagnostics/environment';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { createIoState } from '../../src/util/ioState';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
@@ -493,10 +493,17 @@ describe('analyzeCalls', () => {
         content: `# $1: value\nhelper() { : }\n${'helper\n'.repeat(count)}`,
       });
       const commands = collectFileFacts(file.analysis).calls;
-      const result = analyzeCalls(createFunctionSnapshot(), file, commands, {
-        declarations: emptyDeclarations(),
-        environment: emptyShellEnvironment(),
-        projectRoot: '',
+      const result = analyzeCalls({
+        project: { files: new Map(), targets: new Map() },
+        source: {
+          file,
+          calls: commands,
+          context: {
+            declarations: emptyDeclarations(),
+            environment: emptyShellEnvironment(),
+            projectRoot: '',
+          },
+        },
       });
 
       expect(result.targets.size).toBe(count);

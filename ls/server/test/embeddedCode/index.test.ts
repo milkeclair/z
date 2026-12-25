@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
-import { createFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { createZshFileHydration } from '../../src/zshHydrator';
 
 function input(content: string) {
@@ -13,20 +12,22 @@ function input(content: string) {
   });
 
   return {
-    snapshot: createFunctionSnapshot(),
-    file,
-    calls: collectFileFacts(file.analysis).calls,
-    context: createDiagnosticSnapshot().context,
+    project: { files: new Map(), targets: new Map() },
+    source: {
+      file,
+      calls: collectFileFacts(file.analysis).calls,
+      context: createDiagnosticSnapshot().context,
+    },
   };
 }
 
 describe('analyzeEmbeddedCode', () => {
   describe('複数の入れ子のコードを解析する場合', () => {
     test('同じ深さのコードを追加した後、最後のコードから内側を解析する', () => {
-      const { snapshot, file, calls, context } = input(
+      const { project, source } = input(
         'run_code "run_code \'print first\'"\nrun_code "run_code \'print second\'"\n',
       );
-      const { programs } = analyzeEmbeddedCode(snapshot, file, calls, context);
+      const { programs } = analyzeEmbeddedCode({ project, source });
 
       expect(programs.map((program) => program.embedding.decoded.literal.text)).toEqual([
         "run_code 'print first'",
@@ -37,11 +38,13 @@ describe('analyzeEmbeddedCode', () => {
     });
 
     test('深さ上限を超えた診断も解析順に返す', () => {
-      const { snapshot, file, calls, context } = input(
+      const { project, source } = input(
         'run_code "run_code \'print first\'"\nrun_code "run_code \'print second\'"\n',
       );
-      const { programs, diagnostics } = analyzeEmbeddedCode(snapshot, file, calls, context, {
-        maxDepth: 1,
+      const { programs, diagnostics } = analyzeEmbeddedCode({
+        project,
+        source,
+        limits: { maxDepth: 1 },
       });
       const limits = diagnostics.filter(
         (diagnostic) => diagnostic.code === 'embedded-analysis-limit',

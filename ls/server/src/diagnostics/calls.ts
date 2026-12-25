@@ -1,18 +1,18 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import type { DefinitionProject } from '../functionResolution/project';
 import {
   type CallScope,
   createDefinitionResolver,
   type TargetResolver,
 } from '../functionResolution/resolveDefinition';
 import { protocolRange } from '../protocol/range';
-import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { functionCommand } from '../shellSemantics/functionCommand';
 import { literalWord } from '../shellSemantics/literalWord';
 import { pushStack, type Stack, stackValues } from '../util/stack';
-import type { ZshFileHydration } from '../zshHydrator';
 import type { FunctionDefinitionNode, SimpleCommandNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
 import { argumentDiagnostics } from './argumentDiagnostics';
+import type { CallSource } from './callSource';
 import { isAliasReference, isKnownShellCommand, type ResolutionContext } from './commandResolution';
 import type { IgnoreControls } from './controls';
 import { ignored } from './controls';
@@ -121,27 +121,29 @@ type AnalysisProgress = {
 };
 
 /** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
-export function analyzeCalls(
-  snapshot: FunctionSnapshot,
-  file: ZshFileHydration,
-  commands: readonly SimpleCommandNode[],
-  context: ResolutionContext,
-  options: CallAnalysisOptions = {},
-): CallAnalysis {
+export function analyzeCalls({
+  project,
+  source,
+  options = {},
+}: {
+  readonly project: DefinitionProject;
+  readonly source: CallSource;
+  readonly options?: CallAnalysisOptions;
+}): CallAnalysis {
   const analysis: AnalysisContext = {
     resolve: createDefinitionResolver({
-      files: snapshot.hydrator.files,
-      targets: snapshot.targets,
-      file,
+      project,
+      file: source.file,
       scopes: options.scopes ?? [],
     }),
-    resolution: context,
+    resolution: source.context,
     mapRange: options.mapRange ?? ((range) => range),
     incomplete:
-      file.analysis.diagnostics.lexer.length > 0 || file.analysis.diagnostics.parser.length > 0,
+      source.file.analysis.diagnostics.lexer.length > 0 ||
+      source.file.analysis.diagnostics.parser.length > 0,
     ignores: options.ignores,
   };
-  const result = commands.reduce<AnalysisProgress>(
+  const result = source.calls.reduce<AnalysisProgress>(
     (previous, command) => {
       const resolved = analyzeCommand(command, analysis);
 

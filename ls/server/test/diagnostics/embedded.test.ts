@@ -466,13 +466,15 @@ describe('analyzeEmbeddedCode', () => {
       }
 
       const spy = vi.spyOn(Lexer, 'tokenize');
-      const items = analyzeEmbeddedCode(
-        project.snapshot,
-        report.file,
-        report.facts.calls,
-        project.diagnostics.context,
+      const items = analyzeEmbeddedCode({
+        project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
+        source: {
+          file: report.file,
+          calls: report.facts.calls,
+          context: project.diagnostics.context,
+        },
         limits,
-      ).diagnostics;
+      }).diagnostics;
 
       expect(items).toMatchObject([{ code: 'embedded-analysis-limit' }]);
       expect(spy).not.toHaveBeenCalled();
@@ -489,13 +491,15 @@ describe('analyzeEmbeddedCode', () => {
       }
 
       const spy = vi.spyOn(Lexer, 'tokenize');
-      const items = analyzeEmbeddedCode(
-        project.snapshot,
-        report.file,
-        report.facts.calls,
-        project.diagnostics.context,
+      const items = analyzeEmbeddedCode({
+        project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
+        source: {
+          file: report.file,
+          calls: report.facts.calls,
+          context: project.diagnostics.context,
+        },
         limits,
-      ).diagnostics;
+      }).diagnostics;
 
       expect(items).toMatchObject([{ code: 'embedded-analysis-limit' }]);
       expect(spy).not.toHaveBeenCalled();
@@ -543,13 +547,15 @@ describe('analyzeEmbeddedCode', () => {
         throw new Error('caller report expected');
       }
 
-      const items = analyzeEmbeddedCode(
-        project.snapshot,
-        report.file,
-        report.facts.calls,
-        project.diagnostics.context,
-        { maxText: 20 },
-      ).diagnostics;
+      const items = analyzeEmbeddedCode({
+        project: { files: project.snapshot.hydrator.files, targets: project.snapshot.targets },
+        source: {
+          file: report.file,
+          calls: report.facts.calls,
+          context: project.diagnostics.context,
+        },
+        limits: { maxText: 20 },
+      }).diagnostics;
 
       expect(items.filter((item) => item.code === 'embedded-analysis-limit')).toHaveLength(1);
       expect(items.filter((item) => item.code === 'undefined-command')).toHaveLength(1);

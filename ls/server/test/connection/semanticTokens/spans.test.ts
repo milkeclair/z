@@ -4,7 +4,6 @@ import { emptyDeclarations } from '../../../src/diagnostics/declarations';
 import { collectFileFacts } from '../../../src/diagnostics/facts';
 import { emptyShellEnvironment } from '../../../src/diagnostics/shellEnvironment';
 import { analyzeEmbeddedCode } from '../../../src/embeddedCode';
-import { createFunctionSnapshot } from '../../../src/refreshFunctions/main';
 import { createZshFileHydration } from '../../../src/zshHydrator';
 
 function embedded(content: string) {
@@ -14,12 +13,18 @@ function embedded(content: string) {
     file: 'example.zsh',
     content: source,
   });
-  const { programs } = analyzeEmbeddedCode(
-    createFunctionSnapshot(),
-    file,
-    collectFileFacts(file.analysis).calls,
-    { declarations: emptyDeclarations(), environment: emptyShellEnvironment(), projectRoot: '' },
-  );
+  const { programs } = analyzeEmbeddedCode({
+    project: { files: new Map(), targets: new Map() },
+    source: {
+      file,
+      calls: collectFileFacts(file.analysis).calls,
+      context: {
+        declarations: emptyDeclarations(),
+        environment: emptyShellEnvironment(),
+        projectRoot: '',
+      },
+    },
+  });
 
   expect(programs).toHaveLength(1);
 

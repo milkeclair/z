@@ -15,6 +15,7 @@ import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { Diagnostics } from '../diagnostics/type';
 import { analyzeEmbeddedCode } from '../embeddedCode';
 import type { CodeProgram } from '../embeddedCode/program';
+import type { DefinitionProject } from '../functionResolution/project';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import type { ZshFileHydration } from '../zshHydrator';
@@ -114,7 +115,7 @@ function diagnosticInputs(snapshot: FunctionSnapshot): ReadonlyMap<string, Diagn
 }
 
 function diagnoseFile(
-  snapshot: FunctionSnapshot,
+  project: DefinitionProject,
   input: DiagnosticInput,
   facts: FileFacts,
   context: ResolutionContext,
@@ -129,7 +130,10 @@ function diagnoseFile(
         ...context,
         declarations: mergeDeclarations(context.declarations, local.declarations),
       };
-  const embedded = analyzeEmbeddedCode(snapshot, input.file, facts.calls, effective);
+  const embedded = analyzeEmbeddedCode({
+    project,
+    source: { file: input.file, calls: facts.calls, context: effective },
+  });
 
   return {
     ...input,
@@ -171,7 +175,8 @@ export function refreshDiagnosticSnapshot({
     snapshot.hydrator.projectRoot,
     previous.context,
   );
-  const reusableContracts = sameCallContracts(previous.targets, snapshot.targets);
+  const project: DefinitionProject = { files: snapshot.hydrator.files, targets: snapshot.targets };
+  const reusableContracts = sameCallContracts(previous.targets, project.targets);
 
   const revision = previous.revision + 1;
   const entries = [...inputs].flatMap(
@@ -194,7 +199,7 @@ export function refreshDiagnosticSnapshot({
         return [[uri, cached]];
       }
 
-      return [[uri, diagnoseFile(snapshot, input, current, context, revision)]];
+      return [[uri, diagnoseFile(project, input, current, context, revision)]];
     },
   );
   const files: ReadonlyMap<string, FileDiagnostics> = new Map(entries);

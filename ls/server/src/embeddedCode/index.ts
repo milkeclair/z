@@ -1,6 +1,6 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import type { CallSource } from '../diagnostics/callSource';
 import { analyzeCalls } from '../diagnostics/calls';
-import type { ResolutionContext } from '../diagnostics/commandResolution';
 import type { IgnoreControls } from '../diagnostics/controls';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import { mergeDeclarations } from '../diagnostics/declarations';
@@ -8,23 +8,19 @@ import { collectFileFacts } from '../diagnostics/facts';
 import { syntaxDiagnostics } from '../diagnostics/syntax';
 import type { Diagnostics } from '../diagnostics/type';
 import { codeRange } from '../embeddedSource/sourceMap';
+import type { DefinitionProject } from '../functionResolution/project';
 import type { CallScope } from '../functionResolution/resolveDefinition';
 import { protocolRange } from '../protocol/range';
-import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
-import type { SimpleCommandNode } from '../zshParser/ast';
 import type { CodeArgument } from './arguments';
 import { codeArguments } from './arguments';
 import { DEFAULT_CODE_LIMITS } from './limits';
 import { type CodeProgram, createCodeProgram } from './program';
 
-type Pending = {
-  readonly file: ZshFileHydration;
-  readonly calls: readonly SimpleCommandNode[];
-  readonly context: ResolutionContext;
+type Pending = CallSource & {
   readonly scopes: readonly CallScope[];
   readonly program?: CodeProgram;
 };
@@ -119,7 +115,7 @@ function expandArgument(
 
 type AnalysisEnvironment = {
   readonly root: ZshFileHydration;
-  readonly snapshot: FunctionSnapshot;
+  readonly project: DefinitionProject;
   readonly maxDepth: number;
 };
 
@@ -135,17 +131,15 @@ function analyzePending({
   const sourceMap = current.program?.embedding.positions.root;
   const complete = current.program?.complete ?? true;
   const ignores = sourceMap ? collectIgnoreControls(current.file.analysis.ast.comments) : undefined;
-  const analysis = analyzeCalls(
-    environment.snapshot,
-    current.file,
-    current.calls,
-    current.context,
-    {
+  const analysis = analyzeCalls({
+    project: environment.project,
+    source: current,
+    options: {
       scopes: current.scopes,
       mapRange: sourceMap ? (range) => codeRange(sourceMap, range) : undefined,
       ignores,
     },
-  );
+  });
   const reported: AnalysisProgress = {
     ...progress,
     diagnostics: complete
@@ -180,26 +174,28 @@ function analyzePending({
 }
 
 /** 明示スタックと文字数上限を共有し、診断と編集に使う埋め込みASTを一度だけ生成する。 */
-export function analyzeEmbeddedCode(
-  snapshot: FunctionSnapshot,
-  file: ZshFileHydration,
-  calls: readonly SimpleCommandNode[],
-  context: ResolutionContext,
-  limits: {
+export function analyzeEmbeddedCode({
+  project,
+  source,
+  limits = {},
+}: {
+  readonly project: DefinitionProject;
+  readonly source: CallSource;
+  readonly limits?: {
     readonly maxDepth?: number;
     readonly maxText?: number;
-  } = {},
-): {
+  };
+}): {
   readonly diagnostics: readonly Diagnostics[];
   readonly programs: readonly CodeProgram[];
 } {
   const environment: AnalysisEnvironment = {
-    root: file,
-    snapshot,
+    root: source.file,
+    project,
     maxDepth: limits.maxDepth ?? DEFAULT_CODE_LIMITS.depth,
   };
   const initial: AnalysisProgress = {
-    pending: pushStack({ file, calls, context, scopes: [] }),
+    pending: pushStack({ ...source, scopes: [] }),
     diagnostics: null,
     programs: null,
     textBudget: limits.maxText ?? DEFAULT_CODE_LIMITS.text,

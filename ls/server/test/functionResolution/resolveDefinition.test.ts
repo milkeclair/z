@@ -12,8 +12,7 @@ describe('createDefinitionResolver', () => {
         content: 'function alpha beta () { : }\nalpha\nalpha() { : }\nalpha\n',
       });
       const resolve = createDefinitionResolver({
-        files: new Map(),
-        targets: new Map(),
+        project: { files: new Map(), targets: new Map() },
         file,
         scopes: [],
       });
@@ -22,6 +21,33 @@ describe('createDefinitionResolver', () => {
       expect(resolve('beta', 0)).toBe(file.definitions[0]);
       expect(resolve('alpha', file.definitions[1].range.start.offset)).toBe(file.definitions[1]);
       expect(resolve('missing', 0)).toBeUndefined();
+    });
+  });
+
+  describe('プロジェクトの登録済みファイルと解析対象が異なる場合', () => {
+    test('同じパスであっても解析対象のローカルな定義を優先する', () => {
+      const sourceFile = 'example.zsh';
+      const registered = createZshFileHydration({
+        sourceFile,
+        file: sourceFile,
+        content: 'alpha() { : }\nbeta() { : }',
+      });
+      const document = createZshFileHydration({
+        sourceFile,
+        file: sourceFile,
+        content: 'alpha() { print changed }',
+      });
+      const resolve = createDefinitionResolver({
+        project: {
+          files: new Map([[registered.file, registered]]),
+          targets: projectFileFunctions(registered),
+        },
+        file: document,
+        scopes: [],
+      });
+
+      expect(resolve('alpha', 0)).toBe(document.definitions[0]);
+      expect(resolve('beta', 0)).toBe(registered.definitions[1]);
     });
   });
 
@@ -43,8 +69,10 @@ describe('createDefinitionResolver', () => {
         content: 'alpha() { : }\nbeta() { : }',
       });
       const resolve = createDefinitionResolver({
-        files: new Map([[project.file, project]]),
-        targets: projectFileFunctions(project),
+        project: {
+          files: new Map([[project.file, project]]),
+          targets: projectFileFunctions(project),
+        },
         file,
         scopes: [{ file: parent, offset: 0 }],
       });

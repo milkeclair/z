@@ -1,8 +1,8 @@
 import { pathToFileURL } from 'node:url';
-import type { FunctionTargets } from '../refreshFunctions/target';
 import { literalWord } from '../shellSemantics/literalWord';
 import type { ZshFileHydration } from '../zshHydrator';
 import type { FunctionDefinitionNode } from '../zshParser/ast';
+import type { DefinitionProject } from './project';
 import { resolveFunction } from './resolve';
 
 export type CallScope = {
@@ -56,20 +56,18 @@ export type TargetResolver = (name: string, offset: number) => FunctionDefinitio
 
 /** ローカル、外側のコード、workspaceの順に同じ名前を解決する。 */
 export function createDefinitionResolver({
-  files,
-  targets,
+  project,
   file,
   scopes,
 }: {
-  readonly files: ReadonlyMap<string, ZshFileHydration>;
-  readonly targets: FunctionTargets;
+  readonly project: DefinitionProject;
   readonly file: ZshFileHydration;
   readonly scopes: readonly CallScope[];
 }): TargetResolver {
-  const local = localDefinitions(files, file);
+  const local = localDefinitions(project.files, file);
   const inherited = scopes.map((scope) => ({
     offset: scope.offset,
-    definitions: localDefinitions(files, scope.file),
+    definitions: localDefinitions(project.files, scope.file),
   }));
   const origin = scopes.at(-1);
   const uri = pathToFileURL((origin?.file ?? file).sourceFile).href;
@@ -90,7 +88,7 @@ export function createDefinitionResolver({
     }
 
     return resolveFunction({
-      projectTargets: targets,
+      projectTargets: project.targets,
       name,
       location: {
         uri,
