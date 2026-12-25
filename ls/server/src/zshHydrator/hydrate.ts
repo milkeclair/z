@@ -148,9 +148,8 @@ export function hydrateAst(
     return ast;
   }
 
-  return mapAst(
-    ast,
-    (node) => {
+  return mapAst(ast, {
+    transform: (node) => {
       if (node.kind === 'docBlock') {
         return hydrateDocumentation(node, plan.documentationByOffset.get(node.range.start.offset));
       } else if (node.kind === 'comment') {
@@ -159,7 +158,7 @@ export function hydrateAst(
 
       return node;
     },
-    (node) => {
+    shouldVisit: (node) => {
       if (node.kind !== 'listItem') {
         return true;
       }
@@ -174,5 +173,5 @@ export function hydrateAst(
 
       return first < functionOffsets.length && functionOffsets[first] < end.offset;
     },
-  );
+  });
 }

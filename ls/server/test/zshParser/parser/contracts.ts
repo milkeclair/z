@@ -1,5 +1,4 @@
-import { numberRange } from '../../../src/util/collections';
-import type { AstNode, FileNode } from '../../../src/zshParser/ast';
+import type { AstNode, FileNode, WordNode } from '../../../src/zshParser/ast';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import type { Token } from '../../../src/zshParser/lexer';
 import type { SourcePosition, SourceRange } from '../../../src/zshParser/source/location';
@@ -11,11 +10,7 @@ export function astContractViolations(
 ): readonly string[] {
   const lines = [
     0,
-    ...numberRange(0, source.length)
-      .filter(
-        (index) => source[index] === '\n' || (source[index] === '\r' && source[index + 1] !== '\n'),
-      )
-      .map((index) => index + 1),
+    ...source.matchAll(/\r\n|[\r\n]/g).map((newline) => newline.index + newline[0].length),
   ];
 
   function validPosition(position: SourcePosition): boolean {
@@ -53,100 +48,122 @@ export function astContractViolations(
     );
   }
 
-  const coverage = tokens.reduce<{ readonly cursor: number; readonly issues: readonly string[] }>(
-    (previous, token) => {
-      const valid =
-        validRange(token.range) &&
-        token.range.start.offset === previous.cursor &&
-        token.value === source.slice(token.range.start.offset, token.range.end.offset);
+  // 有効なファイルでは違反配列をノードごとに生成しない。違反があった場合だけ記録する。
+  const issues: string[] = [];
+  const coverage = tokens.reduce((offset, token) => {
+    if (
+      !validRange(token.range) ||
+      token.range.start.offset !== offset ||
+      token.value !== source.slice(token.range.start.offset, token.range.end.offset)
+    ) {
+      issues.push('tokenCoverage');
+    }
 
-      return {
-        cursor: token.range.end.offset,
-        issues: valid ? previous.issues : previous.issues.concat('tokenCoverage'),
-      };
-    },
-    { cursor: 0, issues: [] },
-  );
+    return token.range.end.offset;
+  }, 0);
   const comments = new Map(ast.comments.map((comment) => [comment.range.start.offset, comment]));
-  const initial = coverage.issues.concat([
-    ...(coverage.cursor !== source.length || tokens.at(-1)?.kind !== 'eof'
-      ? ['tokenCoverage']
-      : []),
-    ...(ast.range.start.offset !== 0 || ast.range.end.offset !== source.length
-      ? ['fileRange']
-      : []),
-    ...(ast.eof.range.start.offset !== source.length || ast.eof.range.end.offset !== source.length
-      ? ['eofRange']
-      : []),
-    ...(comments.size !== ast.comments.length ? ['duplicateComment'] : []),
-  ]);
 
-  function nodeIssues(node: AstNode): readonly string[] {
-    const basic = [
-      ...(!validRange(node.range) ? [`nodeRange:${node.kind}`] : []),
-      ...(node.kind === 'unknown' ? ['unknown'] : []),
-      ...('raw' in node && node.raw !== source.slice(node.range.start.offset, node.range.end.offset)
-        ? [`rawRange:${node.kind}`]
-        : []),
-      ...(node.kind === 'stringLiteral' &&
+  if (coverage !== source.length || tokens.at(-1)?.kind !== 'eof') {
+    issues.push('tokenCoverage');
+  }
+
+  if (ast.range.start.offset !== 0 || ast.range.end.offset !== source.length) {
+    issues.push('fileRange');
+  }
+
+  if (ast.eof.range.start.offset !== source.length || ast.eof.range.end.offset !== source.length) {
+    issues.push('eofRange');
+  }
+
+  if (comments.size !== ast.comments.length) {
+    issues.push('duplicateComment');
+  }
+
+  function checkBasic(node: AstNode): void {
+    if (!validRange(node.range)) {
+      issues.push(`nodeRange:${node.kind}`);
+    }
+
+    if (node.kind === 'unknown') {
+      issues.push('unknown');
+    }
+
+    if (
+      'raw' in node &&
+      node.raw !== source.slice(node.range.start.offset, node.range.end.offset)
+    ) {
+      issues.push(`rawRange:${node.kind}`);
+    }
+
+    if (
+      node.kind === 'stringLiteral' &&
       node.value !== source.slice(node.range.start.offset, node.range.end.offset)
-        ? ['literalRange']
-        : []),
-    ];
-    const parts =
-      node.kind === 'word'
-        ? node.parts.reduce<{ readonly offset: number; readonly issues: readonly string[] }>(
-            (previous, part) => ({
-              offset: part.range.end.offset,
-              issues:
-                part.range.start.offset === previous.offset
-                  ? previous.issues
-                  : previous.issues.concat('wordPartCoverage'),
-            }),
-            { offset: node.range.start.offset, issues: [] },
-          )
-        : null;
-    const word =
-      node.kind === 'word'
-        ? [
-            ...(node.parts
-              .map((part) =>
-                part.kind === 'stringLiteral'
-                  ? part.value
-                  : part.kind === 'variableReference'
-                    ? part.sigil + part.name.value
-                    : part.raw,
-              )
-              .join('') !== node.raw
-              ? ['wordParts']
-              : []),
-            ...(parts?.issues ?? []),
-            ...(parts?.offset !== node.range.end.offset ? ['wordPartCoverage'] : []),
-          ]
-        : [];
-    const docs =
-      node.kind === 'functionDefinition' && node.leadingDoc
-        ? node.leadingDoc.comments
-            .filter((comment) => comments.get(comment.range.start.offset) !== comment)
-            .map(() => 'commentIdentity')
-        : [];
-    const semantic =
+    ) {
+      issues.push('literalRange');
+    }
+  }
+
+  function checkWord(node: WordNode): void {
+    const text = node.parts
+      .map((part) =>
+        part.kind === 'stringLiteral'
+          ? part.value
+          : part.kind === 'variableReference'
+            ? part.sigil + part.name.value
+            : part.raw,
+      )
+      .join('');
+
+    if (text !== node.raw) {
+      issues.push('wordParts');
+    }
+
+    const end = node.parts.reduce((offset, part) => {
+      if (part.range.start.offset !== offset) {
+        issues.push('wordPartCoverage');
+      }
+
+      return part.range.end.offset;
+    }, node.range.start.offset);
+
+    if (end !== node.range.end.offset) {
+      issues.push('wordPartCoverage');
+    }
+  }
+
+  function checkReferences(node: AstNode): void {
+    if (node.kind === 'functionDefinition' && node.leadingDoc) {
+      for (const comment of node.leadingDoc.comments) {
+        if (comments.get(comment.range.start.offset) !== comment) {
+          issues.push('commentIdentity');
+        }
+      }
+    }
+
+    if (
       node.kind === 'simpleCommand' &&
       node.semantic.role === 'source' &&
       node.semantic.source.target !== (node.syntax.arguments[0] ?? null)
-        ? ['sourceIdentity']
-        : [];
-
-    return [...basic, ...word, ...docs, ...semantic];
+    ) {
+      issues.push('sourceIdentity');
+    }
   }
 
-  return foldAst(ast, {
-    initial,
+  foldAst(ast, {
+    initial: undefined,
     reduce: (previous, { node }) => {
-      const issues = nodeIssues(node);
+      checkBasic(node);
 
-      return { accumulator: issues.length ? previous.concat(issues) : previous };
+      if (node.kind === 'word') {
+        checkWord(node);
+      }
+
+      checkReferences(node);
+
+      return { accumulator: previous };
     },
     includeRelated: true,
   });
+
+  return issues;
 }

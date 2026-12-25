@@ -9,14 +9,14 @@ describe('astContractViolations', () => {
     test('既知のraw破損とword parts欠落を検出する', () => {
       const source = 'echo value';
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);
-      const rawBroken = mapAst(parsed.ast, (node) =>
-        node.kind === 'word' ? { ...node, raw: `${node.raw}broken` } : node,
-      );
+      const rawBroken = mapAst(parsed.ast, {
+        transform: (node) => (node.kind === 'word' ? { ...node, raw: `${node.raw}broken` } : node),
+      });
 
       expect(astContractViolations(rawBroken, parsed.tokens, source)).toContain('rawRange:word');
-      const partsBroken = mapAst(parsed.ast, (node) =>
-        node.kind === 'word' ? { ...node, parts: [] } : node,
-      );
+      const partsBroken = mapAst(parsed.ast, {
+        transform: (node) => (node.kind === 'word' ? { ...node, parts: [] } : node),
+      });
 
       expect(astContractViolations(partsBroken, parsed.tokens, source)).toContain('wordParts');
     });

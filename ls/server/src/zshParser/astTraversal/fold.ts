@@ -14,13 +14,15 @@ export type NodeVisit = {
   readonly depth: number;
 };
 
-type Task =
-  | (NodeVisit & { readonly kind: 'node' })
-  | {
-      readonly kind: 'children';
-      readonly cursor: ChildCursor | null;
-      readonly depth: number;
-    };
+type Siblings = {
+  readonly tail: () => ChildCursor | null;
+  readonly depth: number;
+};
+
+type Frontier = {
+  readonly visit: NodeVisit;
+  readonly siblings: Stack<Siblings> | null;
+};
 
 type FoldStep<Accumulator> = {
   readonly accumulator: Accumulator;
@@ -41,7 +43,7 @@ type FoldPlan<Accumulator> = FoldOperation<Accumulator> & WalkOptions;
 
 type FoldProgress<Accumulator> = {
   readonly accumulator: Accumulator;
-  readonly tasks: Stack<Task> | null;
+  readonly frontier: Frontier | null;
 };
 
 /** 所有辺の走査方法と、初期値及び各ノードでの集約操作を区別する。 */
@@ -63,6 +65,46 @@ export function foldAst<Accumulator>(
   });
 }
 
+// 子を訪問し終えた時だけ次の兄弟を読み取る。子がない場合は外側の兄弟列へ戻る。
+function visitChild({
+  child,
+  depth,
+  siblings,
+}: {
+  readonly child: ChildCursor;
+  readonly depth: number;
+  readonly siblings: Stack<Siblings> | null;
+}): Frontier {
+  return {
+    visit: { node: child.node, depth },
+    siblings: pushStack({ tail: child.tail, depth }, siblings),
+  };
+}
+
+function nextSibling(siblings: Stack<Siblings> | null): Frontier | null {
+  return loop(siblings, (frame) => {
+    if (!frame) {
+      return done(null);
+    }
+
+    const child = frame.value.tail();
+
+    return child
+      ? done(visitChild({ child, depth: frame.value.depth, siblings: frame.next }))
+      : again(frame.next);
+  });
+}
+
+function nextVisit(frontier: Frontier, children: ChildCursor | null): Frontier | null {
+  return children
+    ? visitChild({
+        child: children,
+        depth: frontier.visit.depth + 1,
+        siblings: frontier.siblings,
+      })
+    : nextSibling(frontier.siblings);
+}
+
 function foldNodes<Accumulator>({
   root,
   operation,
@@ -76,61 +118,33 @@ function foldNodes<Accumulator>({
 }): Accumulator {
   const initial: FoldProgress<Accumulator> = {
     accumulator: operation.initial,
-    tasks: pushStack({ kind: 'node', node: root, depth: 0 }),
+    frontier: { visit: { node: root, depth: 0 }, siblings: null },
   };
 
-  return loop<FoldProgress<Accumulator>, Accumulator>(initial, (current) => {
-    const stack = current.tasks;
+  return loop(initial, (current) => {
+    const frontier = current.frontier;
 
-    if (!stack) {
+    if (!frontier) {
       return done(current.accumulator);
     }
 
-    const task = stack.value;
-    const remaining = stack.next;
+    const { visit } = frontier;
 
-    if (task.kind === 'children') {
-      const cursor = task.cursor;
-
-      return cursor
-        ? again({
-            ...current,
-            tasks: pushStack<Task>(
-              { kind: 'node', node: cursor.node, depth: task.depth },
-              pushStack<Task>(
-                { kind: 'children', cursor: cursor.tail(), depth: task.depth },
-                remaining,
-              ),
-            ),
-          })
-        : again({ ...current, tasks: remaining });
+    if (visited?.has(visit.node)) {
+      return again({ ...current, frontier: nextSibling(frontier.siblings) });
     }
 
-    if (visited?.has(task.node)) {
-      return again({ ...current, tasks: remaining });
-    }
-
-    const result = operation.reduce(current.accumulator, task);
+    const result = operation.reduce(current.accumulator, visit);
 
     if (result.control === 'stop') {
       return done(result.accumulator);
     }
 
-    visited?.add(task.node);
+    visited?.add(visit.node);
 
     return again({
       accumulator: result.accumulator,
-      tasks:
-        result.control === 'skip'
-          ? remaining
-          : pushStack<Task>(
-              {
-                kind: 'children',
-                cursor: childCursor(task.node),
-                depth: task.depth + 1,
-              },
-              remaining,
-            ),
+      frontier: nextVisit(frontier, result.control === 'skip' ? null : childCursor(visit.node)),
     });
   });
 }

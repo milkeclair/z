@@ -15,9 +15,9 @@ export type NodeRebuilders = {
 };
 
 /** 変換済み参照の取得時にノード種別を確認する。未変換の子は元の参照を使う。 */
-export function childMapper(mapped: ReadonlyMap<AstNode, () => AstNode>): ChildMapper {
+export function childMapper(mapped: ReadonlyMap<AstNode, AstNode>): ChildMapper {
   return (node) => {
-    const result = mapped.get(node)?.() ?? node;
+    const result = mapped.get(node) ?? node;
 
     if (!isNodeKind(result, node.kind)) {
       throw new Error('AST transformation changed a node kind');

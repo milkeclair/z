@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { AstNode, FileNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
@@ -8,14 +9,16 @@ describe('mapAst', () => {
   describe('共有する構文木の参照を変換する場合', () => {
     test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
       const original = parse('source config.zsh').ast;
-      const transformed = mapAst(original, (node) => {
-        if (node.kind === 'word' && node.raw === 'config.zsh') {
-          const decorated = { ...node, testFlag: true };
+      const transformed = mapAst(original, {
+        transform: (node) => {
+          if (node.kind === 'word' && node.raw === 'config.zsh') {
+            const decorated = { ...node, testFlag: true };
 
-          return decorated;
-        }
+            return decorated;
+          }
 
-        return node;
+          return node;
+        },
       });
       const command = commandFromItem(transformed.body.items[0]);
       const before = commandFromItem(original.body.items[0]);
@@ -31,7 +34,34 @@ describe('mapAst', () => {
       expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
       expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
       expect('testFlag' in before.syntax.arguments[0]).toBe(false);
-      expect(mapAst(original, (node) => node)).toBe(original);
+      expect(mapAst(original, { transform: (node) => node })).toBe(original);
+    });
+
+    test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
+      const original = parse('source config.zsh').ast;
+      const shared = findAll(original, 'word').find((word) => word.raw === 'config.zsh');
+      const visits: AstNode[] = [];
+      const nested: FileNode[] = [];
+      const result = mapAst(original, {
+        transform: (node) => {
+          if (node !== shared) {
+            return node;
+          }
+
+          visits.push(node);
+          nested.push(mapAst(original, { transform: (other) => other }));
+
+          return { ...node, changed: true };
+        },
+      });
+
+      expect(visits).toEqual([shared]);
+      expect(nested[0]).toBe(original);
+      expect(findAll(result, 'word').find((word) => word.raw === 'config.zsh')).toHaveProperty(
+        'changed',
+        true,
+      );
+      expect(shared).not.toHaveProperty('changed');
     });
 
     test('コマンド・置換・文書・意味情報のすべてを再構築する', () => {
@@ -58,7 +88,9 @@ describe('mapAst', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const transformed = mapAst(result.ast, (node) => ({ ...node, transformed: true }));
+      const transformed = mapAst(result.ast, {
+        transform: (node) => ({ ...node, transformed: true }),
+      });
       const count = foldAst(result.ast, {
         initial: 0,
         reduce: (total) => ({ accumulator: total + 1 }),
@@ -81,11 +113,10 @@ describe('mapAst', () => {
       const original = parse('helper() { print inner }\nprint outer').ast;
       const definition = findAll(original, 'functionDefinition')[0];
 
-      const mapped = mapAst(
-        original,
-        (node) => (node.kind === 'word' ? { ...node, transformed: true } : node),
-        (node) => node !== definition,
-      );
+      const mapped = mapAst(original, {
+        transform: (node) => (node.kind === 'word' ? { ...node, transformed: true } : node),
+        shouldVisit: (node) => node !== definition,
+      });
 
       expect(findAll(mapped, 'functionDefinition')[0]).toBe(definition);
       expect(findAll(mapped, 'word').find((word) => word.raw === 'inner')).toBe(
@@ -101,7 +132,7 @@ describe('mapAst', () => {
       const original = parse('print value').ast;
 
       expect(() =>
-        mapAst(original, (node) => (node.kind === 'word' ? original.eof : node)),
+        mapAst(original, { transform: (node) => (node.kind === 'word' ? original.eof : node) }),
       ).toThrow('AST transformation changed a node kind');
     });
   });

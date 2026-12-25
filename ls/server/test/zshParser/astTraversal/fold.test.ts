@@ -19,6 +19,24 @@ describe('foldAst', () => {
       expect(visits.find(({ node }) => node === file.body)?.depth).toBe(1);
     });
 
+    test('入れ子の途中で停止した時は外側の兄弟を訪問しない', () => {
+      const file = parse('helper() { print inner }\nprint outer').ast;
+      const words = foldAst<readonly string[]>(file, {
+        initial: [],
+        reduce: (previous, visit) => {
+          if (visit.node.kind !== 'word') {
+            return { accumulator: previous };
+          }
+
+          const accumulator = [...previous, visit.node.raw];
+
+          return visit.node.raw === 'inner' ? { accumulator, control: 'stop' } : { accumulator };
+        },
+      });
+
+      expect(words).toEqual(['helper', 'print', 'inner']);
+    });
+
     test('走査中に別の走査を開始しても訪問済み参照を共有しない', () => {
       const file = parse('source config.zsh\n# docs\nhelper() { : }\n').ast;
       const expected = foldAst(file, {

@@ -167,7 +167,7 @@ describe('AST traversal', () => {
       };
 
       expect(findAll(file, 'groupCommand')).toHaveLength(10000);
-      expect(mapAst(file, (node) => node)).toBe(file);
+      expect(mapAst(file, { transform: (node) => node })).toBe(file);
       const location = locate(createQueryContext(file), 1);
 
       if (location?.kind !== 'syntax') {
