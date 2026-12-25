@@ -1,12 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { commandFromItem, parse } from './helper';
+import { commandFromItem, parse, simpleCommandFromItem } from './helper';
 
-const PrintCommand = expect.objectContaining({
-  syntax: expect.objectContaining({
-    commandName: expect.objectContaining({ value: 'print' }),
-  }),
-});
+const PrintBody = {
+  kind: 'list',
+  items: [
+    {
+      sublist: {
+        first: {
+          first: { kind: 'simpleCommand', syntax: { commandName: { value: 'print' } } },
+        },
+      },
+    },
+  ],
+};
 
 describe('Parser.parse', () => {
   describe('複合コマンドを解析する場合', () => {
@@ -50,15 +56,16 @@ describe('Parser.parse', () => {
         throw new Error('if command required');
       }
 
-      const conditions = command.branches.map(
-        (branch) => findAll(branch.condition, 'simpleCommand')[0],
-      );
+      const conditionArguments: string[] = [];
 
-      expect(conditions.map((condition) => condition.syntax.arguments[0].raw)).toEqual([
-        'first',
-        'second',
-        'third',
-      ]);
+      for (const branch of command.branches) {
+        expect(branch.condition.items).toHaveLength(1);
+        const condition = simpleCommandFromItem(branch.condition.items[0]);
+        expect(condition.syntax.commandName?.value).toBe('print');
+        conditionArguments.push(condition.syntax.arguments[0].raw);
+      }
+
+      expect(conditionArguments).toEqual(['first', 'second', 'third']);
     });
 
     test('二段の算術括弧をforヘッダの終端と区別する', () => {
@@ -183,7 +190,7 @@ describe('Parser.parse', () => {
       }
 
       expect(command.header.arithmetic.raw).toBe('((i=(1+(2)); i<4; i++))');
-      expect(findAll(command.body, 'simpleCommand')[0].syntax.commandName?.value).toBe('print');
+      expect(command.body).toMatchObject(PrintBody);
     });
 
     test('forの変数不足を診断する', () => {
@@ -300,14 +307,30 @@ describe('Parser.parse', () => {
         throw new Error('if command required');
       }
 
+      expect(result.ast.syntax.body.items).toHaveLength(1);
       expect(command.branches).toHaveLength(2);
       expect(command.branches[0].condition.items).toHaveLength(1);
+      expect(command.branches[1].condition.items).toHaveLength(1);
+      expect(
+        simpleCommandFromItem(command.branches[0].condition.items[0]).syntax.commandName?.value,
+      ).toBe('ready');
+      expect(
+        simpleCommandFromItem(command.branches[1].condition.items[0]).syntax.commandName?.value,
+      ).toBe('other');
+      expect(command.branches[0].body.items).toHaveLength(1);
       expect(command.branches[1].body.items).toHaveLength(1);
       expect(command.elseBody?.items).toHaveLength(1);
       expect(command.outerSyntax.postBodyRedirects[0].target?.raw).toBe('out');
-      expect(
-        findAll(result.ast, 'functionDefinition').map((node) => node.syntax.header.names[0].raw),
-      ).toEqual(['first', 'second', 'third']);
+
+      const first = commandFromItem(command.branches[0].body.items[0]);
+      const second = commandFromItem(command.branches[1].body.items[0]);
+      const fallback = commandFromItem(command.elseBody?.items[0]);
+
+      expect([first, second, fallback]).toMatchObject([
+        { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'first' }] } } },
+        { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'second' }] } } },
+        { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'third' }] } } },
+      ]);
     });
 
     test('通常forの本体を構造として保持する', () => {
@@ -319,9 +342,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
-        body: { kind: 'list', items: expect.any(Array) },
+        body: PrintBody,
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('算術forの本体を構造として保持する', () => {
@@ -333,9 +355,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
-        body: { kind: 'list', items: expect.any(Array) },
+        body: PrintBody,
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('selectの本体を構造として保持する', () => {
@@ -347,9 +368,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
-        body: { kind: 'list', items: expect.any(Array) },
+        body: PrintBody,
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('foreachの本体を構造として保持する', () => {
@@ -361,9 +381,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
-        body: { kind: 'list', items: expect.any(Array) },
+        body: PrintBody,
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('do形式のrepeat本体を構造として保持する', () => {
@@ -377,9 +396,8 @@ describe('Parser.parse', () => {
         kind,
         count: { raw: '3' },
         outerSyntax: { keywords: { close: { start: { offset: source.indexOf('done') } } } },
-        body: { kind: 'list', items: expect.any(Array) },
+        body: PrintBody,
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('単一コマンドのrepeat本体を構造として保持する', () => {
@@ -393,9 +411,8 @@ describe('Parser.parse', () => {
         kind,
         count: { raw: '3' },
         outerSyntax: { keywords: { close: null } },
-        body: { kind: 'list', items: expect.any(Array) },
+        body: PrintBody,
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('グループ形式のrepeat本体を構造として保持する', () => {
@@ -409,9 +426,17 @@ describe('Parser.parse', () => {
         kind,
         count: { raw: '3' },
         outerSyntax: { keywords: { close: null } },
-        body: { kind: 'list', items: expect.any(Array) },
+        body: {
+          kind: 'list',
+          items: [
+            {
+              sublist: {
+                first: { first: { kind: 'groupCommand', body: PrintBody } },
+              },
+            },
+          ],
+        },
       });
-      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('短縮repeatの回数・always句・後置redirectで再帰的な解析を維持する', () => {
@@ -425,35 +450,46 @@ describe('Parser.parse', () => {
         throw new Error('repeat command required');
       }
 
-      if (!command.count) {
-        throw new Error('repeat count required');
-      }
-
-      const count = findAll(command.count, 'commandSubstitution')[0];
-      const group = findAll(command.body, 'groupCommand')[0];
-      const target = command.outerSyntax.postBodyRedirects[0].target;
-
-      expect(count.raw).toBe('$(print 2)');
-
-      if (!count.body) {
-        throw new Error('count substitution body required');
-      }
-
-      expect(findAll(count.body, 'simpleCommand')[0].syntax.commandName?.value).toBe('print');
-      expect(group.always?.body.kind).toBe('groupCommand');
-      expect(target?.raw).toBe('$(print out)');
-
-      if (!target) {
-        throw new Error('redirect target required');
-      }
-
-      const substitution = findAll(target, 'commandSubstitution')[0];
-
-      if (!substitution.body) {
-        throw new Error('redirect substitution body required');
-      }
-
-      expect(findAll(substitution.body, 'simpleCommand')[0].syntax.arguments[0].raw).toBe('out');
+      expect(command.count).toMatchObject({
+        raw: '$(print 2)',
+        parts: [{ kind: 'commandSubstitution', raw: '$(print 2)', body: PrintBody }],
+      });
+      expect(command.body.items).toHaveLength(1);
+      expect(commandFromItem(command.body.items[0])).toMatchObject({
+        kind: 'groupCommand',
+        body: PrintBody,
+        always: { body: { kind: 'groupCommand', body: PrintBody } },
+      });
+      expect(command.outerSyntax.postBodyRedirects).toMatchObject([
+        {
+          operator: '>',
+          target: {
+            raw: '$(print out)',
+            parts: [
+              {
+                kind: 'commandSubstitution',
+                body: {
+                  items: [
+                    {
+                      sublist: {
+                        first: {
+                          first: {
+                            kind: 'simpleCommand',
+                            syntax: {
+                              commandName: { value: 'print' },
+                              arguments: [{ raw: 'out' }],
+                            },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ]);
     });
 
     test('caseの終端演算子が省略された分岐を保持する', () => {
@@ -486,13 +522,18 @@ describe('Parser.parse', () => {
         { patterns: [{ raw: 'c' }], terminator: { operator: ';|' } },
         { patterns: [{ raw: '*' }], terminator: { operator: ';;' } },
       ]);
-      expect(
-        command.arms.map((arm) =>
-          arm.terminator
-            ? source.slice(arm.terminator.range.start.offset, arm.terminator.range.end.offset)
+      const terminators: (string | null)[] = [];
+
+      for (const arm of command.arms) {
+        const terminator = arm.terminator;
+        terminators.push(
+          terminator
+            ? source.slice(terminator.range.start.offset, terminator.range.end.offset)
             : null,
-        ),
-      ).toEqual([';&', ';|', ';;']);
+        );
+      }
+
+      expect(terminators).toEqual([';&', ';|', ';;']);
     });
 
     test('ifは終端まで複合構文ASTとして読む', () => {
@@ -559,19 +600,17 @@ describe('Parser.parse', () => {
       );
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.syntax.body.items).toHaveLength(3);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
-        kind: 'ifCommand',
-        outerSyntax: { raw: 'if true; then echo fi; fi' },
-      });
-      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
-        kind: 'whileCommand',
-        outerSyntax: { raw: 'while true; do echo done; done' },
-      });
-      expect(commandFromItem(result.ast.syntax.body.items[2])).toMatchObject({
-        kind: 'caseCommand',
-        outerSyntax: { raw: 'case x in x) echo esac;; esac' },
-      });
+      const commands = [];
+
+      for (const item of result.ast.syntax.body.items) {
+        commands.push(commandFromItem(item));
+      }
+
+      expect(commands).toMatchObject([
+        { kind: 'ifCommand', outerSyntax: { raw: 'if true; then echo fi; fi' } },
+        { kind: 'whileCommand', outerSyntax: { raw: 'while true; do echo done; done' } },
+        { kind: 'caseCommand', outerSyntax: { raw: 'case x in x) echo esac;; esac' } },
+      ]);
     });
 
     test('算術forのヘッダ内でcomment化した文字列があってもdoneまで読む', () => {
@@ -608,7 +647,7 @@ describe('Parser.parse', () => {
       });
     });
 
-    test('条件内のifを越えて外側のfiまで読む', () => {
+    test('二重のif条件を越えて外側のfiまで読む', () => {
       const syntax = 'if';
       const source = 'if if true; then true; fi; then true; fi';
       const end = 'fi';
@@ -634,7 +673,7 @@ describe('Parser.parse', () => {
       });
     });
 
-    test('条件内のifを越えて外側のfiまで読む', () => {
+    test('三重のif条件を越えて外側のfiまで読む', () => {
       const syntax = 'if';
       const source = 'if if if true; then true; fi; then true; fi; then true; fi';
       const end = 'fi';
