@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe('zHover', () => {
-  describe('定義と呼び出し位置を解決する場合', () => {
+  describe('関数名の表記が異なる場合', () => {
     test('通常の関数呼び出しの定義と説明を返す', () => {
       const source = 'gr¦eet x';
 
@@ -77,7 +77,9 @@ describe('zHover', () => {
         },
       });
     });
+  });
 
+  describe('置換やexec経由で関数を呼び出す場合', () => {
     test('置換内の関数呼び出しの定義と説明を返す', () => {
       const source = 'print "$(gr¦eet x)"';
 
@@ -119,7 +121,9 @@ describe('zHover', () => {
         },
       });
     });
+  });
 
+  describe('引数・文字列・コメントに同名テキストがある場合', () => {
     test('引数の同名テキストから定義へ移動しない', () => {
       const source = 'print gr¦eet';
 
@@ -158,7 +162,9 @@ describe('zHover', () => {
 
       expect(hover).toBeNull();
     });
+  });
 
+  describe('リダイレクトやヒアドキュメントに同名テキストがある場合', () => {
     test('リダイレクト先の同名テキストから定義へ移動しない', () => {
       const source = 'print > gr¦eet';
 
@@ -172,6 +178,21 @@ describe('zHover', () => {
       expect(hover).toBeNull();
     });
 
+    test('ヒアドキュメント内の同名テキストから定義へ移動しない', () => {
+      const source = 'print <<END\ngr¦eet\nEND';
+
+      const { request } = fixture.prepare(source);
+
+      const definition = zDefinition(request);
+
+      expect(definition).toBeNull();
+      const hover = zHover(request);
+
+      expect(hover).toBeNull();
+    });
+  });
+
+  describe('条件式・算術式や代入・変数参照の場合', () => {
     test('条件式の同名テキストから定義へ移動しない', () => {
       const source = '[[ gr¦eet ]]';
 
@@ -223,7 +244,9 @@ describe('zHover', () => {
 
       expect(hover).toBeNull();
     });
+  });
 
+  describe('commandとbuiltinで関数の検索を制限する場合', () => {
     test('command指定の同名テキストから定義へ移動しない', () => {
       const source = 'command gr¦eet';
 
@@ -249,20 +272,9 @@ describe('zHover', () => {
 
       expect(hover).toBeNull();
     });
+  });
 
-    test('ヒアドキュメント内の同名テキストから定義へ移動しない', () => {
-      const source = 'print <<END\ngr¦eet\nEND';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
-    });
-
+  describe('同名の定義や複数の定義名から選ぶ場合', () => {
     test('複数名の定義から選択した名前そのものへ移動する', () => {
       const { request } = fixture.prepare('# Multi\nfunction first sec¦ond { : }\n', '');
 
@@ -299,7 +311,7 @@ describe('zHover', () => {
     });
   });
 
-  describe('引数の説明を表示する場合', () => {
+  describe('位置引数や可変長引数を参照する場合', () => {
     test('restのアスタリスクを表示し、引数がなければsignatureを返さない', () => {
       const { request } = fixture.prepare('helper x ¦', '# $*: all arguments\nhelper() { : }\n');
 
@@ -323,6 +335,20 @@ describe('zHover', () => {
       });
     });
 
+    test('直接の位置パラメータへ説明を返す', () => {
+      const body = 'print "$¦1"';
+
+      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
+
+      const hover = zHover(request);
+
+      expect(hover).toMatchObject({
+        contents: { value: expect.stringContaining('local first') },
+      });
+    });
+  });
+
+  describe('引用された名前付き引数を参照する場合', () => {
     test('二重引用された名前付き引数の説明を返す', () => {
       const source = 'greet "two=val¦ue"';
 
@@ -370,19 +396,9 @@ describe('zHover', () => {
         contents: { value: expect.stringContaining('option two') },
       });
     });
+  });
 
-    test('直接の位置パラメータへ説明を返す', () => {
-      const body = 'print "$¦1"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('local first') },
-      });
-    });
-
+  describe('別名が元の位置パラメータを指す場合', () => {
     test('ローカル変数の別名へ説明を返す', () => {
       const body = 'local value="$1"; print "$val¦ue"';
 
@@ -418,7 +434,9 @@ describe('zHover', () => {
         contents: { value: expect.stringContaining('local first') },
       });
     });
+  });
 
+  describe('代入が別名として有効ではない場合', () => {
     test('再代入された別名へ引数説明を引き継がない', () => {
       const body = 'local value=$1; value=literal; print "$val¦ue"';
 
@@ -458,7 +476,9 @@ describe('zHover', () => {
 
       expect(hover).toBeNull();
     });
+  });
 
+  describe('名前付き引数の別名を解決する場合', () => {
     test('named hashとz.arg.namedの直後のREPLY aliasを扱う', () => {
       for (const body of [
         'local value=$args[option]; print "$val¦ue"',
