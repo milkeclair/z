@@ -104,6 +104,10 @@ describe('codeRanges', () => {
         'et',
       ]);
       expect(codeRanges(source, range, 2)).toHaveLength(2);
+      const first = codeRanges(source, range, 1);
+
+      expect(first).toHaveLength(1);
+      expect(content.slice(first[0].start.offset, first[0].end.offset)).toBe('gr');
       expect(codeRanges(source, range, 0)).toEqual([]);
     });
   });

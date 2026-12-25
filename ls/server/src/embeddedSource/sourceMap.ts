@@ -1,6 +1,7 @@
-import { appendItems, collectArray, numberRange, replaceItem } from '../util/collections';
+import { numberRange } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { lowerBound } from '../util/search';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { WordNode } from '../zshParser/ast';
 import type { SourcePosition, SourceRange } from '../zshParser/source/location';
 import type { DecodedLiteral, SourceSpan } from './literal';
@@ -102,35 +103,57 @@ export function codeRanges(
     return [];
   }
 
-  const initial = { index: range.start.offset, spans: collectArray<SourceSpan>() };
-  const spans = loop<typeof initial, ReadonlyArray<SourceSpan>>(initial, (state) => {
-    const span = source.spans[state.index];
+  const first = source.spans[range.start.offset];
 
-    if (state.index >= range.end.offset || !span) {
-      return done(state.spans);
+  if (range.start.offset >= range.end.offset || !first) {
+    return [];
+  }
+
+  type Fragments = {
+    readonly index: number;
+    readonly active: SourceSpan;
+    readonly completed: Stack<SourceSpan> | null;
+    readonly count: number;
+  };
+  const initial: Fragments = {
+    index: range.start.offset + 1,
+    active: first,
+    completed: null,
+    count: 1,
+  };
+  const fragments = loop<Fragments, Stack<SourceSpan>>(initial, (cursor) => {
+    const span = source.spans[cursor.index];
+
+    if (cursor.index >= range.end.offset || !span) {
+      return done(pushStack(cursor.active, cursor.completed));
     }
 
-    const last = state.spans.at(-1);
-
-    if (last && span.start <= last.end) {
+    if (span.start <= cursor.active.end) {
       return again({
-        index: state.index + 1,
-        spans: replaceItem(state.spans, -1, { ...last, end: Math.max(last.end, span.end) }),
+        ...cursor,
+        index: cursor.index + 1,
+        active: { start: cursor.active.start, end: Math.max(cursor.active.end, span.end) },
       });
     }
 
-    return state.spans.length >= maxRanges
-      ? done(state.spans)
-      : again({
-          index: state.index + 1,
-          spans: appendItems(state.spans, { start: span.start, end: span.end }),
-        });
+    if (cursor.count >= maxRanges) {
+      return done(pushStack(cursor.active, cursor.completed));
+    }
+
+    return again({
+      index: cursor.index + 1,
+      active: span,
+      completed: pushStack(cursor.active, cursor.completed),
+      count: cursor.count + 1,
+    });
   });
 
-  return spans.map((span) => ({
-    start: sourcePosition(source, span.start),
-    end: sourcePosition(source, span.end),
-  }));
+  return Array.from(stackValues(fragments))
+    .toReversed()
+    .map((span) => ({
+      start: sourcePosition(source, span.start),
+      end: sourcePosition(source, span.end),
+    }));
 }
 
 /** CRLFを一つの改行として扱い、UTF-16位置の逆引き用に行頭を保存する。 */

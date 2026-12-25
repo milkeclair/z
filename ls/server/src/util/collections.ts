@@ -20,14 +20,6 @@ export function appendItems<Value>(
   return [...values, ...added];
 }
 
-export function replaceItem<Value>(
-  values: readonly Value[],
-  index: number,
-  value: Value,
-): readonly Value[] {
-  return values.with(index, value);
-}
-
 export function makeMap<Key, Value>(
   entries?: Iterable<readonly [Key, Value]>,
 ): ReadonlyMap<Key, Value> {
