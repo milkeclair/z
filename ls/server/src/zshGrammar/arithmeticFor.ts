@@ -63,7 +63,7 @@ export function hasThreeClauses(raw: string): boolean {
 
     if (region) {
       return again({
-        offset: delimitedEnd(text, region.start, region.kind) ?? text.length,
+        offset: delimitedEnd({ text, start: region.start, kind: region.kind }) ?? text.length,
         separators,
       });
     }

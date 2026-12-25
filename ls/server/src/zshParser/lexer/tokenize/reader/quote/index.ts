@@ -11,7 +11,7 @@ type QuoteReadValue = {
 };
 
 function readQuoted(cursor: Cursor, quoteKind: QuoteReadKind): ReadResult<QuoteReadValue> {
-  const end = delimitedEnd(cursor.text, cursor.position.offset, quoteKind);
+  const end = delimitedEnd({ text: cursor.text, start: cursor.position.offset, kind: quoteKind });
   const nextCursor = advanceCursor(cursor, (end ?? cursor.text.length) - cursor.position.offset);
 
   return {

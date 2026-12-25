@@ -5,18 +5,22 @@ import type { Cursor } from '../../cursor';
 import { advance, position } from '../../cursor';
 import { type LexerDiagnostic, unclosedHereDoc } from '../../diagnostic';
 
-export function readHereDocuments(
-  cursor: Cursor,
-  requests: readonly HereDocRequest[],
-  sourceFile: string,
-) {
+export function readHereDocuments({
+  cursor,
+  requests,
+  sourceFile,
+}: {
+  readonly cursor: Cursor;
+  readonly requests: readonly HereDocRequest[];
+  readonly sourceFile: string;
+}) {
   const initial: {
     readonly cursor: Cursor;
     readonly tokens: Stack<readonly Token[]> | null;
     readonly diagnostics: Stack<readonly LexerDiagnostic[]> | null;
   } = { cursor, tokens: null, diagnostics: null };
   const result = requests.reduce<typeof initial>((progress, request) => {
-    const parsed = readHereDocument(progress.cursor, request, sourceFile);
+    const parsed = readHereDocument({ cursor: progress.cursor, request, sourceFile });
 
     return {
       cursor: parsed.cursor,
@@ -34,11 +38,15 @@ export function readHereDocuments(
   };
 }
 
-function readHereDocument(
-  cursor: Cursor,
-  request: HereDocRequest,
-  sourceFile: string,
-): {
+function readHereDocument({
+  cursor,
+  request,
+  sourceFile,
+}: {
+  readonly cursor: Cursor;
+  readonly request: HereDocRequest;
+  readonly sourceFile: string;
+}): {
   readonly cursor: Cursor;
   readonly tokens: readonly Token[];
   readonly diagnostics: readonly LexerDiagnostic[];

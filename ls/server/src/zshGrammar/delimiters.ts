@@ -31,7 +31,10 @@ function readDelimiterStep(input: ScanInput, progress: Progress): DelimiterStep 
   );
 }
 
-function scanRegion(input: ScanInput, start: number, kind: DelimiterKind): number | null {
+function scanRegion(
+  input: ScanInput,
+  { start, kind }: { readonly start: number; readonly kind: DelimiterKind },
+): number | null {
   const width = kind === 'arithmetic' || kind === 'condition' || kind === 'dollarSingle' ? 2 : 1;
 
   return loop<Progress, number | null>(
@@ -42,12 +45,12 @@ function scanRegion(input: ScanInput, start: number, kind: DelimiterKind): numbe
 
 /** ヒアドキュメント終端語に含まれる構文は、新しいヒアドキュメントを開始しない。 */
 const headerRegion: RegionReader = ({ text, start, kind }) => {
-  return scanRegion({ text }, start, kind);
+  return scanRegion({ text }, { start, kind });
 };
 
 /** 対応する区切りまで字句領域を読み、終端の直後の位置を返す。EOFならnullを返す。 */
-export function delimitedEnd(text: string, start: number, kind: DelimiterKind): number | null {
-  return scanRegion({ text, readHeader: (offset) => hereDocHeader(text, offset) }, start, kind);
+export function delimitedEnd({ text, start, kind }: Parameters<RegionReader>[0]): number | null {
+  return scanRegion({ text, readHeader: (offset) => hereDocHeader(text, offset) }, { start, kind });
 }
 
 export function hereDocDelimiter(

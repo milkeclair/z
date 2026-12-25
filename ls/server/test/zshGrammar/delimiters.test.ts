@@ -11,43 +11,43 @@ describe('delimitedEnd', () => {
     test('引用された閉じ括弧を外側の閉じ括弧として扱わない', () => {
       const text = "(print 'a)b') tail";
 
-      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+      expect(delimitedEnd({ text, start: 0, kind: 'paren' })).toBe(text.indexOf(' tail'));
     });
 
     test('caseのpattern終端とsubshell終端を区別する', () => {
       const text = '(case x in a) print ok;; esac) tail';
 
-      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+      expect(delimitedEnd({ text, start: 0, kind: 'paren' })).toBe(text.indexOf(' tail'));
     });
 
     test('二重引用内の算術展開を読み終えて外側の引用を閉じる', () => {
       const text = '"$((1+2))" tail';
 
-      expect(delimitedEnd(text, 0, 'double')).toBe(text.indexOf(' tail'));
+      expect(delimitedEnd({ text, start: 0, kind: 'double' })).toBe(text.indexOf(' tail'));
     });
 
     test('ヒアドキュメント本文にある閉じ括弧を読み飛ばす', () => {
       const text = '(cat <<EOF\n)\nEOF\n) tail';
 
-      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+      expect(delimitedEnd({ text, start: 0, kind: 'paren' })).toBe(text.indexOf(' tail'));
     });
 
     test('複数のヒアドキュメントの本文を宣言順に読む', () => {
       const text = '(cat <<A <<B\n)\nA\n)\nB\n) tail';
 
-      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+      expect(delimitedEnd({ text, start: 0, kind: 'paren' })).toBe(text.indexOf(' tail'));
     });
 
     test('入れ子のcaseから外側のcaseのpatternに戻る', () => {
       const text = '(case x in a) case y in b) print ok;; esac;; esac) tail';
 
-      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+      expect(delimitedEnd({ text, start: 0, kind: 'paren' })).toBe(text.indexOf(' tail'));
     });
 
     test('ヒアドキュメントの終端が不足するとnullを返す', () => {
       const text = '(cat <<EOF\n)';
 
-      expect(delimitedEnd(text, 0, 'paren')).toBeNull();
+      expect(delimitedEnd({ text, start: 0, kind: 'paren' })).toBeNull();
     });
   });
 });

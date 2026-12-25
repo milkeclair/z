@@ -90,7 +90,8 @@ function readDelimited({
   readonly syntax: DelimitedSyntax;
 }): ExpansionReadResult {
   const end =
-    delimitedEnd(source.text, syntax.delimiterStart, syntax.delimiter) ?? source.text.length;
+    delimitedEnd({ text: source.text, start: syntax.delimiterStart, kind: syntax.delimiter }) ??
+    source.text.length;
   const raw = source.text.slice(index, end);
   const range = source.rangeAt(index, end);
 

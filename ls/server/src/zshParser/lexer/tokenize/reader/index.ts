@@ -59,7 +59,7 @@ function readPattern({
   }
 
   const start = position(cursor);
-  const end = delimitedEnd(cursor.text, start.offset, 'patternParen');
+  const end = delimitedEnd({ text: cursor.text, start: start.offset, kind: 'patternParen' });
 
   if (end === null) {
     return null;
@@ -112,7 +112,11 @@ export function readNext(location: LexicalPosition, sourceFile: string): TokenRe
   const { cursor, context } = location;
 
   if (context.hereDocuments.isReady) {
-    const result = readHereDocuments(cursor, context.hereDocuments.pendingRequests, sourceFile);
+    const result = readHereDocuments({
+      cursor,
+      requests: context.hereDocuments.pendingRequests,
+      sourceFile,
+    });
 
     return {
       cursor: result.cursor,

@@ -12,7 +12,7 @@ export function findDelimitedTokenEnd({
   readonly kind: DelimiterKind;
 }): number | null {
   const text = tokenTextFrom(source, index);
-  const end = delimitedEnd(text, 0, kind);
+  const end = delimitedEnd({ text, start: 0, kind });
 
   return end === null ? null : tokenIndexAtLength({ source, index, length: end });
 }
