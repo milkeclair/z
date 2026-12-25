@@ -1,0 +1,47 @@
+import { describe, expect, test } from 'vitest';
+import { delimitedEnd, hereDocDelimiter, hereDocHeader } from '../../src/zshGrammar/delimiters';
+
+describe('delimitedEnd', () => {
+  describe('入れ子の区切りを読む場合', () => {
+    test('引用された閉じ括弧を外側の閉じ括弧として扱わない', () => {
+      const text = "(print 'a)b') tail";
+
+      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+    });
+
+    test('ヒアドキュメント本文にある閉じ括弧を読み飛ばす', () => {
+      const text = '(cat <<EOF\n)\nEOF\n) tail';
+
+      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+    });
+
+    test('ヒアドキュメントの終端が不足するとnullを返す', () => {
+      const text = '(cat <<EOF\n)';
+
+      expect(delimitedEnd(text, 0, 'paren')).toBeNull();
+    });
+  });
+});
+
+describe('hereDocDelimiter', () => {
+  describe('引用された終端語を読む場合', () => {
+    test('引用符を除去し本文展開を抑制する指定を保持する', () => {
+      expect(hereDocDelimiter('"EOF"')).toEqual({ delimiter: 'EOF', quoted: true });
+    });
+  });
+});
+
+describe('hereDocHeader', () => {
+  describe('タブ除去を指定するヘッダーを読む場合', () => {
+    test('終端語とヘッダーの終端位置を保持する', () => {
+      const text = "<<-'EOF'\n";
+
+      expect(hereDocHeader(text, 0)).toEqual({
+        delimiter: 'EOF',
+        quoted: true,
+        stripTabs: true,
+        end: text.indexOf('\n'),
+      });
+    });
+  });
+});

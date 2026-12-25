@@ -27,12 +27,19 @@ type Frame = {
   readonly hereDocs?: readonly HereDocDelimiter[];
 };
 
-type Progress = {
+type ActiveProgress = {
   readonly index: number;
-  readonly frames: Stack<Frame> | null;
+  readonly frames: Stack<Frame>;
 };
 
+type Progress = ActiveProgress | { readonly index: number; readonly frames: null };
+
 type DelimiterMode = 'shell' | 'hereDocWord';
+
+type ScanInput = {
+  readonly text: string;
+  readonly mode: DelimiterMode;
+};
 
 type DelimiterStep = LoopStep<Progress, number | null>;
 
@@ -42,20 +49,31 @@ function frameOf(kind: DelimiterKind): Frame {
   return { kind, cases: [], commandStart: true };
 }
 
-function move(progress: Progress, index: number): Progress {
+function move(progress: ActiveProgress, index: number): ActiveProgress {
   return { ...progress, index };
 }
 
-function open(progress: Progress, kind: DelimiterKind, width: number): Progress {
-  return { index: progress.index + width, frames: pushStack(frameOf(kind), progress.frames) };
+function open(
+  progress: ActiveProgress,
+  opening: { readonly kind: DelimiterKind; readonly width: number },
+): ActiveProgress {
+  return {
+    index: progress.index + opening.width,
+    frames: pushStack(frameOf(opening.kind), progress.frames),
+  };
 }
 
-function close(progress: Progress, width: number): Progress {
-  return { index: progress.index + width, frames: progress.frames?.next ?? null };
+function close(progress: ActiveProgress, width: number): Progress {
+  const index = progress.index + width;
+  const frames = progress.frames.next;
+  return frames ? { index, frames } : { index, frames: null };
 }
 
-function replace(progress: Progress, frame: Frame, index: number): Progress {
-  return { index, frames: pushStack(frame, progress.frames?.next ?? null) };
+function replace(
+  progress: ActiveProgress,
+  update: { readonly frame: Frame; readonly index: number },
+): ActiveProgress {
+  return { index: update.index, frames: pushStack(update.frame, progress.frames.next) };
 }
 
 function pendingHereDocEnd(
@@ -104,8 +122,9 @@ function nextCases(frame: Frame, word: string): readonly CasePhase[] {
   return frame.cases;
 }
 
-function readQuoteBoundary(text: string, progress: Progress, frame: Frame): DelimiterStep | null {
+function readQuoteBoundary(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
+  const frame = progress.frames.value;
   const char = text[index];
 
   if (frame.kind === 'single' || frame.kind === 'dollarSingle') {
@@ -130,31 +149,38 @@ function readQuoteBoundary(text: string, progress: Progress, frame: Frame): Deli
   return null;
 }
 
-function readSubstitutionStart(text: string, progress: Progress): DelimiterStep | null {
+function readSubstitutionStart(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
   const char = text[index];
   const next = text[index + 1];
 
   if (char === '$' && next === '(') {
     return again(
-      text[index + 2] === '(' ? open(progress, 'arithmetic', 3) : open(progress, 'paren', 2),
+      text[index + 2] === '('
+        ? open(progress, { kind: 'arithmetic', width: 3 })
+        : open(progress, { kind: 'paren', width: 2 }),
     );
   }
 
   if (char === '$' && next === '{') {
-    return again(open(progress, 'brace', 2));
+    return again(open(progress, { kind: 'brace', width: 2 }));
   }
 
   return null;
 }
 
-function readNestedRegion(text: string, progress: Progress, frame: Frame): DelimiterStep | null {
+function readNestedRegion(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
+  const frame = progress.frames.value;
   const char = text[index];
   const next = text[index + 1];
 
   if (frame.kind === 'double') {
-    return again(char === backtick ? open(progress, 'backtick', 1) : move(progress, index + 1));
+    return again(
+      char === backtick
+        ? open(progress, { kind: 'backtick', width: 1 })
+        : move(progress, index + 1),
+    );
   }
 
   if (
@@ -165,28 +191,28 @@ function readNestedRegion(text: string, progress: Progress, frame: Frame): Delim
       char === '>' ||
       (char === '=' && (index === 0 || ' =\t\r\n('.includes(text[index - 1]))))
   ) {
-    return again(open(progress, 'paren', 2));
+    return again(open(progress, { kind: 'paren', width: 2 }));
   }
 
   if (char === '$' && next === "'") {
-    return again(open(progress, 'dollarSingle', 2));
+    return again(open(progress, { kind: 'dollarSingle', width: 2 }));
   }
 
   if (char === "'") {
-    return again(open(progress, 'single', 1));
+    return again(open(progress, { kind: 'single', width: 1 }));
   }
 
   if (char === '"') {
-    return again(open(progress, 'double', 1));
+    return again(open(progress, { kind: 'double', width: 1 }));
   }
 
   if (char === backtick) {
-    return again(open(progress, 'backtick', 1));
+    return again(open(progress, { kind: 'backtick', width: 1 }));
   }
 
   if (frame.kind === 'brace') {
     if (char === '{') {
-      return again(open(progress, 'brace', 1));
+      return again(open(progress, { kind: 'brace', width: 1 }));
     }
 
     return again(char === '}' ? close(progress, 1) : move(progress, index + 1));
@@ -195,13 +221,10 @@ function readNestedRegion(text: string, progress: Progress, frame: Frame): Delim
   return null;
 }
 
-function readHereDocument(
-  text: string,
-  progress: Progress,
-  frame: Frame,
-  mode: DelimiterMode,
-): DelimiterStep | null {
+function readHereDocument(input: ScanInput, progress: ActiveProgress): DelimiterStep | null {
+  const { text, mode } = input;
   const { index } = progress;
+  const frame = progress.frames.value;
   const char = text[index];
 
   if (
@@ -220,7 +243,10 @@ function readHereDocument(
       };
 
       return again(
-        replace(progress, { ...frame, hereDocs: [...(frame.hereDocs ?? []), request] }, header.end),
+        replace(progress, {
+          frame: { ...frame, hereDocs: [...(frame.hereDocs ?? []), request] },
+          index: header.end,
+        }),
       );
     }
   }
@@ -230,18 +256,20 @@ function readHereDocument(
 
     return ending === null
       ? done(null)
-      : again(replace(progress, { ...frame, hereDocs: [], commandStart: true }, ending));
+      : again(
+          replace(progress, {
+            frame: { ...frame, hereDocs: [], commandStart: true },
+            index: ending,
+          }),
+        );
   }
 
   return null;
 }
 
-function readConditionOrArithmetic(
-  text: string,
-  progress: Progress,
-  frame: Frame,
-): DelimiterStep | null {
+function readConditionOrArithmetic(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
+  const frame = progress.frames.value;
 
   if (frame.kind === 'condition' && text.startsWith(']]', index)) {
     return again(close(progress, 2));
@@ -252,7 +280,7 @@ function readConditionOrArithmetic(
   }
 
   if (frame.kind !== 'condition' && text.startsWith('[[', index)) {
-    return again(open(progress, 'condition', 2));
+    return again(open(progress, { kind: 'condition', width: 2 }));
   }
 
   if (
@@ -261,14 +289,15 @@ function readConditionOrArithmetic(
     frame.kind !== 'patternParen' &&
     frame.kind !== 'arrayParen'
   ) {
-    return again(open(progress, 'arithmetic', 2));
+    return again(open(progress, { kind: 'arithmetic', width: 2 }));
   }
 
   return null;
 }
 
-function readParenthesis(text: string, progress: Progress, frame: Frame): DelimiterStep | null {
+function readParenthesis(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
+  const frame = progress.frames.value;
   const char = text[index];
 
   const phase = frame.cases.at(-1);
@@ -282,17 +311,16 @@ function readParenthesis(text: string, progress: Progress, frame: Frame): Delimi
         ? 'patternParen'
         : 'paren';
 
-    return again(open(progress, nested, 1));
+    return again(open(progress, { kind: nested, width: 1 }));
   }
 
   if (char === ')') {
     return again(
       phase === 'pattern'
-        ? replace(
-            progress,
-            { ...frame, cases: [...frame.cases.slice(0, -1), 'body'], commandStart: true },
-            index + 1,
-          )
+        ? replace(progress, {
+            frame: { ...frame, cases: [...frame.cases.slice(0, -1), 'body'], commandStart: true },
+            index: index + 1,
+          })
         : close(progress, 1),
     );
   }
@@ -300,8 +328,9 @@ function readParenthesis(text: string, progress: Progress, frame: Frame): Delimi
   return null;
 }
 
-function readShellSeparator(text: string, progress: Progress, frame: Frame): DelimiterStep | null {
+function readShellSeparator(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
+  const frame = progress.frames.value;
   const char = text[index];
 
   const phase = frame.cases.at(-1);
@@ -321,16 +350,15 @@ function readShellSeparator(text: string, progress: Progress, frame: Frame): Del
     (text.startsWith(';;', index) || text.startsWith(';&', index) || text.startsWith(';|', index))
   ) {
     return again(
-      replace(
-        progress,
-        { ...frame, cases: [...frame.cases.slice(0, -1), 'pattern'], commandStart: true },
-        index + 2,
-      ),
+      replace(progress, {
+        frame: { ...frame, cases: [...frame.cases.slice(0, -1), 'pattern'], commandStart: true },
+        index: index + 2,
+      }),
     );
   }
 
   if (';\n|&'.includes(char)) {
-    return again(replace(progress, { ...frame, commandStart: true }, index + 1));
+    return again(replace(progress, { frame: { ...frame, commandStart: true }, index: index + 1 }));
   }
 
   if (' \t\r'.includes(char)) {
@@ -340,8 +368,9 @@ function readShellSeparator(text: string, progress: Progress, frame: Frame): Del
   return null;
 }
 
-function readShellWord(text: string, progress: Progress, frame: Frame): DelimiterStep {
+function readShellWord(text: string, progress: ActiveProgress): DelimiterStep {
   const { index } = progress;
+  const frame = progress.frames.value;
 
   const end =
     numberRange(index, text.length).find(
@@ -355,22 +384,21 @@ function readShellWord(text: string, progress: Progress, frame: Frame): Delimite
   const word = text.slice(index, end);
 
   return again(
-    replace(
-      progress,
-      {
+    replace(progress, {
+      frame: {
         ...frame,
         cases: nextCases(frame, word),
         commandStart: ['if', 'while', 'until', 'then', 'do', 'else', 'elif', '!'].includes(word),
       },
-      end,
-    ),
+      index: end,
+    }),
   );
 }
 
-function readDelimiterStep(text: string, mode: DelimiterMode, progress: Progress): DelimiterStep {
-  const frame = progress.frames?.value;
+function readDelimiterStep(input: ScanInput, progress: Progress): DelimiterStep {
+  const { text } = input;
 
-  if (!frame) {
+  if (!progress.frames) {
     return done(Math.min(progress.index, text.length));
   }
 
@@ -379,14 +407,14 @@ function readDelimiterStep(text: string, mode: DelimiterMode, progress: Progress
   }
 
   return (
-    readQuoteBoundary(text, progress, frame) ??
+    readQuoteBoundary(text, progress) ??
     readSubstitutionStart(text, progress) ??
-    readNestedRegion(text, progress, frame) ??
-    readHereDocument(text, progress, frame, mode) ??
-    readConditionOrArithmetic(text, progress, frame) ??
-    readParenthesis(text, progress, frame) ??
-    readShellSeparator(text, progress, frame) ??
-    readShellWord(text, progress, frame)
+    readNestedRegion(text, progress) ??
+    readHereDocument(input, progress) ??
+    readConditionOrArithmetic(text, progress) ??
+    readParenthesis(text, progress) ??
+    readShellSeparator(text, progress) ??
+    readShellWord(text, progress)
   );
 }
 
@@ -398,10 +426,11 @@ export function delimitedEnd(
   mode: DelimiterMode = 'shell',
 ): number | null {
   const width = kind === 'arithmetic' || kind === 'condition' || kind === 'dollarSingle' ? 2 : 1;
+  const input = { text, mode };
 
   return loop<Progress, number | null>(
     { index: start + width, frames: pushStack(frameOf(kind)) },
-    (progress) => readDelimiterStep(text, mode, progress),
+    (progress) => readDelimiterStep(input, progress),
   );
 }
 
