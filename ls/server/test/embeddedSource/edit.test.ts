@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import { codeEditPlan } from '../../src/embeddedSource/edit';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { flattenSourceMap } from '../../src/embeddedSource/sourceMap';
-import { textLineStarts, textPosition } from '../../src/embeddedSource/textCoordinates';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
@@ -16,7 +16,10 @@ function prepare(content: string) {
   }
 
   const literal = literalValue(decoded, 'code='.length);
-  const lineStarts = textLineStarts(literal.text);
+  const document = TextDocument.create('file:///code.zsh', 'shellscript', 1, literal.text);
+  const lineStarts = Array.from(Array.from({ length: document.lineCount }).keys(), (line) =>
+    document.offsetAt({ line, character: 0 }),
+  );
   const map = flattenSourceMap({ word, literal });
 
   return codeEditPlan(
@@ -25,7 +28,10 @@ function prepare(content: string) {
       decoded: { literal, prefix: 'code=', lineStarts },
       positions: { root: map, local: map },
     },
-    { start: textPosition(lineStarts, 0), end: textPosition(lineStarts, literal.text.length) },
+    {
+      start: { offset: 0, ...document.positionAt(0) },
+      end: { offset: literal.text.length, ...document.positionAt(literal.text.length) },
+    },
   );
 }
 

@@ -2,8 +2,9 @@ import { again, done, loop } from '../util/loop';
 import { lowerBound } from '../util/search';
 import type { WordNode } from '../zshParser/ast';
 import type { SourcePosition, SourceRange } from '../zshParser/source/location';
+import { textLineStarts } from '../zshParser/source/textLineStarts';
+import { textPosition } from '../zshParser/source/textPosition';
 import type { DecodedLiteral, SourceSpan } from './literalTypes';
-import { textLineStarts, textPosition } from './textCoordinates';
 
 export type CodeSourceMap = {
   readonly origin: SourcePosition;

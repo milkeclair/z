@@ -1,11 +1,11 @@
 import type { EmbeddedSource } from '../embeddedSource/embedding';
 import { type CodeSourceMap, codeRange, flattenSourceMap } from '../embeddedSource/sourceMap';
-import { textLineStarts } from '../embeddedSource/textCoordinates';
 import type { FunctionScope } from '../functionResolution/scope';
 import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import type { ZshFileHydration } from '../zshHydrator';
 import { hydrateZshFile } from '../zshHydrator';
+import { textLineStarts } from '../zshParser/source/textLineStarts';
 import type { CodeArgument } from './arguments';
 
 export type CodeProgram = {

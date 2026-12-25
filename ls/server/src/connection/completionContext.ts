@@ -1,9 +1,9 @@
 import type { Position } from 'vscode-languageserver/node';
-import { textPosition } from '../embeddedSource/textCoordinates';
 import { commandDispatch } from '../shellSemantics/commandDispatch';
 import { literalWord } from '../shellSemantics/literalWord';
 import type { Token } from '../zshParser/lexer';
 import type { SourceRange } from '../zshParser/source/location';
+import { textPosition } from '../zshParser/source/textPosition';
 import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
 import { containsCursor } from './ast/cursorRange';

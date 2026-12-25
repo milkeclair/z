@@ -1,5 +1,5 @@
 import { type CodeSourceMap, codeRanges } from '../../embeddedSource/sourceMap';
-import { textPosition } from '../../embeddedSource/textCoordinates';
+import { textPosition } from '../../zshParser/source/textPosition';
 import type { Classified, Span } from './types';
 
 type Projection = {
