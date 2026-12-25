@@ -1,4 +1,4 @@
-import type { CommandNode, CompoundCommandNode, ListNode } from '../../../ast';
+import type { CommandNode, CompoundCommandNode, ListNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
@@ -8,40 +8,35 @@ import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
 import { findLineBoundaryIndex } from '../opaque/scan';
-import { readCaseBody } from './case';
-import { readConditionalLoopBody, readIfBody } from './conditional';
-import { readIterationBody } from './iteration';
+import { type CompoundRule, compoundRules } from './grammar';
 import { isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
-import type { CompoundContents } from './types';
-
-const reserved = ['if', 'while', 'until', 'for', 'select', 'foreach', 'repeat', 'case'];
 
 export function isCompoundStart(token: Token): boolean {
-  return token.kind === 'word' && token.quoteKind === 'none' && reserved.includes(token.value);
+  return token.kind === 'word' && token.quoteKind === 'none' && compoundRules.has(token.value);
 }
 
-export function parseCompoundCommand({
-  state,
-  context,
-  readPostBodyRedirects,
-}: {
+type CompoundInput = {
   readonly state: ParseState;
   readonly context: ParserContext;
   readonly readPostBodyRedirects: boolean;
-}): NodeResult<CompoundCommandNode> {
+};
+
+export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundCommandNode> {
+  const { state, context } = input;
   const syntax = currentToken(state).value;
-  const closeWord =
-    syntax === 'if' ? 'fi' : syntax === 'case' ? 'esac' : syntax === 'foreach' ? 'end' : 'done';
+  const rule = compoundRules.get(syntax);
 
-  if (syntax === 'repeat' && isWordStart(skipTrivia(advanceState(state)))) {
-    const count = context.readWord(skipTrivia(advanceState(state)));
-
-    if (!isWord(currentToken(skipCommandTerm(count.state)), 'do')) {
-      return parseShortRepeat(state, context, readPostBodyRedirects);
-    }
+  if (!rule) {
+    throw new Error('Expected compound command keyword');
   }
 
-  const result = parseCompoundWithin(state, context, readPostBodyRedirects, closeWord);
+  const count = syntax === 'repeat' ? readShortRepeatCount(state, context) : null;
+
+  if (count) {
+    return parseShortRepeat(input, count);
+  }
+
+  const result = parseCompoundWithin(input, rule);
 
   if (result.node.keywords.close !== null || result.state.stopped) {
     return result;
@@ -59,12 +54,28 @@ export function parseCompoundCommand({
     ...state,
     source: { ...state.source, tokens: [...state.source.tokens.slice(0, boundary), eof], eof },
   };
-  const recovered = parseCompoundWithin(window, context, readPostBodyRedirects, closeWord);
+  const recovered = parseCompoundWithin({ ...input, state: window }, rule);
 
   return {
     node: recovered.node,
     state: { ...recovered.state, source: state.source, index: boundary },
   };
+}
+
+/** repeatの回数の直後にdoがなければ、単一コマンド形式として読んだ回数を再利用する。 */
+function readShortRepeatCount(
+  state: ParseState,
+  context: ParserContext,
+): NodeResult<WordNode> | null {
+  const header = skipTrivia(advanceState(state));
+
+  if (!isWordStart(header)) {
+    return null;
+  }
+
+  const count = context.readWord(header);
+
+  return isWord(currentToken(skipCommandTerm(count.state)), 'do') ? null : count;
 }
 
 function listFromCommand(command: CommandNode): ListNode {
@@ -97,14 +108,12 @@ function listFromCommand(command: CommandNode): ListNode {
 }
 
 function parseShortRepeat(
-  state: ParseState,
-  context: ParserContext,
-  redirects: boolean,
+  { state, context, readPostBodyRedirects }: CompoundInput,
+  count: NodeResult<WordNode>,
 ): NodeResult<CompoundCommandNode> {
   const keyword = currentToken(state);
-  const count = context.readWord(skipTrivia(advanceState(state)));
   const result = context.parseNestedCommand(skipTrivia(count.state), false);
-  const post = redirects
+  const post = readPostBodyRedirects
     ? readPostCommandRedirects(result.state, context.readWord)
     : { state: result.state, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
@@ -129,41 +138,14 @@ function parseShortRepeat(
   };
 }
 
-function readCompoundContents(
-  state: ParseState,
-  context: ParserContext,
-  open: Token,
-  closeWord: string,
-): NodeResult<CompoundContents> {
-  switch (open.value) {
-    case 'if':
-      return readIfBody(state, context, open);
-    case 'while':
-      return readConditionalLoopBody(state, context, 'whileCommand');
-    case 'until':
-      return readConditionalLoopBody(state, context, 'untilCommand');
-    case 'case':
-      return readCaseBody(state, context);
-    case 'for':
-    case 'select':
-    case 'foreach':
-    case 'repeat':
-      return readIterationBody(state, context, open.value, closeWord);
-    default:
-      throw new Error('Expected compound command keyword');
-  }
-}
-
 function parseCompoundWithin(
-  state: ParseState,
-  context: ParserContext,
-  redirects: boolean,
-  closeWord: string,
+  { state, context, readPostBodyRedirects }: CompoundInput,
+  rule: CompoundRule,
 ): NodeResult<CompoundCommandNode> {
   const open = currentToken(state);
-  const contents = readCompoundContents(advanceState(state), context, open, closeWord);
-  const close = takeKeyword(contents.state, closeWord);
-  const post = redirects
+  const contents = rule.read(advanceState(state), context, open);
+  const close = takeKeyword(contents.state, rule.close);
+  const post = readPostBodyRedirects
     ? readPostCommandRedirects(close.state, context.readWord)
     : { state: close.state, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);

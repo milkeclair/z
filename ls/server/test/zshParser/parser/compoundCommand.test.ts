@@ -4,6 +4,16 @@ import { commandFromItem, parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('複合コマンドを解析する場合', () => {
+    test('引用した予約語は複合コマンドの開始として扱わない', () => {
+      const result = parse("'foreach' item");
+
+      expect(result.diagnostics).toEqual([]);
+      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+        kind: 'simpleCommand',
+        syntax: { commandName: { value: "'foreach'" } },
+      });
+    });
+
     test('二段の算術括弧をforヘッダの終端と区別する', () => {
       const expression = '((1)+2)';
 
