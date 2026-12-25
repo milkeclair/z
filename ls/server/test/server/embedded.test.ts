@@ -16,6 +16,38 @@ import { DiagnosticFixture } from './diagnosticFixture';
 import { createProjectDirectory } from './projectDirectory';
 import { LspTimeout } from './timeouts';
 
+/** 実際の定義ファイルと呼び出し文書のURIを持つ、コード編集用のプロジェクト。 */
+function createEmbeddedProject() {
+  const root = createProjectDirectory();
+  const definitionFile = path.join(root, 'definition.zsh');
+  fs.writeFileSync(
+    definitionFile,
+    [
+      "# $code? [code | 'noop']: commands",
+      'run_code() { : }',
+      '# Greeting',
+      '# $1: value',
+      'greet() { : }',
+      '',
+    ].join('\n'),
+  );
+
+  return {
+    root,
+    definitionUri: pathToFileURL(definitionFile).href,
+    uri: pathToFileURL(path.join(root, 'caller.zsh')).href,
+    client: createLspClient(),
+  };
+}
+
+const EmptySemanticTokens = { data: [] };
+
+function semanticColors(connection: ReturnType<typeof createLspClient>['connection'], uri: string) {
+  return LspTimeout.request(
+    connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
+  );
+}
+
 describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('コード引数の編集支援を要求する場合', () => {
     test('code引数の診断を元の文字列へ返し、許可値と型アノテーションの編集を反映する', async () => {
@@ -55,46 +87,55 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         await client.close();
       }
     });
+  });
 
-    test('code引数内を実サーバーの補完・hover・署名・定義・色分けで編集する', async () => {
-      const root = createProjectDirectory();
-      const definitionFile = path.join(root, 'definition.zsh');
-      const definitionUri = pathToFileURL(definitionFile).href;
-      const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
-      fs.writeFileSync(
-        definitionFile,
-        [
-          "# $code? [code | 'noop']: commands",
-          'run_code() { : }',
-          '# Greeting',
-          '# $1: value',
-          'greet() { : }',
-          '',
-        ].join('\n'),
-      );
-      const client = createLspClient();
+  describe('コード引数の補完を要求する場合', () => {
+    test('完成した引用と編集途中の引用の補完範囲を返す', async () => {
+      const { root, uri, client } = createEmbeddedProject();
 
       try {
-        const initialized = await client.initialize({ projectRoot: root, supportsRefresh: false });
-
-        expect(initialized.capabilities.semanticTokensProvider).toMatchObject({
-          full: true,
-          legend: { tokenTypes: expect.arrayContaining(['function', 'variable', 'keyword']) },
-        });
-        const initialContent = "run_code code='gr'\n";
+        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        const prefix = 'gr';
+        const initialContent = `run_code code='${prefix}'\n`;
+        const start = initialContent.indexOf(prefix);
+        const end = start + prefix.length;
         await client.open(uri, initialContent);
-        const items = await client.items(uri, initialContent.indexOf('gr') + 2);
-        const item = CompletionFixture.atLabel(items, 'greet');
+        const items = await client.items(uri, end);
 
-        expect(item).toMatchObject({
+        expect(CompletionFixture.atLabel(items, 'greet')).toMatchObject({
           textEdit: {
             newText: 'greet',
             range: {
-              start: { line: 0, character: initialContent.indexOf('gr') },
-              end: { line: 0, character: initialContent.indexOf('gr') + 2 },
+              start: { line: 0, character: start },
+              end: { line: 0, character: end },
             },
           },
         });
+
+        const incomplete = `run_code code='${prefix}`;
+        await client.edit(uri, { content: incomplete });
+
+        expect(await client.items(uri, incomplete.length)).toContainEqual(
+          expect.objectContaining({ label: 'greet' }),
+        );
+      } finally {
+        await client.close();
+      }
+    });
+  });
+
+  describe('コード引数の関数と引数情報を参照する場合', () => {
+    test('編集後のコードでhover・定義・署名と外側の型情報を返す', async () => {
+      const { root, definitionUri, uri, client } = createEmbeddedProject();
+
+      try {
+        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        const prefix = 'gr';
+        const initialContent = `run_code code='${prefix}'\n`;
+        await client.open(uri, initialContent);
+        expect(
+          await client.items(uri, initialContent.indexOf(prefix) + prefix.length),
+        ).toContainEqual(expect.objectContaining({ label: 'greet' }));
 
         const argumentContent = "run_code code='greet value'\n";
         await client.edit(uri, { content: argumentContent });
@@ -129,43 +170,54 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
             }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining("[code | 'noop']") } });
-        const colors = await LspTimeout.request(
-          client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
-        );
+      } finally {
+        await client.close();
+      }
+    });
+  });
+
+  describe('コード引数の色分けを要求する場合', () => {
+    test('コードの色分けを返し、許可値と通常文字列へ編集した場合は解除する', async () => {
+      const { root, uri, client } = createEmbeddedProject();
+
+      try {
+        const initialized = await client.initialize({ projectRoot: root, supportsRefresh: false });
+
+        expect(initialized.capabilities.semanticTokensProvider).toMatchObject({
+          full: true,
+          legend: { tokenTypes: expect.arrayContaining(['function', 'variable', 'keyword']) },
+        });
+        await client.open(uri, "run_code code='gr'\n");
+        await client.edit(uri, { content: "run_code code='greet value'\n" });
+        const colors = await semanticColors(client.connection, uri);
 
         expect(colors?.data.length).toBeGreaterThan(0);
-
-        await client.edit(uri, { content: "run_code code='gr" });
-
-        expect(await client.items(uri, 17)).toContainEqual(
-          expect.objectContaining({ label: 'greet' }),
-        );
-
         await client.edit(uri, { content: 'run_code code=noop\n' });
 
-        expect(
-          await LspTimeout.request(
-            client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
-          ),
-        ).toEqual({ data: [] });
+        expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
         await client.edit(uri, { content: "print 'greet'\n" });
 
-        expect(
-          await LspTimeout.request(
-            client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
-          ),
-        ).toEqual({ data: [] });
+        expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
+      } finally {
+        await client.close();
+      }
+    });
+  });
+
+  describe('コード引数内だけの関数を参照する場合', () => {
+    test('内部の定義までの位置を返し、外側の補完へ漏らさない', async () => {
+      const { root, uri, client } = createEmbeddedProject();
+
+      try {
+        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.open(uri, "print 'greet'\n");
+        expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
 
         const localContent = "run_code code='inner() { : }; inner'\ninner\n";
         await client.edit(uri, { content: localContent });
         const innerPosition = { line: 0, character: localContent.lastIndexOf("inner'") + 2 };
-        const localItems = await LspTimeout.request(
-          client.connection.sendRequest(CompletionRequest.type, {
-            textDocument: { uri },
-            position: innerPosition,
-          }),
-        );
-        const localItem = CompletionFixture.atLabel(localItems, 'inner');
+        const completions = await client.items(uri, innerPosition.character);
+        const localItem = CompletionFixture.atLabel(completions, 'inner');
 
         if (!localItem) {
           throw new Error('inner completion required');
@@ -190,7 +242,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         const outside = await LspTimeout.request(
           client.connection.sendRequest(CompletionRequest.type, {
             textDocument: { uri },
-            position: { line: 1, character: 5 },
+            position: { line: 1, character: 'inner'.length },
           }),
         );
 
