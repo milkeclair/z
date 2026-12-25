@@ -306,37 +306,43 @@ describe('refreshDiagnosticSnapshot', () => {
         ],
       });
 
-      const reportsByUri = Map.groupBy(report.items, (item) => item.uri);
+      const expectedReports = [
+        {
+          uri: project.textDocument.uri,
+          version: 1,
+          resultId: expect.any(String),
+          kind: 'full',
+          items: [expect.objectContaining({ code: 'missing-positional-argument' })],
+        },
+        {
+          uri: project.definitionUri,
+          version: null,
+          resultId: expect.any(String),
+          kind: 'full',
+          items: [],
+        },
+        { uri: 'file:///removed.zsh', version: null, kind: 'full', items: [] },
+      ];
 
-      expect(reportsByUri.get(project.textDocument.uri)?.[0]).toMatchObject({
-        version: 1,
-        resultId: expect.any(String),
-        items: expect.any(Array),
-      });
-      expect(reportsByUri.get(project.definitionUri)?.[0]?.version).toBeNull();
-      expect(reportsByUri.get('file:///removed.zsh')).toMatchObject([{ items: [] }]);
-      expect(reportsByUri.get(project.textDocument.uri)).toHaveLength(1);
+      expect(report.items).toHaveLength(expectedReports.length);
+      expect(report.items).toEqual(expect.arrayContaining(expectedReports));
     });
   });
 
-  describe('構文・書式の診断を返す場合', () => {
-    test('CRLFの書式診断は改行を含まないLSP範囲を返す', () => {
-      const project = fixture.prepare(' \r\nprint x\r\n');
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(diagnostics.find((item) => item.code === 'empty-line')?.range.end).toEqual({
-        line: 0,
-        character: 1,
-      });
-    });
-
+  describe('構文の診断を返す場合', () => {
     test('未完成の引用をlexerの診断として返す', () => {
       const project = fixture.prepare('print "unfinished\n');
 
       const diagnostics = validateTextDocument(project);
 
-      expect(diagnostics).toContainEqual(expect.objectContaining({ source: 'z-ls/lexer' }));
+      expect(diagnostics).toMatchObject([
+        {
+          source: 'z-ls/lexer',
+          code: 'unclosedQuote',
+          message: 'Unclosed double quote.',
+          range: { start: { line: 0, character: 'print '.length }, end: { line: 1, character: 0 } },
+        },
+      ]);
     });
 
     test('未完成のifをparserの診断として返す', () => {
@@ -344,7 +350,34 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(diagnostics).toContainEqual(expect.objectContaining({ source: 'z-ls/parser' }));
+      const lineEnd = 'if true; then'.length;
+
+      expect(diagnostics).toMatchObject([
+        {
+          source: 'z-ls/parser',
+          code: 'missingCompoundEnd',
+          message: 'Expected fi',
+          range: {
+            start: { line: 0, character: lineEnd },
+            end: { line: 0, character: lineEnd },
+          },
+        },
+      ]);
+    });
+  });
+
+  describe('書式の診断を返す場合', () => {
+    test('CRLFの書式診断は改行を含まないLSP範囲を返す', () => {
+      const project = fixture.prepare(' \r\nprint x\r\n');
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(diagnostics).toMatchObject([
+        {
+          code: 'empty-line',
+          range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+        },
+      ]);
     });
 
     test('literal内の空行に書式診断を適用しない', () => {
@@ -352,15 +385,24 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(diagnostics).not.toContainEqual(expect.objectContaining({ code: 'empty-line' }));
+      expect(diagnostics).toEqual([]);
     });
 
     test('末尾の改行がない場合は最終行の終端を報告する', () => {
       const project = fixture.prepare('print x\nprint y');
 
-      const last = validateTextDocument(project).find((item) => item.code === 'final-newline');
+      const diagnostics = validateTextDocument(project);
+      const lineEnd = 'print y'.length;
 
-      expect(last?.range.start).toEqual({ line: 1, character: 7 });
+      expect(diagnostics).toMatchObject([
+        {
+          code: 'final-newline',
+          range: {
+            start: { line: 1, character: lineEnd },
+            end: { line: 1, character: lineEnd },
+          },
+        },
+      ]);
     });
   });
 });
