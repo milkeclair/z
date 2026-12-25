@@ -1,4 +1,4 @@
-import { collectIgnoreControls, ignored } from '../diagnostics/controls';
+import { collectIgnoreControls } from '../diagnostics/controls';
 import { mergeDeclarations } from '../diagnostics/declarations';
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import type { Diagnostics } from '../diagnostics/type';
@@ -20,7 +20,7 @@ function suppressed(
   const controls = collectIgnoreControls(comments);
 
   return diagnostics.filter(
-    (diagnostic) => !ignored(controls, diagnostic.range.start.line, diagnostic.code),
+    (diagnostic) => !controls.matches(diagnostic.range.start.line, diagnostic.code),
   );
 }
 

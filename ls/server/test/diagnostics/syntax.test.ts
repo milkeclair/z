@@ -3,6 +3,10 @@ import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { syntaxDiagnostics } from '../../src/diagnostics/syntax';
 import type { AnalysisDiagnostics } from '../../src/zshHydrator';
 
+function isQuoteIgnored(line: number, code?: string): boolean {
+  return line === 0 && code === 'unclosedQuote';
+}
+
 describe('syntaxDiagnostics', () => {
   describe('解析段階の異なる診断を表示する場合', () => {
     test('解析段階に応じたsourceと深刻度を返す', () => {
@@ -50,7 +54,7 @@ describe('syntaxDiagnostics', () => {
       };
 
       const result = syntaxDiagnostics(diagnostics, {
-        controls: new Map([[0, new Set(['unclosedQuote'])]]),
+        controls: { matches: isQuoteIgnored },
         mapRange: (value) => ({
           start: { ...value.start, line: value.start.line + 3 },
           end: { ...value.end, line: value.end.line + 3 },

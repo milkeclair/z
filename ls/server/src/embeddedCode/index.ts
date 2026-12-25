@@ -2,7 +2,7 @@ import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import type { CallSource } from '../diagnostics/callSource';
 import { analyzeCalls } from '../diagnostics/calls';
 import type { IgnoreControls } from '../diagnostics/controls';
-import { collectIgnoreControls, ignored } from '../diagnostics/controls';
+import { collectIgnoreControls } from '../diagnostics/controls';
 import { mergeDeclarations } from '../diagnostics/declarations';
 import { collectFileFacts } from '../diagnostics/facts';
 import { syntaxDiagnostics } from '../diagnostics/syntax';
@@ -62,8 +62,7 @@ function expandArgument(
 
   if (argument.kind === 'limit' || (current.program?.depth ?? 0) >= maxDepth) {
     const report =
-      complete &&
-      (!ignores || !ignored(ignores, argument.word.range.start.line, 'embedded-analysis-limit'));
+      complete && !ignores?.matches(argument.word.range.start.line, 'embedded-analysis-limit');
 
     return report
       ? {

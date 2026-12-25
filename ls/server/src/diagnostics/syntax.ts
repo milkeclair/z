@@ -3,7 +3,6 @@ import { protocolRange } from '../protocol/range';
 import type { AnalysisDiagnostics } from '../zshHydrator';
 import type { SourceRange } from '../zshParser/source/location';
 import type { IgnoreControls } from './controls';
-import { ignored } from './controls';
 import type { Diagnostics } from './type';
 
 type SyntaxDiagnosticOptions = {
@@ -27,7 +26,7 @@ export function syntaxDiagnostics(
 
   return groups.flatMap(({ diagnostics, source, severity }) =>
     diagnostics
-      .filter(({ range, kind }) => !controls || !ignored(controls, range.start.line, kind))
+      .filter(({ range, kind }) => !controls?.matches(range.start.line, kind))
       .map(({ kind, range, message }) => ({
         severity,
         source,

@@ -18,7 +18,6 @@ import type { SourceRange } from '../zshParser/source/location';
 import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
 import type { CallSource } from './callSource';
 import type { IgnoreControls } from './controls';
-import { ignored } from './controls';
 import { isAliasReference } from './isAliasReference';
 import { isKnownCommand } from './isKnownCommand';
 import type { ResolutionContext } from './resolutionContext';
@@ -73,10 +72,7 @@ function checkedArguments({
     parameters: documentedParameters(target),
     context: resolution,
     mapRange: report.mapRange,
-  }).filter(
-    (diagnostic) =>
-      !report.ignores || !ignored(report.ignores, call.range.start.line, diagnostic.code),
-  );
+  }).filter((diagnostic) => !report.ignores?.matches(call.range.start.line, diagnostic.code));
 }
 
 /** 一つのcommandの解決と診断は、他のcommandの蓄積結果に依存しない。 */
@@ -126,8 +122,7 @@ function analyzeCommand(
 
   const unknown =
     isKnownCommand({ name, dispatch, context: context.resolution }) === false &&
-    (!context.report.ignores ||
-      !ignored(context.report.ignores, word.range.start.line, 'undefined-command'));
+    !context.report.ignores?.matches(word.range.start.line, 'undefined-command');
 
   return unknown
     ? {
