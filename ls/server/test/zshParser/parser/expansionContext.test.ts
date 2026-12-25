@@ -42,15 +42,27 @@ describe('Parser.parse', () => {
       const source = `echo \`printf "`;
       const result = parse(source);
 
-      expect(result.diagnostics.length).toBeGreaterThan(0);
-      expect(
-        result.diagnostics.every(
-          (item) =>
-            item.range.start.offset >= 0 &&
-            item.range.end.offset <= source.length &&
-            item.range.start.offset <= item.range.end.offset,
-        ),
-      ).toBe(true);
+      const quoteStart = source.indexOf('"');
+      const substitutionStart = source.indexOf('`');
+
+      expect(result.diagnostics).toMatchObject([
+        {
+          kind: 'unexpectedToken',
+          message: 'Unclosed double quote.',
+          range: {
+            start: { offset: quoteStart, line: 0, character: quoteStart },
+            end: { offset: source.length, line: 0, character: source.length },
+          },
+        },
+        {
+          kind: 'missingClosingParen',
+          message: 'Missing substitution closing parenthesis',
+          range: {
+            start: { offset: substitutionStart, line: 0, character: substitutionStart },
+            end: { offset: source.length, line: 0, character: source.length },
+          },
+        },
+      ]);
     });
 
     test('backtickのコマンド置換も本体をASTとして保持する', () => {
@@ -58,12 +70,22 @@ describe('Parser.parse', () => {
       const result = parse(`echo ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(
-        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0],
-      ).toMatchObject({
-        raw,
-        parts: [{ kind: 'commandSubstitution', raw, body: { items: expect.any(Array) } }],
-      });
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+
+      expect(argument.raw).toBe(raw);
+      expect(argument.parts).toHaveLength(1);
+      const substitution = argument.parts[0];
+
+      if (substitution.kind !== 'commandSubstitution' || !substitution.body) {
+        throw new Error('backtick substitution body required');
+      }
+
+      expect(substitution.raw).toBe(raw);
+      expect(substitution.body.items).toHaveLength(1);
+      const nested = simpleCommandFromItem(substitution.body.items[0]);
+
+      expect(nested.syntax.commandName?.value).toBe('printf');
+      expect(nested.syntax.arguments).toMatchObject([{ raw: '"%s"' }, { raw: '"a b"' }]);
     });
   });
 
