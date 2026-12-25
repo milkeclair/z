@@ -1,14 +1,13 @@
 import { pushStack } from '../../../../util/stack';
 import type { CommandNameNode, WordNode } from '../../../ast';
-import type { Token } from '../../../lexer';
 import type { ReadWord } from '../../readers';
+import { currentToken } from '../../state/cursor';
 import { createAssignNodeFromWord } from './assign';
 import { findModifier, readModifier } from './modifier';
 import type { SimpleCommandAccumulator } from './types';
 
 export function readCommandWord(
   accumulator: SimpleCommandAccumulator,
-  token: Token,
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
   const { collected, parseState } = accumulator;
@@ -24,7 +23,7 @@ export function readCommandWord(
     };
   }
 
-  const modifierRule = findModifier(token.value);
+  const modifierRule = findModifier(currentToken(parseState).value);
 
   if (
     modifierRule &&

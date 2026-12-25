@@ -78,18 +78,19 @@ function readCommandSyntax(
       return done(current);
     }
 
-    return again(readCommandPart(current, token, readWord));
+    return again(readCommandPart(current, readWord));
   });
 }
 
 function readCommandPart(
   current: SimpleCommandAccumulator,
-  token: Token,
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
   if (isRedirectStart(current.parseState)) {
     return readRedirect(current, readWord);
   }
+
+  const token = currentToken(current.parseState);
 
   if (
     token.kind === 'word' ||
@@ -97,7 +98,7 @@ function readCommandPart(
     (current.collected.commandName !== null &&
       isParenthesizedWordStart(current.parseState.source, current.parseState.index))
   ) {
-    return readCommandWord(current, token, readWord);
+    return readCommandWord(current, readWord);
   }
 
   return readUnexpectedToken(current, token);
