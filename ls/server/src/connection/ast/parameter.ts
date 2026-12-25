@@ -8,19 +8,19 @@ import { findAliasArgument } from './parameterAlias';
 import { parameterName } from './parameterReference';
 
 type ParameterRequest = {
-  readonly definition: FunctionDefinitionNode;
+  readonly body: FunctionDefinitionNode['syntax']['body'];
   readonly parameters: readonly FunctionParameter[];
   readonly cursor: Pick<Cursor, 'path' | 'offset'>;
 };
 
 export function parameterArgument({
-  definition,
+  body,
   parameters,
   cursor,
 }: ParameterRequest): FunctionParameter | null {
   function alias(name: string): FunctionParameter | null {
     return findAliasArgument({
-      body: definition.syntax.body,
+      body,
       parameters,
       path: cursor.path,
       offset: cursor.offset,

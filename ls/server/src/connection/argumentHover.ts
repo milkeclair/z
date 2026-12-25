@@ -16,7 +16,7 @@ export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) 
     argumentAt(site.command.syntax.arguments, site.offset) &&
     calledFunction({
       projectTargets,
-      command: site.command,
+      syntax: site.command.syntax,
       location: lookupLocation(cursor),
     });
   const active = target && site && activeArgument(target.info.args, site);
@@ -33,7 +33,7 @@ export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) 
   const owner = ownerFunction(projectTargets, cursor);
   const argument =
     owner &&
-    parameterArgument({ definition: owner.definition, parameters: owner.info.args, cursor });
+    parameterArgument({ body: owner.definition.syntax.body, parameters: owner.info.args, cursor });
 
   return owner && argument
     ? {

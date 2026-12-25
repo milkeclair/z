@@ -11,7 +11,6 @@ import type {
   WordNode,
 } from '../../../../ast';
 import { rangeWithinText } from '../../../../source/rangeWithinText';
-import { createOptionNodeFromWord } from '../../../option';
 import { createVariableNameNode } from '../../../word';
 import { createAssignNodeFromWord } from '../assign';
 
@@ -65,7 +64,7 @@ function hasPrecommandModifier(
 /** 宣言の引数が担う意味を一度だけ判別する。未対応の書式は構文側に残す。 */
 function declarationArgument(word: WordNode): OptionNode | AssignNode | VariableNameNode | null {
   if (word.raw.startsWith(Dash) && word.raw !== Dash) {
-    return createOptionNodeFromWord(word, null);
+    return { kind: 'option', range: word.range, name: word.raw, value: null };
   } else if (readVariableName(word.raw) === word.raw.length) {
     return createVariableNameNode({
       value: word.raw,

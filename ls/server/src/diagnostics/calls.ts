@@ -9,7 +9,7 @@ import {
 import { protocolRange } from '../protocol/range';
 import { commandDispatch } from '../shellSemantics/commandDispatch';
 import { literalWord } from '../shellSemantics/literalWord';
-import type { FunctionDefinitionNode, SimpleCommandNode } from '../zshParser/ast';
+import type { FunctionDefinitionNode, SimpleCommandNode, SimpleCommandSyntax } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
 import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
 import type { CallSource } from './callSource';
@@ -77,10 +77,10 @@ function checkedArguments({
 
 /** 一つのcommandの解決と診断は、他のcommandの蓄積結果に依存しない。 */
 function analyzeCommand(
-  command: SimpleCommandNode,
+  syntax: Pick<SimpleCommandSyntax, 'commandName' | 'precommandModifiers' | 'arguments'>,
   context: AnalysisContext,
 ): CommandAnalysis | null {
-  const word = command.syntax.commandName?.word;
+  const word = syntax.commandName?.word;
   const name = word && literalWord(word);
 
   if (
@@ -92,7 +92,7 @@ function analyzeCommand(
     return null;
   }
 
-  const dispatch = commandDispatch(command.syntax.precommandModifiers);
+  const dispatch = commandDispatch(syntax.precommandModifiers);
 
   if (
     dispatch.inspect ||
@@ -108,7 +108,7 @@ function analyzeCommand(
     return {
       target,
       diagnostics: checkedArguments({
-        call: { words: command.syntax.arguments, range: word.range },
+        call: { words: syntax.arguments, range: word.range },
         target,
         resolution: context.resolution,
         report: context.report,
@@ -170,7 +170,7 @@ export function analyzeCalls({
   const targets = new Map<SimpleCommandNode, FunctionDefinitionNode>();
 
   for (const command of source.calls) {
-    const resolved = analyzeCommand(command, analysis);
+    const resolved = analyzeCommand(command.syntax, analysis);
 
     if (!resolved) {
       continue;

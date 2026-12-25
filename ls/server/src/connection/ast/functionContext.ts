@@ -3,7 +3,7 @@ import type { LookupLocation } from '../../functionResolution/scope';
 import type { FunctionTarget, FunctionTargets } from '../../refreshFunctions/target';
 import { commandDispatch } from '../../shellSemantics/commandDispatch';
 import { literalWord } from '../../shellSemantics/literalWord';
-import type { AstNode, FunctionDefinitionNode, SimpleCommandNode } from '../../zshParser/ast';
+import type { AstNode, FunctionDefinitionNode, SimpleCommandSyntax } from '../../zshParser/ast';
 import { callAt } from './callAt';
 import type { Cursor } from './cursor';
 import { containsCursor } from './cursorRange';
@@ -75,24 +75,24 @@ export function ownerFunction(
 
 type FunctionCall = {
   readonly projectTargets: FunctionTargets;
-  readonly command: SimpleCommandNode;
+  readonly syntax: Pick<SimpleCommandSyntax, 'commandName' | 'precommandModifiers'>;
   readonly location: LookupLocation;
 };
 
 /** 呼び出しの構文から静的な関数名を求め、現在の検索スコープで定義を探す。 */
 export function calledFunction({
   projectTargets,
-  command,
+  syntax,
   location,
 }: FunctionCall): FunctionTarget | null {
   if (
-    !command.syntax.commandName ||
-    commandDispatch(command.syntax.precommandModifiers).mode !== 'default'
+    !syntax.commandName ||
+    commandDispatch(syntax.precommandModifiers).mode !== 'default'
   ) {
     return null;
   }
 
-  const name = literalWord(command.syntax.commandName.word);
+  const name = literalWord(syntax.commandName.word);
 
   return name ? resolveFunction({ projectTargets, name, location }) : null;
 }
@@ -114,5 +114,5 @@ export function targetAtName(
     return null;
   }
 
-  return calledFunction({ projectTargets, command, location: lookupLocation(cursor) });
+  return calledFunction({ projectTargets, syntax: command.syntax, location: lookupLocation(cursor) });
 }

@@ -28,7 +28,7 @@ function parameterInformation(arg: FunctionParameter): ParameterInformation {
   };
 }
 
-function signatureInformation(target: FunctionTarget, index: number): SignatureInformation {
+function signatureInformation(target: Pick<FunctionTarget, 'name' | 'info'>, index: number): SignatureInformation {
   const func = target.info;
 
   return {
@@ -70,7 +70,7 @@ export function zSignatureHelp({
 
   const target = calledFunction({
     projectTargets: snapshot.targets,
-    command,
+    syntax: command.syntax,
     location: lookupLocation(cursor),
   });
   const active = target && activeArgument(target.info.args, { command, offset: cursor.offset });
