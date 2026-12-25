@@ -1,5 +1,5 @@
 import { again, done, loop } from '../util/loop';
-import { pushStack, type Stack, stackValues } from '../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import { ansiEscape } from './ansiEscape';
 import { isDoubleEscape } from './doubleQuoteEscape';
 import { type ShellQuote, shellQuoteBoundary } from './shellQuoteBoundary';
@@ -18,7 +18,7 @@ function flushBytes(quoteProgress: WordQuoteProgress): WordQuoteProgress {
   }
 
   const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
-    Uint8Array.from(stackValues(quoteProgress.bytes)).toReversed(),
+    Uint8Array.from(stackInsertionOrder(quoteProgress.bytes)),
   );
 
   return { ...quoteProgress, value: quoteProgress.value + text, bytes: null };
