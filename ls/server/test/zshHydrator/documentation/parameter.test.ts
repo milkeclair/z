@@ -17,13 +17,12 @@ describe('parseFunctionDocumentation', () => {
     test('名前付き引数にcode型と任意指定を付加する', () => {
       const comment = '# $behavior? [code]: commands to execute';
       const kind = 'named';
-      const optional = true;
 
       const result = hydrate(comment);
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
+        { parameter: { kind, optional: true, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
@@ -39,13 +38,12 @@ describe('parseFunctionDocumentation', () => {
     test('位置引数にcode型を付加する', () => {
       const comment = '# $1 [code]: commands to execute';
       const kind = 'positional';
-      const optional = false;
 
       const result = hydrate(comment);
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
+        { parameter: { kind, optional: false, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
@@ -61,13 +59,12 @@ describe('parseFunctionDocumentation', () => {
     test('可変長引数にcode型と任意指定を付加する', () => {
       const comment = '# $@? [code]: commands to execute';
       const kind = 'rest';
-      const optional = true;
 
       const result = hydrate(comment);
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
+        { parameter: { kind, optional: true, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
@@ -83,13 +80,12 @@ describe('parseFunctionDocumentation', () => {
     test('タブ区切りの宣言にもcode型を付加する', () => {
       const comment = '# $behavior?\t[code]\t:\tcommands to execute';
       const kind = 'named';
-      const optional = true;
 
       const result = hydrate(comment);
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional, code: [], description: 'commands to execute' } },
+        { parameter: { kind, optional: true, code: [], description: 'commands to execute' } },
       ]);
       const parameter = result.documentation?.parameters[0];
 
