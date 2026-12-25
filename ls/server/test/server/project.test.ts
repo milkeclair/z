@@ -24,6 +24,7 @@ import {
 } from './client';
 
 import { CompletionFixture } from './completionFixture';
+import { DiagnosticFixture } from './diagnosticFixture';
 
 type ConfigurationResponse = unknown[] | Promise<unknown[]>;
 
@@ -330,7 +331,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         );
 
         expect(diagnostic).toMatchObject({ kind: 'full', items: expect.any(Array) });
-        await expect.poll(() => client.refreshRequests.length).toBeGreaterThan(0);
+        await DiagnosticFixture.waitForRefresh(client);
         expect(client.registrations).toEqual(['workspace/didChangeWatchedFiles']);
       } finally {
         await client.close();
@@ -587,7 +588,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.items(caller);
 
         // 登録後の更新を確認し、差分更新の経路に入ったことを確かめる。
-        await expect.poll(() => client.refreshRequests.length).toBeGreaterThan(0);
+        await DiagnosticFixture.waitForRefresh(client);
         fs.writeFileSync(definition, 'z.disk() { : }\n');
         await client.edit(caller, { content: 'z.d' });
 
