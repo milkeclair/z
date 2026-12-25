@@ -190,5 +190,6 @@ function specialParameterEnd(text: string, start: number): number | null {
 
 function hashParameterEnd(text: string, start: number): number {
   const afterHash = start + 1;
+
   return readVariableName(text, afterHash) ?? readDecimal(text, afterHash) ?? afterHash;
 }

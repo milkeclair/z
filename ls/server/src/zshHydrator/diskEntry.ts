@@ -15,6 +15,7 @@ function unavailableFile(error: unknown): boolean {
 export function statRegularFile(filename: string): fs.Stats | null {
   try {
     const stat = fs.statSync(filename);
+
     return stat.isFile() ? stat : null;
   } catch (error) {
     if (unavailableFile(error)) {

@@ -37,6 +37,7 @@ export function startsWith(cursor: Cursor, value: string): boolean {
 
 function advanceOne(cursor: Cursor, char: string): Cursor {
   const nextChar = cursor.text[cursor.position.offset + 1] ?? '';
+
   return {
     text: cursor.text,
     position: advancePosition(cursor.position, { character: char, nextCharacter: nextChar }),

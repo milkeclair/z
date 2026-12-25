@@ -51,6 +51,7 @@ function refreshAnalysis(context: ServerContext, request: RefreshRequest): void 
     analysis: { ...current.analysis, snapshot, diagnosticSnapshot },
     scheduled: { ...current.scheduled, pending: null, analysisTimer: undefined },
   });
+
   if (current.client.supportsRefresh) {
     const timer = scheduleDiagnosticsRefresh({
       previousTimer: current.scheduled.refreshTimer,

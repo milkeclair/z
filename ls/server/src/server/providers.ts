@@ -39,6 +39,7 @@ function registerCompletion({ connection, documents, currentState }: LanguageFea
 
   connection.onCompletionResolve((result) => {
     const { snapshot, diagnosticSnapshot } = currentState();
+
     return zCompletionResolve(
       result,
       snapshot,

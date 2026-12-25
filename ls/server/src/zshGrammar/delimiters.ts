@@ -33,6 +33,7 @@ function readDelimiterStep(input: ScanInput, progress: Progress): DelimiterStep 
 
 function scanRegion(input: ScanInput, start: number, kind: DelimiterKind): number | null {
   const width = kind === 'arithmetic' || kind === 'condition' || kind === 'dollarSingle' ? 2 : 1;
+
   return loop<Progress, number | null>(
     { index: start + width, frames: pushStack(frameOf(kind)) },
     (progress) => readDelimiterStep(input, progress),

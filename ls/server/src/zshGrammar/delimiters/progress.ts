@@ -63,6 +63,7 @@ export function open(
 export function close(progress: ActiveProgress, width: number): Progress {
   const index = progress.index + width;
   const frames = progress.frames.next;
+
   return frames ? { index, frames } : { index, frames: null };
 }
 

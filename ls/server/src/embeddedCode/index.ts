@@ -45,6 +45,7 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
   }
 
   const child = program.document.parsed;
+
   return syntaxDiagnostics(child.analysis.diagnostics, {
     controls: collectIgnoreControls(child.analysis.ast.comments),
     mapRange: (range) => codeRange(program.embedding.positions.root, range),

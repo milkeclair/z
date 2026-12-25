@@ -32,6 +32,7 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
   };
   const bodyResult = context.parseNestedList(state, isFileEnd);
   const eof: EofNode = { kind: 'eof', range: bodyResult.nextState.source.eof.range };
+
   const allTokens = bodyResult.nextState.source.tokens;
   const fileRange = rangeFromTokens(allTokens, eof.range);
 

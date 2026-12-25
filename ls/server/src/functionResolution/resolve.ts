@@ -52,6 +52,7 @@ export function resolveFunction({
           candidate.location.uri === location.uri &&
           candidate.nameNode.range.start.offset <= current.offset,
       );
+
       return done(
         nearest ??
           candidates.find((candidate) => candidate.location.uri === location.uri) ??

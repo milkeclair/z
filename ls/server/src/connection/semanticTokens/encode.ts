@@ -36,6 +36,7 @@ function encodeSpan(
         ? again(end - 1)
         : done(end),
     );
+
     if (end > offset) {
       encodedTokens.push(
         start.line - encoded.lastLine,
@@ -45,6 +46,7 @@ function encodeSpan(
         0,
       );
     }
+
     const result =
       end > offset ? { lastLine: start.line, lastCharacter: start.character } : encoded;
 
@@ -56,6 +58,7 @@ function encodeSpan(
 
 export function encodeSpans(document: TextDocument, spans: readonly Span[]): readonly number[] {
   const content = document.getText();
+
   return produce<readonly number[]>([], (encodedTokens) => {
     const initial = { index: 0, encoded: { lastLine: 0, lastCharacter: 0 } };
 
