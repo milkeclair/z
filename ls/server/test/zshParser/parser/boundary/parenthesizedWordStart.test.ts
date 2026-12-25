@@ -8,13 +8,17 @@ describe('isParenthesizedWordStart', () => {
     test('対応する閉じ括弧のある範囲を認識する', () => {
       const { tokens } = Lexer.tokenize('(foo|bar)');
 
-      expect(isParenthesizedWordStart({ tokens, tokenText: createTokenTextIndex(tokens) }, 0)).toBe(true);
+      expect(isParenthesizedWordStart({ tokens, tokenText: createTokenTextIndex(tokens) }, 0)).toBe(
+        true,
+      );
     });
 
     test('閉じ括弧がない場合に単語と判定しない', () => {
       const { tokens } = Lexer.tokenize('(foo|bar');
 
-      expect(isParenthesizedWordStart({ tokens, tokenText: createTokenTextIndex(tokens) }, 0)).toBe(false);
+      expect(isParenthesizedWordStart({ tokens, tokenText: createTokenTextIndex(tokens) }, 0)).toBe(
+        false,
+      );
     });
   });
 });

@@ -9,7 +9,11 @@ import {
 import { protocolRange } from '../protocol/range';
 import { commandDispatch } from '../shellSemantics/commandDispatch';
 import { literalWord } from '../shellSemantics/literalWord';
-import type { FunctionDefinitionNode, SimpleCommandNode, SimpleCommandSyntax } from '../zshParser/ast';
+import type {
+  FunctionDefinitionNode,
+  SimpleCommandNode,
+  SimpleCommandSyntax,
+} from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
 import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
 import type { CallSource } from './callSource';

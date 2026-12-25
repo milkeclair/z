@@ -26,7 +26,13 @@ export function projectFileFunctions(
     const info = displayFunction(documentationOf(definition));
 
     for (const { name, word } of names) {
-      const target: FunctionTarget = { name, location, definition, nameNode: word, info };
+      const target: FunctionTarget = {
+        name,
+        location: { ...location, range: word.range },
+        definition,
+        nameNode: word,
+        info,
+      };
       const group = targets.get(name);
 
       if (group) {

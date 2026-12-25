@@ -1,6 +1,5 @@
 import { type DefinitionParams, Location } from 'vscode-languageserver/node';
 import { protocolRange } from '../protocol/range';
-import { targetRange } from '../refreshFunctions/target';
 import { cursorAt } from './ast/cursor';
 import { targetAtName } from './ast/functionContext';
 import type { LanguageFeatureRequest } from './type';
@@ -25,5 +24,5 @@ export function zDefinition({
   });
   const match = cursor && targetAtName(snapshot.targets, cursor);
 
-  return match ? Location.create(match.location.uri, protocolRange(targetRange(match))) : null;
+  return match ? Location.create(match.location.uri, protocolRange(match.location.range)) : null;
 }

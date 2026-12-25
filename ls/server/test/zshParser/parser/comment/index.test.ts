@@ -10,9 +10,15 @@ describe('mergeComments', () => {
       const previous = createCommentContext(tokens.filter((token) => token.value === '# middle'));
       const result = mergeComments(previous, [comments[2], comments[0], comments[1]]);
 
-      expect(result.comments.map((comment) => comment.text)).toEqual(['# first', '# middle', '# last']);
+      expect(result.comments.map((comment) => comment.text)).toEqual([
+        '# first',
+        '# middle',
+        '# last',
+      ]);
       expect(result.comments[1]).toBe(previous.comments[0]);
-      expect(result.byOffset.get(previous.comments[0].range.start.offset)).toBe(previous.comments[0]);
+      expect(result.byOffset.get(previous.comments[0].range.start.offset)).toBe(
+        previous.comments[0],
+      );
     });
 
     test('同じ位置の追加候補が複数あれば最後のノードを使う', () => {

@@ -28,7 +28,10 @@ function parameterInformation(arg: FunctionParameter): ParameterInformation {
   };
 }
 
-function signatureInformation(target: Pick<FunctionTarget, 'name' | 'info'>, index: number): SignatureInformation {
+function signatureInformation(
+  target: Pick<FunctionTarget, 'name' | 'info'>,
+  index: number,
+): SignatureInformation {
   const func = target.info;
 
   return {

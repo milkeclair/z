@@ -85,10 +85,7 @@ export function calledFunction({
   syntax,
   location,
 }: FunctionCall): FunctionTarget | null {
-  if (
-    !syntax.commandName ||
-    commandDispatch(syntax.precommandModifiers).mode !== 'default'
-  ) {
+  if (!syntax.commandName || commandDispatch(syntax.precommandModifiers).mode !== 'default') {
     return null;
   }
 
@@ -114,5 +111,9 @@ export function targetAtName(
     return null;
   }
 
-  return calledFunction({ projectTargets, syntax: command.syntax, location: lookupLocation(cursor) });
+  return calledFunction({
+    projectTargets,
+    syntax: command.syntax,
+    location: lookupLocation(cursor),
+  });
 }

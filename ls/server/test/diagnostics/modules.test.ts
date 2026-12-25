@@ -9,7 +9,13 @@ describe('moduleBuiltins', () => {
       const { syntax } = simpleCommandFromItem(parsed.ast.body.items[0]);
 
       expect(moduleBuiltins(syntax)).toEqual([
-        'syserror', 'sysopen', 'sysread', 'sysseek', 'syswrite', 'zsystem', 'zpty',
+        'syserror',
+        'sysopen',
+        'sysread',
+        'sysseek',
+        'syswrite',
+        'zsystem',
+        'zpty',
       ]);
     });
 

@@ -1,5 +1,5 @@
 import type { EmbeddedSource } from '../embeddedSource/embedding';
-import { type CodeSourceMap, createCodeSourceMap } from '../embeddedSource/sourceMap';
+import { type CodeSourceMap, codeRange, createCodeSourceMap } from '../embeddedSource/sourceMap';
 import { textLineStarts } from '../embeddedSource/textCoordinates';
 import type { FunctionScope } from '../functionResolution/scope';
 import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
@@ -30,7 +30,12 @@ function programTargets(
       key,
       targets.map((target) => ({
         ...target,
-        location: { ...target.location, displayPath: name, source },
+        location: {
+          ...target.location,
+          displayPath: name,
+          isEmbedded: true,
+          range: codeRange(source, target.nameNode.range),
+        },
       })),
     ]),
   );

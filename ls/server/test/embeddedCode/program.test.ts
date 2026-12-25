@@ -38,17 +38,26 @@ describe('createCodeProgram', () => {
     });
 
     test('コード内の関数を元文書の位置を持つローカル定義として扱う', () => {
-      const root = createZshFileHydration({
-        sourceFile: 'root.zsh',
-        file: 'root.zsh',
-        content: "run 'local_function() { : }'\n",
-      });
+      const content = "run 'local_function() { : }'\n";
+      const root = createZshFileHydration({ sourceFile: 'root.zsh', file: 'root.zsh', content });
       const program = createCodeProgram({ root, argument: argument(root) });
       const targets = program.scope.targets.get('local_function');
 
       expect(targets).toHaveLength(1);
-      expect(targets?.[0].location.displayPath).toBe(root.file);
-      expect(targets?.[0].location.source).toBe(program.embedding.positions.root);
+      const target = targets?.[0];
+
+      if (!target) {
+        throw new Error('コード内の関数が必要です');
+      }
+
+      expect(target.location.displayPath).toBe(root.file);
+      expect(target.location.isEmbedded).toBe(true);
+      expect(target.location.range).toEqual(
+        codeRange(program.embedding.positions.root, target.nameNode.range),
+      );
+      expect(
+        content.slice(target.location.range.start.offset, target.location.range.end.offset),
+      ).toBe('local_function');
     });
   });
 

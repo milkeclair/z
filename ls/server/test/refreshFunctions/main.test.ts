@@ -5,7 +5,6 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { targetRange } from '../../src/refreshFunctions/target';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -72,7 +71,7 @@ describe('refreshFunctionSnapshot', () => {
       expect(
         [...result.targets.values()]
           .flat()
-          .map((target) => [target.name, targetRange(target).start.line + 1]),
+          .map((target) => [target.name, target.location.range.start.line + 1]),
       ).toEqual([
         ['greet', 6],
         ['inner', 6],

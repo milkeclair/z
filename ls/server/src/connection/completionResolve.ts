@@ -1,7 +1,6 @@
 import { type CompletionItem, MarkupKind } from 'vscode-languageserver/node';
 import type { CodeProgram } from '../embeddedCode/program';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { targetRange } from '../refreshFunctions/target';
 import { functionMarkdown } from './functionDoc';
 import type { CompletionReference } from './type';
 
@@ -50,7 +49,7 @@ export function zCompletionResolve(
     : snapshot.targets.get(name)?.filter((target) => target.location.uri === uri);
 
   const target =
-    candidates?.find((candidate) => targetRange(candidate).start.offset === offset) ??
+    candidates?.find((candidate) => candidate.location.range.start.offset === offset) ??
     (local ? undefined : candidates?.[0]);
 
   if (!target) {
@@ -59,7 +58,7 @@ export function zCompletionResolve(
 
   return {
     ...result,
-    detail: `${target.location.displayPath}:${targetRange(target).start.line + 1}`,
+    detail: `${target.location.displayPath}:${target.location.range.start.line + 1}`,
     documentation: {
       kind: MarkupKind.Markdown,
       value: functionMarkdown(target.info.documentation, target.name, target.info.args),

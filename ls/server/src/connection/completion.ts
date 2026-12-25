@@ -8,7 +8,7 @@ import { candidateNames } from '../functionResolution/names';
 import { resolveFunction } from '../functionResolution/resolve';
 import type { LookupLocation } from '../functionResolution/scope';
 import { protocolRange } from '../protocol/range';
-import { type FunctionTarget, type FunctionTargets, targetRange } from '../refreshFunctions/target';
+import { type FunctionTarget, type FunctionTargets } from '../refreshFunctions/target';
 import type { SourceRange } from '../zshParser/source/location';
 import { cursorAt } from './ast/cursor';
 import { lookupLocation } from './ast/lookupLocation';
@@ -56,7 +56,7 @@ function* completionTargets({
         name,
         target,
         isLocal: Boolean(
-          target.location.source || location.documentTargets?.get(name)?.includes(target),
+          target.location.isEmbedded || location.documentTargets?.get(name)?.includes(target),
         ),
       };
     }
@@ -74,7 +74,7 @@ function completionItem(
     data: {
       uri: target.location.uri,
       name,
-      offset: targetRange(target).start.offset,
+      offset: target.location.range.start.offset,
       ...(isLocal ? { local: true } : {}),
     } satisfies CompletionReference,
     textEdit: { range: protocolRange(edit.range), newText: edit.insert(commandInsertion(name)) },
