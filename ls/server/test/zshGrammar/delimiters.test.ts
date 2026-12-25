@@ -9,6 +9,18 @@ describe('delimitedEnd', () => {
       expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
     });
 
+    test('caseのpattern終端とsubshell終端を区別する', () => {
+      const text = '(case x in a) print ok;; esac) tail';
+
+      expect(delimitedEnd(text, 0, 'paren')).toBe(text.indexOf(' tail'));
+    });
+
+    test('二重引用内の算術展開を読み終えて外側の引用を閉じる', () => {
+      const text = '"$((1+2))" tail';
+
+      expect(delimitedEnd(text, 0, 'double')).toBe(text.indexOf(' tail'));
+    });
+
     test('ヒアドキュメント本文にある閉じ括弧を読み飛ばす', () => {
       const text = '(cat <<EOF\n)\nEOF\n) tail';
 

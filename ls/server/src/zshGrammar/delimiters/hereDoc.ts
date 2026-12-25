@@ -1,0 +1,77 @@
+import { again, done, loop } from '../../util/loop';
+import { hereDocEnd } from '../hereDocument';
+import type { HereDocDelimiter } from '../hereDocumentTypes';
+import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
+import { replace } from './progress';
+
+function pendingHereDocEnd(
+  text: string,
+  start: number,
+  requests: readonly HereDocDelimiter[],
+): number | null {
+  return loop<
+    {
+      readonly index: number;
+      readonly offset: number;
+    },
+    number | null
+  >({ index: 0, offset: start }, (state) => {
+    const request = requests[state.index];
+
+    if (!request) {
+      return done(state.offset);
+    }
+
+    const ending = hereDocEnd(text, state.offset, request);
+
+    return ending ? again({ index: state.index + 1, offset: ending.end }) : done(null);
+  });
+}
+
+export function readHereDocument(input: ScanInput, progress: ActiveProgress): DelimiterStep | null {
+  const { text, readHeader } = input;
+  const { index } = progress;
+  const frame = progress.frames.value;
+  const char = text[index];
+
+  if (!('shell' in frame)) {
+    return null;
+  }
+
+  if (readHeader && text.startsWith('<<', index) && !text.startsWith('<<<', index)) {
+    const header = readHeader(index);
+
+    if (header) {
+      const request = {
+        delimiter: header.delimiter,
+        quoted: header.quoted,
+        stripTabs: header.stripTabs,
+      };
+
+      return again(
+        replace(progress, {
+          frame: {
+            ...frame,
+            shell: { ...frame.shell, hereDocs: [...frame.shell.hereDocs, request] },
+          },
+          index: header.end,
+        }),
+      );
+    }
+  }
+
+  if (char === '\n' && frame.shell.hereDocs.length) {
+    const ending = pendingHereDocEnd(text, index + 1, frame.shell.hereDocs);
+
+    return ending === null
+      ? done(null)
+      : again(
+          replace(progress, {
+            frame: { ...frame, shell: { ...frame.shell, hereDocs: [], atCommandStart: true } },
+            index: ending,
+          }),
+        );
+  }
+
+  return null;
+}
