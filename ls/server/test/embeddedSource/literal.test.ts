@@ -73,6 +73,35 @@ describe('decodeLiteral', () => {
       expect(result?.spans).toHaveLength(text.length);
     });
 
+    test('UTF-8の4バイト文字は2つのUTF-16単位に同じ元範囲を対応付ける', () => {
+      const raw = String.raw`$'\xf0\x9f\x98\x80'`;
+      const result = decodeLiteral(word(raw).word);
+
+      expect(result?.text).toBe('😀');
+      expect(result?.spans).toEqual([
+        { start: 2, end: 18 },
+        { start: 2, end: 18 },
+      ]);
+    });
+
+    test('UTF-8の途中でバイト列が終わる値は解析を保留する', () => {
+      const raw = String.raw`$'\xe6\x97'`;
+
+      expect(decodeLiteral(word(raw).word)).toBeNull();
+    });
+
+    test('バイト列を普通の文字の前後で独立して復号する', () => {
+      const raw = String.raw`$'\xe6\x97\xa5x\xe6\x9c\xac'`;
+      const result = decodeLiteral(word(raw).word);
+
+      expect(result?.text).toBe('日x本');
+      expect(result?.spans).toEqual([
+        { start: 2, end: 14 },
+        { start: 14, end: 15 },
+        { start: 15, end: 27 },
+      ]);
+    });
+
     test('引用外の行継続を取り除く', () => {
       const raw = 'pri\\\nnt';
       const text = 'print';
