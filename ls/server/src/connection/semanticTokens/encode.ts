@@ -4,6 +4,8 @@ import { again, done, loop } from '../../util/loop';
 import { produce } from '../../util/produce';
 import { MAX_HIGHLIGHT_SPANS, type Span } from './types';
 
+const SEMANTIC_TOKEN_WIDTH = 5;
+
 type Encoded = {
   readonly lastLine: number;
   readonly lastCharacter: number;
@@ -22,8 +24,8 @@ function encodeSpan(
       readonly encoded: Encoded;
     },
     Encoded
-  >({ offset: span.start, encoded: initial }, (state) => {
-    const { offset, encoded } = state;
+  >({ offset: span.start, encoded: initial }, (spanProgress) => {
+    const { offset, encoded } = spanProgress;
 
     if (offset >= span.end) {
       return done(encoded);
@@ -50,7 +52,9 @@ function encodeSpan(
     const result =
       end > offset ? { lastLine: start.line, lastCharacter: start.character } : encoded;
 
-    return encodedTokens.length >= MAX_HIGHLIGHT_SPANS * 5 || next <= offset || next >= span.end
+    return encodedTokens.length >= MAX_HIGHLIGHT_SPANS * SEMANTIC_TOKEN_WIDTH ||
+      next <= offset ||
+      next >= span.end
       ? done(result)
       : again({ offset: next, encoded: result });
   });
@@ -62,16 +66,16 @@ export function encodeSpans(document: TextDocument, spans: readonly Span[]): rea
   return produce<readonly number[]>([], (encodedTokens) => {
     const initial = { index: 0, encoded: { lastLine: 0, lastCharacter: 0 } };
 
-    loop<typeof initial, void>(initial, (state) => {
-      const span = spans[state.index];
+    loop<typeof initial, void>(initial, (encodingProgress) => {
+      const span = spans[encodingProgress.index];
 
-      if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * 5) {
+      if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * SEMANTIC_TOKEN_WIDTH) {
         return done(undefined);
       }
 
       return again({
-        index: state.index + 1,
-        encoded: encodeSpan(document, content, span, state.encoded, encodedTokens),
+        index: encodingProgress.index + 1,
+        encoded: encodeSpan(document, content, span, encodingProgress.encoded, encodedTokens),
       });
     });
   });
