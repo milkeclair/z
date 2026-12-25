@@ -33,34 +33,43 @@ function codeArgument(body: FileBody, canBeUnclosed = false) {
   return { word, literal: literalValue(decoded, codePrefix.length) };
 }
 
+/** 検査対象のコードを、次の引用されたrunコード引数へ埋め込む。 */
+function wrapCode(text: string): string {
+  const quoted = `'${text.split("'").join("'\\''")}'`;
+
+  return `run code=${quoted}`;
+}
+
+type Layer = {
+  readonly file: ReturnType<typeof createZshFileHydration>;
+  readonly source: ReturnType<typeof createCodeSourceMap> | undefined;
+};
+
+function decodeLayer(previous: Layer): Layer {
+  const { word, literal } = codeArgument(previous.file.analysis.ast.body);
+
+  return {
+    source: createCodeSourceMap({ word, literal, parent: previous.source }),
+    file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: literal.text }),
+  };
+}
+
+function physicalSlices(content: string, ranges: ReturnType<typeof codeRanges>): string[] {
+  return ranges.map(({ start, end }) => content.slice(start.offset, end.offset));
+}
+
 describe('createCodeSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {
     test('複数段の引用を平坦なmapへ合成する', () => {
-      const quote = (value: string) => `'${value.split("'").join("'\\''")}'`;
       const layers = 4;
-      const text = numberRange({ start: 0, end: layers }).reduce(
-        (text) => `run code=${quote(text)}`,
-        'missing-command',
-      );
+      const text = numberRange({ start: 0, end: layers }).reduce(wrapCode, 'missing-command');
       const physical = `print 😀;\r\n${text}\r\n`;
-
-      type Layer = {
-        readonly file: ReturnType<typeof createZshFileHydration>;
-        readonly source: ReturnType<typeof createCodeSourceMap> | undefined;
-      };
 
       const initial: Layer = {
         file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: physical }),
         source: undefined,
       };
-      const { file, source } = numberRange({ start: 0, end: layers }).reduce<Layer>((previous) => {
-        const { word, literal } = codeArgument(previous.file.analysis.ast.body);
-
-        return {
-          source: createCodeSourceMap({ word, literal, parent: previous.source }),
-          file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: literal.text }),
-        };
-      }, initial);
+      const { file, source } = numberRange({ start: 0, end: layers }).reduce(decodeLayer, initial);
 
       if (!source) {
         throw new Error('source map expected');
@@ -91,11 +100,7 @@ describe('codeRanges', () => {
       };
       const ranges = codeRanges({ source, range });
 
-      expect(ranges.map((range) => content.slice(range.start.offset, range.end.offset))).toEqual([
-        'gr',
-        'e',
-        'et',
-      ]);
+      expect(physicalSlices(content, ranges)).toEqual(['gr', 'e', 'et']);
       expect(codeRanges({ source, range, maxRanges: 2 })).toHaveLength(2);
       const first = codeRanges({ source, range, maxRanges: 1 });
 
@@ -107,17 +112,15 @@ describe('codeRanges', () => {
       const content = String.raw`run code=$'\U0001f600'`;
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
       const source = createCodeSourceMap(codeArgument(file.analysis.ast.body));
-      const original = source.spans.map((span) => ({ ...span }));
+      const original = structuredClone(source.spans);
       const range = {
         start: { offset: 0, line: 0, character: 0 },
         end: { offset: 2, line: 0, character: 2 },
       };
 
-      expect(
-        codeRanges({ source, range }).map(({ start, end }) =>
-          content.slice(start.offset, end.offset),
-        ),
-      ).toEqual([String.raw`\U0001f600`]);
+      expect(physicalSlices(content, codeRanges({ source, range }))).toEqual([
+        String.raw`\U0001f600`,
+      ]);
       expect(source.spans).toEqual(original);
     });
   });
