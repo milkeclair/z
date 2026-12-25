@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { parseFunctionDocumentation } from '../../../src/zshHydrator/documentation';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
+import { parseSource } from '../../support/parseSource';
 
 function document(source: string) {
-  const { tokens } = Lexer.tokenize(source);
-  const block = findAll(Parser.parse(tokens).ast, 'functionDefinition')[0].leadingDoc;
+  const block = findAll(parseSource(source).ast, 'functionDefinition')[0].leadingDoc;
 
   if (!block) {
     throw new Error('documentation block required');

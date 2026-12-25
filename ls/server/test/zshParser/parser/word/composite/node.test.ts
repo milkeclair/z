@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { findAll } from '../../../../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../../../../src/zshParser/lexer';
-import { Parser } from '../../../../../src/zshParser/parser';
 import { compositeWord } from '../../../../../src/zshParser/parser/word/composite/node';
+import { parseSource } from '../../../../support/parseSource';
 
 describe('compositeWord', () => {
   describe('置換を含む単語の構文を組み立てる場合', () => {
@@ -19,8 +19,7 @@ describe('compositeWord', () => {
     });
 
     test('Parserの単語解析で置換の本体を構築する', () => {
-      const { tokens } = Lexer.tokenize('print =(print first)=(print second)');
-      const result = Parser.parse(tokens);
+      const result = parseSource('print =(print first)=(print second)');
       const substitutions = findAll(result.ast, 'processSubstitution');
 
       expect(result.diagnostics).toEqual([]);
