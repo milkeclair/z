@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -38,13 +37,17 @@ const definitions = [
   '',
 ].join('\n');
 
-function createLanguageFeatureRequest(
+function prepareEmbeddedRequest(
   source: string,
-  outside = false,
-  extraDefinitions: readonly string[] = [],
+  {
+    location = 'project',
+    extraDefinitions = [],
+  }: {
+    readonly location?: 'project' | 'outside';
+    readonly extraDefinitions?: readonly string[];
+  } = {},
 ) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-code-provider-'));
-  temporaryDirectories.track(root);
+  const root = temporaryDirectories.create('z-code-provider-');
   const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
   fs.writeFileSync(path.join(root, 'definition.zsh'), definitions + extraDefinitions.join('\n'));
   const offset = source.indexOf('¦');
@@ -53,9 +56,10 @@ function createLanguageFeatureRequest(
     throw new Error('cursor required');
   }
 
-  const sourceFile = outside
-    ? path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`)
-    : path.join(root, 'caller.zsh');
+  const sourceFile =
+    location === 'outside'
+      ? path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`)
+      : path.join(root, 'caller.zsh');
   const document = TextDocument.create(
     pathToFileURL(sourceFile).href,
     'shellscript',
@@ -72,14 +76,10 @@ function createLanguageFeatureRequest(
   const params = { textDocument: { uri: document.uri }, position: document.positionAt(offset) };
 
   return {
+    request: { snapshot, programs, params, documents, showPrivateFunctions: true },
     document,
-    snapshot,
-    programs,
-    programsFor,
     definitionUri,
-    params,
-    documents,
-    showPrivateFunctions: true,
+    programsFor,
   };
 }
 
@@ -92,7 +92,7 @@ describe('zCompletion', () => {
     test('単引用のコード内を元文書へ補完する', () => {
       const source = "run_code code='gr¦'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -101,13 +101,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -116,7 +115,7 @@ describe('zCompletion', () => {
     test('二重引用のコード内を元文書へ補完する', () => {
       const source = 'run_code code="gr¦"';
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -125,13 +124,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -140,7 +138,7 @@ describe('zCompletion', () => {
     test('ANSI引用のコード内を元文書へ補完する', () => {
       const source = "run_code code=$'gr¦'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -149,13 +147,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -164,7 +161,7 @@ describe('zCompletion', () => {
     test('閉じていない単引用のコード内を補完する', () => {
       const source = "run_code code='gr¦";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -173,13 +170,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -188,7 +184,7 @@ describe('zCompletion', () => {
     test('閉じていない二重引用のコード内を補完する', () => {
       const source = 'run_code code="gr¦';
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -197,13 +193,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -212,7 +207,7 @@ describe('zCompletion', () => {
     test('閉じていないANSI引用のコード内を補完する', () => {
       const source = "run_code code=$'gr¦";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -221,13 +216,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -236,7 +230,7 @@ describe('zCompletion', () => {
     test('引数全体を引用したコード内を補完する', () => {
       const source = "run_code 'code=gr¦'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -245,13 +239,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -260,7 +253,7 @@ describe('zCompletion', () => {
     test('入れ子のコード引数内を補完する', () => {
       const source = 'run_code code="run_code code=\'gr¦\'"';
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -269,13 +262,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -284,7 +276,7 @@ describe('zCompletion', () => {
     test('日本語と絵文字を含む複数行のコード内を補完する', () => {
       const source = "print 日本😀; run_code code='print value\ngr¦'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request, document, programsFor } = prepareEmbeddedRequest(source);
       const item = completionByLabel(zCompletion(request), 'greet');
 
       expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
@@ -293,13 +285,12 @@ describe('zCompletion', () => {
         throw new Error('edit expected');
       }
 
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
+      const start = document.offsetAt(item.textEdit.range.start);
+      const end = document.offsetAt(item.textEdit.range.end);
 
-      expect(request.document.getText().slice(start, end)).toBe('gr');
+      expect(document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -308,7 +299,7 @@ describe('zCompletion', () => {
     test('空のコード文字列から候補を返す', () => {
       const source = "run_code code='¦'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
@@ -318,7 +309,7 @@ describe('zCompletion', () => {
     test('引用符を入力した直後から候補を返す', () => {
       const source = "run_code code='¦";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
@@ -326,7 +317,7 @@ describe('zCompletion', () => {
     });
 
     test('コード内のhover・署名・定義を通常の関数へ接続する', () => {
-      const request = createLanguageFeatureRequest("run_code code='gr¦eet value'");
+      const { request, definitionUri } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
 
       const hover = zHover(request);
 
@@ -335,8 +326,8 @@ describe('zCompletion', () => {
       });
       const definition = zDefinition(request);
 
-      expect(definition?.uri).toBe(request.definitionUri);
-      const request2 = createLanguageFeatureRequest("run_code code='greet ¦'");
+      expect(definition?.uri).toBe(definitionUri);
+      const { request: request2 } = prepareEmbeddedRequest("run_code code='greet ¦'");
 
       const signature = zSignatureHelp(request2);
 
@@ -348,7 +339,7 @@ describe('zCompletion', () => {
 
     test('内側の定義を補完・解決し、元の文字列位置へ定義ジャンプする', () => {
       const source = "run_code code='inner() { : }; in¦ner'";
-      const request = createLanguageFeatureRequest(source);
+      const { request, document } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
@@ -356,10 +347,12 @@ describe('zCompletion', () => {
       const definition = zDefinition(request);
 
       expect(definition).toMatchObject({
-        uri: request.document.uri,
+        uri: document.uri,
         range: { start: { line: 0, character: source.indexOf('inner') } },
       });
-      const request2 = createLanguageFeatureRequest(`${source.replace('in¦ner', 'inner')}\nin¦ner`);
+      const { request: request2 } = prepareEmbeddedRequest(
+        `${source.replace('in¦ner', 'inner')}\nin¦ner`,
+      );
 
       const definition2 = zDefinition(request2);
 
@@ -374,14 +367,14 @@ describe('zCompletion', () => {
         "run_code code='hel'lo¦",
         'run_code code=hello¦',
       ]) {
-        const request = createLanguageFeatureRequest(source);
+        const { request, document } = prepareEmbeddedRequest(source);
         const item = completionByLabel(zCompletion(request), 'hello world');
 
         if (!item?.textEdit || !('range' in item.textEdit)) {
           throw new Error('edit expected');
         }
 
-        const edited = TextDocument.applyEdits(request.document, [item.textEdit]);
+        const edited = TextDocument.applyEdits(document, [item.textEdit]);
         const outer = hydrateZshFile({ sourceFile: 'x', file: 'x', content: edited });
 
         expect(outer.analysis.diagnostics.lexer).toEqual([]);
@@ -410,7 +403,7 @@ describe('zCompletion', () => {
     test('通常の文字列ではコード補完を行わない', () => {
       const source = "print 'gr¦'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
@@ -420,7 +413,7 @@ describe('zCompletion', () => {
     test('許可値の途中ではコード補完を行わない', () => {
       const source = "run_code code='no¦op'";
 
-      const request = createLanguageFeatureRequest(source);
+      const { request } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
@@ -430,7 +423,7 @@ describe('zCompletion', () => {
     test('変数展開の途中ではコード補完を行わない', () => {
       const source = 'run_code code="$gr¦"';
 
-      const request = createLanguageFeatureRequest(source);
+      const { request } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
@@ -438,7 +431,7 @@ describe('zCompletion', () => {
     });
 
     test('編集中の要求で同じ埋め込みASTを再利用する', () => {
-      const request = createLanguageFeatureRequest("run_code code='gr¦eet value'");
+      const { request } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
       const spy = vi.spyOn(Lexer, 'tokenize');
 
       for (const _attempt of numberRange({ start: 0, end: 5 })) {
@@ -454,9 +447,9 @@ describe('zCompletion', () => {
 
   describe('内側と外側のコードを保持する場合', () => {
     test('workspace外の文書にある定義を、そのコード内だけで解決する', () => {
-      const request = createLanguageFeatureRequest(
+      const { request, document, programsFor } = prepareEmbeddedRequest(
         "outside_only() { : }; run_code code='out¦side_only'",
-        true,
+        { location: 'outside' },
       );
 
       expect(request.snapshot.targets.has('outside_only')).toBe(false);
@@ -465,15 +458,14 @@ describe('zCompletion', () => {
       expect(item).toBeDefined();
       const definition = zDefinition(request);
 
-      expect(definition?.uri).toBe(request.document.uri);
+      expect(definition?.uri).toBe(document.uri);
 
       if (!item) {
         throw new Error('outside completion required');
       }
 
       expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
-          .documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toBeDefined();
     });
 
@@ -482,10 +474,9 @@ describe('zCompletion', () => {
 
       for (const name of names) {
         const extra = [`function ${commandInsertion(name)} { : }\n`];
-        const request = createLanguageFeatureRequest(
+        const { request, document } = prepareEmbeddedRequest(
           'run_code code="run_code code=\'¦\'"',
-          false,
-          extra,
+          { extraDefinitions: extra },
         );
         const item = completionByLabel(zCompletion(request), name);
 
@@ -493,7 +484,7 @@ describe('zCompletion', () => {
           throw new Error(`edit expected: ${name}`);
         }
 
-        const initial = TextDocument.applyEdits(request.document, [item.textEdit]);
+        const initial = TextDocument.applyEdits(document, [item.textEdit]);
         const text = numberRange({ start: 0, end: 2 }).reduce((previous) => {
           const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content: previous });
 
@@ -519,12 +510,12 @@ describe('zCompletion', () => {
     });
 
     test('物理的に複数行になる補完編集やカーソルを含まない範囲を返さない', () => {
-      const request = createLanguageFeatureRequest(`run_code code="gr\\\nee¦t"`);
+      const { request } = prepareEmbeddedRequest(`run_code code="gr\\\nee¦t"`);
 
       const completion = zCompletion(request);
 
       expect(completion).toEqual([]);
-      const request2 = createLanguageFeatureRequest("run_code code='gr''¦'");
+      const { request: request2 } = prepareEmbeddedRequest("run_code code='gr''¦'");
 
       const completion2 = zCompletion(request2);
 
