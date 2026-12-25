@@ -7,7 +7,7 @@ function pathAt(source: string) {
   const offset = source.indexOf('¦');
   const content = source.replace('¦', '');
   const file = createZshFileHydration({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
-  const location = locate(file.query, offset);
+  const location = locate(file.indexes.query, offset);
 
   return location?.kind === 'syntax' ? location.path : [];
 }

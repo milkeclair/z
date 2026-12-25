@@ -17,9 +17,11 @@ describe('createDefinitionResolver', () => {
         scopes: [],
       });
 
-      expect(resolve('alpha', 0)).toBe(file.definitions[0]);
-      expect(resolve('beta', 0)).toBe(file.definitions[0]);
-      expect(resolve('alpha', file.definitions[1].range.start.offset)).toBe(file.definitions[1]);
+      expect(resolve('alpha', 0)).toBe(file.indexes.definitions[0]);
+      expect(resolve('beta', 0)).toBe(file.indexes.definitions[0]);
+      expect(resolve('alpha', file.indexes.definitions[1].range.start.offset)).toBe(
+        file.indexes.definitions[1],
+      );
       expect(resolve('missing', 0)).toBeUndefined();
     });
   });
@@ -46,8 +48,8 @@ describe('createDefinitionResolver', () => {
         scopes: [],
       });
 
-      expect(resolve('alpha', 0)).toBe(document.definitions[0]);
-      expect(resolve('beta', 0)).toBe(registered.definitions[1]);
+      expect(resolve('alpha', 0)).toBe(document.indexes.definitions[0]);
+      expect(resolve('beta', 0)).toBe(registered.indexes.definitions[1]);
     });
   });
 
@@ -77,8 +79,8 @@ describe('createDefinitionResolver', () => {
         scopes: [{ file: parent, offset: 0 }],
       });
 
-      expect(resolve('alpha', 0)).toBe(parent.definitions[0]);
-      expect(resolve('beta', 0)).toBe(project.definitions[1]);
+      expect(resolve('alpha', 0)).toBe(parent.indexes.definitions[0]);
+      expect(resolve('beta', 0)).toBe(project.indexes.definitions[1]);
     });
   });
 });

@@ -13,7 +13,7 @@ describe('projectFileFunctions', () => {
       const targets = projectFileFunctions(hydration);
 
       expect([...targets.keys()]).toEqual(['first', 'second']);
-      expect(targets.get('first')?.[0].definition).toBe(hydration.definitions[0]);
+      expect(targets.get('first')?.[0].definition).toBe(hydration.indexes.definitions[0]);
       expect(targets.get('first')?.[0].info).toBe(targets.get('second')?.[0].info);
       expect(targets.get('second')?.[0].info.args).toMatchObject([
         { kind: 'positional', position: 1, description: 'first' },
@@ -31,8 +31,8 @@ describe('projectFileFunctions', () => {
 
       expect([...targets.keys()]).toEqual(['first', 'second']);
       expect(targets.get('first')?.map(({ definition }) => definition)).toEqual([
-        hydration.definitions[0],
-        hydration.definitions[2],
+        hydration.indexes.definitions[0],
+        hydration.indexes.definitions[2],
       ]);
     });
 
@@ -43,7 +43,7 @@ describe('projectFileFunctions', () => {
         content: 'function $dynamic () { : }\n',
       });
 
-      expect(hydration.definitions).toHaveLength(1);
+      expect(hydration.indexes.definitions).toHaveLength(1);
       expect(projectFileFunctions(hydration).size).toBe(0);
     });
   });

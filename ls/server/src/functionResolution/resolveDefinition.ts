@@ -19,7 +19,7 @@ function localDefinitions(
     return new Map();
   }
 
-  const named = file.definitions.flatMap((definition) =>
+  const named = file.indexes.definitions.flatMap((definition) =>
     definition.syntax.header.names.flatMap((word) => {
       const name = literalWord(word);
 

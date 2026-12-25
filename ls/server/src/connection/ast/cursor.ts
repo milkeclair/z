@@ -50,7 +50,7 @@ function previousSyntaxToken({ tokens, content, offset }: TokenInput): TokenSele
   );
 }
 
-type SyntaxInput = TokenInput & { readonly query: ZshFileHydration['query'] };
+type SyntaxInput = TokenInput & { readonly query: ZshFileHydration['indexes']['query'] };
 
 function syntaxAt({
   query,
@@ -106,7 +106,7 @@ export function cursorAt(request: CursorRequest): Cursor | null {
 
   const { content, ...context } = source;
   const syntax = syntaxAt({
-    query: context.file.query,
+    query: context.file.indexes.query,
     tokens: context.file.analysis.tokens,
     content,
     offset: context.offset,

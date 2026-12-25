@@ -7,12 +7,12 @@ import type { FunctionTarget, FunctionTargets } from './target';
 
 /** 情報を付加した1ファイルから、静的な関数名と表示用の情報を持つ定義への参照を取り出す。 */
 export function projectFileFunctions(
-  file: Pick<ZshFileHydration, 'sourceFile' | 'file' | 'definitions'>,
+  file: Pick<ZshFileHydration, 'sourceFile' | 'file' | 'indexes'>,
 ): FunctionTargets {
   const location = { uri: pathToFileURL(file.sourceFile).href, displayPath: file.file };
   const targets = new Map<string, FunctionTarget[]>();
 
-  for (const definition of file.definitions) {
+  for (const definition of file.indexes.definitions) {
     const names = definition.syntax.header.names.flatMap((word) => {
       const name = literalWord(word);
 

@@ -25,7 +25,7 @@ describe('argumentDiagnostics', () => {
           words: command.syntax.arguments,
           range: command.syntax.commandName?.range ?? command.range,
         },
-        parameters: documentedParameters(file.definitions[0]),
+        parameters: documentedParameters(file.indexes.definitions[0]),
         context: {
           declarations: emptyDeclarations(),
           environment: emptyShellEnvironment(),

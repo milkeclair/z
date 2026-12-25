@@ -11,18 +11,20 @@ describe('createZshFileHydration', () => {
       const source = 'function -T first second () { : }\n';
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
 
-      expect(result.definitions).toHaveLength(1);
-      expect(result.definitions[0].syntax.header.names).toMatchObject([
+      expect(result.indexes.definitions).toHaveLength(1);
+      expect(result.indexes.definitions[0].syntax.header.names).toMatchObject([
         { raw: 'first' },
         { raw: 'second' },
       ]);
-      expect(result.definitions[0]).toBe(findAll(result.analysis.ast, 'functionDefinition')[0]);
+      expect(result.indexes.definitions[0]).toBe(
+        findAll(result.analysis.ast, 'functionDefinition')[0],
+      );
     });
 
     test('タブで区切った引数コメントを元の範囲とともに付加する', () => {
       const source = '#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n';
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const documentation = documentationOf(result.definitions[0]);
+      const documentation = documentationOf(result.indexes.definitions[0]);
 
       expect(result.analysis.diagnostics.documentation).toEqual([]);
       expect(documentation?.parameters).toMatchObject([
@@ -103,7 +105,7 @@ describe('createZshFileHydration', () => {
         'helper() { : }',
       ].join('\n');
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const documentation = documentationOf(result.definitions[0]);
+      const documentation = documentationOf(result.indexes.definitions[0]);
 
       expect(documentation?.parameters).toEqual([]);
       expect(documentation?.sections.reply).toBeNull();
@@ -149,12 +151,12 @@ describe('createZshFileHydration', () => {
       expect(result.analysis.diagnostics.documentation).toEqual([]);
       const definitions = findAll(result.analysis.ast, 'functionDefinition');
 
-      expect(result.definitions).toMatchObject([
+      expect(result.indexes.definitions).toMatchObject([
         { syntax: { header: { names: [{ raw: 'helper' }] } } },
         { syntax: { header: { names: [{ raw: 'other' }] } } },
       ]);
-      expect(result.definitions[0]).toBe(definitions[0]);
-      expect(result.definitions[1]).toBe(definitions[1]);
+      expect(result.indexes.definitions[0]).toBe(definitions[0]);
+      expect(result.indexes.definitions[1]).toBe(definitions[1]);
       const documentation = documentationOf(definitions[0]);
 
       expect(documentation?.parameters).toMatchObject([
@@ -192,7 +194,7 @@ describe('createZshFileHydration', () => {
       const first = definitions[0].leadingDoc?.comments[0];
 
       expect(first).toBe(comments[0]);
-      const location = locate(result.query, comments[0].range.start.offset + 2);
+      const location = locate(result.indexes.query, comments[0].range.start.offset + 2);
 
       expect(location).toMatchObject({ kind: 'comment', target: definitions[0] });
     });

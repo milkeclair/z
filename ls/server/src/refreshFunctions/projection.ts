@@ -16,7 +16,7 @@ export function projectFunctions(
 ): FunctionProjection {
   const definitionFiles = Iterator.from(files)
     .filter((file) =>
-      file.definitions.some((definition) => definition.syntax.header.names.length > 0),
+      file.indexes.definitions.some((definition) => definition.syntax.header.names.length > 0),
     )
     .toArray();
   const previousFiles = previous.fileProjections.keys();

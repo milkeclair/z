@@ -26,8 +26,10 @@ export type ZshFileHydration = {
   readonly sourceFile: string;
   readonly file: string;
   readonly analysis: HydratedAnalysis;
-  readonly definitions: readonly FunctionDefinitionNode[];
-  readonly query: QueryContext;
+  readonly indexes: {
+    readonly definitions: readonly FunctionDefinitionNode[];
+    readonly query: QueryContext;
+  };
 };
 
 export function createZshFileHydration({
@@ -64,7 +66,6 @@ export function createZshFileHydration({
         documentation: definitions.flatMap((node) => documentationOf(node)?.diagnostics ?? []),
       },
     },
-    query: createQueryContext(ast, definitions),
-    definitions,
+    indexes: { definitions, query: createQueryContext(ast, definitions) },
   };
 }

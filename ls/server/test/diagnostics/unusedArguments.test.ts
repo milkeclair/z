@@ -8,7 +8,7 @@ function documentedFunction() {
   const content = '# $1: first\n# $option: named\n# $@: rest\nowner() { : }\n';
   const file = createZshFileHydration({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
 
-  return file.definitions[0];
+  return file.indexes.definitions[0];
 }
 
 describe('unusedArguments', () => {

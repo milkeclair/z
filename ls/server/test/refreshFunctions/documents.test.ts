@@ -40,7 +40,7 @@ describe('documentSnapshots', () => {
 
       expect(snapshot?.kind).toBe('local');
       expect(snapshot?.file).not.toBe(hydrator.files.get('sample.zsh'));
-      expect(snapshot?.file.definitions[0].syntax.header.names[0].raw).toBe('buffer');
+      expect(snapshot?.file.indexes.definitions[0].syntax.header.names[0].raw).toBe('buffer');
     });
     test('プロジェクト外文書の解釈設定が変わった場合は再解析する', () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-document-options-'));

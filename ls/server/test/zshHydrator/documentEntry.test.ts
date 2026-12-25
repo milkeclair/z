@@ -22,8 +22,8 @@ describe('hydrateOpenDocument', () => {
       });
 
       expect(next).not.toBe(previous);
-      expect(next.definitions[0].syntax.header.names[0].raw).toBe('second');
-      expect(previous.definitions[0].syntax.header.names[0].raw).toBe('first');
+      expect(next.indexes.definitions[0].syntax.header.names[0].raw).toBe('second');
+      expect(previous.indexes.definitions[0].syntax.header.names[0].raw).toBe('first');
     });
   });
 });

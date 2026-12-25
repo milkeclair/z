@@ -11,8 +11,8 @@ function aliasAt(body: string) {
     sourceFile: 'fixture.zsh',
     content: source.replace('¦', ''),
   });
-  const definition = file.definitions[0];
-  const location = locate(file.query, offset);
+  const definition = file.indexes.definitions[0];
+  const location = locate(file.indexes.query, offset);
 
   const parameters =
     documentationOf(definition)?.parameters.map(({ parameter }) => parameter) ?? [];

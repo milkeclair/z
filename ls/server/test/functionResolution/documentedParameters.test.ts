@@ -11,7 +11,7 @@ describe('documentedParameters', () => {
         content: '# $option: named\n# $2: second\n# $1: first\nhelper() { : }',
       });
 
-      expect(documentedParameters(file.definitions[0])).toMatchObject([
+      expect(documentedParameters(file.indexes.definitions[0])).toMatchObject([
         { kind: 'named', name: 'option' },
         { kind: 'positional', position: 2 },
         { kind: 'positional', position: 1 },

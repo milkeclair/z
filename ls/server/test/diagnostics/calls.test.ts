@@ -507,9 +507,9 @@ describe('analyzeCalls', () => {
 
       expect(result.targets.size).toBe(count);
       expect([...result.targets.keys()]).toEqual(commands.slice(1));
-      expect([...result.targets.values()].every((target) => target === file.definitions[0])).toBe(
-        true,
-      );
+      expect(
+        [...result.targets.values()].every((target) => target === file.indexes.definitions[0]),
+      ).toBe(true);
       expect(result.diagnostics).toHaveLength(count);
       expect(result.diagnostics.map((diagnostic) => diagnostic.range.start.line)).toEqual(
         commands.slice(1).map((command) => command.range.start.line),

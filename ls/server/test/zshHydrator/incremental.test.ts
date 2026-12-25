@@ -78,7 +78,9 @@ describe('refreshZshHydrator', () => {
 
       expect(stat).not.toHaveBeenCalled();
       expect(directories).not.toHaveBeenCalled();
-      expect(next.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe('edited');
+      expect(next.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+        'edited',
+      );
       expect(next.files.get('b.zsh')).toBe(previous.files.get('b.zsh'));
       expect(
         refreshZshHydrator({
@@ -111,10 +113,12 @@ describe('refreshZshHydrator', () => {
       expect(requestedPaths(read.mock.calls)).toEqual([path.join(root, 'a.zsh')]);
       expect(directories).not.toHaveBeenCalled();
       expect(next.files.get('b.zsh')).toBe(previous.files.get('b.zsh'));
-      expect(previous.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+      expect(previous.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
         'first',
       );
-      expect(next.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe('changed');
+      expect(next.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+        'changed',
+      );
       parity(next);
     });
 
@@ -174,9 +178,9 @@ describe('refreshZshHydrator', () => {
         changedPaths: [],
       });
 
-      expect(closed.files.get('file.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
-        'saved',
-      );
+      expect(
+        closed.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
+      ).toBe('saved');
       parity(closed);
     });
 
@@ -210,7 +214,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(
-        closed.files.get('file.zsh')?.definitions[0]?.syntax.header.names[0]?.raw,
+        closed.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
       ).toBeUndefined();
       parity(closed);
     });
@@ -247,7 +251,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect(
-        closed.files.get('file.zsh')?.definitions[0]?.syntax.header.names[0]?.raw,
+        closed.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
       ).toBeUndefined();
       parity(closed);
     });
@@ -366,9 +370,9 @@ describe('refreshZshHydrator', () => {
           changedPaths: ['file.zsh'],
         }),
       ).toThrow(denied);
-      expect(previous.files.get('file.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
-        'helper',
-      );
+      expect(
+        previous.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw,
+      ).toBe('helper');
     });
   });
 });
