@@ -16,15 +16,11 @@ import {
   HoverRequest,
   SignatureHelpRequest,
 } from 'vscode-languageserver/node';
-import {
-  createLspClient,
-  createProjectDirectory,
-  LspTestTimeout,
-  withRequestTimeout,
-} from './client';
-
+import { createLspClient } from './client';
 import { CompletionFixture } from './completionFixture';
 import { DiagnosticFixture } from './diagnosticFixture';
+import { createProjectDirectory } from './projectDirectory';
+import { LspTimeout } from './timeouts';
 
 type ConfigurationResponse = unknown[] | Promise<unknown[]>;
 
@@ -63,7 +59,7 @@ function configurationSource(
   };
 }
 
-describe('startServer', { timeout: LspTestTimeout }, () => {
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('プロジェクトと文書を同期する場合', () => {
     test('workspaceのない接続は設定変更で解析対象を切り替える', async () => {
       const first = createProjectDirectory();
@@ -241,7 +237,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           throw new Error('live completion required');
         }
 
-        const resolved = await withRequestTimeout(
+        const resolved = await LspTimeout.request(
           client.connection.sendRequest(CompletionResolveRequest.type, live),
         );
 
@@ -257,7 +253,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.edit(definitionUri, {
           content: '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
         });
-        const hovered = await withRequestTimeout(
+        const hovered = await LspTimeout.request(
           client.connection.sendRequest(HoverRequest.type, {
             textDocument: { uri: callerUri },
             position: { line: 0, character: 4 },
@@ -269,7 +265,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         });
 
         await client.edit(callerUri, { content: 'z.live ' });
-        const signature = await withRequestTimeout(
+        const signature = await LspTimeout.request(
           client.connection.sendRequest(SignatureHelpRequest.type, {
             textDocument: { uri: callerUri },
             position: { line: 0, character: 7 },
@@ -304,7 +300,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           { label: 'z.extra' },
           { label: 'z.saved' },
         ]);
-        const stale = await withRequestTimeout(
+        const stale = await LspTimeout.request(
           client.connection.sendRequest(CompletionResolveRequest.type, live),
         );
 
@@ -324,7 +320,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           { label: 'z.saved' },
           { label: 'z.watched' },
         ]);
-        const diagnostic = await withRequestTimeout(
+        const diagnostic = await LspTimeout.request(
           client.connection.sendRequest(DocumentDiagnosticRequest.type, {
             textDocument: { uri: callerUri },
           }),
@@ -359,13 +355,13 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           },
           newText: 'greet',
         });
-        const hovered = await withRequestTimeout(
+        const hovered = await LspTimeout.request(
           client.connection.sendRequest(HoverRequest.type, {
             textDocument: { uri },
             position: { line: 0, character: 2 },
           }),
         );
-        const resolved = await withRequestTimeout(
+        const resolved = await LspTimeout.request(
           client.connection.sendRequest(CompletionResolveRequest.type, items[0]),
         );
 
@@ -374,7 +370,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         });
         expect(hovered).toBeNull();
         await client.edit(uri, { content: 'greet\n# New docs\ngreet() { : }\n' });
-        const fullHover = await withRequestTimeout(
+        const fullHover = await LspTimeout.request(
           client.connection.sendRequest(HoverRequest.type, {
             textDocument: { uri },
             position: { line: 0, character: 2 },
@@ -419,7 +415,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
         await client.open(caller, 'greet "hello\nworld" ');
-        const signature = await withRequestTimeout(
+        const signature = await LspTimeout.request(
           client.connection.sendRequest(SignatureHelpRequest.type, {
             textDocument: { uri: caller },
             position: { line: 1, character: 7 },
@@ -437,7 +433,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
             },
           ],
         });
-        const location = await withRequestTimeout(
+        const location = await LspTimeout.request(
           client.connection.sendRequest(DefinitionRequest.type, {
             textDocument: { uri: caller },
             position: { line: 0, character: 2 },
@@ -462,7 +458,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           const character = text.indexOf('greet') + 2;
 
           expect(
-            await withRequestTimeout(
+            await LspTimeout.request(
               client.connection.sendRequest(DefinitionRequest.type, {
                 textDocument: { uri: caller },
                 position: { line: 0, character },
@@ -470,7 +466,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
             ),
           ).toBeNull();
           expect(
-            await withRequestTimeout(
+            await LspTimeout.request(
               client.connection.sendRequest(HoverRequest.type, {
                 textDocument: { uri: caller },
                 position: { line: 0, character },
@@ -482,7 +478,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.edit(caller, { content: 'print "$(greet x )"', version: 7 });
 
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(SignatureHelpRequest.type, {
               textDocument: { uri: caller },
               position: { line: 0, character: 17 },

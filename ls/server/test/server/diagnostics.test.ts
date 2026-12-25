@@ -9,16 +9,12 @@ import {
   SignatureHelpRequest,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import {
-  createLspClient,
-  createProjectDirectory,
-  LspTestTimeout,
-  withRequestTimeout,
-} from './client';
-
+import { createLspClient } from './client';
 import { DiagnosticFixture } from './diagnosticFixture';
+import { createProjectDirectory } from './projectDirectory';
+import { LspTimeout } from './timeouts';
 
-describe('startServer', { timeout: LspTestTimeout }, () => {
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('診断を取得する場合', () => {
     test('引用した名前付き引数の診断・署名・hoverを実サーバーで返す', async () => {
       const root = createProjectDirectory();
@@ -45,7 +41,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         const position = { line: 0, character: source.indexOf('expected') };
 
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(SignatureHelpRequest.type, {
               textDocument: { uri: caller },
               position,
@@ -53,7 +49,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           ),
         ).toMatchObject({ activeParameter: 1, signatures: [{ activeParameter: 1 }] });
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(HoverRequest.type, {
               textDocument: { uri: caller },
               position,
@@ -127,7 +123,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri: removedUri, type: FileChangeType.Created }],
         });
-        const workspace = await withRequestTimeout(
+        const workspace = await LspTimeout.request(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 
@@ -149,7 +145,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri: removedUri, type: FileChangeType.Deleted }],
         });
-        const deleted = await withRequestTimeout(
+        const deleted = await LspTimeout.request(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, {
             previousResultIds: [{ uri: removedUri, value: previous.resultId }],
           }),
@@ -186,7 +182,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.edit(declarationUri, { content: 'zmodload zsh/zpty\n' });
 
         expect(await request()).toMatchObject({ items: [] });
-        const workspace = await withRequestTimeout(
+        const workspace = await LspTimeout.request(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 

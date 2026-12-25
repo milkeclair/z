@@ -7,14 +7,11 @@ import {
   DidCloseTextDocumentNotification,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import {
-  createPeriodicLspClient,
-  createProjectDirectory,
-  LspTestTimeout,
-  withRequestTimeout,
-} from './client';
+import { createPeriodicClient } from './periodicClient';
+import { createProjectDirectory } from './projectDirectory';
+import { LspTimeout } from './timeouts';
 
-describe('startServer', { timeout: LspTestTimeout }, () => {
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('定期走査と監視通知を処理する場合', () => {
     test('定期走査で通知されなかったdiskの追加・変更・削除・renameと診断を同期する', async () => {
       const root = createProjectDirectory();
@@ -23,7 +20,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       const renamed = path.join(root, 'renamed.zsh');
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       fs.writeFileSync(first, 'z.original() { : }\n');
-      const { client, ticks } = createPeriodicLspClient(root);
+      const { client, ticks } = createPeriodicClient(root);
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: true });
@@ -46,7 +43,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
 
         await expect.poll(ticks).toBeGreaterThan(moved);
         expect(await client.items(caller)).toMatchObject([{ label: 'z.added' }]);
-        const workspace = await withRequestTimeout(
+        const workspace = await LspTimeout.request(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 
@@ -67,7 +64,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       const uri = pathToFileURL(filename).href;
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       fs.writeFileSync(filename, 'z.disk() { : }\n');
-      const { client, ticks } = createPeriodicLspClient(root);
+      const { client, ticks } = createPeriodicClient(root);
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: true });
@@ -95,7 +92,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       fs.writeFileSync(path.join(first, 'first.zsh'), 'z.first() { : }\n');
       fs.writeFileSync(path.join(second, 'second.zsh'), 'z.second() { : }\n');
       const caller = pathToFileURL(path.join(first, 'caller.zsh')).href;
-      const { client, ticks } = createPeriodicLspClient(first);
+      const { client, ticks } = createPeriodicClient(first);
 
       try {
         await client.initialize({

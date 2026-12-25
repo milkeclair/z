@@ -10,17 +10,13 @@ import {
   SemanticTokensRequest,
   SignatureHelpRequest,
 } from 'vscode-languageserver/node';
-import {
-  createLspClient,
-  createProjectDirectory,
-  LspTestTimeout,
-  withRequestTimeout,
-} from './client';
-
+import { createLspClient } from './client';
 import { CompletionFixture } from './completionFixture';
 import { DiagnosticFixture } from './diagnosticFixture';
+import { createProjectDirectory } from './projectDirectory';
+import { LspTimeout } from './timeouts';
 
-describe('startServer', { timeout: LspTestTimeout }, () => {
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('コード引数の編集支援を要求する場合', () => {
     test('code引数の診断を元の文字列へ返し、許可値と型アノテーションの編集を反映する', async () => {
       const root = createProjectDirectory();
@@ -105,12 +101,12 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         const position = { line: 0, character: argumentContent.indexOf('greet') + 2 };
 
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(HoverRequest.type, { textDocument: { uri }, position }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining('Greeting') } });
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(DefinitionRequest.type, {
               textDocument: { uri },
               position,
@@ -118,7 +114,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           ),
         ).toMatchObject({ uri: definitionUri });
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(SignatureHelpRequest.type, {
               textDocument: { uri },
               position: { line: 0, character: argumentContent.indexOf('value') + 1 },
@@ -126,14 +122,14 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           ),
         ).toMatchObject({ signatures: [{ label: 'greet $1' }], activeParameter: 0 });
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(HoverRequest.type, {
               textDocument: { uri },
               position: { line: 0, character: argumentContent.indexOf('code=') + 1 },
             }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining("[code | 'noop']") } });
-        const colors = await withRequestTimeout(
+        const colors = await LspTimeout.request(
           client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
         );
 
@@ -148,14 +144,14 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.edit(uri, { content: 'run_code code=noop\n' });
 
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
           ),
         ).toEqual({ data: [] });
         await client.edit(uri, { content: "print 'greet'\n" });
 
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
           ),
         ).toEqual({ data: [] });
@@ -163,7 +159,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         const localContent = "run_code code='inner() { : }; inner'\ninner\n";
         await client.edit(uri, { content: localContent });
         const innerPosition = { line: 0, character: localContent.lastIndexOf("inner'") + 2 };
-        const localItems = await withRequestTimeout(
+        const localItems = await LspTimeout.request(
           client.connection.sendRequest(CompletionRequest.type, {
             textDocument: { uri },
             position: innerPosition,
@@ -175,13 +171,13 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           throw new Error('inner completion required');
         }
 
-        const resolved = await withRequestTimeout(
+        const resolved = await LspTimeout.request(
           client.connection.sendRequest(CompletionResolveRequest.type, localItem),
         );
 
         expect(resolved.detail).not.toContain('#code:');
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(DefinitionRequest.type, {
               textDocument: { uri },
               position: innerPosition,
@@ -191,7 +187,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           uri,
           range: { start: { line: 0, character: localContent.indexOf('inner') } },
         });
-        const outside = await withRequestTimeout(
+        const outside = await LspTimeout.request(
           client.connection.sendRequest(CompletionRequest.type, {
             textDocument: { uri },
             position: { line: 1, character: 5 },

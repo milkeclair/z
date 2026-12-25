@@ -1,10 +1,11 @@
 import { expect } from 'vitest';
 import { DocumentDiagnosticRequest } from 'vscode-languageserver/node';
-import { type createLspClient, withRequestTimeout } from './client';
+import type { createLspClient } from './client';
+import { LspTimeout } from './timeouts';
 
 function request(connection: ReturnType<typeof createLspClient>['connection'], uri: string) {
   return () =>
-    withRequestTimeout(
+    LspTimeout.request(
       connection.sendRequest(DocumentDiagnosticRequest.type, { textDocument: { uri } }),
     );
 }
