@@ -76,3 +76,8 @@ export type AstNode =
   | DocBlockNode
   | UnknownNode
   | EofNode;
+
+/** 判別可能な構文ノードのkindから、対応する実際の構造を参照する。 */
+export type AstNodeByKind = {
+  readonly [Kind in AstNode['kind']]: Extract<AstNode, { readonly kind: Kind }>;
+};

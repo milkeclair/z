@@ -1,35 +1,19 @@
 import { pushStack, type Stack, stackValues } from '../../util/stack';
-import type { AstNode } from '../ast';
+import type { AstNode, AstNodeByKind } from '../ast';
 import { foldAst, type WalkOptions } from './fold';
-
-function hasKind<K extends AstNode['kind']>(
-  node: AstNode,
-  kind: K,
-): node is Extract<
-  AstNode,
-  {
-    readonly kind: K;
-  }
-> {
-  return node.kind === kind;
-}
+import { isNodeKind } from './kind';
 
 export function findAll<K extends AstNode['kind']>(
   root: AstNode,
   kind: K,
   options: WalkOptions = {},
-): readonly Extract<
-  AstNode,
-  {
-    readonly kind: K;
-  }
->[] {
-  type Node = Extract<AstNode, { readonly kind: K }>;
+): readonly AstNodeByKind[K][] {
+  type Node = AstNodeByKind[K];
 
   const nodes = foldAst<Stack<Node> | null>(
     root,
     null,
-    (previous, node) => ({ state: hasKind(node, kind) ? pushStack(node, previous) : previous }),
+    (previous, node) => ({ state: isNodeKind(node, kind) ? pushStack(node, previous) : previous }),
     options,
   );
 

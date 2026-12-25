@@ -1,5 +1,5 @@
-import type { AssignNode, AstNode, PipelineNode, RedirectNode } from '../ast';
-import type { ChildMapper, NodeByKind, NodeRebuilders } from './mapping';
+import type { AssignNode, AstNode, AstNodeByKind, PipelineNode, RedirectNode } from '../ast';
+import type { ChildMapper, NodeRebuilders } from './mapping';
 import { commandRebuilders } from './rebuildCommand';
 
 function rebuildPipeline(node: PipelineNode, mapChild: ChildMapper): PipelineNode {
@@ -97,9 +97,9 @@ const rebuilders: NodeRebuilders = {
   arithmeticExpansion: unchanged,
 };
 
-export function rebuildNode<Kind extends keyof NodeByKind>(
-  node: NodeByKind[Kind] & { readonly kind: Kind },
+export function rebuildNode<Kind extends keyof AstNodeByKind>(
+  node: AstNodeByKind[Kind] & { readonly kind: Kind },
   mapChild: ChildMapper,
-): NodeByKind[Kind] {
+): AstNodeByKind[Kind] {
   return rebuilders[node.kind](node, mapChild);
 }
