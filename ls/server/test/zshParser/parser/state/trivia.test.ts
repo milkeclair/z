@@ -6,11 +6,11 @@ import { parseStateFixture } from '../../../support/parseStateFixture';
 describe('trivia', () => {
   describe('構文の境界まで字句を進める場合', () => {
     test('コメントと改行を越える範囲を読み取り方ごとに区別する', () => {
-      const state = parseStateFixture(' \t# comment\n echo hi\n');
+      const initialParse = parseStateFixture(' \t# comment\n echo hi\n');
 
-      expect(currentToken(skipTrivia(state, 'inline')).kind).toBe('comment');
-      expect(currentToken(skipTrivia(state)).kind).toBe('newline');
-      expect(currentToken(skipTrivia(state, 'continuing'))).toMatchObject({
+      expect(currentToken(skipTrivia(initialParse, 'inline')).kind).toBe('comment');
+      expect(currentToken(skipTrivia(initialParse)).kind).toBe('newline');
+      expect(currentToken(skipTrivia(initialParse, 'continuing'))).toMatchObject({
         kind: 'word',
         value: 'echo',
       });

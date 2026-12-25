@@ -9,14 +9,14 @@ describe('createParseState', () => {
       const sourceFile = 'example.zsh';
       const tokens = Lexer.tokenize('print ok', { sourceFile }).tokens.slice(0, -1);
 
-      const state = createParseState(tokens);
+      const parseState = createParseState(tokens);
 
-      expect(state.source.sourceFile).toBe(sourceFile);
-      expect(state.source.tokens.slice(0, -1)).toEqual(tokens);
-      expect(state.source.eof.kind).toBe('eof');
-      expect(state.source.eof).toBe(state.source.tokens.at(-1));
-      expect(state.index).toBe(0);
-      expect(collectDiagnostics(state.observations.diagnostics)).toEqual([]);
+      expect(parseState.source.sourceFile).toBe(sourceFile);
+      expect(parseState.source.tokens.slice(0, -1)).toEqual(tokens);
+      expect(parseState.source.eof.kind).toBe('eof');
+      expect(parseState.source.eof).toBe(parseState.source.tokens.at(-1));
+      expect(parseState.index).toBe(0);
+      expect(collectDiagnostics(parseState.observations.diagnostics)).toEqual([]);
     });
   });
 });
