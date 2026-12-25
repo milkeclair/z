@@ -3,14 +3,10 @@ import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { produce } from '../util/produce';
 import type { HydrationOptions } from './directive';
 import { hydrateDiskFile, statRegularFile } from './diskEntry';
+import { DiskScope } from './diskScope';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrationEntry } from './entry';
-import {
-  type DocumentInput,
-  isScannablePath,
-  projectDocumentInputs,
-  relativeProjectPath,
-} from './inputs';
+import { type DocumentInput, projectDocumentInputs, relativeProjectPath } from './inputs';
 import { scanProject } from './scanProject';
 
 export type ZshHydrator = {
@@ -89,7 +85,7 @@ function reconcileDiskPath({
   readonly document: DocumentInput | undefined;
 }): void {
   if (document) {
-    if (isScannablePath(filename) && statRegularFile(document.absolutePath)) {
+    if (DiskScope.includes(filename) && statRegularFile(document.absolutePath)) {
       draft.diskPaths.add(filename);
     } else {
       draft.diskPaths.delete(filename);
@@ -98,7 +94,7 @@ function reconcileDiskPath({
     return;
   }
 
-  const entry = isScannablePath(filename)
+  const entry = DiskScope.includes(filename)
     ? hydrateDiskFile({
         cached: previous.files.get(filename),
         projectRoot: previous.projectRoot,

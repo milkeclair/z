@@ -1,5 +1,6 @@
 import { globSync } from 'glob';
 import { hydrateDiskFile } from './diskEntry';
+import { DiskScope } from './diskScope';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrator } from './hydrator';
 import type { DocumentInput } from './inputs';
@@ -18,7 +19,7 @@ export function scanProject({
     cwd: projectRoot,
     nodir: true,
     dot: true,
-    ignore: ['**/.git/**', '**/node_modules/**'],
+    ignore: DiskScope.ignorePatterns,
   }).toSorted();
   const diskFileSet = new Set(diskFiles);
   const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));

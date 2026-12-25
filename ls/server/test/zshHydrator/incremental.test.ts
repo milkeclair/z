@@ -328,6 +328,9 @@ describe('refreshZshHydrator', () => {
         '.hidden.zsh',
         '.config/helper.zsh',
         '.git/ignored.zsh',
+        '.git-copy/helper.zsh',
+        'dependencies/node_modules/ignored.zsh',
+        'node_modules-copy/helper.zsh',
         'node_modules/ignored.zsh',
         'ignored.txt',
       ]) {
@@ -344,6 +347,9 @@ describe('refreshZshHydrator', () => {
           '.hidden.zsh',
           '.config/helper.zsh',
           '.git/ignored.zsh',
+          '.git-copy/helper.zsh',
+          'dependencies/node_modules/ignored.zsh',
+          'node_modules-copy/helper.zsh',
           'node_modules/ignored.zsh',
           'ignored.txt',
           outside,
@@ -353,9 +359,46 @@ describe('refreshZshHydrator', () => {
       expect(requestedPaths(stat.mock.calls)).toEqual([
         path.join(root, '.hidden.zsh'),
         path.join(root, '.config/helper.zsh'),
+        path.join(root, '.git-copy/helper.zsh'),
+        path.join(root, 'node_modules-copy/helper.zsh'),
       ]);
-      expect([...next.files.keys()]).toEqual(['.config/helper.zsh', '.hidden.zsh']);
+      expect([...next.files.keys()]).toEqual([
+        '.config/helper.zsh',
+        '.git-copy/helper.zsh',
+        '.hidden.zsh',
+        'node_modules-copy/helper.zsh',
+      ]);
       parity(next);
+    });
+
+    test('diskの除外対象でも開いている文書は解析し、閉じたら除外する', () => {
+      const root = createHydrationFixture();
+      const file = 'node_modules/helper.zsh';
+      writeProjectFile({ root, file, content: 'disk() { : }\n' });
+      const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
+      const opened = createShellDocument({ root, file, version: 1, content: 'live() { : }\n' });
+      const next = refreshZshHydrator({
+        previous,
+        projectRoot: root,
+        documents: [opened],
+        changedPaths: [file],
+      });
+
+      expect(next.files.get(file)?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+        'live',
+      );
+      expect(next.diskPaths.has(file)).toBe(false);
+      parity(next, [opened]);
+
+      const closed = refreshZshHydrator({
+        previous: next,
+        projectRoot: root,
+        documents: [],
+        changedPaths: [],
+      });
+
+      expect(closed.files.has(file)).toBe(false);
+      parity(closed);
     });
 
     test('rootまたは解釈設定が変われば空の差分指定でも全体を作り直す', () => {
