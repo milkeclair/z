@@ -29,14 +29,14 @@ export function createParseState(
   const eof = normalized[normalized.length - 1] ?? createEofToken(sourceFile, ZeroPosition);
 
   return {
+    source: { tokens: normalized, sourceFile, eof },
+    index: 0,
     nesting,
     stopped: false,
-    comments: createCommentContext(normalized, options.comments),
-    tokens: normalized,
-    index: 0,
-    sourceFile,
-    diagnostics: [],
-    eof,
+    observations: {
+      comments: createCommentContext(normalized, options.comments),
+      diagnostics: [],
+    },
   };
 }
 

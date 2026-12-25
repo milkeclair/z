@@ -6,7 +6,8 @@ import { isProcessSubstitutionStart } from '../../word';
 
 export function isWordStart(state: ParseState): boolean {
   return (
-    currentToken(state).kind === 'word' || isProcessSubstitutionStart(state.tokens, state.index)
+    currentToken(state).kind === 'word' ||
+    isProcessSubstitutionStart(state.source.tokens, state.index)
   );
 }
 

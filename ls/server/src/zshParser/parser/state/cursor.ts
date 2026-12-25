@@ -2,13 +2,13 @@ import type { Token } from '../../lexer';
 import type { ParseState } from './types';
 
 export function currentToken(state: ParseState): Token {
-  return state.tokens[state.index] ?? state.eof;
+  return state.source.tokens[state.index] ?? state.source.eof;
 }
 
 export function advanceState(state: ParseState, count = 1): ParseState {
   return {
     ...state,
-    index: Math.min(state.index + count, state.tokens.length - 1),
+    index: Math.min(state.index + count, state.source.tokens.length - 1),
   };
 }
 
@@ -17,5 +17,5 @@ export function tokenSlice(
   startIndex: number,
   endIndexExclusive: number,
 ): readonly Token[] {
-  return state.tokens.slice(startIndex, endIndexExclusive);
+  return state.source.tokens.slice(startIndex, endIndexExclusive);
 }

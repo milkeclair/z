@@ -47,20 +47,23 @@ export function parseCompoundCommand({
     return result;
   }
 
-  const boundary = findLineBoundaryIndex(state.tokens, state.index);
+  const boundary = findLineBoundaryIndex(state.source.tokens, state.index);
 
-  if (state.tokens[boundary]?.kind === 'eof') {
+  if (state.source.tokens[boundary]?.kind === 'eof') {
     return result;
   }
 
-  const at = state.tokens[boundary] ?? state.eof;
-  const eof: Token = { ...state.eof, range: { start: at.range.start, end: at.range.start } };
-  const window = { ...state, tokens: [...state.tokens.slice(0, boundary), eof], eof };
+  const at = state.source.tokens[boundary] ?? state.source.eof;
+  const eof: Token = { ...state.source.eof, range: { start: at.range.start, end: at.range.start } };
+  const window: ParseState = {
+    ...state,
+    source: { ...state.source, tokens: [...state.source.tokens.slice(0, boundary), eof], eof },
+  };
   const recovered = parseCompoundWithin(window, context, readPostBodyRedirects, closeWord);
 
   return {
     node: recovered.node,
-    state: { ...recovered.state, tokens: state.tokens, eof: state.eof, index: boundary },
+    state: { ...recovered.state, source: state.source, index: boundary },
   };
 }
 
@@ -116,7 +119,7 @@ function parseShortRepeat(
       raw:
         range.end.offset === headerRange.end.offset
           ? tokens.map((token) => token.value).join('')
-          : textForRange(state.tokens, range),
+          : textForRange(state.source.tokens, range),
       keywords: { open: keyword.range, close: null },
       postBodyRedirects: post.redirects,
       count: count.node,
@@ -172,7 +175,7 @@ function parseCompoundWithin(
     raw:
       range.end.offset === headerRange.end.offset
         ? tokens.map((token) => token.value).join('')
-        : textForRange(state.tokens, range),
+        : textForRange(state.source.tokens, range),
     keywords: { open: open.range, close: close.token?.range ?? null },
     postBodyRedirects: post.redirects,
   };

@@ -25,7 +25,11 @@ type BodyResult = {
 
 function readSubstitutionBody(
   part: CommandSubstitutionNode | ProcessSubstitutionNode,
-  source: Pick<ParseState, 'sourceFile' | 'nesting' | 'comments'>,
+  source: {
+    readonly sourceFile: string;
+    readonly nesting: ParseState['nesting'];
+    readonly comments: CommentContext;
+  },
   parseSubstitution: ParseSubstitution,
 ): BodyResult {
   const { raw, range } = part;
@@ -96,7 +100,7 @@ export function readWordNode(
   state: ParseState,
   parseSubstitution: ParseSubstitution,
 ): NodeResult<WordNode> {
-  const result = readWordTokens({ tokens: state.tokens, index: state.index, collected: [] });
+  const result = readWordTokens({ tokens: state.source.tokens, index: state.index, collected: [] });
   const syntax =
     result.tokens.length === 1
       ? createWordNode(result.tokens[0])
@@ -109,7 +113,11 @@ export function readWordNode(
 
       const body = readSubstitutionBody(
         part,
-        { sourceFile: state.sourceFile, nesting: state.nesting, comments: previous.comments },
+        {
+          sourceFile: state.source.sourceFile,
+          nesting: state.nesting,
+          comments: previous.comments,
+        },
         parseSubstitution,
       );
 
@@ -121,7 +129,7 @@ export function readWordNode(
     },
     {
       parts: collectArray<WordPartNode>(),
-      comments: state.comments,
+      comments: state.observations.comments,
       diagnostics: collectArray<ParserDiagnostic>(),
     },
   );
@@ -131,10 +139,12 @@ export function readWordNode(
     node: { ...syntax, parts: parsed.parts },
     state: {
       ...next,
-      comments: parsed.comments,
       stopped:
         next.stopped || parsed.diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
-      diagnostics: [...next.diagnostics, ...parsed.diagnostics],
+      observations: {
+        comments: parsed.comments,
+        diagnostics: [...next.observations.diagnostics, ...parsed.diagnostics],
+      },
     },
   };
 }

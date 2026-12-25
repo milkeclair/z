@@ -26,7 +26,7 @@ export function parseOpaqueCommandIfStart({
 
   const condition = isOperator(open, 'conditionStart');
   const endIndex = findOperatorEndIndex({
-    tokens: state.tokens,
+    tokens: state.source.tokens,
     index: state.index + 1,
     endOperatorKind: condition ? 'conditionEnd' : 'arithmeticEnd',
   });
@@ -41,7 +41,7 @@ export function parseOpaqueCommandIfStart({
               : 'Missing closing )) for arithmetic command',
             tokens: [open],
           }),
-          index: findLineBoundaryIndex(state.tokens, state.index + 1),
+          index: findLineBoundaryIndex(state.source.tokens, state.index + 1),
         }
       : advanceState(state, endIndex - state.index + 1);
   const post =
@@ -61,10 +61,10 @@ export function parseOpaqueCommandIfStart({
       raw:
         range.end.offset === headerRange.end.offset
           ? tokens.map((token) => token.value).join('')
-          : textForRange(state.tokens, range),
+          : textForRange(state.source.tokens, range),
       delimiters: {
         open: open.range,
-        close: endIndex === null ? null : state.tokens[endIndex].range,
+        close: endIndex === null ? null : state.source.tokens[endIndex].range,
       },
       postBodyRedirects: post.redirects,
     },

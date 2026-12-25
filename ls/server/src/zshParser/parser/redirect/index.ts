@@ -23,7 +23,7 @@ export function isRedirectStart(state: ParseState): boolean {
   const token = currentToken(state);
 
   return (
-    !isProcessSubstitutionStart(state.tokens, state.index) &&
+    !isProcessSubstitutionStart(state.source.tokens, state.index) &&
     (isOperator(token, 'redirect') || isFdRedirectStart(state))
   );
 }
@@ -61,7 +61,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
 
   if (
     targetToken.kind === 'word' ||
-    isProcessSubstitutionStart(afterOperator.tokens, afterOperator.index)
+    isProcessSubstitutionStart(afterOperator.source.tokens, afterOperator.index)
   ) {
     const target =
       operator.value === '<<' || operator.value === '<<-'
@@ -70,7 +70,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
     const nextState = target.state;
     const bodyToken =
       operator.value === '<<' || operator.value === '<<-'
-        ? state.tokens.find(
+        ? state.source.tokens.find(
             (token) =>
               token.kind === 'hereDocBody' &&
               token.hereDoc.operatorOffset === operator.range.start.offset,
@@ -78,7 +78,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
         : undefined;
     const closingToken =
       bodyToken?.kind === 'hereDocBody' && bodyToken.hereDoc.closed
-        ? state.tokens.find(
+        ? state.source.tokens.find(
             (token) =>
               token.kind === 'hereDocEnd' &&
               token.hereDoc.operatorOffset === operator.range.start.offset,

@@ -30,21 +30,21 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
     readWord: (wordState) => readWordNode(wordState, parseWithContext),
   };
   const bodyResult = context.parseNestedList(state, isFileEnd);
-  const eof = createEofNode(bodyResult.state.eof);
-  const allTokens = bodyResult.state.tokens;
+  const eof = createEofNode(bodyResult.state.source.eof);
+  const allTokens = bodyResult.state.source.tokens;
   const fileRange = rangeFromTokens(allTokens, eof.range);
 
   return {
     ast: {
       kind: 'file',
       range: fileRange,
-      path: options.path ?? state.sourceFile,
+      path: options.path ?? state.source.sourceFile,
       body: bodyResult.node,
-      comments: bodyResult.state.comments.comments,
+      comments: bodyResult.state.observations.comments.comments,
       eof,
     },
     tokens: allTokens,
-    diagnostics: bodyResult.state.diagnostics,
+    diagnostics: bodyResult.state.observations.diagnostics,
   };
 }
 

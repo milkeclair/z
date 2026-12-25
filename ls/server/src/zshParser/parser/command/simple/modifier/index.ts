@@ -110,7 +110,7 @@ function createExecValueOption(
 
   if (
     valueToken.kind === 'word' ||
-    isProcessSubstitutionStart(valueState.tokens, valueState.index)
+    isProcessSubstitutionStart(valueState.source.tokens, valueState.index)
   ) {
     const value = readWord(valueState);
 

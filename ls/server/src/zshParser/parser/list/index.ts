@@ -63,7 +63,7 @@ function parseListItems({
     }
 
     if (current.stopped) {
-      const range = { start: token.range.start, end: current.eof.range.end };
+      const range = { start: token.range.start, end: current.source.eof.range.end };
       const item: ListItemNode = {
         kind: 'listItem',
         range,
@@ -73,7 +73,7 @@ function parseListItems({
 
       return done({
         items: pushStack(item, items),
-        state: { ...current, index: current.tokens.length - 1 },
+        state: { ...current, index: current.source.tokens.length - 1 },
       });
     }
 

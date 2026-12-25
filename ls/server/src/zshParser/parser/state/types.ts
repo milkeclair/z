@@ -13,15 +13,23 @@ export type ParseStateOptions = ParseOptions & {
   readonly comments?: CommentContext;
 };
 
+type ParseSource = {
+  readonly tokens: readonly Token[];
+  readonly sourceFile: string;
+  readonly eof: Token;
+};
+
+type ParseObservations = {
+  readonly comments: CommentContext;
+  readonly diagnostics: readonly ParserDiagnostic[];
+};
+
 export type ParseState = {
+  readonly source: ParseSource;
+  readonly index: number;
   readonly nesting: NestingState;
   readonly stopped: boolean;
-  readonly comments: CommentContext;
-  readonly tokens: readonly Token[];
-  readonly index: number;
-  readonly sourceFile: string;
-  readonly diagnostics: readonly ParserDiagnostic[];
-  readonly eof: Token;
+  readonly observations: ParseObservations;
 };
 
 export type NodeResult<Node> = {

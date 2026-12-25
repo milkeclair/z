@@ -35,9 +35,9 @@ export function parseCommand(input: {
       node: {
         kind: 'unknown',
         reason: 'nestingLimitExceeded',
-        range: { start: currentToken(state).range.start, end: state.eof.range.end },
+        range: { start: currentToken(state).range.start, end: state.source.eof.range.end },
       },
-      state: { ...diagnosed, stopped: true, index: state.tokens.length - 1 },
+      state: { ...diagnosed, stopped: true, index: state.source.tokens.length - 1 },
     };
   }
 

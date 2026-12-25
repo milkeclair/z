@@ -22,14 +22,17 @@ export function addDiagnostic({
 
   return {
     ...state,
-    diagnostics: [
-      ...state.diagnostics,
-      createParserDiagnostic({
-        kind,
-        message,
-        sourceFile: state.sourceFile,
-        range: rangeFromTokens(tokens, currentToken(state).range),
-      }),
-    ],
+    observations: {
+      ...state.observations,
+      diagnostics: [
+        ...state.observations.diagnostics,
+        createParserDiagnostic({
+          kind,
+          message,
+          sourceFile: state.source.sourceFile,
+          range: rangeFromTokens(tokens, currentToken(state).range),
+        }),
+      ],
+    },
   };
 }

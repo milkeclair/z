@@ -42,7 +42,7 @@ function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<Wor
 function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   const start = state.index;
   const end = findOperatorEndIndex({
-    tokens: state.tokens,
+    tokens: state.source.tokens,
     index: state.index + 1,
     endOperatorKind: 'arithmeticEnd',
   });
@@ -57,7 +57,7 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
       : state;
   const current = {
     ...diagnosed,
-    index: end === null ? findLineBoundaryIndex(state.tokens, state.index + 1) : end + 1,
+    index: end === null ? findLineBoundaryIndex(state.source.tokens, state.index + 1) : end + 1,
   };
   const tokens = tokenSlice(current, start, current.index);
 

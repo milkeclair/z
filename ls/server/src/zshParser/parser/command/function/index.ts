@@ -45,8 +45,8 @@ export function parseFunctionDefinition({
     ...postBodyRedirects.redirects,
   ]);
   const leadingDoc = createLeadingDocBlock({
-    context: postBodyRedirects.state.comments,
-    tokens: postBodyRedirects.state.tokens,
+    context: postBodyRedirects.state.observations.comments,
+    tokens: postBodyRedirects.state.source.tokens,
     targetIndex: startIndex,
     targetRange: functionRange,
   });

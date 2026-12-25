@@ -13,7 +13,7 @@ export function isFunctionDefinitionStart(state: ParseState): boolean {
   if (isFunctionKeyword(token)) {
     return true;
   } else {
-    return shCompatibleHeaderEndIndex(state.tokens, state.index) !== null;
+    return shCompatibleHeaderEndIndex(state.source.tokens, state.index) !== null;
   }
 }
 
