@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { argumentDiagnostics } from '../../src/diagnostics/argumentDiagnostics';
-import { emptyDeclarations } from '../../src/diagnostics/declarations';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { documentedParameters } from '../../src/functionResolution/documentedParameters';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
 
 describe('argumentDiagnostics', () => {
   describe('名前付き引数を照合する場合', () => {
@@ -25,11 +24,7 @@ describe('argumentDiagnostics', () => {
           range: command.syntax.commandName?.range ?? command.range,
         },
         parameters: documentedParameters(file.indexes.definitions[0]),
-        context: {
-          declarations: emptyDeclarations(),
-          environment: emptyShellEnvironment(),
-          projectRoot: '',
-        },
+        context: isolatedResolutionContext(),
         mapRange: (range) => range,
       });
 

@@ -1,11 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { analyzeCalls } from '../../src/diagnostics/calls';
-import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { collectFileFacts } from '../../src/diagnostics/facts';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
 
 const fixture = createDiagnosticFixture();
 
@@ -461,11 +460,7 @@ describe('validateTextDocument', () => {
         source: {
           file,
           calls: commands,
-          context: {
-            declarations: emptyDeclarations(),
-            environment: emptyShellEnvironment(),
-            projectRoot: '',
-          },
+          context: isolatedResolutionContext(),
         },
       });
 

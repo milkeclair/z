@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { programSpans } from '../../../src/connection/semanticTokens/spans';
-import { emptyDeclarations } from '../../../src/diagnostics/declarations';
 import { collectFileFacts } from '../../../src/diagnostics/facts';
-import { emptyShellEnvironment } from '../../../src/diagnostics/shellEnvironment';
 import { analyzeEmbeddedCode } from '../../../src/embeddedCode';
 import { hydrateFixture } from '../../support/hydrateFixture';
+import { isolatedResolutionContext } from '../../support/isolatedResolutionContext';
 
 function embedded(content: string) {
   const source = `# $1 [code]: commands\nrun_code() { : }\n${content}`;
@@ -17,11 +16,7 @@ function embedded(content: string) {
     source: {
       file,
       calls: collectFileFacts(file.analysis).calls,
-      context: {
-        declarations: emptyDeclarations(),
-        environment: emptyShellEnvironment(),
-        projectRoot: '',
-      },
+      context: isolatedResolutionContext(),
     },
   });
 
