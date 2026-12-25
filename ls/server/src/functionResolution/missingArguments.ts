@@ -1,4 +1,4 @@
-import type { FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
 import type { suppliedArguments } from './suppliedArguments';
 
 type MissingArguments = {

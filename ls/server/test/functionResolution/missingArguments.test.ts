@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { missingArguments } from '../../src/functionResolution/missingArguments';
-import type { FunctionParameter } from '../../src/zshHydrator';
+import type { FunctionParameter } from '../../src/zshHydrator/contracts';
 
 describe('missingArguments', () => {
   describe('位置番号・名前の契約を確認する場合', () => {

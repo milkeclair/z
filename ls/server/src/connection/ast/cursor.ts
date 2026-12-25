@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../util/loop';
 import { lowerBound } from '../../util/search';
-import type { ZshFileHydration } from '../../zshHydrator';
+import type { ZshFileHydration } from '../../zshHydrator/fileHydration';
 import type { AstNode } from '../../zshParser/ast';
 import { locate } from '../../zshParser/astTraversal/query';
 import type { Token } from '../../zshParser/lexer';

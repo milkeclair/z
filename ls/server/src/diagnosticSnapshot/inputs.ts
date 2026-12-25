@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { collectFileFacts } from '../diagnostics/facts';
 import type { DocumentSnapshots } from '../refreshFunctions/documents';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { AnalyzedInput, DiagnosticInput, FileDiagnostics } from './model';
 
 /** 開いている文書を優先し、最終的に選ばれたファイルについてだけ解析済みの事実を取得する。 */

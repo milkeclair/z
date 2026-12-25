@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { argumentByName } from '../../../src/connection/ast/argumentByName';
-import type { FunctionParameter } from '../../../src/zshHydrator';
+import type { FunctionParameter } from '../../../src/zshHydrator/contracts';
 
 describe('argumentByName', () => {
   describe('文書化された引数を名前から選ぶ場合', () => {

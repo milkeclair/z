@@ -1,6 +1,6 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { protocolRange } from '../protocol/range';
-import type { AnalysisDiagnostics } from '../zshHydrator';
+import type { AnalysisDiagnostics } from '../zshHydrator/fileHydration';
 import type { SourceRange } from '../zshParser/source/location';
 import type { IgnoreControls } from './controls';
 import type { Diagnostics } from './type';

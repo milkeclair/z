@@ -1,7 +1,8 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { protocolRange } from '../protocol/range';
 import { stackValues } from '../util/stack';
-import { documentationOf, type FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
+import { documentationOf } from '../zshHydrator/documentationOf';
 import type { FunctionDefinitionNode } from '../zshParser/ast';
 import type { ArgumentUsage } from './argumentUsage';
 import type { Diagnostics } from './type';

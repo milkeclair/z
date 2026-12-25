@@ -3,7 +3,7 @@ import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import type { Diagnostics } from '../diagnostics/type';
 import type { CodeProgram } from '../embeddedCode/program';
 import type { FunctionTargets } from '../refreshFunctions/target';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 
 export type DiagnosticInput = {
   readonly file: ZshFileHydration;

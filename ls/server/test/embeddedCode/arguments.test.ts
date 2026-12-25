@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/create';
 import { codeArguments } from '../../src/embeddedCode/arguments';
-import { documentationOf } from '../../src/zshHydrator';
+import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
 

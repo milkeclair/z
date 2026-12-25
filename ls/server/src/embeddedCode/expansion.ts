@@ -8,7 +8,7 @@ import type { Diagnostics } from '../diagnostics/type';
 import { codeRange } from '../embeddedSource/sourceMap';
 import { protocolRange } from '../protocol/range';
 import { pushStack } from '../util/stack';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { CodeArgument } from './arguments';
 import { type CodeProgram, createCodeProgram } from './program';
 import type { AnalysisProgress, Pending } from './progress';

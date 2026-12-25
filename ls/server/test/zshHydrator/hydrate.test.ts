@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import * as directive from '../../src/zshHydrator/directive';
-import { directivesOf, documentationOf, hydrateAst } from '../../src/zshHydrator/hydrate';
+import { directivesOf } from '../../src/zshHydrator/directivesOf';
+import { documentationOf } from '../../src/zshHydrator/documentationOf';
+import { hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import * as mapping from '../../src/zshParser/astTraversal/map';
 import { parseSource } from '../support/parseSource';

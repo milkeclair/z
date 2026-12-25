@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { functionMarkdown } from '../../src/connection/functionDoc';
-import type { FunctionParameter } from '../../src/zshHydrator';
+import type { FunctionParameter } from '../../src/zshHydrator/contracts';
 
 describe('functionMarkdown', () => {
   describe('型アノテーションがない場合', () => {

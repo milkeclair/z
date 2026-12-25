@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../util/stack';
-import type { FunctionParameter } from '../../zshHydrator';
+import type { FunctionParameter } from '../../zshHydrator/contracts';
 import type {
   AstKind,
   AstNode,

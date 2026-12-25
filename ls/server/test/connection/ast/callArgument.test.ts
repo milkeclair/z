@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CallArgument } from '../../../src/connection/ast/callArgument';
-import type { FunctionParameter } from '../../../src/zshHydrator';
+import type { FunctionParameter } from '../../../src/zshHydrator/contracts';
 import { hydrateFixture } from '../../support/hydrateFixture';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
 

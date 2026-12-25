@@ -63,4 +63,6 @@ LSP接続は更新結果から、ドキュメントと制御コメントの情�
 - `diskEntry.ts`と`documentEntry.ts`: ディスク・バッファそれぞれの読込とfingerprint照合。ファイル単位の処理は対象のキャッシュと設定だけを受け取ります。
 - `hydrationPlan.ts`: 関数文書と使用例を解釈し、適用対象になる制御コメントと位置索引を一回ずつ集約する。
 - `hydrate.ts`: 位置索引を用いてASTへ情報を適用し、関連ノードの参照を維持する。
+- `documentationOf.ts`と`directivesOf.ts`: 既に付加された情報の参照。診断や関数解決はファイルの読込・構文解析を経由せず、必要な参照処理を直接利用する。
+- `metadata.ts`: 付加情報の種別の判定を所有する。`contracts.ts`は後段の解析に必要な関数文書の型だけを共有する。
 - `documentation`と`directive`: ドキュメントと制御コメントの解釈。

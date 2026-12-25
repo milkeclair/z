@@ -1,5 +1,5 @@
 import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
-import type { HydratedAnalysis } from '../zshHydrator';
+import type { HydratedAnalysis } from '../zshHydrator/fileHydration';
 import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
 import { declarationFacts } from './declarationFacts';

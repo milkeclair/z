@@ -1,4 +1,4 @@
-import { directivesOf } from '../zshHydrator';
+import { directivesOf } from '../zshHydrator/directivesOf';
 import type { CommentNode } from '../zshParser/ast';
 
 export type IgnoreControls = {

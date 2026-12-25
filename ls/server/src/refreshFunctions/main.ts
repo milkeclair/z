@@ -1,6 +1,6 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { ZshHydrator } from '../zshHydrator';
-import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator';
+import type { ZshHydrator } from '../zshHydrator/hydrator';
+import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator/hydrator';
 import type { DocumentSnapshots } from './documents';
 import { documentSnapshots } from './documents';
 import type { FileFunctionProjections } from './projection';

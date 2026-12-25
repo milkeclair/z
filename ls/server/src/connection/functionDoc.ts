@@ -1,5 +1,5 @@
 import type { FunctionInfo } from '../refreshFunctions/functionInfo';
-import type { FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
 
 import { parameterLabel } from './parameterLabel';
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { documentationOf } from '../../../src/zshHydrator';
+import { documentationOf } from '../../../src/zshHydrator/documentationOf';
 import { hydrateFixture } from '../../support/hydrateFixture';
 
 function hydrate(comment: string) {

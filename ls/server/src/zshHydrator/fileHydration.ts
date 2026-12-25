@@ -8,7 +8,8 @@ import type { ParserDiagnostic } from '../zshParser/parser';
 import { Parser } from '../zshParser/parser';
 import type { HydrationOptions } from './directive';
 import type { HydrationDiagnostic } from './documentation';
-import { documentationOf, hydrateAst } from './hydrate';
+import { documentationOf } from './documentationOf';
+import { hydrateAst } from './hydrate';
 
 export type AnalysisDiagnostics = {
   readonly lexer: readonly LexerDiagnostic[];

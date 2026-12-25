@@ -2,7 +2,7 @@ import { suppliedArguments } from '../../functionResolution/suppliedArguments';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { namedKey } from '../../shellSemantics/namedKey';
 import { takeWhile } from '../../util/takeWhile';
-import type { FunctionParameter } from '../../zshHydrator';
+import type { FunctionParameter } from '../../zshHydrator/contracts';
 import type { SimpleCommandNode, WordNode } from '../../zshParser/ast';
 import { containsCursor } from './cursorRange';
 

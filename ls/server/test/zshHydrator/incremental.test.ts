@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { ZshHydrator } from '../../src/zshHydrator';
-import { EmptyZshHydrator, refreshZshHydrator } from '../../src/zshHydrator';
+import type { ZshHydrator } from '../../src/zshHydrator/hydrator';
+import { EmptyZshHydrator, refreshZshHydrator } from '../../src/zshHydrator/hydrator';
 import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 

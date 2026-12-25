@@ -5,42 +5,7 @@ import { mapAst } from '../zshParser/astTraversal/map';
 import type { ControlComment, HydrationOptions } from './directive';
 import type { FunctionDocumentation } from './documentation';
 import { hydrationPlan } from './hydrationPlan';
-
-type HydrationByKind = {
-  readonly functionDocumentation: FunctionDocumentation;
-  readonly controlComment: ControlComment;
-};
-
-type HydrationKind = keyof HydrationByKind;
-type Hydrated<Node, Kind extends HydrationKind> = Node & {
-  readonly hydration: HydrationByKind[Kind];
-};
-
-/** ASTに付加された情報の種別を、元の構文の種別とは独立して判定する。 */
-function hasHydration<Node extends object, Kind extends HydrationKind>(
-  node: Node,
-  kind: Kind,
-): node is Hydrated<Node, Kind> {
-  return (
-    'hydration' in node &&
-    typeof node.hydration === 'object' &&
-    node.hydration !== null &&
-    'kind' in node.hydration &&
-    node.hydration.kind === kind
-  );
-}
-
-export function documentationOf(
-  node: FunctionDefinitionNode | DocBlockNode,
-): FunctionDocumentation | null {
-  const block = node.kind === 'functionDefinition' ? node.leadingDoc : node;
-
-  return block && hasHydration(block, 'functionDocumentation') ? block.hydration : null;
-}
-
-export function directivesOf(node: CommentNode): ControlComment['directives'] {
-  return hasHydration(node, 'controlComment') ? node.hydration.directives : [];
-}
+import { type Hydrated, hasHydration } from './metadata';
 
 function hydrateComment(node: CommentNode, control: ControlComment | undefined): CommentNode {
   if (control) {

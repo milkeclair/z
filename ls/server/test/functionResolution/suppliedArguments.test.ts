@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { suppliedArguments } from '../../src/functionResolution/suppliedArguments';
-import type { FunctionParameter } from '../../src/zshHydrator';
+import type { FunctionParameter } from '../../src/zshHydrator/contracts';
 import { parse, simpleCommandFromItem } from '../zshParser/parser/helper';
 
 const parameters: readonly FunctionParameter[] = [

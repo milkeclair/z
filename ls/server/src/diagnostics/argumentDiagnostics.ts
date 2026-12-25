@@ -2,7 +2,7 @@ import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { missingArguments } from '../functionResolution/missingArguments';
 import { suppliedArguments } from '../functionResolution/suppliedArguments';
 import { protocolRange } from '../protocol/range';
-import type { FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
 import type { WordNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
 import type { ResolutionContext } from './resolutionContext';

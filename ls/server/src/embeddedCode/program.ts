@@ -3,8 +3,8 @@ import { type CodeSourceMap, codeRange, flattenSourceMap } from '../embeddedSour
 import type { FunctionScope } from '../functionResolution/scope';
 import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
 import type { FunctionTargets } from '../refreshFunctions/target';
-import type { ZshFileHydration } from '../zshHydrator';
-import { hydrateZshFile } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
+import { hydrateZshFile } from '../zshHydrator/fileHydration';
 import { textLineStarts } from '../zshParser/source/textLineStarts';
 import type { CodeArgument } from './arguments';
 

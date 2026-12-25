@@ -1,4 +1,4 @@
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import { projectFileFunctions } from './projectFileFunctions';
 import type { FunctionTarget, FunctionTargets } from './target';
 

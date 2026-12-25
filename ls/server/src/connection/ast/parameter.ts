@@ -1,5 +1,5 @@
 import { readVariableName } from '../../zshGrammar/variableName';
-import type { FunctionParameter } from '../../zshHydrator';
+import type { FunctionParameter } from '../../zshHydrator/contracts';
 import type { FunctionDefinitionNode } from '../../zshParser/ast';
 import { argumentByName } from './argumentByName';
 import type { Cursor } from './cursor';

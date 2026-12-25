@@ -2,7 +2,7 @@ import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { type DecodeMode, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import type { DecodedLiteral } from '../embeddedSource/literalTypes';
 import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
-import type { FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
 import type { WordNode } from '../zshParser/ast';
 import { DEFAULT_CODE_LIMITS } from './limits';
 import {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { syntaxDiagnostics } from '../../src/diagnostics/syntax';
-import type { AnalysisDiagnostics } from '../../src/zshHydrator';
+import type { AnalysisDiagnostics } from '../../src/zshHydrator/fileHydration';
 
 function isQuoteIgnored(line: number, code?: string): boolean {
   return line === 0 && code === 'unclosedQuote';

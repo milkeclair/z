@@ -13,6 +13,10 @@
       "client/src/extension.ts"
     ],
     "modules": {
+      "public": [
+        "server/src/zshHydrator/documentationOf.ts",
+        "server/src/zshHydrator/directivesOf.ts"
+      ],
       "boundaries": {
         "server/src/zshParser/lexer/tokenize/context": {
           "why": "字句スコープの入れ子・直前トークン・ヒアドキュメントの待機状態を一緒に管理し、原文を読む個別readerと、読取り結果に応じた状態遷移を分離するため。"
@@ -27,7 +31,7 @@
             "hydrateZshFile",
             "refreshZshHydrator"
           ],
-          "why": "構文解析の結果に文書情報を付加し、ファイル単位・プロジェクト単位の索引を構築するため。"
+          "why": "ファイル解析とプロジェクト索引の更新を行い、後段の診断や関数解決は付加情報の参照だけに依存するため。"
         },
         "server/src/zshParser/parser/command": {
           "why": "コマンドの種類ごとの解析器を集約し、構文に適した解析へ委譲するため。"

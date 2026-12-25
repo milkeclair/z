@@ -1,7 +1,7 @@
 import { calledFunction } from '../functionResolution/calledFunction';
 import { markdownContent } from '../protocol/markdown';
 import type { FunctionTargets } from '../refreshFunctions/target';
-import type { FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';

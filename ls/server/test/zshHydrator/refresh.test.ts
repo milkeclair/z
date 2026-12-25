@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { directivesOf, documentationOf, refreshZshHydrator } from '../../src/zshHydrator';
+import { directivesOf } from '../../src/zshHydrator/directivesOf';
+import { documentationOf } from '../../src/zshHydrator/documentationOf';
+import { refreshZshHydrator } from '../../src/zshHydrator/hydrator';
 import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 

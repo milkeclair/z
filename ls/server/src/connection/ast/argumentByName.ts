@@ -1,4 +1,4 @@
-import type { FunctionParameter } from '../../zshHydrator';
+import type { FunctionParameter } from '../../zshHydrator/contracts';
 
 export function argumentByName(
   parameters: readonly FunctionParameter[],

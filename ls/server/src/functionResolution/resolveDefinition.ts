@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { literalWord } from '../shellSemantics/literalWord';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { FunctionDefinitionNode } from '../zshParser/ast';
 import type { DefinitionProject } from './project';
 import { resolveFunction } from './resolve';

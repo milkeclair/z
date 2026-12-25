@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { directivesOf, documentationOf, hydrateZshFile } from '../../src/zshHydrator';
+import { directivesOf } from '../../src/zshHydrator/directivesOf';
+import { documentationOf } from '../../src/zshHydrator/documentationOf';
+import { hydrateZshFile } from '../../src/zshHydrator/fileHydration';
 import { hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { locate } from '../../src/zshParser/astTraversal/query';

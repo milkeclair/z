@@ -1,4 +1,4 @@
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { SimpleCommandNode } from '../zshParser/ast';
 import type { ResolutionContext } from './resolutionContext';
 

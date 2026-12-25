@@ -1,7 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import { literalWord } from '../shellSemantics/literalWord';
-import type { FunctionDocumentation, FunctionParameter, ZshFileHydration } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
+import type { FunctionDocumentation, FunctionParameter } from '../zshHydrator/contracts';
+import { documentationOf } from '../zshHydrator/documentationOf';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { FunctionDocumentationView, FunctionInfo } from './functionInfo';
 import type { FunctionTarget, FunctionTargets } from './target';
 

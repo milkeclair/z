@@ -1,6 +1,6 @@
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
-import { documentationOf } from '../zshHydrator';
+import { documentationOf } from '../zshHydrator/documentationOf';
 import type { AstNode, FunctionDefinitionNode } from '../zshParser/ast';
 import { type ArgumentUsage, observeArgumentUsage } from './argumentUsage';
 import type { Diagnostics } from './type';

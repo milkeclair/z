@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createCodeProgram } from '../../src/embeddedCode/program';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
 import { codeRange } from '../../src/embeddedSource/sourceMap';
-import type { ZshFileHydration } from '../../src/zshHydrator';
+import type { ZshFileHydration } from '../../src/zshHydrator/fileHydration';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 

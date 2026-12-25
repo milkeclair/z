@@ -1,4 +1,4 @@
-import { hydrateZshFile } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator/fileHydration';
 
 /** 単独のテスト文書を、同じソース名とファイル名で実際に解析・hydrationする。 */
 export function hydrateFixture({

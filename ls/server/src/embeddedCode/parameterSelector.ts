@@ -1,7 +1,7 @@
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { uncertainWord } from '../diagnostics/uncertainWord';
 import { namedKey } from '../shellSemantics/namedKey';
-import type { FunctionParameter } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
 import type { WordNode } from '../zshParser/ast';
 
 type ParameterIndex = {

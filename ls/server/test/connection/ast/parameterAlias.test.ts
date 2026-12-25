@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { findAliasArgument } from '../../../src/connection/ast/parameterAlias';
-import { documentationOf } from '../../../src/zshHydrator';
+import { documentationOf } from '../../../src/zshHydrator/documentationOf';
 import { locate } from '../../../src/zshParser/astTraversal/query';
 import { hydrateFixture } from '../../support/hydrateFixture';
 

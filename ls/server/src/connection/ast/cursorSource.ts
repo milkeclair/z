@@ -4,7 +4,7 @@ import type { CodeProgram } from '../../embeddedCode/program';
 import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { DocumentSnapshots } from '../../refreshFunctions/documents';
 import type { FunctionTargets } from '../../refreshFunctions/target';
-import type { ZshFileHydration } from '../../zshHydrator';
+import type { ZshFileHydration } from '../../zshHydrator/fileHydration';
 
 export type CursorRequest = {
   readonly documents: DocumentSnapshots;

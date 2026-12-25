@@ -1,6 +1,6 @@
 import type { FunctionTarget, FunctionTargets } from '../refreshFunctions/target';
-import type { FunctionParameter } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
+import type { FunctionParameter } from '../zshHydrator/contracts';
+import { documentationOf } from '../zshHydrator/documentationOf';
 import type { FunctionDefinitionNode } from '../zshParser/ast';
 
 function sameLiterals(left: readonly string[] | null, right: readonly string[] | null): boolean {

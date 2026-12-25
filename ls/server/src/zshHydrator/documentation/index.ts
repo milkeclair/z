@@ -7,7 +7,7 @@ import { parseParameter } from './parameter';
 import type { DocumentationProgress } from './progress';
 import type { FunctionDocumentation } from './types';
 
-export type { FunctionDocumentation, FunctionParameter, HydrationDiagnostic } from './types';
+export type { FunctionDocumentation, HydrationDiagnostic } from './types';
 
 type DocumentationContext = {
   readonly source: string;

@@ -7,7 +7,7 @@ import { documentedParameters } from '../functionResolution/documentedParameters
 import type { DefinitionProject } from '../functionResolution/project';
 import { again, done, loop } from '../util/loop';
 import { pushStack, stackInsertionOrder } from '../util/stack';
-import type { ZshFileHydration } from '../zshHydrator';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import { codeArguments } from './arguments';
 import { expandArgument } from './expansion';
 import { DEFAULT_CODE_LIMITS } from './limits';

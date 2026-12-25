@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { numberRange } from '../../src/util/numberRange';
-import { documentationOf } from '../../src/zshHydrator';
+import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
