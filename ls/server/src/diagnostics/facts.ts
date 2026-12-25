@@ -1,31 +1,14 @@
-import { DiagnosticSeverity } from 'vscode-languageserver/node';
-import { protocolRange } from '../protocol/range';
-import { literalWord } from '../shellSemantics/literalWord';
-import {
-  addValue,
-  appendItems,
-  collectArray,
-  makeMap,
-  makeSet,
-  setEntry,
-  unionValues,
-} from '../util/collections';
-import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
-import type { AnalysisDiagnostics, HydratedAnalysis } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
-import type {
-  AstNode,
-  FunctionDefinitionNode,
-  SimpleCommandNode,
-  WordNode,
-} from '../zshParser/ast';
+import type { HydratedAnalysis } from '../zshHydrator';
+import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
+import { observeArgumentUsage } from './argumentUsage';
+import { collectDeclarations } from './declarationFacts';
 import { type Declarations, emptyDeclarations } from './declarations';
 import { formatDiagnostics } from './format';
-import { moduleBuiltins } from './modules';
 import { syntaxDiagnostics } from './syntax';
 import type { Diagnostics } from './type';
+import { advanceScopes, recordUsage, scopeDiagnostics, type UsageScopes } from './usageScopes';
 
 export type FileFacts = {
   readonly calls: readonly SimpleCommandNode[];
@@ -33,300 +16,71 @@ export type FileFacts = {
   readonly declarations: Declarations;
 };
 
-type Usage = {
-  readonly definition: FunctionDefinitionNode;
-  readonly depth: number;
-  readonly positions: ReadonlySet<number>;
-  readonly names: ReadonlySet<string>;
-  readonly all: boolean;
-  readonly uncertain: boolean;
-};
-
-type Scope = {
-  readonly definition: FunctionDefinitionNode;
-  readonly depth: number;
-};
-
 type FactsProgress = {
   readonly calls: Stack<SimpleCommandNode> | null;
-  readonly usages: ReadonlyMap<FunctionDefinitionNode, Usage>;
-  readonly active: ReadonlyArray<Scope>;
+  readonly scopes: UsageScopes;
   readonly declarations: Declarations;
 };
 
-function identifier(name: string): boolean {
-  return (
-    name.length > 0 &&
-    [...name].every(
-      (char, index) =>
-        char === '_' ||
-        (char >= 'a' && char <= 'z') ||
-        (char >= 'A' && char <= 'Z') ||
-        (index > 0 && char >= '0' && char <= '9'),
-    )
-  );
-}
-
-export function simpleParameter(raw: string): string | null {
-  const name = raw[1] === '{' && raw.endsWith('}') ? raw.slice(2, -1) : raw.slice(1);
-
-  if (!raw.startsWith('$')) {
-    return null;
-  }
-
-  if (
-    name === '@' ||
-    name === '*' ||
-    identifier(name) ||
-    (name.length > 0 && [...name].every((char) => char >= '0' && char <= '9'))
-  ) {
-    return name;
-  }
-
-  const bracket = name.indexOf('[');
-
-  return bracket > 0 &&
-    name.endsWith(']') &&
-    identifier(name.slice(0, bracket)) &&
-    identifier(name.slice(bracket + 1, -1))
-    ? name.slice(bracket + 1, -1)
-    : null;
-}
-
-function use(usage: Usage, name: string): Usage {
-  if (name === '@' || name === '*') {
-    return { ...usage, all: true };
-  }
-
-  return [...name].every((char) => char >= '0' && char <= '9')
-    ? { ...usage, positions: addValue(usage.positions, Number(name)) }
-    : { ...usage, names: addValue(usage.names, name) };
-}
-
-function wordUsage(word: WordNode, usage: Usage): Usage {
-  return word.parts.reduce((previous, part) => {
-    if (part.kind === 'variableReference') {
-      const current = use(previous, part.name.value);
-      const rest = word.raw.slice(part.range.end.offset - word.range.start.offset);
-      const close = rest.indexOf(']');
-
-      return rest.startsWith('[') && close > 1 && identifier(rest.slice(1, close))
-        ? use(current, rest.slice(1, close))
-        : current;
-    }
-
-    if (part.kind === 'parameterExpansion') {
-      const name = simpleParameter(part.raw);
-
-      return name === null ? { ...previous, uncertain: true } : use(previous, name);
-    }
-
-    return part.kind === 'arithmeticExpansion' ? { ...previous, uncertain: true } : previous;
-  }, usage);
-}
-
-function collectDeclarations(command: SimpleCommandNode, sets: Declarations): Declarations {
-  const name = command.syntax.commandName && literalWord(command.syntax.commandName.word);
-
-  if (name === 'autoload') {
-    const names = command.syntax.arguments.flatMap((word) => {
-      const value = literalWord(word);
-
-      return value && !value.startsWith('-') && !value.startsWith('+')
-        ? [value.slice(value.lastIndexOf('/') + 1)]
-        : [];
-    });
-
-    return { ...sets, autoloads: unionValues(sets.autoloads, names) };
-  }
-
-  if (name === 'zmodload') {
-    return { ...sets, builtins: unionValues(sets.builtins, moduleBuiltins(command)) };
-  }
-
-  if (name !== 'alias') {
-    return sets;
-  }
-
-  type Target = 'aliases' | 'globalAliases' | 'suffixAliases';
-
-  return command.syntax.arguments.reduce<{
-    readonly target: Target;
-    readonly sets: Declarations;
-  }>(
-    (previous, word) => {
-      const value = literalWord(word);
-
-      if (!value) {
-        return previous;
-      }
-
-      if (value.startsWith('-')) {
-        const target = value.includes('s')
-          ? 'suffixAliases'
-          : value.includes('g')
-            ? 'globalAliases'
-            : previous.target;
-
-        return { ...previous, target };
-      }
-
-      const equals = value.indexOf('=');
-
-      return equals > 0
-        ? {
-            ...previous,
-            sets: {
-              ...previous.sets,
-              [previous.target]: addValue(previous.sets[previous.target], value.slice(0, equals)),
-            },
-          }
-        : previous;
-    },
-    { target: 'aliases', sets },
-  ).sets;
-}
-
-function scopeUsage(
-  diagnostics: AnalysisDiagnostics,
-  definition: FunctionDefinitionNode,
-  depth: number,
-): Usage {
-  return {
-    definition,
+function collectNodeFacts({
+  previous,
+  node,
+  depth,
+  uncertain,
+}: {
+  readonly previous: FactsProgress;
+  readonly node: AstNode;
+  readonly depth: number;
+  readonly uncertain: boolean;
+}): FactsProgress {
+  const scopes = advanceScopes(previous.scopes, {
+    definition: node.kind === 'functionDefinition' ? node : null,
     depth,
-    positions: makeSet(),
-    names: makeSet(),
-    all: false,
-    uncertain: diagnostics.parser.length > 0 || diagnostics.lexer.length > 0,
-  };
-}
-
-function unusedArguments(usage: Usage): readonly Diagnostics[] {
-  if (usage.all || usage.uncertain) {
-    return [];
-  }
-
-  return (documentationOf(usage.definition)?.parameters ?? []).flatMap(
-    ({ parameter, syntax }): readonly Diagnostics[] => {
-      const used =
-        parameter.kind === 'positional'
-          ? usage.positions.has(parameter.position)
-          : parameter.kind === 'named'
-            ? usage.names.has(parameter.name)
-            : false;
-
-      if (used) {
-        return [];
-      }
-
-      const name =
-        parameter.kind === 'positional'
-          ? `$${parameter.position}`
-          : parameter.kind === 'named'
-            ? parameter.name
-            : `$${parameter.name}`;
-
-      return [
-        {
-          severity: DiagnosticSeverity.Warning,
-          code: 'unused-argument',
-          range: protocolRange(syntax.markerRange),
-          message: `Argument '${name}' is never used.`,
-          source: 'z-ls',
-        },
-      ];
-    },
-  );
-}
-
-function enterFunctionScope(
-  diagnostics: AnalysisDiagnostics,
-  previous: FactsProgress,
-  node: AstNode,
-  depth: number,
-): FactsProgress {
-  const active = loop(previous.active, (scopes) => {
-    const last = scopes.at(-1);
-
-    return last && last.depth >= depth ? again(scopes.slice(0, -1)) : done(scopes);
+    uncertain,
   });
-  const scoped: FactsProgress =
-    node.kind === 'functionDefinition'
-      ? {
-          ...previous,
-          active: appendItems(active, { definition: node, depth }),
-          usages: setEntry(previous.usages, node, scopeUsage(diagnostics, node, depth)),
-        }
-      : { ...previous, active };
-
-  return scoped;
-}
-
-function argumentUsage(usage: Usage, node: AstNode): Usage {
-  const named =
-    node.kind === 'simpleCommand' &&
-    node.syntax.commandName &&
-    literalWord(node.syntax.commandName.word) === 'z.arg.named'
-      ? node.syntax.arguments[0] && literalWord(node.syntax.arguments[0])
-      : null;
-  const read = named ? use(usage, named) : usage;
-  const words = node.kind === 'word' ? wordUsage(node, read) : read;
-  const uncertain =
-    node.kind === 'opaqueCommand' ||
-    node.kind === 'unknown' ||
-    (node.kind === 'hereDocument' && !node.header.quoted);
-
-  return uncertain ? { ...words, uncertain: true } : words;
-}
-
-function collectNodeFacts(
-  diagnostics: AnalysisDiagnostics,
-  previous: FactsProgress,
-  node: AstNode,
-  depth: number,
-): FactsProgress {
-  const scoped = enterFunctionScope(diagnostics, previous, node, depth);
-
-  const current = scoped.active.at(-1);
   const declared: FactsProgress =
     node.kind === 'simpleCommand'
       ? {
-          ...scoped,
-          calls: node.syntax.commandName ? pushStack(node, scoped.calls) : scoped.calls,
-          declarations: collectDeclarations(node, scoped.declarations),
+          calls: node.syntax.commandName ? pushStack(node, previous.calls) : previous.calls,
+          declarations: collectDeclarations(node, previous.declarations),
+          scopes,
         }
-      : scoped;
-  const usage = current && declared.usages.get(current.definition);
+      : { ...previous, scopes };
+  const usage = scopes.active?.value.usage;
 
   if (!usage) {
     return declared;
   }
 
-  return {
-    ...declared,
-    usages: setEntry(declared.usages, usage.definition, argumentUsage(usage, node)),
-  };
+  if (
+    node.kind === 'word' ||
+    node.kind === 'simpleCommand' ||
+    node.kind === 'opaqueCommand' ||
+    node.kind === 'unknown' ||
+    node.kind === 'hereDocument'
+  ) {
+    return { ...declared, scopes: recordUsage(scopes, observeArgumentUsage(usage, node)) };
+  }
+
+  return declared;
 }
 
 export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   const initial: FactsProgress = {
     calls: null,
-    usages: makeMap(),
-    active: collectArray(),
+    scopes: { active: null, reports: null, nextOrdinal: 0 },
     declarations: emptyDeclarations(),
   };
-
+  const uncertain = analysis.diagnostics.parser.length > 0 || analysis.diagnostics.lexer.length > 0;
   const facts = foldAst(analysis.ast, {
     initial,
     reduce: (previous, node, depth) => ({
-      accumulator: collectNodeFacts(analysis.diagnostics, previous, node, depth),
+      accumulator: collectNodeFacts({ previous, node, depth, uncertain }),
     }),
   });
-
   const base: readonly Diagnostics[] = [
     ...formatDiagnostics(analysis),
-    ...[...facts.usages.values()].flatMap(unusedArguments),
+    ...scopeDiagnostics(facts.scopes),
     ...syntaxDiagnostics(analysis.diagnostics),
   ];
 

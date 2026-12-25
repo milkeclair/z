@@ -1,7 +1,7 @@
 import { literalWord } from '../shellSemantics/literalWord';
+import { simpleParameter } from '../shellSemantics/simpleParameter';
 import type { WordNode } from '../zshParser/ast';
 import type { ResolutionContext } from './commandResolution';
-import { simpleParameter } from './facts';
 
 export function uncertainWord(word: WordNode, context: ResolutionContext): boolean {
   const environment = context.environment;

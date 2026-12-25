@@ -94,6 +94,45 @@ describe('collectFileFacts', () => {
       ]);
     });
 
+    test('入れ子の関数の終了後に外側の引数使用を再開する', () => {
+      const file = createZshFileHydration({
+        sourceFile: 'arguments.zsh',
+        file: 'arguments.zsh',
+        content:
+          '# $1: outer\nouter() {\n  # $1: inner\n  inner() { : }\n  print "$1"\n}\n# $1: next\nnext() { : }\n',
+      });
+      const facts = collectFileFacts(file.analysis);
+      const unused = facts.base.filter((item) => item.code === 'unused-argument');
+
+      expect(unused.map((diagnostic) => diagnostic.range.start.line)).toEqual([2, 6]);
+    });
+
+    test('入れ子の終了順ではなく関数の開始順で未使用診断を返す', () => {
+      const file = createZshFileHydration({
+        sourceFile: 'arguments.zsh',
+        file: 'arguments.zsh',
+        content:
+          '# $1: outer\nouter() {\n  # $1: inner\n  inner() { : }\n  :\n}\n# $1: next\nnext() { : }\n',
+      });
+      const facts = collectFileFacts(file.analysis);
+      const unused = facts.base.filter((item) => item.code === 'unused-argument');
+
+      expect(unused.map((diagnostic) => diagnostic.range.start.line)).toEqual([0, 2, 6]);
+    });
+
+    test('関数終了後の位置引数は終了した関数へ数えない', () => {
+      const file = createZshFileHydration({
+        sourceFile: 'arguments.zsh',
+        file: 'arguments.zsh',
+        content: '# $1: value\nouter() { : }\nprint "$1"\n',
+      });
+      const facts = collectFileFacts(file.analysis);
+      const unused = facts.base.filter((item) => item.code === 'unused-argument');
+
+      expect(unused).toHaveLength(1);
+      expect(unused[0].range.start.line).toBe(0);
+    });
+
     test('全位置引数を転送する場合は未使用の判定を保留する', () => {
       const body = 'print "$@"';
 
