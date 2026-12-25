@@ -1,0 +1,107 @@
+import { describe, expect, test } from 'vitest';
+import { findAll } from '../../../src/zshParser/astTraversal/findAll';
+import { foldAst } from '../../../src/zshParser/astTraversal/fold';
+import { mapAst } from '../../../src/zshParser/astTraversal/map';
+import { commandFromItem, parse } from '../parser/helper';
+
+describe('mapAst', () => {
+  describe('共有する構文木の参照を変換する場合', () => {
+    test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
+      const original = parse('source config.zsh').ast;
+      const transformed = mapAst(original, (node) => {
+        if (node.kind === 'word' && node.raw === 'config.zsh') {
+          const decorated = { ...node, testFlag: true };
+
+          return decorated;
+        }
+
+        return node;
+      });
+      const command = commandFromItem(transformed.body.items[0]);
+      const before = commandFromItem(original.body.items[0]);
+
+      if (
+        command.kind !== 'simpleCommand' ||
+        command.semantic.role !== 'source' ||
+        before.kind !== 'simpleCommand'
+      ) {
+        throw new Error('source command required');
+      }
+
+      expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
+      expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
+      expect('testFlag' in before.syntax.arguments[0]).toBe(false);
+      expect(mapAst(original, (node) => node)).toBe(original);
+    });
+
+    test('コマンド・置換・文書・意味情報のすべてを再構築する', () => {
+      const source = [
+        '# docs',
+        'helper() { print "$name" }',
+        'source config.zsh',
+        'local foo=bar',
+        'if true; then print yes; else print no; fi',
+        'for item in one two; do print "$item"; done',
+        'for ((i=0; i<3; i++)); do :; done',
+        'while true; do print loop; done',
+        'until false; do :; done',
+        'case x in x) print x;; esac',
+        'repeat 3 do print ok; done',
+        'select item in one two; do print "$item"; done',
+        'foreach item (one two)',
+        'print "$item"',
+        'end',
+        '{ print inner } always { print cleanup }',
+        '(print inner)',
+        'echo $(print value) | cat <(print input) >output && print done',
+      ].join('\n');
+      const result = parse(source);
+
+      expect(result.diagnostics).toEqual([]);
+      const transformed = mapAst(result.ast, (node) => ({ ...node, transformed: true }));
+      const count = foldAst(result.ast, 0, (total) => ({ state: total + 1 }), {
+        includeRelated: true,
+      });
+      const changed = foldAst(
+        transformed,
+        0,
+        (total, node) => ({ state: total + ('transformed' in node ? 1 : 0) }),
+        { includeRelated: true },
+      );
+
+      expect(changed).toBe(count);
+      expect(findAll(transformed, 'functionDefinition')[0].leadingDoc?.comments[0]).toBe(
+        transformed.comments[0],
+      );
+      expect('transformed' in result.ast).toBe(false);
+    });
+
+    test('探索対象外の部分木は元の参照を保持する', () => {
+      const original = parse('helper() { print inner }\nprint outer').ast;
+      const definition = findAll(original, 'functionDefinition')[0];
+
+      const mapped = mapAst(
+        original,
+        (node) => (node.kind === 'word' ? { ...node, transformed: true } : node),
+        (node) => node !== definition,
+      );
+
+      expect(findAll(mapped, 'functionDefinition')[0]).toBe(definition);
+      expect(findAll(mapped, 'word').find((word) => word.raw === 'inner')).toBe(
+        findAll(original, 'word').find((word) => word.raw === 'inner'),
+      );
+      expect(findAll(mapped, 'word').find((word) => word.raw === 'outer')).toHaveProperty(
+        'transformed',
+        true,
+      );
+    });
+
+    test('変換でノード種別を変更できない', () => {
+      const original = parse('print value').ast;
+
+      expect(() =>
+        mapAst(original, (node) => (node.kind === 'word' ? original.eof : node)),
+      ).toThrow('AST transformation changed a node kind');
+    });
+  });
+});

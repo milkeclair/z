@@ -5,7 +5,7 @@ import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
-import { commandFromItem, parse } from '../parser/helper';
+import { parse } from '../parser/helper';
 
 describe('AST traversal', () => {
   describe('構文木を探索する場合', () => {
@@ -100,34 +100,6 @@ describe('AST traversal', () => {
       foldAst(file, undefined, (state) => ({ state, control: visitor() }));
 
       expect(visitor).toHaveBeenCalledTimes(1);
-    });
-
-    test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
-      const original = parse('source config.zsh').ast;
-      const transformed = mapAst(original, (node) => {
-        if (node.kind === 'word' && node.raw === 'config.zsh') {
-          const decorated = { ...node, testFlag: true };
-
-          return decorated;
-        }
-
-        return node;
-      });
-      const command = commandFromItem(transformed.body.items[0]);
-      const before = commandFromItem(original.body.items[0]);
-
-      if (
-        command.kind !== 'simpleCommand' ||
-        command.semantic.role !== 'source' ||
-        before.kind !== 'simpleCommand'
-      ) {
-        throw new Error('source command required');
-      }
-
-      expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
-      expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
-      expect('testFlag' in before.syntax.arguments[0]).toBe(false);
-      expect(mapAst(original, (node) => node)).toBe(original);
     });
 
     test('1万段のASTでwalk、map、位置検索をスタックに依存せず実行する', () => {
