@@ -1,5 +1,5 @@
 import { takeWhile } from '../../util/collections';
-import type { Token } from '../lexer/token';
+import type { Token } from '../token';
 import type { SourceRange } from './location';
 
 export function textForRange(tokens: readonly Token[], range: SourceRange): string {

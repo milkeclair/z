@@ -1,9 +1,10 @@
-import { numberRange } from '../../../util/collections';
-import type { LoopStep } from '../../../util/loop';
-import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack } from '../../../util/stack';
-import type { HereDocDelimiter } from '../hereDocument';
-import { doubleEscape, hereDocEnd, removeHereDocQuotes } from './heredoc';
+import { numberRange } from '../util/collections';
+import type { LoopStep } from '../util/loop';
+import { again, done, loop } from '../util/loop';
+import { pushStack, type Stack } from '../util/stack';
+import { doubleEscape } from './doubleEscape';
+import { hereDocEnd, removeHereDocQuotes } from './hereDocument';
+import type { HereDocDelimiter } from './hereDocumentTypes';
 
 export type DelimiterKind =
   | 'single'

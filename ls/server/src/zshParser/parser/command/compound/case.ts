@@ -1,7 +1,7 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { CaseArmNode, WordNode } from '../../../ast';
-import { isOperator } from '../../../lexer/token';
+import { isOperator } from '../../../token';
 import type { ParserContext, ReadWord } from '../../context';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';

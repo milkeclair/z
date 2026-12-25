@@ -1,4 +1,4 @@
-import type { OperatorKind } from '../token';
+import type { OperatorKind } from '../../token';
 
 export type OperatorDefinition = {
   readonly value: string;

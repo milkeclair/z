@@ -5,9 +5,9 @@ import type {
   UnknownNode,
 } from '../../../ast';
 import type { Token } from '../../../lexer';
-import { isOperator } from '../../../lexer/token';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import { isOperator } from '../../../token';
 import type { ReadWord } from '../../context';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';

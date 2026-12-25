@@ -1,5 +1,5 @@
-import type { OperatorKind, Token } from '../token';
-import { isOperator } from '../token';
+import type { OperatorKind, Token } from '../../token';
+import { isOperator } from '../../token';
 import { createLexicalContext, type LexicalContext, type LexicalKind } from './context';
 import { advanceHereDocs } from './hereDocumentQueueTransition';
 import { type ExpansionOpening, expansionOpening } from './opening';

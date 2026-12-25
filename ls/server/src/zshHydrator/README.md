@@ -1,23 +1,10 @@
 # Zsh hydrator
 
-hydratorは、汎用Zsh AST上の関数ドキュメントと、登録済みの制御コメントの名前空間を解釈します。変更時は新しい値を作り、情報を付加したASTを返します。関数エントリと位置検索は、返されたAST内のノードを参照します。元のコメント、ソース範囲、トークンも引き続き参照できます。
+hydratorは、LSP内部のZsh AST上の関数ドキュメントと、登録済みの制御コメントの名前空間を解釈します。変更時は新しい値を作り、情報を付加したASTを返します。関数エントリと位置検索は、返されたAST内のノードを参照します。元のコメント、ソース範囲、トークンも引き続き参照できます。
 
 ## ファイルの解析と情報の付加
 
-```ts
-const result = createZshFileHydration({
-  sourceFile: '/project/example.zsh',
-  file: 'example.zsh',
-  content: '# $1: file path\nhelper() { print "$1" }\n',
-});
-
-const definition = result.functions[0].definition;
-const documentation = documentationOf(definition);
-// documentation?.parameters[0]: positionalParameterDoc, position 1, description "file path"
-const location = locate(result.query, 3);
-```
-
-関数エントリは、表現されたすべての関数名の接頭辞を含み、ソース上の名前の記述を保ちます。シェル構文は汎用Lexer/Parserが扱い、このモジュールはドキュメントの規約を扱います。
+関数索引を更新するときに、対象ファイルまたは開いているVSCode文書をLexerとParserで解析し、関数ドキュメントと制御コメントを付加します。関数エントリと位置検索は付加後の同じASTを参照します。シェル構文の読み取りとドキュメント規約の解釈を分離しています。
 
 ## 付加するドキュメント
 
@@ -52,17 +39,7 @@ mock() { : }
 
 引数ノードは`valueType: 'code'`と、必要に応じて`literalValues`を保持します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
 
-## 付加するdirective
-
-```ts
-const result = createZshFileHydration({
-  sourceFile: '/project/example.zsh',
-  file: 'example.zsh',
-  content: 'helper() { : } # custom: ignore rule\n',
-  options: { directiveNamespaces: ['custom'] },
-});
-const directives = directivesOf(result.ast.comments[0]);
-```
+## 制御コメント
 
 既定で登録される名前空間は`zls`です。実際のコメント内容の先頭に名前空間がある場合だけ認識します。各directiveは名前空間・コマンド・引数・範囲を記録し、未完成のコマンドも後で解析できる形で保持します。後段のLSP解析で動作の妥当性を検証し、診断を抑制したり、引数の説明と使用状況を照合したりします。
 
@@ -74,7 +51,7 @@ const directives = directivesOf(result.ast.comments[0]);
 
 バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。各snapshotは`ast`、`tokens`、`query`、`functions`、Lexer・Parser・hydratorそれぞれの診断を持つファイルエントリを含みます。
 
-`documentationOf`、`directivesOf`、`isHydratedDocBlock`、`isHydratedComment`で、型を保って付加情報へアクセスできます。汎用ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこれらのhydrator APIから参照します。
+`documentationOf`、`directivesOf`、`isHydratedDocBlock`、`isHydratedComment`で、型を保って付加情報へアクセスできます。ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこの内部処理から参照します。
 
 LSP接続はこのAPIを通して、ドキュメントと制御コメントの情報を付加したASTを共有します。
 

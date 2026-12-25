@@ -55,7 +55,7 @@ export function createQueryContext(
   return { file, documentationByOffset: new Map(entries) };
 }
 
-export function commentAt(file: FileNode, offset: number): CommentNode | null {
+function commentAt(file: FileNode, offset: number): CommentNode | null {
   if (!Number.isSafeInteger(offset)) {
     return null;
   }
@@ -69,7 +69,7 @@ export function commentAt(file: FileNode, offset: number): CommentNode | null {
   return comment && comment.range.start.offset <= offset ? comment : null;
 }
 
-export type AstLocation =
+type AstLocation =
   | {
       readonly kind: 'syntax';
       readonly node: AstNode;

@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../util/loop';
-import { isOperator } from '../../lexer/token';
+import { isOperator } from '../../token';
 import type { ParseState } from '../state';
 import { advanceState, currentToken, skipTrivia } from '../state';
 

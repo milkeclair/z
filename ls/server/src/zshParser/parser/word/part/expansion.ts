@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../../../util/loop';
+import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
-import { delimitedEnd } from '../../../lexer/delimiter';
 import { rangeWithinText } from '../../../source/rangeWithinText';
 import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
 import { createVariableNameNode, isNameStart, readNameEnd } from '../variableName';

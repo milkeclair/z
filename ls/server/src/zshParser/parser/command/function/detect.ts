@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
-import { isOperator } from '../../../lexer/token';
+import { isOperator } from '../../../token';
 import type { ParseState } from '../../state';
 import { currentToken } from '../../state';
 import { isAssignmentPrefix } from '../../word';

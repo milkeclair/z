@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
+import type { DelimiterKind } from '../../../../zshGrammar/delimiters';
+import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { OperatorKind, Token } from '../../../lexer';
-import type { DelimiterKind } from '../../../lexer/delimiter';
-import { delimitedEnd } from '../../../lexer/delimiter';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
 import type { ExpansionNodeKind } from '../expansionNode';
 

@@ -1,10 +1,10 @@
+import { delimitedEnd, hereDocHeader } from '../../../zshGrammar/delimiters';
+import type { Token } from '../../token';
 import type { OperatorDefinition } from '../character';
 import { SpecialCharacters } from '../character';
 import type { Cursor } from '../cursor';
 import { advance, current, position } from '../cursor';
-import { delimitedEnd, hereDocHeader } from '../delimiter';
 import type { LexerDiagnostic } from '../diagnostic';
-import type { Token } from '../token';
 import type { LexicalContext } from './context';
 import { advanceLexicalContext } from './contextTransition';
 import { emptyHereDocs } from './hereDocumentQueue';

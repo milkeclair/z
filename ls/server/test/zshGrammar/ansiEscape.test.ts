@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ansiEscape } from '../../../../src/zshParser/lexer/delimiter/heredoc';
+import { ansiEscape } from '../../src/zshGrammar/ansiEscape';
 
 describe('ansiEscape', () => {
   describe('ANSI形式のエスケープを読む場合', () => {

@@ -1,8 +1,8 @@
+import type { Token } from '../../../../token';
 import type { Cursor } from '../../../cursor';
 import { position } from '../../../cursor';
 import type { LexerDiagnostic } from '../../../diagnostic';
 import { scan } from '../../../scan';
-import type { Token } from '../../../token';
 import type { ReadResult } from '../result';
 import { readWordDone, readWordStep } from './part';
 import type { WordState } from './state';

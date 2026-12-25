@@ -1,5 +1,5 @@
-import type { SourceRange } from '../../source/location';
-import type { HereDocMetadata } from '../hereDocument';
+import type { HereDocMetadata } from '../../zshGrammar/hereDocumentTypes';
+import type { SourceRange } from '../source/location';
 
 export type OperatorKind =
   | 'leftParen'

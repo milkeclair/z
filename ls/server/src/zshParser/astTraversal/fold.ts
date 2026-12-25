@@ -4,7 +4,7 @@ import { pushStack, type Stack } from '../../util/stack';
 import type { AstNode } from '../ast';
 import { type ChildCursor, relatedChildCursor, syntaxChildCursor } from './children';
 
-export type WalkControl = void | 'skip' | 'stop';
+type WalkControl = void | 'skip' | 'stop';
 
 export type WalkOptions = {
   readonly includeRelated?: boolean;
@@ -22,7 +22,7 @@ type Task =
       readonly depth: number;
     };
 
-export type FoldStep<State> = {
+type FoldStep<State> = {
   readonly state: State;
   readonly control?: WalkControl;
 };

@@ -1,5 +1,5 @@
-import type { Token } from '../token';
-import { isOperator } from '../token';
+import type { Token } from '../../token';
+import { isOperator } from '../../token';
 
 export type ExpansionOpening = 'dollar' | 'process' | 'none';
 

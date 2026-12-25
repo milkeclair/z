@@ -1,7 +1,7 @@
+import type { QuoteKind } from '../../../../token';
 import { SpecialCharacters } from '../../../character';
 import type { Cursor } from '../../../cursor';
 import type { LexerDiagnostic } from '../../../diagnostic';
-import type { QuoteKind } from '../../../token';
 
 export type WordState = {
   readonly cursor: Cursor;

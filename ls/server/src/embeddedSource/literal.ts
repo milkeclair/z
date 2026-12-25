@@ -1,7 +1,8 @@
 import { produce } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { ansiEscape } from '../zshGrammar/ansiEscape';
+import { doubleEscape } from '../zshGrammar/doubleEscape';
 import type { WordNode } from '../zshParser/ast';
-import { ansiEscape, doubleEscape } from '../zshParser/lexer/delimiter/heredoc';
 
 export type SourceSpan = {
   readonly start: number;

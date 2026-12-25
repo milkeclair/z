@@ -35,21 +35,7 @@
         "server/src/zshParser/parser/command": {
           "why": "コマンドの種類ごとの解析器を集約し、構文に適した解析へ委譲するため。"
         }
-      },
-      "public": [
-        "server/src/util/ioState.ts",
-        "server/src/zshParser/astTraversal/childNodes.ts",
-        "server/src/zshParser/astTraversal/findAll.ts",
-        "server/src/zshParser/astTraversal/fold.ts",
-        "server/src/zshParser/astTraversal/map.ts",
-        "server/src/zshParser/astTraversal/query.ts",
-        "server/src/zshParser/astTraversal/walk.ts",
-        "server/src/zshParser/lexer/hereDocument/index.ts",
-        "server/src/zshParser/lexer/token/index.ts",
-        "server/src/zshParser/lexer/token/quoteKind.ts",
-        "server/src/zshParser/source/location.ts",
-        "server/src/zshParser/source/rangeWithinText.ts"
-      ]
+      }
     }
   }
 }

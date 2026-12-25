@@ -1,8 +1,8 @@
+import type { Token, TokenizeOptions } from '../../token';
 import { SpecialCharacters } from '../character';
 import type { Cursor } from '../cursor';
 import { createCursor, eof, position } from '../cursor';
 import type { LexerDiagnostic } from '../diagnostic';
-import type { Token, TokenizeOptions } from '../token';
 import { isWordBoundary } from './boundary';
 import { createLexicalContext, type LexicalContext } from './context';
 import { Reader } from './reader';

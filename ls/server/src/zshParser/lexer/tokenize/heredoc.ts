@@ -1,10 +1,10 @@
 import { collectArray } from '../../../util/collections';
+import { hereDocEnd } from '../../../zshGrammar/hereDocument';
+import type { HereDocRequest } from '../../../zshGrammar/hereDocumentTypes';
+import type { Token } from '../../token';
 import type { Cursor } from '../cursor';
 import { advance, position } from '../cursor';
-import { hereDocEnd } from '../delimiter/heredoc';
 import type { LexerDiagnostic } from '../diagnostic';
-import type { HereDocRequest } from '../hereDocument';
-import type { Token } from '../token';
 
 export function readHereDocuments(
   cursor: Cursor,

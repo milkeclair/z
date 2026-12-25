@@ -1,4 +1,4 @@
-import type { HereDocDelimiter } from '../../lexer/hereDocument';
+import type { HereDocDelimiter } from '../../../zshGrammar/hereDocumentTypes';
 import type { SourceRange } from '../../source/location';
 import type { BaseNode } from '../common/base';
 

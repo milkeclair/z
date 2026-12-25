@@ -1,4 +1,4 @@
-import type { QuoteKind } from './index';
+import type { QuoteKind } from '.';
 
 /** 引用のない部分を除き、異なる引用方法が混ざった単語を識別する。 */
 export function mergeQuoteKinds(accumulated: QuoteKind, fragment: QuoteKind): QuoteKind {

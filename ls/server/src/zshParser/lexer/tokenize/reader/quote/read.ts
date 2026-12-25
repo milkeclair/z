@@ -1,6 +1,6 @@
+import { delimitedEnd } from '../../../../../zshGrammar/delimiters';
 import type { Cursor } from '../../../cursor';
 import { advance, current, startsWith } from '../../../cursor';
-import { delimitedEnd } from '../../../delimiter';
 import type { ReadResult } from '../result';
 import type { QuoteDefinition, QuoteReadKind } from './definition';
 import {

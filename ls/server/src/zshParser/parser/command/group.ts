@@ -1,8 +1,8 @@
 import type { AlwaysClauseNode, GroupCommandNode } from '../../ast';
 import type { Token } from '../../lexer';
-import { isOperator } from '../../lexer/token';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { isOperator } from '../../token';
 import type { ParserContext } from '../context';
 import { readPostCommandRedirects } from '../redirect';
 import type { NodeResult, ParseState } from '../state';

@@ -1,4 +1,4 @@
-import type { OperatorKind, Token } from '../token';
+import type { OperatorKind, Token } from '../../token';
 import { emptyHereDocs, type HereDocumentQueue } from './hereDocumentQueue';
 
 export type LexicalKind =

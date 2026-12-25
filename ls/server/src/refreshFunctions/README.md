@@ -1,6 +1,6 @@
 # LSPの関数snapshot
 
-接続はその有効期間中、FunctionSnapshotを所有します。更新時は前のsnapshotを受け取り、次の値を返します。hydratorは汎用のreadonlyなASTを保持し、functionsフィールドは既存の変更可能なFunc[]向けインターフェースのための、独立した互換情報です。
+接続はその有効期間中、FunctionSnapshotを所有します。更新時は前のsnapshotを受け取り、次の値を返します。hydratorは内部のreadonlyなASTを保持し、functionsフィールドは既存の変更可能なFunc[]向けインターフェースのための、独立した互換情報です。
 
 ## プロジェクトの選択
 

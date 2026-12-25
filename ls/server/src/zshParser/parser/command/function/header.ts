@@ -2,7 +2,7 @@ import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { DelimiterRanges, FunctionHeader, OptionNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
-import { isOperator } from '../../../lexer/token';
+import { isOperator } from '../../../token';
 import { createOptionNodeFromToken } from '../../option';
 import type { ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';

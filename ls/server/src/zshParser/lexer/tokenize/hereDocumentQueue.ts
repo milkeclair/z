@@ -1,4 +1,4 @@
-import type { HereDocRequest } from '../hereDocument';
+import type { HereDocRequest } from '../../../zshGrammar/hereDocumentTypes';
 
 /** コマンド内の here-document 宣言と、その本文の読み取り開始を管理する。 */
 export type HereDocumentQueue = {

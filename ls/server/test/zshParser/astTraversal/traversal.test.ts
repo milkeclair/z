@@ -2,12 +2,12 @@ import { describe, expect, test, vi } from 'vitest';
 import { numberRange } from '../../../src/util/collections';
 import type { AstNode, CommandNode, FileNode, GroupCommandNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
+import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
-import { walk } from '../../../src/zshParser/astTraversal/walk';
 import { commandFromItem, parse } from '../parser/helper';
 
-describe('walk', () => {
+describe('AST traversal', () => {
   describe('構文木を探索する場合', () => {
     test('heredocのrangeが重なる後続コマンドを検索する', () => {
       const source = 'cat <<EOF; [[ -n x ]]\nbody\nEOF\n';
@@ -32,12 +32,15 @@ describe('walk', () => {
 
     test('構文と関連参照を区別し、共有ノードを一回だけ訪問する', () => {
       const file = parse('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
-      const syntaxObserver = vi.fn<(node: AstNode) => void>();
-      const relatedObserver = vi.fn<(node: AstNode) => void>();
-      walk(file, syntaxObserver);
-      walk(file, relatedObserver, { includeRelated: true });
-      const syntax = syntaxObserver.mock.calls.map(([node]) => node);
-      const related = relatedObserver.mock.calls.map(([node]) => node);
+      const syntax = foldAst<readonly AstNode[]>(file, [], (nodes, node) => ({
+        state: [...nodes, node],
+      }));
+      const related = foldAst<readonly AstNode[]>(
+        file,
+        [],
+        (nodes, node) => ({ state: [...nodes, node] }),
+        { includeRelated: true },
+      );
 
       expect(syntax.filter((node) => node.kind === 'comment')).toEqual([]);
       expect(
@@ -80,19 +83,21 @@ describe('walk', () => {
     test('skipとstopで探索範囲を制御する', () => {
       const file = parse('helper() { print inner }\nprint outer\n').ast;
       const observed = vi.fn<(value: string) => void>();
-      walk(file, (node) => {
+      foldAst(file, undefined, (state, node) => {
         if (node.kind === 'functionDefinition') {
-          return 'skip';
+          return { state, control: 'skip' };
         }
 
         if (node.kind === 'word') {
           observed(node.raw);
         }
+
+        return { state };
       });
 
       expect(observed.mock.calls.map(([value]) => value)).toEqual(['print', 'outer']);
       const visitor = vi.fn<() => 'stop'>(() => 'stop');
-      walk(file, visitor);
+      foldAst(file, undefined, (state) => ({ state, control: visitor() }));
 
       expect(visitor).toHaveBeenCalledTimes(1);
     });

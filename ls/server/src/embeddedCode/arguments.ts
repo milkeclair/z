@@ -3,8 +3,8 @@ import { uncertainWord } from '../diagnostics/calls';
 import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import { namedKey } from '../shellSemantics/namedKey';
 import { appendItems, collectArray } from '../util/collections';
-import { documentationOf } from '../zshHydrator';
-import type { ParameterDoc } from '../zshHydrator/documentation';
+import type { ParameterDoc } from '../zshHydrator';
+import { documentationOf } from '../zshHydrator/hydrate';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
 
 export type CodeArgument =

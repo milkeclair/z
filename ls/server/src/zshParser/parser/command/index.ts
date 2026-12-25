@@ -1,5 +1,5 @@
 import type { CommandNode } from '../../ast';
-import { isOperator } from '../../lexer/token';
+import { isOperator } from '../../token';
 import { isCommandBoundary } from '../boundary';
 import type { ParserContext } from '../context';
 import type { NodeResult, ParseState } from '../state';

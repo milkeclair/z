@@ -1,9 +1,9 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
-import { delimitedEnd } from '../../../lexer/delimiter';
-import { isOperator } from '../../../lexer/token';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import { isOperator } from '../../../token';
 import type { ParserContext, ReadWord } from '../../context';
 import type { NodeResult, ParseState } from '../../state';
 import {

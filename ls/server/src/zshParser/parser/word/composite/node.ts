@@ -1,8 +1,8 @@
 import { addValue, makeMap, makeSet, setEntry } from '../../../../util/collections';
 import type { WordNode } from '../../../ast';
 import type { QuoteKind, Token } from '../../../lexer';
-import { mergeQuoteKinds } from '../../../lexer/token/quoteKind';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import { mergeQuoteKinds } from '../../../token/quoteKind';
 import { createWordParts } from '../part';
 import type { WordContext } from '../part/types';
 

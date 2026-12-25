@@ -1,4 +1,4 @@
-import type { Token } from '../lexer/token';
+import type { Token } from '../token';
 import { type SourceRange, ZeroPosition } from './location';
 
 const ZeroRange: SourceRange = {
