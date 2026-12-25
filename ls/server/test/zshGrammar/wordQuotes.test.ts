@@ -1,12 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { removeWordQuotes } from '../../src/zshGrammar/wordQuotes';
 
+function noCommandEnd(): null {
+  return null;
+}
+
 describe('removeWordQuotes', () => {
   describe('単語の引用を外す場合', () => {
     test('隣接する引用の内容を結合して引用の有無を返す', () => {
       const raw = '\'a\'"b"';
 
-      expect(removeWordQuotes(raw, () => null)).toEqual({ value: 'ab', quoted: true });
+      expect(removeWordQuotes(raw, noCommandEnd)).toEqual({ value: 'ab', quoted: true });
     });
 
     test('展開を評価せず原文のまま残す', () => {
@@ -18,19 +22,19 @@ describe('removeWordQuotes', () => {
     test('連続するANSIバイトをUTF-8として復号し、通常のエスケープとの順序を保つ', () => {
       const raw = "$'\\xe6\\xa1\\x9c\\n\\x41'";
 
-      expect(removeWordQuotes(raw, () => null)).toEqual({ value: '桜\nA', quoted: true });
+      expect(removeWordQuotes(raw, noCommandEnd)).toEqual({ value: '桜\nA', quoted: true });
     });
 
     test('ANSIバイトのBOMを文字として保持する', () => {
       const raw = "$'\\xef\\xbb\\xbf\\x41'";
 
-      expect(removeWordQuotes(raw, () => null)).toEqual({ value: '\uFEFFA', quoted: true });
+      expect(removeWordQuotes(raw, noCommandEnd)).toEqual({ value: '\uFEFFA', quoted: true });
     });
 
     test('引用されていない行継続は引用指定として扱わない', () => {
       const raw = 'a\\\nb';
 
-      expect(removeWordQuotes(raw, () => null)).toEqual({ value: 'ab', quoted: false });
+      expect(removeWordQuotes(raw, noCommandEnd)).toEqual({ value: 'ab', quoted: false });
     });
   });
 });
