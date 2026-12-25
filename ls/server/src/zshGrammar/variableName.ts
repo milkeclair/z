@@ -10,5 +10,5 @@ function isPart(char: string): boolean {
 
 /** ASCII変数名の終端を読む。開始位置が変数名の先頭にならなければnull。 */
 export function readVariableName(text: string, start = 0): number | null {
-  return isStart(text[start] ?? '') ? textWhileEnd(text, start + 1, isPart) : null;
+  return isStart(text[start] ?? '') ? textWhileEnd({ text, start: start + 1 }, isPart) : null;
 }

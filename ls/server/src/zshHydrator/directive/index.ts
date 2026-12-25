@@ -54,7 +54,7 @@ function readDirectiveWord(text: string, offset: number): DirectiveWord | null {
     return null;
   }
 
-  const end = textWhileEnd(text, start, (char) => char !== ' ' && char !== '\t');
+  const end = textWhileEnd({ text, start }, (char) => char !== ' ' && char !== '\t');
 
   return { raw: text.slice(start, end), start, end };
 }

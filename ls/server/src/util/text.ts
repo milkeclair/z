@@ -1,8 +1,7 @@
 import { again, done, loop } from './loop';
 
 export function textWhileEnd(
-  text: string,
-  start: number,
+  { text, start }: { readonly text: string; readonly start: number },
   predicate: (char: string) => boolean,
 ): number {
   return loop(start, (index) =>
@@ -11,5 +10,5 @@ export function textWhileEnd(
 }
 
 export function horizontalWhitespaceEnd(text: string, start: number): number {
-  return textWhileEnd(text, start, (char) => char === ' ' || char === '\t');
+  return textWhileEnd({ text, start }, (char) => char === ' ' || char === '\t');
 }
