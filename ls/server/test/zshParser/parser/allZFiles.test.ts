@@ -12,6 +12,13 @@ const files = globSync('**/*.zsh', {
   ignore: ['.git/**', 'ls/node_modules/**', 'plans/**'],
 }).toSorted();
 
+function isTestFile(file: string): boolean {
+  return /^test[/\\]/.test(file);
+}
+
+const testFiles = files.filter(isTestFile);
+const implementationFiles = files.filter((file) => !isTestFile(file));
+
 /** ファイル単位で解析診断と構文木の契約を独立に確認する。 */
 function fileFailures(file: string) {
   const sourceFile = resolve(repoRoot, file);
@@ -28,13 +35,19 @@ function fileFailures(file: string) {
 }
 
 describe('Parser.parse', () => {
-  describe('リポジトリ内のZshファイルを解析する場合', () => {
-    test('検証対象のzshファイルが存在する', () => {
-      expect(files.length).toBeGreaterThan(0);
-    });
+  describe('リポジトリ内の実装Zshファイルを解析する場合', () => {
+    test('実装の字句・座標・raw・構造・共有参照が一致する', () => {
+      expect(implementationFiles.length).toBeGreaterThan(0);
+      const failures = implementationFiles.flatMap(fileFailures);
 
-    test('全ファイルのtoken・座標・raw・構造・共有参照が一致する', () => {
-      const failures = files.flatMap(fileFailures);
+      expect(failures).toEqual([]);
+    });
+  });
+
+  describe('リポジトリ内のテストZshファイルを解析する場合', () => {
+    test('テストDSLを含む字句・座標・raw・構造・共有参照が一致する', () => {
+      expect(testFiles.length).toBeGreaterThan(0);
+      const failures = testFiles.flatMap(fileFailures);
 
       expect(failures).toEqual([]);
     });
