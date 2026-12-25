@@ -9,7 +9,6 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readArithmeticHeader } from './arithmeticHeader';
-import { readRequiredWord } from './requiredWord';
 import { endAt, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
@@ -108,8 +107,7 @@ function readVariableHeader({
 export type IterationGrammar =
   | { readonly syntax: 'for'; readonly kind: 'forCommand'; readonly close: 'done' }
   | { readonly syntax: 'select'; readonly kind: 'selectCommand'; readonly close: 'done' }
-  | { readonly syntax: 'foreach'; readonly kind: 'foreachCommand'; readonly close: 'end' }
-  | { readonly syntax: 'repeat'; readonly kind: 'repeatCommand'; readonly close: 'done' };
+  | { readonly syntax: 'foreach'; readonly kind: 'foreachCommand'; readonly close: 'end' };
 
 export function readIterationBody({
   startState,
@@ -123,21 +121,6 @@ export function readIterationBody({
 >): NodeResult<CompoundContents> {
   const current = skipTrivia(startState);
   const { syntax, kind, close } = grammar;
-
-  if (syntax === 'repeat') {
-    const count = readRequiredWord({
-      startState: current,
-      readWord,
-      message: 'Expected repeat count',
-    });
-    const ready = takeKeyword(skipCommandTerm(count.nextState), 'do').nextState;
-    const body = readList(ready, endAt(close));
-
-    return {
-      node: { kind: 'repeatCommand', count: count.node, body: body.node },
-      nextState: body.nextState,
-    };
-  }
 
   const iteration = isOperator(currentToken(current), 'arithmeticStart')
     ? readArithmeticHeader(current)

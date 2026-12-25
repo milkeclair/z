@@ -1,17 +1,8 @@
-import type { Token } from '../../../lexer';
-import type { NodeResult, ReadInput } from '../../state/types';
 import { readCaseBody } from './case';
 import { readConditionalLoop, readIfBody } from './conditional';
 import { type IterationGrammar, readIterationBody } from './iteration';
-import type { CompoundContents, CompoundReaders } from './types';
-
-/** 複合コマンドの開始語、終端語、対応する本体の読み取りを一つにする。 */
-export type CompoundRule = {
-  readonly close: 'fi' | 'esac' | 'end' | 'done';
-  readonly read: (
-    input: ReadInput<CompoundReaders & { readonly opening: Token }>,
-  ) => NodeResult<CompoundContents>;
-};
+import { repeatRule } from './repeat';
+import type { CompoundRule } from './types';
 
 function iterationRule(grammar: IterationGrammar): CompoundRule {
   return {
@@ -43,5 +34,5 @@ export const compoundRules: ReadonlyMap<string, CompoundRule> = new Map<string, 
   ['for', iterationRule({ syntax: 'for', kind: 'forCommand', close: 'done' })],
   ['select', iterationRule({ syntax: 'select', kind: 'selectCommand', close: 'done' })],
   ['foreach', iterationRule({ syntax: 'foreach', kind: 'foreachCommand', close: 'end' })],
-  ['repeat', iterationRule({ syntax: 'repeat', kind: 'repeatCommand', close: 'done' })],
+  ['repeat', repeatRule],
 ]);

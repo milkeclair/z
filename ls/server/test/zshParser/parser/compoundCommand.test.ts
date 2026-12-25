@@ -375,6 +375,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
+        count: { raw: '3' },
+        outerSyntax: { keywords: { close: { start: { offset: source.indexOf('done') } } } },
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
@@ -389,6 +391,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
+        count: { raw: '3' },
+        outerSyntax: { keywords: { close: null } },
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
@@ -403,6 +407,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
+        count: { raw: '3' },
+        outerSyntax: { keywords: { close: null } },
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
