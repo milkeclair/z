@@ -30,8 +30,13 @@ function completionReference(value: unknown): CompletionReference | null {
 
 export function zCompletionResolve(
   result: CompletionItem,
-  snapshot: FunctionSnapshot,
-  programsFor: (uri: string) => readonly CodeProgram[] = () => [],
+  {
+    snapshot,
+    programsFor = () => [],
+  }: {
+    readonly snapshot: FunctionSnapshot;
+    readonly programsFor?: (uri: string) => readonly CodeProgram[];
+  },
 ): CompletionItem {
   const reference = completionReference(result.data);
 
@@ -61,7 +66,7 @@ export function zCompletionResolve(
     detail: `${target.location.displayPath}:${target.location.range.start.line + 1}`,
     documentation: {
       kind: MarkupKind.Markdown,
-      value: functionMarkdown(target.info.documentation, target.name, target.info.args),
+      value: functionMarkdown(target.name, target.info),
     },
   };
 }

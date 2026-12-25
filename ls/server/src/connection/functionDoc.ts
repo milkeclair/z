@@ -1,5 +1,5 @@
 import { MarkupKind } from 'vscode-languageserver/node';
-import type { FunctionDocumentationView } from '../refreshFunctions/functionInfo';
+import type { FunctionInfo } from '../refreshFunctions/functionInfo';
 import type { FunctionParameter } from '../zshHydrator';
 
 function argumentName(argument: FunctionParameter): string {
@@ -55,9 +55,8 @@ function formatArgument(argument: FunctionParameter): string {
 }
 
 export function functionMarkdown(
-  comment: FunctionDocumentationView,
   funcName: string,
-  args: readonly FunctionParameter[],
+  { documentation: comment, args }: FunctionInfo,
 ): string {
   const description = comment.description
     ? [...comment.description.split('\n').map((line) => `${line}  `), '']

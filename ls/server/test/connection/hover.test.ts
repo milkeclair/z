@@ -341,7 +341,7 @@ describe('zHover', () => {
         throw new Error('local completion required');
       }
 
-      expect(zCompletionResolve(item, request.snapshot).documentation).toMatchObject({
+      expect(zCompletionResolve(item, { snapshot: request.snapshot }).documentation).toMatchObject({
         value: expect.stringContaining('Local'),
       });
     });
@@ -546,7 +546,7 @@ describe('zHover', () => {
         throw new Error('completion required');
       }
 
-      expect(zCompletionResolve(item, request.snapshot).documentation).toMatchObject({
+      expect(zCompletionResolve(item, { snapshot: request.snapshot }).documentation).toMatchObject({
         value: expect.stringContaining("$behavior? [code | 'call_original']:"),
       });
     });

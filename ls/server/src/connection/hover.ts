@@ -34,7 +34,7 @@ export function zHover({
     return {
       contents: {
         kind: MarkupKind.Markdown,
-        value: functionMarkdown(match.info.documentation, match.name, match.info.args),
+        value: functionMarkdown(match.name, match.info),
       },
     };
   }

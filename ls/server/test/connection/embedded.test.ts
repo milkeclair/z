@@ -106,7 +106,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -129,7 +130,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -152,7 +154,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -175,7 +178,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -198,7 +202,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -221,7 +226,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -244,7 +250,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -267,7 +274,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -290,7 +298,8 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -463,7 +472,8 @@ describe('zCompletion', () => {
       }
 
       expect(
-        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor: request.programsFor })
+          .documentation,
       ).toBeDefined();
     });
 

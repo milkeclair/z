@@ -40,11 +40,10 @@ function registerCompletion({ connection, documents, currentState }: LanguageFea
   connection.onCompletionResolve((result) => {
     const { snapshot, diagnosticSnapshot } = currentState();
 
-    return zCompletionResolve(
-      result,
+    return zCompletionResolve(result, {
       snapshot,
-      (uri) => diagnosticSnapshot.files.get(uri)?.codePrograms ?? [],
-    );
+      programsFor: (uri) => diagnosticSnapshot.files.get(uri)?.codePrograms ?? [],
+    });
   });
 }
 

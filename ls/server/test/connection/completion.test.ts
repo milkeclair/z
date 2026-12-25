@@ -470,11 +470,13 @@ describe('zCompletion', () => {
         throw new Error('completion required');
       }
 
-      const resolved = zCompletionResolve(item, request.snapshot);
+      const resolved = zCompletionResolve(item, { snapshot: request.snapshot });
 
       expect(item.documentation).toBeUndefined();
       expect(resolved.documentation).toMatchObject({ value: expect.stringContaining('Greeting') });
-      expect(zCompletionResolve({ label: 'greet', data: { uri: 1 } }, request.snapshot)).toEqual({
+      expect(
+        zCompletionResolve({ label: 'greet', data: { uri: 1 } }, { snapshot: request.snapshot }),
+      ).toEqual({
         label: 'greet',
         data: { uri: 1 },
       });
@@ -487,10 +489,10 @@ describe('zCompletion', () => {
         data: { uri: request.definitionUri, name: 'greet', offset: -1, local: true },
       };
       const programsFor = vi
-        .fn<NonNullable<Parameters<typeof zCompletionResolve>[2]>>()
+        .fn<NonNullable<Parameters<typeof zCompletionResolve>[1]['programsFor']>>()
         .mockReturnValue([]);
 
-      const resolved = zCompletionResolve(item, request.snapshot, programsFor);
+      const resolved = zCompletionResolve(item, { snapshot: request.snapshot, programsFor });
 
       expect(resolved).toBe(item);
       expect(programsFor).not.toHaveBeenCalled();
@@ -514,7 +516,7 @@ describe('zCompletion', () => {
         zSignatureHelp(request);
 
         if (item) {
-          zCompletionResolve(item, request.snapshot);
+          zCompletionResolve(item, { snapshot: request.snapshot });
         }
       }
 

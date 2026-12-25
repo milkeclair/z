@@ -81,11 +81,10 @@ describe('functionMarkdown', () => {
         code: null,
       };
 
-      const markdown = functionMarkdown(
-        { description: '', reply: '', return: '', example: '' },
-        'helper',
-        [argument],
-      );
+      const markdown = functionMarkdown('helper', {
+        documentation: { description: '', reply: '', return: '', example: '' },
+        args: [argument],
+      });
 
       expect(markdown).toContain('- `$behavior?:` ');
       expect(markdown).not.toContain('[code');
@@ -102,11 +101,10 @@ describe('functionMarkdown', () => {
         code: [],
       };
 
-      const markdown = functionMarkdown(
-        { description: '', reply: '', return: '', example: '' },
-        'helper',
-        [argument],
-      );
+      const markdown = functionMarkdown('helper', {
+        documentation: { description: '', reply: '', return: '', example: '' },
+        args: [argument],
+      });
 
       expect(markdown).toContain('- `$behavior? [code]:` ');
     });
@@ -120,11 +118,10 @@ describe('functionMarkdown', () => {
         code: ['call_original', "a'b", 'a\\b'],
       };
 
-      const markdown = functionMarkdown(
-        { description: '', reply: '', return: '', example: '' },
-        'helper',
-        [argument],
-      );
+      const markdown = functionMarkdown('helper', {
+        documentation: { description: '', reply: '', return: '', example: '' },
+        args: [argument],
+      });
 
       expect(markdown).toContain("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
     });
@@ -148,7 +145,10 @@ describe('functionMarkdown', () => {
         code: ['skip'],
       };
 
-      const markdown = functionMarkdown(comment, 'helper', [first, second]);
+      const markdown = functionMarkdown('helper', {
+        documentation: comment,
+        args: [first, second],
+      });
 
       expect(markdown).toContain('- `$1:` first');
       expect(markdown).toContain("- `$option? [code | 'skip']:` second");
