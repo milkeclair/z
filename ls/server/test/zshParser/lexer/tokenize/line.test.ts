@@ -55,13 +55,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('バックスラッシュとLFをcontinuationトークンとして読む', () => {
-      expect(
-        tokenSummaries('echo \\\nfoo').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-          range: token.range,
-        })),
-      ).toEqual([
+      expect(tokenSummaries('echo \\\nfoo')).toMatchObject([
         {
           kind: 'word',
           value: 'echo',
