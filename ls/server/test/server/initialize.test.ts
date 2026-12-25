@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -8,13 +7,6 @@ import { zInitialize } from '../../src/server/initialize';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
-
-function createLanguageFeatureRequest(): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-initialize-'));
-  temporaryDirectories.track(root);
-
-  return root;
-}
 
 afterEach(() => {
   temporaryDirectories.cleanup();
@@ -27,8 +19,8 @@ function initialize(params: Partial<InitializeParams>) {
 describe('zInitialize', () => {
   describe('プロジェクトを初期化する場合', () => {
     test('workspaceフォルダをzPathより優先して一般名の関数を取得する', () => {
-      const root = createLanguageFeatureRequest();
-      const legacy = createLanguageFeatureRequest();
+      const root = temporaryDirectories.create('z-initialize-');
+      const legacy = temporaryDirectories.create('z-initialize-');
       fs.writeFileSync(path.join(root, 'sample.zsh'), 'greet() { : }\n');
       fs.writeFileSync(path.join(legacy, 'legacy.zsh'), 'z.legacy() { : }\n');
       const result = initialize({
@@ -41,20 +33,43 @@ describe('zInitialize', () => {
       expect(result.serverCapabilities.capabilities.textDocumentSync).toMatchObject({ save: true });
     });
 
-    test('rootUriと旧rootPathをローカルルートとして扱う', () => {
-      const root = createLanguageFeatureRequest();
+    test('非ローカルのworkspaceを飛ばし、最初のローカルフォルダを採用する', () => {
+      const root = temporaryDirectories.create('z-initialize-');
+      const result = initialize({
+        workspaceFolders: [
+          { uri: 'untitled:root', name: 'remote' },
+          { uri: pathToFileURL(root).href, name: 'local' },
+        ],
+      });
+
+      expect(result.workspaceRoot).toBe(root);
+      expect(result.snapshot.hydrator.projectRoot).toBe(root);
+    });
+
+    test('rootUriをローカルルートとして扱う', () => {
+      const root = temporaryDirectories.create('z-initialize-');
 
       expect(initialize({ rootUri: pathToFileURL(root).href }).snapshot.hydrator.projectRoot).toBe(
         root,
       );
+    });
+
+    test('旧rootPathをローカルルートとして扱う', () => {
+      const root = temporaryDirectories.create('z-initialize-');
+
       expect(initialize({ rootPath: root }).snapshot.hydrator.projectRoot).toBe(root);
+    });
+
+    test('rootUriがローカルでなければ旧rootPathを使う', () => {
+      const root = temporaryDirectories.create('z-initialize-');
+
       expect(
         initialize({ rootUri: 'untitled:root', rootPath: root }).snapshot.hydrator.projectRoot,
       ).toBe(root);
     });
 
     test('workspaceのない既存クライアントは設定したzPathへフォールバックする', () => {
-      const root = createLanguageFeatureRequest();
+      const root = temporaryDirectories.create('z-initialize-');
       fs.writeFileSync(path.join(root, 'sample.zsh'), 'z.legacy() { : }\n');
       const result = initialize({ initializationOptions: { zPath: root } });
 
