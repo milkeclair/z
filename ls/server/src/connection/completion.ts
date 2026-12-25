@@ -8,7 +8,7 @@ import { candidateNames } from '../functionResolution/names';
 import { resolveFunction } from '../functionResolution/resolve';
 import type { LookupLocation } from '../functionResolution/scope';
 import { protocolRange } from '../protocol/range';
-import { type FunctionTarget, type FunctionTargets } from '../refreshFunctions/target';
+import type { FunctionTargets } from '../refreshFunctions/target';
 import type { SourceRange } from '../zshParser/source/location';
 import { cursorAt } from './ast/cursor';
 import { lookupLocation } from './ast/lookupLocation';
@@ -21,14 +21,8 @@ type CompletionEdit = {
   readonly insert: (text: string) => string;
 };
 
-type ResolvedCandidate = {
-  readonly name: string;
-  readonly target: FunctionTarget;
-  readonly isLocal: boolean;
-};
-
 /** 補完の表示条件に合う名前を、その位置で参照される定義へ解決する。 */
-function* completionTargets({
+function* completionReferences({
   projectTargets,
   location,
   prefix,
@@ -38,7 +32,7 @@ function* completionTargets({
   readonly location: LookupLocation;
   readonly prefix: string;
   readonly shouldShowPrivateFunctions: boolean;
-}): Generator<ResolvedCandidate> {
+}): Generator<CompletionReference> {
   const names = candidateNames(projectTargets, {
     scope: location.scope,
     documentTargets: location.documentTargets,
@@ -52,32 +46,30 @@ function* completionTargets({
     const target = resolveFunction({ projectTargets, name, location });
 
     if (target) {
+      const isLocal = Boolean(
+        target.location.isEmbedded || location.documentTargets?.get(name)?.includes(target),
+      );
+
       yield {
+        uri: target.location.uri,
         name,
-        target,
-        isLocal: Boolean(
-          target.location.isEmbedded || location.documentTargets?.get(name)?.includes(target),
-        ),
+        offset: target.location.range.start.offset,
+        ...(isLocal ? { local: true } : {}),
       };
     }
   }
 }
 
 /** 解決済みの定義と共通の編集計画をLSPの補完候補へ変換する。 */
-function completionItem(
-  { name, target, isLocal }: ResolvedCandidate,
-  edit: CompletionEdit,
-): CompletionItem {
+function completionItem(reference: CompletionReference, edit: CompletionEdit): CompletionItem {
   return {
-    label: name,
+    label: reference.name,
     kind: CompletionItemKind.Function,
-    data: {
-      uri: target.location.uri,
-      name,
-      offset: target.location.range.start.offset,
-      ...(isLocal ? { local: true } : {}),
-    } satisfies CompletionReference,
-    textEdit: { range: protocolRange(edit.range), newText: edit.insert(commandInsertion(name)) },
+    data: reference,
+    textEdit: {
+      range: protocolRange(edit.range),
+      newText: edit.insert(commandInsertion(reference.name)),
+    },
   };
 }
 
@@ -129,7 +121,7 @@ export function zCompletion({
   }
 
   return Array.from(
-    completionTargets({
+    completionReferences({
       projectTargets: snapshot.targets,
       location,
       prefix,
