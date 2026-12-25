@@ -1,5 +1,5 @@
 import type { Token } from '../../../lexer';
-import type { ParseState } from '../../state';
+import type { ParseState, ReadTransition } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
 import { isProcessSubstitutionStart } from '../../word';
 
@@ -24,20 +24,19 @@ export { skipCommandTerm } from '../term';
 export function takeKeyword(
   state: ParseState,
   value: string,
-): {
+): ReadTransition<{
   readonly token: Token | null;
-  readonly state: ParseState;
-} {
+}> {
   const current = skipTrivia(state);
   const token = currentToken(current);
 
   if (isWord(token, value)) {
-    return { token, state: advanceState(current) };
+    return { token, nextState: advanceState(current) };
   }
 
   return {
     token: null,
-    state: addDiagnostic({
+    nextState: addDiagnostic({
       state: current,
       kind: 'missingCompoundEnd',
       message: `Expected ${value}`,

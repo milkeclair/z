@@ -9,8 +9,8 @@ import type {
 import { Lexer } from '../../../lexer';
 import { createTextRangeIndex } from '../../../source/textRangeIndex';
 import { type CommentContext, mergeComments } from '../../comment';
-import type { ParseSubstitution } from '../../readers';
 import { appendDiagnostics, type ParserDiagnostic } from '../../diagnostic';
+import type { ParseSubstitution } from '../../readers';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState } from '../../state';
 import { createWordNode } from '../single';
@@ -138,7 +138,7 @@ export function readWordNode(
 
   return {
     node: { ...syntax, parts: Array.from(stackValues(parsed.parts)).toReversed() },
-    state: {
+    nextState: {
       ...next,
       stopped: next.stopped || diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
       observations: {

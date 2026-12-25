@@ -27,23 +27,23 @@ export function parseFunctionDefinition({
   const startIndex = startState.index;
   const headerResult = readFunctionHeader(startState);
   const body = readFunctionBody({
-    state: skipCommandTerm(headerResult.state),
+    state: skipCommandTerm(headerResult.nextState),
     parseBodyCommand,
   });
   const postBodyRedirects = readPostCommandRedirects({
-    state: body.state,
+    state: body.nextState,
     readWord,
     owner: 'command',
   });
 
-  const tokens = tokenSlice(postBodyRedirects.state, { start: startIndex });
+  const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
   const functionRange = enclosingRange(rangeFromTokens(tokens, body.node.range), [
     body.node,
     ...postBodyRedirects.redirects,
   ]);
   const leadingDoc = createLeadingDocBlock({
-    context: postBodyRedirects.state.observations.comments,
-    tokens: postBodyRedirects.state.source.tokens,
+    context: postBodyRedirects.nextState.observations.comments,
+    tokens: postBodyRedirects.nextState.source.tokens,
     targetIndex: startIndex,
     targetRange: functionRange,
   });
@@ -59,7 +59,7 @@ export function parseFunctionDefinition({
       },
       leadingDoc,
     },
-    state: postBodyRedirects.state,
+    nextState: postBodyRedirects.nextState,
   };
 }
 
@@ -94,6 +94,6 @@ function createMissingFunctionBody(state: ParseState, token: Token): NodeResult<
       range: token.range,
       reason: 'missingFunctionBody',
     },
-    state: diagnosed,
+    nextState: diagnosed,
   };
 }

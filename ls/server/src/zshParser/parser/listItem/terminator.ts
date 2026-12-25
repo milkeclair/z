@@ -10,7 +10,7 @@ export function readListTerminator(state: ParseState): NodeResult<ListTerminator
   if (!type) {
     return {
       node: null,
-      state,
+      nextState: state,
     };
   } else {
     return createListTerminatorNode(state, type);
@@ -29,6 +29,6 @@ function createListTerminatorNode(
       range: token.range,
       type,
     },
-    state: advanceState(state),
+    nextState: advanceState(state),
   };
 }

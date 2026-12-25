@@ -3,9 +3,9 @@ import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { SublistContinuation, SublistNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
-import type { ReadCommand } from '../readers';
 import { parsePipeline } from '../pipeline';
-import type { NodeResult, ParseState } from '../state';
+import type { ReadCommand } from '../readers';
+import type { NodeResult, ParseState, ReadTransition } from '../state';
 import {
   advanceState,
   currentToken,
@@ -15,10 +15,9 @@ import {
 } from '../state';
 import { createLogicalOperatorNode, logicalOperatorType } from './operator';
 
-type SublistRestResult = {
+type SublistRestResult = ReadTransition<{
   readonly rest: readonly SublistContinuation[];
-  readonly state: ParseState;
-};
+}>;
 
 export function parseSublist({
   state,
@@ -34,10 +33,10 @@ export function parseSublist({
     readCommand,
   });
   const rest = readSublistRest({
-    state: first.state,
+    state: first.nextState,
     readCommand,
   });
-  const tokens = tokenSlice(rest.state, { start: startIndex });
+  const tokens = tokenSlice(rest.nextState, { start: startIndex });
 
   return {
     node: {
@@ -49,7 +48,7 @@ export function parseSublist({
       first: first.node,
       rest: rest.rest,
     },
-    state: rest.state,
+    nextState: rest.nextState,
   };
 }
 
@@ -72,7 +71,7 @@ function readSublistRest({
     const type = logicalOperatorType(token);
 
     if (current.stopped || !type) {
-      return done({ rest: Array.from(stackValues(collected)).toReversed(), state: current });
+      return done({ rest: Array.from(stackValues(collected)).toReversed(), nextState: current });
     }
 
     const parsed = parsePipeline({
@@ -81,7 +80,7 @@ function readSublistRest({
     });
 
     return again({
-      current: skipTrivia(parsed.state),
+      current: skipTrivia(parsed.nextState),
       collected: pushStack(
         {
           operator: createLogicalOperatorNode(token, type),

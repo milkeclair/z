@@ -56,7 +56,7 @@ export function parseSimpleCommand(
       syntax,
       semantic: createSimpleCommandSemantic(syntax),
     },
-    state: accumulator.state,
+    nextState: accumulator.state,
   };
 }
 
@@ -115,7 +115,7 @@ function readRedirect(
 
   return {
     ...parts,
-    state: redirect.state,
+    state: redirect.nextState,
     syntaxEndIndex: redirect.syntaxEndIndex,
     collected: {
       ...parts.collected,

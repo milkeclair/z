@@ -4,7 +4,7 @@ import type { PipelineNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
-import type { NodeResult, ParseState } from '../state';
+import type { NodeResult, ParseState, ReadTransition } from '../state';
 import {
   advanceState,
   currentToken,
@@ -16,10 +16,9 @@ import { readPipelineModifier } from './modifier';
 import { createPipelineOperatorNode, pipelineOperatorType } from './operator';
 import { readPipelineTiming } from './timing';
 
-type PipelineRestResult = {
+type PipelineRestResult = ReadTransition<{
   readonly rest: PipelineNode['rest'];
-  readonly state: ParseState;
-};
+}>;
 
 export function parsePipeline({
   state,
@@ -31,14 +30,14 @@ export function parsePipeline({
   const startState = skipTrivia(state);
   const startIndex = startState.index;
   const timing = readPipelineTiming(startState);
-  const modifier = readPipelineModifier(timing.state);
-  const command = readCommand(modifier.state);
+  const modifier = readPipelineModifier(timing.nextState);
+  const command = readCommand(modifier.nextState);
 
   const rest = readPipelineRest({
-    state: command.state,
+    state: command.nextState,
     readCommand,
   });
-  const tokens = tokenSlice(rest.state, { start: startIndex });
+  const tokens = tokenSlice(rest.nextState, { start: startIndex });
 
   return {
     node: {
@@ -52,7 +51,7 @@ export function parsePipeline({
       first: command.node,
       rest: rest.rest,
     },
-    state: rest.state,
+    nextState: rest.nextState,
   };
 }
 
@@ -75,13 +74,13 @@ function readPipelineRest({
     const type = pipelineOperatorType(token);
 
     if (current.stopped || !type) {
-      return done({ rest: Array.from(stackValues(collected)).toReversed(), state: current });
+      return done({ rest: Array.from(stackValues(collected)).toReversed(), nextState: current });
     }
 
     const parsed = readCommand(skipLineContinuingTrivia(advanceState(current)));
 
     return again({
-      current: skipTrivia(parsed.state),
+      current: skipTrivia(parsed.nextState),
       collected: pushStack(
         {
           operator: createPipelineOperatorNode(token, type),

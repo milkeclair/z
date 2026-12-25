@@ -1,13 +1,12 @@
 import { again, done, loop } from '../../../util/loop';
 import type { PipelineModifierNode } from '../../ast';
 import type { Token } from '../../lexer';
-import type { ParseState } from '../state';
+import type { ParseState, ReadTransition } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../state';
 
-type PipelineModifierResult = {
+type PipelineModifierResult = ReadTransition<{
   readonly modifier: PipelineModifierNode | null;
-  readonly state: ParseState;
-};
+}>;
 
 export function readPipelineModifier(state: ParseState): PipelineModifierResult {
   const current = skipTrivia(state);
@@ -17,7 +16,7 @@ export function readPipelineModifier(state: ParseState): PipelineModifierResult 
   if (!type) {
     return {
       modifier: null,
-      state: current,
+      nextState: current,
     };
   } else {
     return {
@@ -26,7 +25,7 @@ export function readPipelineModifier(state: ParseState): PipelineModifierResult 
         range: token.range,
         type,
       },
-      state: skipExtraPipelineModifiers(advanceState(current)),
+      nextState: skipExtraPipelineModifiers(advanceState(current)),
     };
   }
 }

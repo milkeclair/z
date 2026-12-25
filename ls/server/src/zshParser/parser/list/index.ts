@@ -3,16 +3,15 @@ import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { ListItemNode, ListNode } from '../../ast';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { listTerminatorType } from '../boundary';
-import type { ReadCommand } from '../readers';
 import { parseListItem } from '../listItem';
-import type { NodeResult, ParseState } from '../state';
+import type { ReadCommand } from '../readers';
+import type { NodeResult, ParseState, ReadTransition } from '../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
 import type { ListEnd } from './types';
 
-type ListItemsResult = {
+type ListItemsResult = ReadTransition<{
   readonly items: readonly ListItemNode[];
-  readonly state: ParseState;
-};
+}>;
 
 export function parseList({
   state,
@@ -29,18 +28,18 @@ export function parseList({
     readCommand,
     isEnd,
   });
-  const tokens = tokenSlice(result.state, { start: startIndex });
+  const tokens = tokenSlice(result.nextState, { start: startIndex });
 
   return {
     node: {
       kind: 'list',
       range: rangeFromTokens(tokens, {
-        start: currentToken(result.state).range.start,
-        end: currentToken(result.state).range.start,
+        start: currentToken(result.nextState).range.start,
+        end: currentToken(result.nextState).range.start,
       }),
       items: result.items,
     },
-    state: result.state,
+    nextState: result.nextState,
   };
 }
 
@@ -87,12 +86,12 @@ function parseListItems({
 
     const item = parseListItem({ state: current, readCommand });
     const next =
-      item.state.index === current.index && !isEnd(currentToken(item.state))
-        ? advanceState(item.state)
-        : item.state;
+      item.nextState.index === current.index && !isEnd(currentToken(item.nextState))
+        ? advanceState(item.nextState)
+        : item.nextState;
 
     return again({ state: skipTrivia(next), items: pushStack(item.node, items) });
   });
 
-  return { items: Array.from(stackValues(result.items)).toReversed(), state: result.state };
+  return { items: Array.from(stackValues(result.items)).toReversed(), nextState: result.state };
 }

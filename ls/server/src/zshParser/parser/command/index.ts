@@ -37,13 +37,13 @@ export function parseCommand(input: {
         reason: 'nestingLimitExceeded',
         range: { start: currentToken(state).range.start, end: state.source.eof.range.end },
       },
-      state: { ...diagnosed, stopped: true, index: state.source.tokens.length - 1 },
+      nextState: { ...diagnosed, stopped: true, index: state.source.tokens.length - 1 },
     };
   }
 
   const result = parseCommandInside({ ...input, state: { ...state, nesting: nesting.state } });
 
-  return { node: result.node, state: { ...result.state, nesting: state.nesting } };
+  return { node: result.node, nextState: { ...result.nextState, nesting: state.nesting } };
 }
 
 function parseCommandInside({

@@ -7,7 +7,7 @@ import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { CommandReaders, ReadWord } from '../../readers';
-import type { NodeResult, ParseState } from '../../state';
+import type { NodeResult, ParseState, ReadTransition } from '../../state';
 import {
   addDiagnostic,
   advanceState,
@@ -20,10 +20,9 @@ import {
 import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
 
-type IterationHeaderResult = {
-  readonly state: ParseState;
+type IterationHeaderResult = ReadTransition<{
   readonly header: IterationHeader;
-};
+}>;
 
 function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
   if (isWordStart(state)) {
@@ -32,7 +31,7 @@ function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<Wor
 
   return {
     node: null,
-    state: addDiagnostic({
+    nextState: addDiagnostic({
       state,
       kind: 'unexpectedToken',
       message: 'Expected repeat count',
@@ -71,7 +70,7 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   const invalid = end !== null && arithmeticSeparatorCount(arithmetic.raw.slice(2, -2)) !== 2;
 
   return {
-    state: invalid
+    nextState: invalid
       ? addDiagnostic({
           state: current,
           kind: 'unexpectedToken',
@@ -83,25 +82,15 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   };
 }
 
-function readVariables(
-  state: ParseState,
-  readWord: ReadWord,
-): {
-  readonly state: ParseState;
-  readonly variables: readonly WordNode[];
-} {
+type VariablesRead = ReadTransition<{ readonly variables: readonly WordNode[] }>;
+
+function readVariables(state: ParseState, readWord: ReadWord): VariablesRead {
   const initial: { readonly current: ParseState; readonly names: Stack<WordNode> | null } = {
     current: state,
     names: null,
   };
 
-  return loop<
-    typeof initial,
-    {
-      readonly state: ParseState;
-      readonly variables: readonly WordNode[];
-    }
-  >(initial, (progress) => {
+  return loop<typeof initial, VariablesRead>(initial, (progress) => {
     const token = currentToken(progress.current);
 
     if (
@@ -109,7 +98,7 @@ function readVariables(
       (progress.names !== null && (isWord(token, 'in') || isWord(token, 'do')))
     ) {
       return done({
-        state: progress.current,
+        nextState: progress.current,
         variables: Array.from(stackValues(progress.names)).toReversed(),
       });
     }
@@ -117,31 +106,21 @@ function readVariables(
     const word = readWord(progress.current);
 
     return again({
-      current: skipInlineTrivia(word.state),
+      current: skipInlineTrivia(word.nextState),
       names: pushStack(word.node, progress.names),
     });
   });
 }
 
-function readValues(
-  state: ParseState,
-  readWord: ReadWord,
-): {
-  readonly state: ParseState;
-  readonly words: readonly WordNode[];
-} {
+type ValuesRead = ReadTransition<{ readonly words: readonly WordNode[] }>;
+
+function readValues(state: ParseState, readWord: ReadWord): ValuesRead {
   const initial: { readonly current: ParseState; readonly words: Stack<WordNode> | null } = {
     current: state,
     words: null,
   };
 
-  return loop<
-    typeof initial,
-    {
-      readonly state: ParseState;
-      readonly words: readonly WordNode[];
-    }
-  >(initial, (progress) => {
+  return loop<typeof initial, ValuesRead>(initial, (progress) => {
     const token = currentToken(progress.current);
 
     if (
@@ -151,7 +130,7 @@ function readValues(
       isOperator(token, 'rightParen')
     ) {
       return done({
-        state: progress.current,
+        nextState: progress.current,
         words: Array.from(stackValues(progress.words)).toReversed(),
       });
     }
@@ -159,7 +138,7 @@ function readValues(
     const word = isWordStart(progress.current) ? readWord(progress.current) : null;
 
     return again({
-      current: word ? skipInlineTrivia(word.state) : advanceState(progress.current),
+      current: word ? skipInlineTrivia(word.nextState) : advanceState(progress.current),
       words: word ? pushStack(word.node, progress.words) : progress.words,
     });
   });
@@ -174,29 +153,29 @@ function readVariableHeader(
   const current =
     variables.variables.length === 0
       ? addDiagnostic({
-          state: variables.state,
+          state: variables.nextState,
           kind: 'unexpectedToken',
           message: `Expected loop variable after ${syntax}`,
-          tokens: [currentToken(variables.state)],
+          tokens: [currentToken(variables.nextState)],
         })
-      : variables.state;
+      : variables.nextState;
   const token = currentToken(current);
 
   if (!isWord(token, 'in') && !isOperator(token, 'leftParen') && syntax !== 'foreach') {
     return {
-      state: current,
+      nextState: current,
       header: { form: 'variables', variables: variables.variables, words: null },
     };
   }
 
   const values = readValues(skipTrivia(advanceState(current)), readWord);
   const next =
-    isOperator(token, 'leftParen') && isOperator(currentToken(values.state), 'rightParen')
-      ? advanceState(values.state)
-      : values.state;
+    isOperator(token, 'leftParen') && isOperator(currentToken(values.nextState), 'rightParen')
+      ? advanceState(values.nextState)
+      : values.nextState;
 
   return {
-    state: next,
+    nextState: next,
     header: { form: 'variables', variables: variables.variables, words: values.words },
   };
 }
@@ -211,27 +190,27 @@ export function readIterationBody(
 
   if (syntax === 'repeat') {
     const count = readRepeatHeader(current, context.readWord);
-    const ready = takeKeyword(skipCommandTerm(count.state), 'do').state;
+    const ready = takeKeyword(skipCommandTerm(count.nextState), 'do').nextState;
     const body = context.parseNestedList(ready, endAt(closeWord));
 
     return {
       node: { kind: 'repeatCommand', count: count.node, body: body.node },
-      state: body.state,
+      nextState: body.nextState,
     };
   }
 
   const iteration = isOperator(currentToken(current), 'arithmeticStart')
     ? readArithmeticHeader(current)
     : readVariableHeader(current, syntax, context.readWord);
-  const terms = skipCommandTerm(iteration.state);
-  const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').state;
+  const terms = skipCommandTerm(iteration.nextState);
+  const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').nextState;
   const body = context.parseNestedList(ready, endAt(closeWord));
   const kind =
     syntax === 'for' ? 'forCommand' : syntax === 'select' ? 'selectCommand' : 'foreachCommand';
 
   return {
     node: { kind, header: iteration.header, body: body.node },
-    state: body.state,
+    nextState: body.nextState,
   };
 }
 

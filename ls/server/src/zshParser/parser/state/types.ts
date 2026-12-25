@@ -36,7 +36,9 @@ export type ParseState = {
   readonly observations: ParseObservations;
 };
 
-export type NodeResult<Node> = {
-  readonly node: Node;
-  readonly state: ParseState;
+/** 読み取った値と、その直後から解析を続ける状態。 */
+export type ReadTransition<Output extends object> = Output & {
+  readonly nextState: ParseState;
 };
+
+export type NodeResult<Node> = ReadTransition<{ readonly node: Node }>;

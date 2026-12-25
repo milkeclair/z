@@ -26,6 +26,6 @@ export function createUnknownCommand(
       range: token.range,
       reason: 'unknownCommand',
     },
-    state: nextState,
+    nextState: nextState,
   };
 }

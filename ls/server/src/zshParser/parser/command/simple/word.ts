@@ -18,8 +18,8 @@ export function readCommandWord(
 
     return {
       ...accumulator,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
+      state: word.nextState,
+      syntaxEndIndex: word.nextState.index,
       collected: { ...collected, arguments: pushStack(word.node, collected.arguments) },
     };
   }
@@ -34,8 +34,8 @@ export function readCommandWord(
 
     return {
       ...accumulator,
-      state: modifier.state,
-      syntaxEndIndex: modifier.state.index,
+      state: modifier.nextState,
+      syntaxEndIndex: modifier.nextState.index,
       collected: {
         ...collected,
         precommandModifiers: pushStack(modifier.node, collected.precommandModifiers),
@@ -49,8 +49,8 @@ export function readCommandWord(
   if (assignment) {
     return {
       ...accumulator,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
+      state: word.nextState,
+      syntaxEndIndex: word.nextState.index,
       collected: {
         ...collected,
         prefixAssignments: pushStack(assignment, collected.prefixAssignments),
@@ -59,8 +59,8 @@ export function readCommandWord(
   } else {
     return {
       ...accumulator,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
+      state: word.nextState,
+      syntaxEndIndex: word.nextState.index,
       collected: { ...collected, commandName: createCommandNameNode(word.node) },
     };
   }

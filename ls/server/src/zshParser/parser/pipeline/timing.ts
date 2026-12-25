@@ -1,13 +1,12 @@
 import type { PipelineTimingNode } from '../../ast';
-import type { ParseState } from '../state';
+import type { ParseState, ReadTransition } from '../state';
 import { advanceState, currentToken, skipTrivia } from '../state';
 
 const Time = 'time';
 
-type PipelineTimingResult = {
+type PipelineTimingResult = ReadTransition<{
   readonly timing: PipelineTimingNode | null;
-  readonly state: ParseState;
-};
+}>;
 
 export function readPipelineTiming(state: ParseState): PipelineTimingResult {
   const current = skipTrivia(state);
@@ -19,12 +18,12 @@ export function readPipelineTiming(state: ParseState): PipelineTimingResult {
         kind: 'pipelineTiming',
         range: token.range,
       },
-      state: advanceState(current),
+      nextState: advanceState(current),
     };
   } else {
     return {
       timing: null,
-      state: current,
+      nextState: current,
     };
   }
 }

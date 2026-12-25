@@ -20,7 +20,7 @@ export function parseSubshellCommand({
   const openParen = currentToken(state);
   const startIndex = state.index;
   const body = context.parseNestedList(advanceState(state), isSubshellEnd);
-  const closeState = skipTrivia(body.state);
+  const closeState = skipTrivia(body.nextState);
   const closeToken = currentToken(closeState);
 
   if (isOperator(closeToken, 'rightParen')) {
@@ -30,7 +30,7 @@ export function parseSubshellCommand({
       readWord: context.readWord,
       owner: redirectOwner,
     });
-    const tokens = tokenSlice(postBodyRedirects.state, { start: startIndex });
+    const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
 
     return {
       node: {
@@ -43,7 +43,7 @@ export function parseSubshellCommand({
         body: body.node,
         postBodyRedirects: postBodyRedirects.redirects,
       },
-      state: postBodyRedirects.state,
+      nextState: postBodyRedirects.nextState,
     };
   } else {
     const diagnosed = addDiagnostic({
@@ -62,7 +62,7 @@ export function parseSubshellCommand({
         body: body.node,
         postBodyRedirects: [],
       },
-      state: diagnosed,
+      nextState: diagnosed,
     };
   }
 }

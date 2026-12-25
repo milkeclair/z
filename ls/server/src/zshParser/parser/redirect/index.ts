@@ -6,15 +6,14 @@ import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
 import type { ReadWord, RedirectOwner } from '../readers';
-import type { NodeResult, ParseState } from '../state';
+import type { NodeResult, ParseState, ReadTransition } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
 import { readHereDocumentTokens } from '../state/hereDocuments';
 import { isProcessSubstitutionStart } from '../word';
 
-type RedirectsReadResult = {
+type RedirectsReadResult = ReadTransition<{
   readonly redirects: readonly RedirectNode[];
-  readonly state: ParseState;
-};
+}>;
 
 type RedirectReadResult = NodeResult<RedirectNode> & {
   readonly syntaxEndIndex: number;
@@ -39,7 +38,7 @@ export function readPostCommandRedirects({
   readonly owner: RedirectOwner;
 }): RedirectsReadResult {
   if (owner === 'enclosing') {
-    return { state, redirects: [] };
+    return { nextState: state, redirects: [] };
   }
 
   const initial: { readonly current: ParseState; readonly redirects: Stack<RedirectNode> | null } =
@@ -51,14 +50,14 @@ export function readPostCommandRedirects({
     if (!isRedirectStart(candidate)) {
       return done({
         redirects: Array.from(stackValues(progress.redirects)).toReversed(),
-        state: progress.current,
+        nextState: progress.current,
       });
     }
 
     const result = readRedirectNode(candidate, readWord);
 
     return again({
-      current: result.state,
+      current: result.nextState,
       redirects: pushStack(result.node, progress.redirects),
     });
   });
@@ -81,7 +80,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
       operator.value === '<<' || operator.value === '<<-'
         ? readHereDocumentDelimiter(afterOperator)
         : readWord(afterOperator);
-    const nextState = target.state;
+    const nextState = target.nextState;
     const documentTokens =
       operator.value === '<<' || operator.value === '<<-'
         ? readHereDocumentTokens(state.source, operator.range.start.offset)
@@ -113,7 +112,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
         target: target.node,
         hereDocument,
       },
-      state: nextState,
+      nextState: nextState,
       syntaxEndIndex: nextState.index,
     };
   } else {
@@ -132,7 +131,7 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
         target: null,
         hereDocument: null,
       },
-      state: diagnosed,
+      nextState: diagnosed,
       syntaxEndIndex: state.index + operatorLength,
     };
   }
@@ -184,6 +183,6 @@ function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
       quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
       parts: [{ kind: 'stringLiteral', range: token.range, value: token.value }],
     },
-    state: advanceState(state),
+    nextState: advanceState(state),
   };
 }

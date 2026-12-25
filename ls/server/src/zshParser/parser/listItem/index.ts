@@ -19,8 +19,8 @@ export function parseListItem({
     state,
     readCommand,
   });
-  const terminator = readListTerminator(skipTrivia(sublist.state));
-  const tokens = tokenSlice(terminator.state, { start: startIndex });
+  const terminator = readListTerminator(skipTrivia(sublist.nextState));
+  const tokens = tokenSlice(terminator.nextState, { start: startIndex });
 
   return {
     node: {
@@ -29,6 +29,6 @@ export function parseListItem({
       sublist: sublist.node,
       terminator: terminator.node,
     },
-    state: terminator.state,
+    nextState: terminator.nextState,
   };
 }

@@ -20,8 +20,8 @@ export function readIfBody(
   } = { current: state, keyword: open, branches: null };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
     const condition = context.parseNestedList(progress.current, endAt('then', 'fi'));
-    const then = takeKeyword(condition.state, 'then');
-    const body = context.parseNestedList(then.state, endAt('elif', 'else', 'fi'));
+    const then = takeKeyword(condition.nextState, 'then');
+    const body = context.parseNestedList(then.nextState, endAt('elif', 'else', 'fi'));
     const branches = pushStack<IfBranchNode>(
       {
         kind: 'ifBranch',
@@ -33,11 +33,11 @@ export function readIfBody(
       },
       progress.branches,
     );
-    const keyword = currentToken(body.state);
+    const keyword = currentToken(body.nextState);
 
     return isWord(keyword, 'elif')
-      ? again({ current: advanceState(body.state), keyword, branches })
-      : done({ current: body.state, keyword: progress.keyword, branches });
+      ? again({ current: advanceState(body.nextState), keyword, branches })
+      : done({ current: body.nextState, keyword: progress.keyword, branches });
   });
   const alternative = isWord(currentToken(parsed.current), 'else')
     ? context.parseNestedList(advanceState(parsed.current), endAt('fi'))
@@ -49,7 +49,7 @@ export function readIfBody(
       branches: Array.from(stackValues(parsed.branches)).toReversed(),
       elseBody: alternative?.node ?? null,
     },
-    state: alternative?.state ?? parsed.current,
+    nextState: alternative?.nextState ?? parsed.current,
   };
 }
 
@@ -59,8 +59,8 @@ export function readConditionalLoopBody(
   kind: 'whileCommand' | 'untilCommand',
 ): NodeResult<CompoundContents> {
   const condition = context.parseNestedList(state, endAt('do', 'done'));
-  const keyword = takeKeyword(condition.state, 'do');
-  const body = context.parseNestedList(keyword.state, endAt('done'));
+  const keyword = takeKeyword(condition.nextState, 'do');
+  const body = context.parseNestedList(keyword.nextState, endAt('done'));
 
-  return { node: { kind, condition: condition.node, body: body.node }, state: body.state };
+  return { node: { kind, condition: condition.node, body: body.node }, nextState: body.nextState };
 }

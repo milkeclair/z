@@ -3,7 +3,7 @@ import { pushStack, type Stack, stackValues } from '../../../../../util/stack';
 import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
 import { createOptionNodeFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
-import type { NodeResult, ParseState } from '../../../state';
+import type { NodeResult, ParseState, ReadTransition } from '../../../state';
 import { advanceState, currentToken, skipInlineTrivia } from '../../../state';
 import { isProcessSubstitutionStart } from '../../../word';
 
@@ -59,14 +59,13 @@ export function readModifier({
       type: rule.kind,
       options: parsedOptions.options,
     },
-    state: parsedOptions.state,
+    nextState: parsedOptions.nextState,
   };
 }
 
-type OptionsResult = {
+type OptionsResult = ReadTransition<{
   readonly options: readonly OptionNode[];
-  readonly state: ParseState;
-};
+}>;
 
 function readOptions({
   state,
@@ -78,7 +77,7 @@ function readOptions({
   readonly readWord: ReadWord;
 }): OptionsResult {
   if (!grammar) {
-    return { options: [], state };
+    return { options: [], nextState: state };
   }
 
   const initial: {
@@ -91,10 +90,10 @@ function readOptions({
     const option = readOption({ grammar, state: candidate, readWord });
 
     return option
-      ? again({ optionCursor: option.state, options: pushStack(option.node, progress.options) })
+      ? again({ optionCursor: option.nextState, options: pushStack(option.node, progress.options) })
       : done({
           options: Array.from(stackValues(progress.options)).toReversed(),
-          state: progress.optionCursor,
+          nextState: progress.optionCursor,
         });
   });
 }
@@ -119,7 +118,7 @@ function readOption({
   }
 
   if (isFlagGroup(optionToken.value, grammar.flagLetters)) {
-    return { node: createOptionNodeFromToken(optionToken, null), state: advanceState(state) };
+    return { node: createOptionNodeFromToken(optionToken, null), nextState: advanceState(state) };
   }
 
   return null;
@@ -138,12 +137,12 @@ function readValueOption(state: ParseState, readWord: ReadWord): NodeResult<Opti
 
     return {
       node: createOptionNodeFromToken(optionToken, value.node),
-      state: value.state,
+      nextState: value.nextState,
     };
   } else {
     return {
       node: createOptionNodeFromToken(optionToken, null),
-      state: advanceState(state),
+      nextState: advanceState(state),
     };
   }
 }

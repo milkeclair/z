@@ -28,7 +28,7 @@ export function parseGroupCommand({
   const openBrace = currentToken(state);
   const startIndex = state.index;
   const body = context.parseNestedList(advanceState(state), isGroupEnd);
-  const closeState = skipTrivia(body.state);
+  const closeState = skipTrivia(body.nextState);
   const closeToken = currentToken(closeState);
 
   if (isOperator(closeToken, 'rightBrace')) {
@@ -39,11 +39,11 @@ export function parseGroupCommand({
       redirectOwner,
     });
     const postBodyRedirects = readPostCommandRedirects({
-      state: always.state,
+      state: always.nextState,
       readWord: context.readWord,
       owner: redirectOwner,
     });
-    const tokens = tokenSlice(postBodyRedirects.state, { start: startIndex });
+    const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
 
     return {
       node: {
@@ -57,7 +57,7 @@ export function parseGroupCommand({
         always: always.node,
         postBodyRedirects: postBodyRedirects.redirects,
       },
-      state: postBodyRedirects.state,
+      nextState: postBodyRedirects.nextState,
     };
   } else {
     const diagnosed = addDiagnostic({
@@ -77,7 +77,7 @@ export function parseGroupCommand({
         always: null,
         postBodyRedirects: [],
       },
-      state: diagnosed,
+      nextState: diagnosed,
     };
   }
 }
@@ -101,7 +101,7 @@ function readAlwaysClause({
   if (token.kind !== 'word' || token.quoteKind !== 'none' || token.value !== 'always') {
     return {
       node: null,
-      state,
+      nextState: state,
     };
   } else {
     const bodyState = skipCommandTerm(advanceState(current));
@@ -110,7 +110,7 @@ function readAlwaysClause({
     if (!isOperator(bodyStart, 'leftBrace')) {
       return {
         node: null,
-        state,
+        nextState: state,
       };
     } else {
       const body = context.parseNestedCommand(bodyState, redirectOwner);
@@ -129,7 +129,7 @@ function readAlwaysClause({
           keyword: token.range,
           body: body.node,
         },
-        state: body.state,
+        nextState: body.nextState,
       };
     }
   }
