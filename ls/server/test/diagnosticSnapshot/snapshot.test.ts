@@ -346,16 +346,16 @@ describe('refreshDiagnosticSnapshot', () => {
         ],
       });
 
-      expect(report.items.find((item) => item.uri === project.textDocument.uri)).toMatchObject({
+      const reportsByUri = Map.groupBy(report.items, (item) => item.uri);
+
+      expect(reportsByUri.get(project.textDocument.uri)?.[0]).toMatchObject({
         version: 1,
         resultId: expect.any(String),
         items: expect.any(Array),
       });
-      expect(report.items.find((item) => item.uri === project.definitionUri)?.version).toBeNull();
-      expect(report.items.filter((item) => item.uri === 'file:///removed.zsh')).toMatchObject([
-        { items: [] },
-      ]);
-      expect(report.items.filter((item) => item.uri === project.textDocument.uri)).toHaveLength(1);
+      expect(reportsByUri.get(project.definitionUri)?.[0]?.version).toBeNull();
+      expect(reportsByUri.get('file:///removed.zsh')).toMatchObject([{ items: [] }]);
+      expect(reportsByUri.get(project.textDocument.uri)).toHaveLength(1);
     });
 
     test('CRLFの書式診断は改行を含まないLSP範囲を返す', () => {
