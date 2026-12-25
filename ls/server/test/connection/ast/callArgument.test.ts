@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { CallArgument } from '../../../src/connection/ast/callArgument';
 import type { FunctionParameter } from '../../../src/zshHydrator';
-import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../../support/hydrateFixture';
+import { requireFirstCommand } from '../../support/requireFirstCommand';
 
 function siteAt(source: string) {
   const offset = source.indexOf('¦');
@@ -11,7 +11,7 @@ function siteAt(source: string) {
     content: source.replace('¦', ''),
   });
 
-  return CallArgument.siteAt(findAll(file.analysis.ast, 'simpleCommand')[0], offset);
+  return CallArgument.siteAt(requireFirstCommand(file.analysis.ast), offset);
 }
 
 describe('CallArgument.active', () => {

@@ -3,12 +3,12 @@ import { codeEditPlan } from '../../src/embeddedSource/edit';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { flattenSourceMap } from '../../src/embeddedSource/sourceMap';
 import { textLineStarts, textPosition } from '../../src/embeddedSource/textCoordinates';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function prepare(content: string) {
   const file = hydrateFixture({ file: 'x', content });
-  const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
+  const word = requireFirstCommand(file.analysis.ast).syntax.arguments[0];
   const decoded = decodeLiteral(word);
 
   if (!decoded) {

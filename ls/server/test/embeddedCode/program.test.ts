@@ -3,11 +3,11 @@ import { createCodeProgram } from '../../src/embeddedCode/program';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
 import { codeRange } from '../../src/embeddedSource/sourceMap';
 import type { ZshFileHydration } from '../../src/zshHydrator';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function argument(ast: ZshFileHydration['analysis']['ast']) {
-  const word = findAll(ast, 'simpleCommand')[0].syntax.arguments[0];
+  const word = requireFirstCommand(ast).syntax.arguments[0];
   const source = decodeLiteral(word, 'editing');
 
   if (!source) {
@@ -28,7 +28,7 @@ describe('createCodeProgram', () => {
         parentProgram: parent,
         argument: argument(parent.document.parsed.analysis.ast),
       });
-      const command = findAll(child.document.parsed.analysis.ast, 'simpleCommand')[0];
+      const command = requireFirstCommand(child.document.parsed.analysis.ast);
 
       const range = codeRange(child.embedding.positions.root, command.range);
 

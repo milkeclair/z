@@ -15,9 +15,9 @@ import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { numberRange } from '../../src/util/numberRange';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../src/zshParser/lexer';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { requireFirstCommand } from '../support/requireFirstCommand';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -378,7 +378,7 @@ describe('zCompletion', () => {
         const outer = hydrateFixture({ file: 'x', content: edited });
 
         expect(outer.analysis.diagnostics.lexer).toEqual([]);
-        const word = findAll(outer.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
+        const word = requireFirstCommand(outer.analysis.ast).syntax.arguments[0];
         const decoded = decodeLiteral(word);
 
         if (!decoded) {
@@ -389,7 +389,7 @@ describe('zCompletion', () => {
           file: 'x',
           content: literalValue(decoded, 5).text,
         });
-        const command = findAll(inner.analysis.ast, 'simpleCommand')[0];
+        const command = requireFirstCommand(inner.analysis.ast);
 
         if (!command.syntax.commandName) {
           throw new Error('command expected');
@@ -488,7 +488,7 @@ describe('zCompletion', () => {
           const file = hydrateFixture({ file: 'x', content: previous });
 
           expect(file.analysis.diagnostics.lexer).toEqual([]);
-          const argument = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
+          const argument = requireFirstCommand(file.analysis.ast).syntax.arguments[0];
           const decoded = decodeLiteral(argument);
 
           if (!decoded) {
@@ -498,7 +498,7 @@ describe('zCompletion', () => {
           return literalValue(decoded, 5).text;
         }, initial);
         const file = hydrateFixture({ file: 'x', content: text });
-        const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.commandName?.word;
+        const word = requireFirstCommand(file.analysis.ast).syntax.commandName?.word;
 
         if (!word) {
           throw new Error('command expected');
