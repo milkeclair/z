@@ -1,5 +1,4 @@
 import { lowerBound } from '../../util/search';
-import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import type { Token } from '../token';
 
 export type TokenTextIndex = {
@@ -12,21 +11,18 @@ export type TokenTextSource = {
   readonly tokenText: TokenTextIndex;
 };
 
-function tokenEnds(tokens: readonly Token[]): readonly number[] {
-  const ends = tokens.reduce<Stack<number> | null>(
-    (previous, token) => pushStack((previous?.value ?? 0) + token.value.length, previous),
-    null,
-  );
-
-  return stackInsertionOrder(ends);
-}
-
-/** 物理座標ではなく、字句を連結した論理文字列のUTF-16境界を索引化する。 */
+/** 物理座標ではなく、字句を連結した論理文字列のUTF-16境界を一度の走査で索引化する。 */
 export function indexTokenText(tokens: readonly Token[]): TokenTextIndex {
-  return {
-    text: tokens.map((token) => token.value).join(''),
-    ends: tokenEnds(tokens),
-  };
+  const values: string[] = [];
+  const ends: number[] = [];
+
+  for (const token of tokens) {
+    const value = token.value;
+    values.push(value);
+    ends.push((ends[ends.length - 1] ?? 0) + value.length);
+  }
+
+  return { text: values.join(''), ends };
 }
 
 function sourceTextEnd(source: TokenTextSource): number {

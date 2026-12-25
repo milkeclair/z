@@ -21,10 +21,28 @@ describe('indexTokenText', () => {
       const emoji = adjusted.findIndex((token) => token.value === '😀');
 
       expect(tokenText.text).toBe('a 😀 b');
+      expect(tokenText.ends).toEqual([
+        'a'.length,
+        'a '.length,
+        'a 😀'.length,
+        'a 😀 '.length,
+        'a 😀 b'.length,
+        'a 😀 b'.length,
+      ]);
       expect(tokenTextFrom({ tokens: adjusted, tokenText }, emoji)).toBe('😀 b');
       expect(
         tokenIndexAtLength({ source: { tokens: adjusted, tokenText }, index: emoji, length: 2 }),
       ).toBe(emoji);
+    });
+
+    test('字句がなければ空の文字列と索引を返す', () => {
+      expect(indexTokenText([])).toEqual({ text: '', ends: [] });
+    });
+
+    test('空の文書では長さ0の終端字句を索引に残す', () => {
+      const { tokens } = Lexer.tokenize('');
+
+      expect(indexTokenText(tokens)).toEqual({ text: '', ends: [0] });
     });
   });
 });
