@@ -43,7 +43,7 @@ export function commandInsertion(name: string): string {
     return name;
   }
 
-  const escapedQuote = `'${String.fromCharCode(92)}''`;
+  const escapedQuote = "'\\''";
 
   return `'${name.split("'").join(escapedQuote)}'`;
 }

@@ -51,11 +51,12 @@ function readWordBackslash(raw: string, current: WordQuoteProgress): WordQuotePr
   const next = raw[index + 1] ?? '';
 
   if (!quote || isDoubleEscape(next)) {
-    const continuation = next === '\n' || (next === '\r' && raw[index + 2] === '\n');
+    const crlf = raw.startsWith('\\\r\n', index);
+    const continuation = next === '\n' || crlf;
 
     return {
       ...current,
-      index: index + (next === '\r' && raw[index + 2] === '\n' ? 3 : 2),
+      index: index + (crlf ? '\\\r\n'.length : 2),
       value: current.value + (continuation ? '' : next),
       quoted: continuation ? current.quoted : true,
     };

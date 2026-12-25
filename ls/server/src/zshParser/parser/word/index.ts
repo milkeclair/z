@@ -34,8 +34,10 @@ function readSubstitutionBody(
 ): BodyResult {
   const { raw, range } = part;
   const { sourceFile, nesting, comments } = source;
-  const prefix = raw.charCodeAt(0) === 96 ? 1 : 2;
-  const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ')');
+
+  const usesBacktick = raw.startsWith('`');
+  const prefix = usesBacktick ? 1 : 2;
+  const closed = raw.endsWith(usesBacktick ? '`' : ')');
   const content = raw.slice(prefix, closed ? -1 : undefined);
 
   const lexed = Lexer.tokenize(content, { sourceFile });

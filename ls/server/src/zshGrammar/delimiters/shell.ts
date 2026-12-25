@@ -4,7 +4,7 @@ import { pushStack } from '../../util/stack';
 import type { ActiveProgress, DelimiterStep, ShellContext } from './progress';
 import { close, move, open, replace } from './progress';
 
-const backtick = String.fromCharCode(96);
+const backtick = '`';
 
 function nextCases(shell: ShellContext, word: string): ShellContext['cases'] {
   const { cases } = shell;
