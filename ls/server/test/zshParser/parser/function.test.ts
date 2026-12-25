@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { commandFromItem, parse } from './helper';
 
 describe('Parser.parse', () => {
-  describe('関数定義を解析する場合', () => {
+  describe('sh互換の関数宣言を読む場合', () => {
     test('sh互換の関数定義はFunctionDefinitionNodeになる', () => {
       const command = commandFromItem(parse('foo() { echo hi }\n').ast.syntax.body.items[0]);
 
@@ -60,7 +60,9 @@ describe('Parser.parse', () => {
       });
       expect(command).not.toHaveProperty('syntax.header.options');
     });
+  });
 
+  describe('function形式のオプションと関数名を読む場合', () => {
     test('function形式はoptionと複数nameを保持する', () => {
       const command = commandFromItem(
         parse('function -T foo bar () { echo hi }\n').ast.syntax.body.items[0],
@@ -89,6 +91,23 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('function形式の連続するオプションと名前をそれぞれ入力順に保持する', () => {
+      const command = commandFromItem(
+        parse('function -T -T first second third () { : }\n').ast.syntax.body.items[0],
+      );
+
+      expect(command).toMatchObject({
+        syntax: {
+          header: {
+            options: [{ name: '-T' }, { name: '-T' }],
+            names: [{ raw: 'first' }, { raw: 'second' }, { raw: 'third' }],
+          },
+        },
+      });
+    });
+  });
+
+  describe('引用されたfunctionをコマンド名として読む場合', () => {
     test('引用されたfunctionは関数定義の開始として扱わない', () => {
       const result = parse("'function' foo\n");
 
@@ -98,7 +117,9 @@ describe('Parser.parse', () => {
         syntax: { commandName: { value: "'function'" } },
       });
     });
+  });
 
+  describe('function形式の括弧が省略または未終端の場合', () => {
     test('functionキーワード形式では括弧がなくてもヘッダーを保持する', () => {
       const result = parse('function foo { : }\n');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
@@ -130,7 +151,9 @@ describe('Parser.parse', () => {
         expect.arrayContaining([expect.objectContaining({ kind: 'missingClosingParen' })]),
       );
     });
+  });
 
+  describe('関数本体を読む場合', () => {
     test('関数定義のbodyはcommandも持てる', () => {
       const command = commandFromItem(parse('foo() echo hi\n').ast.syntax.body.items[0]);
 
@@ -189,7 +212,31 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
 
+  describe('関数本体が欠けている場合', () => {
+    test('bodyがない関数定義はdiagnosticsを返す', () => {
+      const result = parse('foo()\n');
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command).toMatchObject({
+        kind: 'functionDefinition',
+        syntax: {
+          body: {
+            kind: 'unknown',
+            reason: 'missingFunctionBody',
+          },
+        },
+      });
+      expect(result.diagnostics).toMatchObject([
+        {
+          kind: 'missingFunctionBody',
+        },
+      ]);
+    });
+  });
+
+  describe('関数の後置リダイレクトを読む場合', () => {
     test('関数定義後のredirectはpostBodyRedirectsに入る', () => {
       const command = commandFromItem(parse('foo() { echo hi } > out\n').ast.syntax.body.items[0]);
 
@@ -248,7 +295,9 @@ describe('Parser.parse', () => {
       });
       expect(result.ast.syntax.body.items).toHaveLength(2);
     });
+  });
 
+  describe('関数宣言と同じ行のコメントを扱う場合', () => {
     test('関数定義後のinline commentはfunctionDefinitionのrangeに含めない', () => {
       const source = 'foo() { echo hi } # zls: ignore\n';
       const result = parse(source);
@@ -266,7 +315,9 @@ describe('Parser.parse', () => {
         leadingDoc: null,
       });
     });
+  });
 
+  describe('関数直前のドキュメントを関連付ける場合', () => {
     test('関数直前の連続commentはDocBlockとして接続する', () => {
       const command = commandFromItem(
         parse('# one\n# two\nfoo() { echo hi }\n').ast.syntax.body.items[0],
@@ -304,21 +355,6 @@ describe('Parser.parse', () => {
       });
     });
 
-    test('function形式の連続するオプションと名前をそれぞれ入力順に保持する', () => {
-      const command = commandFromItem(
-        parse('function -T -T first second third () { : }\n').ast.syntax.body.items[0],
-      );
-
-      expect(command).toMatchObject({
-        syntax: {
-          header: {
-            options: [{ name: '-T' }, { name: '-T' }],
-            names: [{ raw: 'first' }, { raw: 'second' }, { raw: 'third' }],
-          },
-        },
-      });
-    });
-
     test('空行を挟んだcommentはDocBlockにしない', () => {
       const command = commandFromItem(
         parse('# one\n\nfoo() { echo hi }\n').ast.syntax.body.items[0],
@@ -328,26 +364,6 @@ describe('Parser.parse', () => {
         kind: 'functionDefinition',
         leadingDoc: null,
       });
-    });
-
-    test('bodyがない関数定義はdiagnosticsを返す', () => {
-      const result = parse('foo()\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(command).toMatchObject({
-        kind: 'functionDefinition',
-        syntax: {
-          body: {
-            kind: 'unknown',
-            reason: 'missingFunctionBody',
-          },
-        },
-      });
-      expect(result.diagnostics).toMatchObject([
-        {
-          kind: 'missingFunctionBody',
-        },
-      ]);
     });
   });
 });
