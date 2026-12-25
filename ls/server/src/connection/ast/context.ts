@@ -193,7 +193,7 @@ export function activeArgument(
   const current = argumentAt(cursor);
   const args = target.info.args;
   const key = current
-    ? (namedKey(current) ?? (!current.quoted ? literalWord(current) : null))
+    ? (namedKey(current) ?? (current.quoteKind === 'none' ? literalWord(current) : null))
     : null;
   const named = args.findIndex((arg) => arg.isNamed && arg.name === key);
 

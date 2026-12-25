@@ -79,7 +79,7 @@ function classify(
     return add(
       { ...state, words: appendItems(state.words, node.range) },
       node.range,
-      node.quoted ? 'string' : number ? 'number' : 'parameter',
+      node.quoteKind !== 'none' ? 'string' : number ? 'number' : 'parameter',
       10,
       program,
       maxSpans,

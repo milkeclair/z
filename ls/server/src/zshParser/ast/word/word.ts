@@ -4,7 +4,6 @@ import type { WordPartNode } from './part';
 
 export type WordNode = BaseNode<'word'> & {
   readonly raw: string;
-  readonly quoted: boolean;
   readonly quoteKind: QuoteKind;
   readonly parts: readonly WordPartNode[];
 };

@@ -172,7 +172,6 @@ function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {
       kind: 'word',
       range: token.range,
       raw: token.value,
-      quoted: token.kind === 'word' && token.quoteKind !== 'none',
       quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
       parts: [{ kind: 'stringLiteral', range: token.range, value: token.value }],
     },

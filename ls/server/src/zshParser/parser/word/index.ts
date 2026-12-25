@@ -15,7 +15,6 @@ export function createWordNode(token: Token, context: WordContext = {}): WordNod
     kind: 'word',
     range: token.range,
     raw: token.value,
-    quoted: quoteKind !== 'none',
     quoteKind,
     parts: createWordParts({ source: { text: token.value, range: token.range }, context }),
   };

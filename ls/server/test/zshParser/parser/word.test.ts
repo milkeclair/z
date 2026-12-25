@@ -20,6 +20,22 @@ function partRaw(part: WordPartNode): string {
 
 describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
+    test('引用なしの単語は引用方法noneで表現する', () => {
+      const command = simpleCommandFromItem(parse('echo plain').ast.body.items[0]);
+      const word = command.syntax.arguments[0];
+
+      expect(word.quoteKind).toBe('none');
+      expect(word).not.toHaveProperty('quoted');
+    });
+
+    test('異なる引用方法を含む単語はmixedで表現する', () => {
+      const command = simpleCommandFromItem(parse('echo \'one\'"two"').ast.body.items[0]);
+      const word = command.syntax.arguments[0];
+
+      expect(word.quoteKind).toBe('mixed');
+      expect(word).not.toHaveProperty('quoted');
+    });
+
     test('wordは変数参照をpartとして持つ', () => {
       const command = simpleCommandFromItem(parse('echo somevar=$other\n').ast.body.items[0]);
       const word = command.syntax.arguments[0];

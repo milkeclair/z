@@ -14,7 +14,7 @@ export function isAliasReference(
   word: WordNode,
   context: ResolutionContext,
 ): boolean {
-  if (word.quoted || word.raw !== name) {
+  if (word.quoteKind !== 'none' || word.raw !== name) {
     return false;
   }
 

@@ -27,7 +27,6 @@ export function createWordNodeFromWordSlice({
     kind: 'word',
     range: rangeFromWordParts(parts) ?? rangeWithinText(word.range, word.raw, start, end),
     raw,
-    quoted: word.quoted,
     quoteKind: word.quoteKind,
     parts,
   };

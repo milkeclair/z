@@ -43,7 +43,6 @@ export function createCompositeWordNode(
     kind: 'word',
     range,
     raw,
-    quoted: quoteKind !== 'none',
     quoteKind,
     parts: createWordParts({
       source: { text: raw, range },

@@ -31,14 +31,14 @@ export function uncertainWord(word: WordNode, context: ResolutionContext): boole
 
   if (literal !== null) {
     if (
-      !word.quoted &&
+      word.quoteKind === 'none' &&
       (context.globalAliases.has(literal) ||
         (environment.kind === 'available' && environment.globalAliases.has(literal)))
     ) {
       return true;
     }
 
-    return !word.quoted && [...word.raw].some((char) => '*?[{~('.includes(char));
+    return word.quoteKind === 'none' && [...word.raw].some((char) => '*?[{~('.includes(char));
   }
 
   if (word.quoteKind !== 'double') {
@@ -207,7 +207,7 @@ export function analyzeCalls(
     if (
       !word ||
       !name ||
-      (!word.quoted && word.raw.startsWith('=')) ||
+      (word.quoteKind === 'none' && word.raw.startsWith('=')) ||
       uncertainWord(word, context)
     ) {
       return previous;
