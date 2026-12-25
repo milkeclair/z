@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
+import { type DecodeMode, decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import {
   codeOffset,
   codeRange,
@@ -14,7 +14,7 @@ const codePrefix = 'code=';
 
 type FileBody = ReturnType<typeof hydrateZshFile>['analysis']['ast']['syntax']['body'];
 
-function codeArgument(body: FileBody, canBeUnclosed = false) {
+function codeArgument(body: FileBody, mode: DecodeMode = 'complete') {
   const call = findAll(body, 'simpleCommand').find(
     (command) => command.syntax.commandName?.word.raw === 'run',
   );
@@ -24,7 +24,7 @@ function codeArgument(body: FileBody, canBeUnclosed = false) {
   }
 
   const word = call.syntax.arguments[0];
-  const decoded = decodeLiteral(word, canBeUnclosed);
+  const decoded = decodeLiteral(word, mode);
 
   if (!decoded) {
     throw new Error('literal required');
@@ -132,7 +132,7 @@ describe('codeOffset', () => {
       for (const raw of ["code=''", "code='"]) {
         const content = `run ${raw}`;
         const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
-        const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, true));
+        const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, 'editing'));
         const point = content.indexOf("'") + 1;
 
         expect(codeOffset(source, point)).toBe(0);

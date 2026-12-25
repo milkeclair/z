@@ -105,10 +105,12 @@ function readCharacter(input: LiteralInput, cursor: LiteralCursor): LiteralCurso
   return { ...cursor, index: index + 1 };
 }
 
+export type DecodeMode = 'complete' | 'editing';
+
 /** UTF-16の各単位に対応する物理的な範囲を保ち、静的なシェルの引用を取り除く。 */
 export function decodeLiteral(
   word: Pick<WordNode, 'raw' | 'parts'>,
-  shouldAllowUnterminated = false,
+  mode: DecodeMode = 'complete',
 ): DecodedLiteral | null {
   if (word.parts.some((part) => part.kind !== 'stringLiteral')) {
     return null;
@@ -120,7 +122,7 @@ export function decodeLiteral(
 
   return loop<LiteralCursor, DecodedLiteral | null>({ index: 0, quote: '' }, (cursor) => {
     if (cursor.index >= raw.length) {
-      if (cursor.quote && !shouldAllowUnterminated) {
+      if (cursor.quote && mode === 'complete') {
         return done(null);
       }
 

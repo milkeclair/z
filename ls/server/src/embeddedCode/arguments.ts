@@ -1,5 +1,5 @@
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
-import { decodeLiteral, literalValue } from '../embeddedSource/literal';
+import { type DecodeMode, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import type { DecodedLiteral } from '../embeddedSource/literalTypes';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { FunctionParameter } from '../zshHydrator';
@@ -29,8 +29,6 @@ type ArgumentProgress = {
   readonly remaining: number;
 };
 
-type DecodeMode = 'complete' | 'editing';
-
 function inspectCodeArgument({
   word,
   previous,
@@ -54,7 +52,7 @@ function inspectCodeArgument({
   }
 
   const bounded = { ...current, remaining: current.remaining - word.raw.length };
-  const decoded = decodeLiteral(word, mode === 'editing');
+  const decoded = decodeLiteral(word, mode);
 
   if (!decoded) {
     return bounded;

@@ -13,6 +13,16 @@ function word(argument: string, prefix = 'run ') {
 
 describe('decodeLiteral', () => {
   describe('静的な引用を取り除く場合', () => {
+    test('未完引用は完成モードで拒否し、編集モードでは保持する', () => {
+      const input = word("'print x").word;
+
+      expect(decodeLiteral(input)).toBeNull();
+      expect(decodeLiteral(input, 'editing')).toMatchObject({
+        text: 'print x\n',
+        unterminated: true,
+      });
+    });
+
     test('単引用を取り除き中の二重引用を保持する', () => {
       const raw = '\'print "$1"\'';
       const text = 'print "$1"';

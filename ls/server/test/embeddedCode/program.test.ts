@@ -7,7 +7,7 @@ import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 function argument(file: ZshFileHydration) {
   const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
-  const source = decodeLiteral(word, true);
+  const source = decodeLiteral(word, 'editing');
 
   if (!source) {
     throw new Error('コード引数が必要です');
