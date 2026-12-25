@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackValues } from '../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import type { HydratedAnalysis } from '../zshHydrator';
 import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
@@ -66,10 +66,8 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   ];
 
   return {
-    calls: Array.from(stackValues(facts.calls)).toReversed(),
+    calls: stackInsertionOrder(facts.calls),
     base,
-    declarations: materializeDeclarations(
-      Array.from(stackValues(facts.declarations)).toReversed().flat(),
-    ),
+    declarations: materializeDeclarations(stackInsertionOrder(facts.declarations).flat()),
   };
 }

@@ -1,4 +1,4 @@
-import { pushStack, stackValues } from '../../util/stack';
+import { pushStack, stackInsertionOrder } from '../../util/stack';
 import type { CommentNode, DocBlockNode } from '../../zshParser/ast';
 import type { HydrationOptions } from '../directive';
 import { commentEvent } from './commentEvent';
@@ -143,14 +143,14 @@ export function parseFunctionDocumentation({
       range: block.range,
       raw: source.slice(block.range.start.offset, block.range.end.offset),
       sections: {
-        description: Array.from(stackValues(result.records.description)).toReversed(),
+        description: stackInsertionOrder(result.records.description),
         reply: result.sections.reply,
         returns: result.sections.returns,
-        examples: Array.from(stackValues(result.sections.examples)).toReversed(),
+        examples: stackInsertionOrder(result.sections.examples),
       },
-      parameters: Array.from(stackValues(result.records.parameters)).toReversed(),
-      diagnostics: Array.from(stackValues(result.records.diagnostics)).toReversed(),
+      parameters: stackInsertionOrder(result.records.parameters),
+      diagnostics: stackInsertionOrder(result.records.diagnostics),
     },
-    exampleComments: new Set(Array.from(stackValues(result.exampleComments)).toReversed()),
+    exampleComments: new Set(stackInsertionOrder(result.exampleComments)),
   };
 }

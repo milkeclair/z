@@ -1,6 +1,6 @@
 import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
 import { again, done, loop } from '../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import { parseLiteralChoice } from './literalChoice';
 
 type CodeTypeAnnotation = {
@@ -30,7 +30,7 @@ export function parseCodeType(text: string, start: number): CodeTypeAnnotation |
         case ']':
           return done({
             end: next + 1,
-            literalValues: Array.from(stackValues(values)).toReversed(),
+            literalValues: stackInsertionOrder(values),
           });
         case '|': {
           const choice = parseLiteralChoice(text, horizontalWhitespaceEnd(text, next + 1));

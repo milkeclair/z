@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type { ParserDiagnosticKind } from '../../ast';
 import type { SourceRange } from '../../source/location';
 
@@ -20,5 +20,5 @@ export function appendDiagnostics(
 }
 
 export function collectDiagnostics(log: DiagnosticLog): readonly ParserDiagnostic[] {
-  return Array.from(stackValues(log)).toReversed().flat();
+  return stackInsertionOrder(log).flat();
 }

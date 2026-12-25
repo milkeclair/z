@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { bareWordText } from '../../boundary/bareWord';
@@ -50,7 +50,7 @@ export function readIfBody({
   return {
     node: {
       kind: 'ifCommand',
-      branches: Array.from(stackValues(parsed.branches)).toReversed(),
+      branches: stackInsertionOrder(parsed.branches),
       elseBody: alternative?.node ?? null,
     },
     nextState: alternative?.nextState ?? parsed.current,

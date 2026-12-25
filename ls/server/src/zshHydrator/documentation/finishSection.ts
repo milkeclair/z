@@ -1,4 +1,4 @@
-import { pushStack, stackValues } from '../../util/stack';
+import { pushStack, stackInsertionOrder } from '../../util/stack';
 import type { DocumentationProgress } from './progress';
 
 export function finishSection(
@@ -14,7 +14,7 @@ export function finishSection(
   const range = { start: section.first.range.start, end: section.last.range.end };
   const raw = source.slice(range.start.offset, range.end.offset);
 
-  const lines = Array.from(stackValues(section.text)).toReversed();
+  const lines = stackInsertionOrder(section.text);
   const first = lines.findIndex((line) => line.trim() !== '');
   const last = lines.findLastIndex((line) => line.trim() !== '');
   const joined = first < 0 ? '' : lines.slice(first, last + 1).join('\n');

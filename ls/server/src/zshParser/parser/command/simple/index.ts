@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../util/loop';
-import { pushStack, stackValues } from '../../../../util/stack';
+import { pushStack, stackInsertionOrder } from '../../../../util/stack';
 import type { SimpleCommandNode, SimpleCommandSyntax } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
@@ -59,10 +59,10 @@ export function parseSimpleCommand(
 function finishSyntax(collected: CollectedSyntax): SimpleCommandSyntax {
   return {
     commandName: collected.commandName,
-    precommandModifiers: Array.from(stackValues(collected.precommandModifiers)).toReversed(),
-    prefixAssignments: Array.from(stackValues(collected.prefixAssignments)).toReversed(),
-    arguments: Array.from(stackValues(collected.arguments)).toReversed(),
-    redirects: Array.from(stackValues(collected.redirects)).toReversed(),
+    precommandModifiers: stackInsertionOrder(collected.precommandModifiers),
+    prefixAssignments: stackInsertionOrder(collected.prefixAssignments),
+    arguments: stackInsertionOrder(collected.arguments),
+    redirects: stackInsertionOrder(collected.redirects),
   };
 }
 

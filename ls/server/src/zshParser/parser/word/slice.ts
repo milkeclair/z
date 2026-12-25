@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type { StringLiteralNode, WordNode, WordPartNode } from '../../ast';
 import type { SourceRange } from '../../source/location';
 import { rangeWithinText } from '../../source/rangeWithinText';
@@ -50,7 +50,7 @@ function sliceWordParts({
     const part = parts[current.index];
 
     if (!part || current.offset >= end) {
-      return done(Array.from(stackValues(current.parts)).toReversed());
+      return done(stackInsertionOrder(current.parts));
     }
 
     const length = partRawText(part).length;

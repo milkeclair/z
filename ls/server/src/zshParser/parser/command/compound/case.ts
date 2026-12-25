@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
@@ -40,7 +40,7 @@ function readPatterns(patternStart: ParseState, readWord: ReadWord): PatternsRea
 
     if (token.kind === 'eof' || isOperator(token, 'rightParen')) {
       return done({
-        patterns: Array.from(stackValues(progress.patterns)).toReversed(),
+        patterns: stackInsertionOrder(progress.patterns),
         nextState: progress.current,
       });
     }
@@ -131,7 +131,7 @@ export function readCaseBody({
     node: {
       kind: 'caseCommand',
       subject: subject.node,
-      arms: Array.from(stackValues(parsed.arms)).toReversed(),
+      arms: stackInsertionOrder(parsed.arms),
     },
     nextState: parsed.current,
   };

@@ -1,5 +1,5 @@
 import { lowerBound } from '../../util/search';
-import { pushStack, type Stack, stackValues } from '../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import type { Token } from '../token';
 
 export type TokenTextIndex = {
@@ -18,7 +18,7 @@ function tokenEnds(tokens: readonly Token[]): readonly number[] {
     null,
   );
 
-  return Array.from(stackValues(ends)).toReversed();
+  return stackInsertionOrder(ends);
 }
 
 /** 物理座標ではなく、字句を連結した論理文字列のUTF-16境界を索引化する。 */

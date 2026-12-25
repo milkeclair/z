@@ -1,7 +1,7 @@
 import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
 import { isHorizontalWhitespace } from '../../util/isHorizontalWhitespace';
 import { again, done, loop } from '../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import { textWhileEnd } from '../../util/textWhileEnd';
 import type { CommentNode } from '../../zshParser/ast';
 import type { SourceRange } from '../../zshParser/source/location';
@@ -81,7 +81,7 @@ function readDirectiveArguments({
     const word = readDirectiveWord(text, progress.offset);
 
     if (!word) {
-      return done(Array.from(stackValues(progress.arguments)).toReversed());
+      return done(stackInsertionOrder(progress.arguments));
     }
 
     const argument: DirectiveArgument = {

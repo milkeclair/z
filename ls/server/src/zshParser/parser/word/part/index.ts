@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../util/loop';
-import { pushStack, stackValues } from '../../../../util/stack';
+import { pushStack, stackInsertionOrder } from '../../../../util/stack';
 import type { StringLiteralNode, WordPartNode } from '../../../ast';
 import { indexTextRanges } from '../../../source/textRangeIndex';
 import { readExpansion } from './expansion';
@@ -38,7 +38,7 @@ export function createWordParts(input: WordPartInput): readonly WordPartNode[] {
         )
       : progress.parts;
 
-  return Array.from(stackValues(parts)).toReversed();
+  return stackInsertionOrder(parts);
 }
 
 function readWordPart(input: WordPartScan, progress: WordPartProgress): WordPartProgress {

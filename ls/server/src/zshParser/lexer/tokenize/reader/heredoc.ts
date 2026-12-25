@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackValues } from '../../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import { type HereDocRequest, hereDocEnd } from '../../../../zshGrammar/hereDocument';
 import type { Token } from '../../../token';
 import type { Cursor } from '../../cursor';
@@ -33,8 +33,8 @@ export function readHereDocuments({
 
   return {
     cursor: result.cursor,
-    tokens: Array.from(stackValues(result.tokens)).toReversed().flat(),
-    diagnostics: Array.from(stackValues(result.diagnostics)).toReversed().flat(),
+    tokens: stackInsertionOrder(result.tokens).flat(),
+    diagnostics: stackInsertionOrder(result.diagnostics).flat(),
   };
 }
 

@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type { ListItemNode, ListNode } from '../../ast';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { listTerminatorType } from '../boundary/listTerminator';
@@ -96,7 +96,7 @@ function parseListItems({
   );
 
   return {
-    items: Array.from(stackValues(result.items)).toReversed(),
+    items: stackInsertionOrder(result.items),
     nextState: result.parseState,
   };
 }

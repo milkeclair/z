@@ -1,6 +1,6 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { again, done, loop } from '../util/loop';
-import { pushStack, type Stack, stackValues } from '../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import type { Token } from '../zshParser/lexer';
 import type { SourcePosition } from '../zshParser/source/location';
 import type { Diagnostics } from './type';
@@ -92,5 +92,5 @@ export function formatDiagnostics({
   const warnings = scanEmptyLines(text, tokens);
   const completed = text.endsWith('\n') ? warnings : pushStack(missingNewline(eof), warnings);
 
-  return Array.from(stackValues(completed)).toReversed();
+  return stackInsertionOrder(completed);
 }

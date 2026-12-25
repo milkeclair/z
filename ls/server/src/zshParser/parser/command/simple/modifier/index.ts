@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../../util/stack';
 import type {
   OptionNode,
   PrecommandModifierNode,
@@ -96,7 +96,7 @@ function readOptions({
     return option
       ? again({ optionCursor: option.nextState, options: pushStack(option.node, progress.options) })
       : done({
-          options: Array.from(stackValues(progress.options)).toReversed(),
+          options: stackInsertionOrder(progress.options),
           nextState: progress.optionCursor,
         });
   });

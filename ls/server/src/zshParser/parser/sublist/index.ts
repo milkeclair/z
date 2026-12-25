@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type { SublistContinuation, SublistNode } from '../../ast';
 import { laterPosition } from '../../source/laterPosition';
 import type { SourcePosition } from '../../source/location';
@@ -69,7 +69,7 @@ function readSublistRest({
 
     if (!operator) {
       return done({
-        rest: Array.from(stackValues(collected)).toReversed(),
+        rest: stackInsertionOrder(collected),
         nextState: current,
         end,
       });

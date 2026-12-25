@@ -6,7 +6,7 @@ import { codeRange } from '../embeddedSource/sourceMap';
 import { documentedParameters } from '../functionResolution/documentedParameters';
 import type { DefinitionProject } from '../functionResolution/project';
 import { again, done, loop } from '../util/loop';
-import { pushStack, stackValues } from '../util/stack';
+import { pushStack, stackInsertionOrder } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator';
 import { codeArguments } from './arguments';
 import { expandArgument } from './expansion';
@@ -115,8 +115,8 @@ export function analyzeEmbeddedCode({
   >(initial, (progress) => {
     if (!progress.pending) {
       return done({
-        diagnostics: Array.from(stackValues(progress.diagnostics)).toReversed().flat(),
-        programs: Array.from(stackValues(progress.programs)).toReversed(),
+        diagnostics: stackInsertionOrder(progress.diagnostics).flat(),
+        programs: stackInsertionOrder(progress.programs),
       });
     }
 

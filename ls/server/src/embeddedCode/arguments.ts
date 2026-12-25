@@ -1,7 +1,7 @@
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { type DecodeMode, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import type { DecodedLiteral } from '../embeddedSource/literalTypes';
-import { pushStack, type Stack, stackValues } from '../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import type { FunctionParameter } from '../zshHydrator';
 import type { WordNode } from '../zshParser/ast';
 import { DEFAULT_CODE_LIMITS } from './limits';
@@ -114,7 +114,7 @@ export function codeArguments({
   }, initial);
 
   return {
-    arguments: Array.from(stackValues(parsed.arguments)).toReversed(),
+    arguments: stackInsertionOrder(parsed.arguments),
     inspected: maxText - parsed.remaining,
   };
 }

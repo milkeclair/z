@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import { readDecimal } from '../../../zshGrammar/decimal';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
@@ -51,7 +51,7 @@ export function readTrailingRedirects({
 
     if (!isRedirectStart(candidate)) {
       return done({
-        redirects: Array.from(stackValues(progress.redirects)).toReversed(),
+        redirects: stackInsertionOrder(progress.redirects),
         nextState: progress.current,
       });
     }

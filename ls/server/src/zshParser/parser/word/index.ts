@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type {
   CommandSubstitutionNode,
   ListNode,
@@ -136,10 +136,10 @@ export function readWordNode(
     },
   );
   const next = advanceState(wordStart, result.nextIndex - wordStart.index);
-  const diagnostics = Array.from(stackValues(parsed.diagnostics)).toReversed().flat();
+  const diagnostics = stackInsertionOrder(parsed.diagnostics).flat();
 
   return {
-    node: { ...syntax, parts: Array.from(stackValues(parsed.parts)).toReversed() },
+    node: { ...syntax, parts: stackInsertionOrder(parsed.parts) },
     nextState: {
       ...next,
       stopped: next.stopped || diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),

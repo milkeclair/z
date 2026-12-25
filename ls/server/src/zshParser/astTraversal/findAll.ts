@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackValues } from '../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import type { AstKind, AstNode, AstNodeOf } from '../ast';
 import { foldAst } from './fold';
 import { isNodeKind } from './kind';
@@ -14,5 +14,5 @@ export function findAll<K extends AstKind>(root: AstNode, kind: K): readonly Ast
     }),
   });
 
-  return Array.from(stackValues(nodes)).toReversed();
+  return stackInsertionOrder(nodes);
 }

@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackValues } from '../../../../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { WordNode } from '../../../ast';
 import type { QuoteKind, Token } from '../../../lexer';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
@@ -45,8 +45,8 @@ function wordHints(tokens: readonly Token[]): WordHints {
 
   return {
     quoteKind: hints.quoteKind,
-    literalEnds: new Map(Array.from(stackValues(hints.literalEnds)).toReversed()),
-    processStarts: new Set(Array.from(stackValues(hints.processStarts)).toReversed()),
+    literalEnds: new Map(stackInsertionOrder(hints.literalEnds)),
+    processStarts: new Set(stackInsertionOrder(hints.processStarts)),
   };
 }
 

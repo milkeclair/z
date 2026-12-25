@@ -1,5 +1,5 @@
 import { literalWord } from '../shellSemantics/literalWord';
-import { pushStack, type Stack, stackValues } from '../util/stack';
+import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import type { SimpleCommandSyntax, WordNode } from '../zshParser/ast';
 import type { DeclarationFact } from './declarations';
 import { moduleBuiltins } from './modules';
@@ -44,7 +44,7 @@ function aliasDeclarations(words: readonly WordNode[]): readonly DeclarationFact
       : progress;
   }, initial);
 
-  return Array.from(stackValues(result.facts)).toReversed();
+  return stackInsertionOrder(result.facts);
 }
 
 type DeclarationSyntax = Pick<
