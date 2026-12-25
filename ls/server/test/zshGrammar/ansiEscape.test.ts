@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { ansiEscape } from '../../src/zshGrammar/ansiEscape';
 
 describe('ansiEscape', () => {
-  describe('ANSI形式のエスケープを読む場合', () => {
+  describe('control文字を読む場合', () => {
     test('control-aを復号して消費範囲を返す', () => {
       const raw = String.raw`\C-a`;
       const value = '\x01';
@@ -42,7 +42,9 @@ describe('ansiEscape', () => {
 
       expect(ansiEscape(raw, 0)).toMatchObject({ value, end });
     });
+  });
 
+  describe('meta指定やcontrolとの組み合わせを読む場合', () => {
     test('meta-aを復号して消費範囲を返す', () => {
       const raw = String.raw`\M-a`;
       const value = '\xe1';
@@ -66,7 +68,9 @@ describe('ansiEscape', () => {
 
       expect(ansiEscape(raw, 0)).toMatchObject({ value, end });
     });
+  });
 
+  describe('数値の欠落や未知のエスケープを読む場合', () => {
     test('数字のない16進エスケープをZshと同じ値にする', () => {
       const raw = String.raw`\x`;
       const value = '\0';
@@ -90,7 +94,9 @@ describe('ansiEscape', () => {
 
       expect(ansiEscape(raw, 0)).toMatchObject({ value, end });
     });
+  });
 
+  describe('不正なUnicode値を読む場合', () => {
     test('サロゲートを不正なUnicode値として示す', () => {
       const raw = String.raw`\uD800`;
 
