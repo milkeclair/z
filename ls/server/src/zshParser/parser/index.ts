@@ -4,4 +4,4 @@ export const Parser = {
   parse,
 };
 
-export type { ParserDiagnostic } from './parse';
+export type { ParserDiagnostic } from './diagnostic';

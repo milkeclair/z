@@ -15,7 +15,7 @@ export type SimpleCommandSemantic =
       readonly declaration: DeclarationInfo;
     };
 
-export type SourceInfo = {
+type SourceInfo = {
   readonly form: 'source' | 'dot';
   readonly target: WordNode | null;
 };
@@ -25,7 +25,7 @@ export type DeclarationKind =
 
 export type DeclarationSyntaxMode = 'reservedWord' | 'builtinInterface';
 
-export type DeclarationInfo = {
+type DeclarationInfo = {
   readonly kind: DeclarationKind;
   readonly syntaxMode: DeclarationSyntaxMode;
   readonly options: readonly OptionNode[];

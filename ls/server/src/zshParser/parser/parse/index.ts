@@ -11,7 +11,7 @@ import { createParseState } from '../state';
 import type { ParseStateOptions } from '../state/types';
 import { readWordNode } from '../word';
 
-export type ParseResult = {
+type ParseResult = {
   readonly ast: FileNode;
   readonly tokens: readonly Token[];
   readonly diagnostics: readonly ParserDiagnostic[];
@@ -47,8 +47,6 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
     diagnostics: bodyResult.state.observations.diagnostics,
   };
 }
-
-export type { ParseOptions, ParserDiagnostic };
 
 function isFileEnd(token: Token): boolean {
   return token.kind === 'eof';

@@ -5,14 +5,14 @@ import type { CommentNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
 import { rangeWithinText } from '../zshParser/source/rangeWithinText';
 
-export type DirectiveArgument = {
+type DirectiveArgument = {
   readonly kind: 'directiveArgument';
   readonly range: SourceRange;
   readonly raw: string;
   readonly value: string;
 };
 
-export type Directive = {
+type Directive = {
   readonly kind: 'directive';
   readonly range: SourceRange;
   readonly raw: string;

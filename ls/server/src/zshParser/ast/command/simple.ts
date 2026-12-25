@@ -24,9 +24,7 @@ export type { AssignNode } from './assign';
 export type { PrecommandModifierNode, PrecommandModifierType } from './modifier';
 export type { CommandNameNode } from './name';
 export type {
-  DeclarationInfo,
   DeclarationKind,
   DeclarationSyntaxMode,
   SimpleCommandSemantic,
-  SourceInfo,
 } from './semantic';

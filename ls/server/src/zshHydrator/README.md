@@ -45,7 +45,7 @@ mock() { : }
 
 ## 更新と診断
 
-`createZshHydrator(projectRoot, options)`は、ドットファイルと隠しディレクトリを含む`.zsh`ファイルからプロジェクトのsnapshotを作ります。`.git`と`node_modules`は走査しません。プロジェクトルートが空の場合も、次の更新に使う解釈設定を保持します。
+`refreshZshHydrator`は、前回のsnapshotを省略した場合に、ドットファイルと隠しディレクトリを含む`.zsh`ファイルからプロジェクトのsnapshotを作ります。`.git`と`node_modules`は走査しません。プロジェクトルートが空の場合も、次の更新に使う解釈設定を保持します。
 
 `refreshZshHydrator({ previous, projectRoot, documents, options })`は開いている文書を優先し、バージョンと内容が両方一致すれば文書エントリを再利用します。変更ファイルを再構築し、削除ファイルを取り除き、解釈設定が変われば付加情報を作り直します。走査中に消えたものや通常ファイルでなくなったものはsnapshotへ含めず、それ以外のI/Oエラーは呼び出し元へ返します。
 

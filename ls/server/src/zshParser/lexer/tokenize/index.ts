@@ -15,7 +15,7 @@ export type TokenizeState = {
   readonly diagnostics: readonly LexerDiagnostic[];
 };
 
-export type TokenizeResult = {
+type TokenizeResult = {
   readonly tokens: readonly Token[];
   readonly diagnostics: readonly LexerDiagnostic[];
 };

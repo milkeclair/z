@@ -13,7 +13,7 @@ import type {
   ParameterDoc,
 } from './types';
 
-export type * from './types';
+export type { FunctionDocumentation, FunctionParameter, HydrationDiagnostic } from './types';
 
 type SectionKind = 'reply' | 'returns' | 'example';
 

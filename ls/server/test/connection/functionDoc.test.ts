@@ -2,58 +2,9 @@ import { describe, expect, test } from 'vitest';
 import {
   argumentDisplay,
   argumentMarkdown,
-  argumentType,
   functionMarkdown,
 } from '../../src/connection/functionDoc';
 import type { FunctionParameter } from '../../src/zshHydrator';
-
-describe('argumentType', () => {
-  describe('型アノテーションがない場合', () => {
-    test('空の文字列を返す', () => {
-      const argument: FunctionParameter = {
-        name: 'behavior',
-        kind: 'named',
-        optional: true,
-        description: '',
-        code: null,
-      };
-
-      const annotation = argumentType(argument);
-
-      expect(annotation).toBe('');
-    });
-  });
-
-  describe('code型を表示する場合', () => {
-    test('型名を角括弧で囲む', () => {
-      const argument: FunctionParameter = {
-        name: 'behavior',
-        kind: 'named',
-        optional: true,
-        description: '',
-        code: [],
-      };
-
-      const annotation = argumentType(argument);
-
-      expect(annotation).toBe('[code]');
-    });
-
-    test('許可値の引用符とバックスラッシュをエスケープする', () => {
-      const argument: FunctionParameter = {
-        name: 'behavior',
-        kind: 'named',
-        optional: true,
-        description: '',
-        code: ['call_original', "a'b", 'a\\b'],
-      };
-
-      const annotation = argumentType(argument);
-
-      expect(annotation).toBe("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
-    });
-  });
-});
 
 describe('argumentDisplay', () => {
   describe('名前付き引数を表示する場合', () => {
@@ -120,6 +71,65 @@ describe('argumentMarkdown', () => {
 });
 
 describe('functionMarkdown', () => {
+  describe('型アノテーションがない場合', () => {
+    test('型アノテーションを付与しない', () => {
+      const argument: FunctionParameter = {
+        name: 'behavior',
+        kind: 'named',
+        optional: true,
+        description: '',
+        code: null,
+      };
+
+      const markdown = functionMarkdown(
+        { description: '', reply: '', return: '', example: '' },
+        'helper',
+        [argument],
+      );
+
+      expect(markdown).toContain('- `$behavior?:` ');
+      expect(markdown).not.toContain('[code');
+    });
+  });
+
+  describe('code型を表示する場合', () => {
+    test('型名を角括弧で囲む', () => {
+      const argument: FunctionParameter = {
+        name: 'behavior',
+        kind: 'named',
+        optional: true,
+        description: '',
+        code: [],
+      };
+
+      const markdown = functionMarkdown(
+        { description: '', reply: '', return: '', example: '' },
+        'helper',
+        [argument],
+      );
+
+      expect(markdown).toContain('- `$behavior? [code]:` ');
+    });
+
+    test('許可値の引用符とバックスラッシュをエスケープする', () => {
+      const argument: FunctionParameter = {
+        name: 'behavior',
+        kind: 'named',
+        optional: true,
+        description: '',
+        code: ['call_original', "a'b", 'a\\b'],
+      };
+
+      const markdown = functionMarkdown(
+        { description: '', reply: '', return: '', example: '' },
+        'helper',
+        [argument],
+      );
+
+      expect(markdown).toContain("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
+    });
+  });
+
   describe('複数の引数を表示する場合', () => {
     test('引数の名前と説明を別々の索引から照合せず、その引数の情報を表示する', () => {
       const comment = { description: '', reply: '', return: '', example: '' };

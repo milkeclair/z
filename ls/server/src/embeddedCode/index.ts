@@ -1,5 +1,6 @@
-import type { CallScope, ResolutionContext } from '../diagnostics/calls';
+import type { CallScope } from '../diagnostics/calls';
 import { analyzeCalls } from '../diagnostics/calls';
+import type { ResolutionContext } from '../diagnostics/commandResolution';
 import type { IgnoreControls } from '../diagnostics/controls';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import type { Declarations } from '../diagnostics/facts';

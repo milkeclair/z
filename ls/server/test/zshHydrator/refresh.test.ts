@@ -4,12 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import {
-  createZshHydrator,
-  directivesOf,
-  documentationOf,
-  refreshZshHydrator,
-} from '../../src/zshHydrator';
+import { directivesOf, documentationOf, refreshZshHydrator } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -54,7 +49,7 @@ describe('refreshZshHydrator', () => {
         return originalRead(...args);
       });
 
-      const result = createZshHydrator(root);
+      const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(replaceFile).toHaveBeenCalledOnce();
       expect(result.files.size).toBe(0);
@@ -74,7 +69,7 @@ describe('refreshZshHydrator', () => {
         return originalStat(...args);
       });
 
-      expect(() => createZshHydrator(root)).toThrow(denied);
+      expect(() => refreshZshHydrator({ projectRoot: root, documents: [] })).toThrow(denied);
     });
 
     test('走査中に削除されたファイルを除外する', () => {
@@ -98,7 +93,7 @@ describe('refreshZshHydrator', () => {
         return originalStat(...args);
       });
 
-      const result = createZshHydrator(root);
+      const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
@@ -130,7 +125,7 @@ describe('refreshZshHydrator', () => {
         return originalStat(...args);
       });
 
-      const result = createZshHydrator(root);
+      const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
@@ -159,7 +154,7 @@ describe('refreshZshHydrator', () => {
         return originalStat(...args);
       });
 
-      const result = createZshHydrator(root);
+      const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(removeFile).toHaveBeenCalledOnce();
       expect([...result.files.keys()]).toEqual(['a.zsh']);
@@ -169,7 +164,7 @@ describe('refreshZshHydrator', () => {
     test('同じversionと長さで開き直した文書も内容が変われば再解析する', () => {
       const root = createHydrationFixture();
       const first = refreshZshHydrator({
-        previous: createZshHydrator(root),
+        previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,
         documents: [document(root, 'sample.zsh', 1, 'first() { : }\n')],
       });
@@ -198,7 +193,11 @@ describe('refreshZshHydrator', () => {
     test('project未選択の空状態でも解釈設定を次のrefreshへ引き継ぐ', () => {
       const root = createHydrationFixture();
       fs.writeFileSync(path.join(root, 'sample.zsh'), 'helper() { : } # custom: ignore\n');
-      const empty = createZshHydrator('', { directiveNamespaces: ['custom'] });
+      const empty = refreshZshHydrator({
+        projectRoot: '',
+        documents: [],
+        options: { directiveNamespaces: ['custom'] },
+      });
 
       expect(empty.options.directiveNamespaces).toEqual(['custom']);
       const next = refreshZshHydrator({ previous: empty, projectRoot: root, documents: [] });
@@ -226,10 +225,9 @@ describe('refreshZshHydrator', () => {
         'dependency_ignored() { : }\n',
       );
 
-      expect([...createZshHydrator(root).files.keys()].toSorted()).toEqual([
-        '.config/sample.zsh',
-        '.hidden.zsh',
-      ]);
+      expect(
+        [...refreshZshHydrator({ projectRoot: root, documents: [] }).files.keys()].toSorted(),
+      ).toEqual(['.config/sample.zsh', '.hidden.zsh']);
     });
 
     test('同じsizeとmtimeに戻したdiskの編集も再解析する', () => {
@@ -237,7 +235,7 @@ describe('refreshZshHydrator', () => {
       const file = path.join(root, 'sample.zsh');
       fs.writeFileSync(file, 'first() { : }\n');
       fs.utimesSync(file, 1700000000, 1700000000);
-      const first = createZshHydrator(root);
+      const first = refreshZshHydrator({ projectRoot: root, documents: [] });
       const stat = fs.statSync(file);
       fs.writeFileSync(file, 'other() { : }\n');
       fs.utimesSync(file, stat.atime, stat.mtime);
@@ -255,7 +253,7 @@ describe('refreshZshHydrator', () => {
     test('変更のないdiskファイルのASTを再利用し、削除ファイルを除去する', () => {
       const root = createHydrationFixture();
       fs.writeFileSync(path.join(root, 'sample.zsh'), '# $1: disk\nhelper() { : }\n');
-      const first = createZshHydrator(root);
+      const first = refreshZshHydrator({ projectRoot: root, documents: [] });
       const again = refreshZshHydrator({ previous: first, projectRoot: root, documents: [] });
 
       expect(again.files.get('sample.zsh')).toBe(first.files.get('sample.zsh'));
@@ -269,7 +267,7 @@ describe('refreshZshHydrator', () => {
     test('未保存テキストを優先し、版変更で古い付加情報を置き換える', () => {
       const root = createHydrationFixture();
       fs.writeFileSync(path.join(root, 'sample.zsh'), '# $1: disk\nhelper() { : }\n');
-      const first = createZshHydrator(root);
+      const first = refreshZshHydrator({ projectRoot: root, documents: [] });
       const opened = document(
         root,
         'sample.zsh',
@@ -320,7 +318,7 @@ describe('refreshZshHydrator', () => {
 
     test('新規bufferとdot名を扱い、project外の文書を除外する', () => {
       const root = createHydrationFixture();
-      const state = createZshHydrator(root);
+      const state = refreshZshHydrator({ projectRoot: root, documents: [] });
       const result = refreshZshHydrator({
         previous: state,
         projectRoot: root,
@@ -340,7 +338,7 @@ describe('refreshZshHydrator', () => {
       fs.writeFileSync(path.join(root, 'disk.zsh'), content);
       const opened = document(root, 'buffer.zsh', 1, content);
       const first = refreshZshHydrator({
-        previous: createZshHydrator(root),
+        previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,
         documents: [opened],
       });

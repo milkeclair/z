@@ -12,7 +12,7 @@ const RightParen = ')';
 const LeftBrace = '{';
 const RightBrace = '}';
 
-export type AssignmentSyntax = {
+type AssignmentSyntax = {
   readonly operator: AssignNode['operator'];
   readonly nameStart: number;
   readonly nameEnd: number;

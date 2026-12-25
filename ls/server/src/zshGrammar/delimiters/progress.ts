@@ -22,7 +22,7 @@ export type ShellContext = {
   readonly hereDocs: Stack<HereDocDelimiter> | null;
 };
 
-export type Frame =
+type Frame =
   | { readonly kind: 'paren' | 'backtick'; readonly shell: ShellContext }
   | { readonly kind: Exclude<DelimiterKind, 'paren' | 'backtick'> };
 

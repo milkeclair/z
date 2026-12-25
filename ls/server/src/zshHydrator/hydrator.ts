@@ -28,27 +28,15 @@ export const EmptyZshHydrator: ZshHydrator = {
   diskPaths: new Set(),
 };
 
-export function createZshHydrator(
-  projectRoot: string,
-  options: HydrationOptions = {},
-): ZshHydrator {
-  return refreshZshHydrator({
-    previous: EmptyZshHydrator,
-    projectRoot,
-    documents: [],
-    options,
-  });
-}
-
 export function refreshZshHydrator({
-  previous,
+  previous = EmptyZshHydrator,
   projectRoot,
   documents,
   options = previous.options,
   changedPaths,
 }: {
   readonly options?: HydrationOptions;
-  readonly previous: ZshHydrator;
+  readonly previous?: ZshHydrator;
   readonly projectRoot: string;
   readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
   // バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。

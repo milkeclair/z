@@ -11,7 +11,7 @@ function argumentToken(argument: FunctionParameter): string {
 }
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
-export function argumentType(arg: FunctionParameter): string {
+function argumentType(arg: FunctionParameter): string {
   if (arg.code === null) {
     return '';
   }

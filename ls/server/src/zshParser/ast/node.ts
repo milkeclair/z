@@ -76,5 +76,3 @@ export type AstNode =
   | DocBlockNode
   | UnknownNode
   | EofNode;
-
-export type AstNodeKind = AstNode['kind'];

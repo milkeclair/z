@@ -9,7 +9,7 @@ export type PipelineNode = BaseNode<'pipeline'> & {
   readonly rest: readonly PipelineContinuation[];
 };
 
-export type PipelineContinuation = {
+type PipelineContinuation = {
   readonly operator: PipelineOperatorNode;
   readonly command: CommandNode;
 };
