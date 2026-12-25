@@ -82,7 +82,7 @@ describe('readShellEnvironment', () => {
         `sleep 10 &\nprint -r -- "$$ $!" > ${JSON.stringify(pidFile)}\nwait\n`,
       );
 
-      expect(await readShellEnvironment({ env: project.env, timeout: 3000 })).toEqual({
+      expect(await readShellEnvironment({ env: project.env, timeoutMs: 3000 })).toEqual({
         kind: 'unavailable',
         reason: 'timeout',
       });
@@ -111,7 +111,7 @@ describe('readShellEnvironment', () => {
       const source =
         'const {readShellEnvironment}=require(' +
         JSON.stringify(modulePath) +
-        '); void readShellEnvironment({timeout:10000}); process.on("message",()=>process.exit(0));';
+        '); void readShellEnvironment({timeoutMs:10000}); process.on("message",()=>process.exit(0));';
       const child = spawn(process.execPath, ['-e', source], {
         env: project.env,
         stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
@@ -152,6 +152,16 @@ describe('readShellEnvironment', () => {
         }
       }
     }, 10000);
+
+    test('標準エラーの起動出力も制限する', async () => {
+      const project = createDiagnosticProject();
+      fs.writeFileSync(path.join(project.root, '.zshrc'), `print -ru2 -- ${'x'.repeat(2048)}\n`);
+
+      expect(await readShellEnvironment({ env: project.env, maxBytes: 1024 })).toEqual({
+        kind: 'unavailable',
+        reason: 'output-limit',
+      });
+    });
 
     test('過大な起動出力を制限する', async () => {
       const project = createDiagnosticProject();

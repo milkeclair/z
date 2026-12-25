@@ -1,21 +1,36 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { createIoState } from '../util/ioState';
 import { ShellEnvironmentProtocol } from './environmentProtocol';
+import { type ProbeStream, probeOutput } from './probeOutput';
 import type { ShellEnvironment } from './shellEnvironment';
 
-type ProbeState = {
-  readonly bytes: number;
-  readonly settled: boolean;
-  readonly output: readonly Buffer[];
-};
+const DEFAULT_TIMEOUT_MS = 3000;
+const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+
+/** シェルが起動した子プロセスも含めて、検査専用のプロセスグループを終了する。 */
+function stopProcessGroup(child: ChildProcess): void {
+  if (!child.pid) {
+    return;
+  }
+
+  try {
+    if (process.platform === 'win32') {
+      child.kill('SIGKILL');
+    } else {
+      process.kill(-child.pid, 'SIGKILL');
+    }
+  } catch {
+    child.kill('SIGKILL');
+  }
+}
 
 export function readShellEnvironment({
   env = process.env,
-  timeout = 3000,
-  maxBytes = 2 * 1024 * 1024,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxBytes = DEFAULT_MAX_BYTES,
 }: {
   readonly env?: NodeJS.ProcessEnv;
-  readonly timeout?: number;
+  readonly timeoutMs?: number;
   readonly maxBytes?: number;
 } = {}): Promise<ShellEnvironment> {
   return new Promise((resolve) => {
@@ -24,57 +39,45 @@ export function readShellEnvironment({
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
     });
-    const state = createIoState<ProbeState>({ bytes: 0, settled: false, output: [] });
-
-    function stop(): void {
-      if (!child.pid) {
-        return;
-      }
-
-      try {
-        if (process.platform === 'win32') {
-          child.kill('SIGKILL');
-        } else {
-          process.kill(-child.pid, 'SIGKILL');
-        }
-      } catch {
-        child.kill('SIGKILL');
-      }
-    }
+    const settled = createIoState(false);
+    const output = probeOutput(maxBytes);
+    const stop = () => stopProcessGroup(child);
 
     function finish(result: ShellEnvironment): void {
-      if (state.read().settled) {
+      if (settled.read()) {
         return;
       }
 
-      state.update((previous) => ({ ...previous, settled: true }));
+      settled.replace(true);
       clearTimeout(timer);
       process.removeListener('exit', stop);
       stop();
       resolve(result);
     }
 
-    function receive(buffer: Buffer, keep: boolean): void {
-      state.update((previous) => ({ ...previous, bytes: previous.bytes + buffer.length }));
-      const current = state.read();
-
-      if (current.bytes > maxBytes) {
+    function receive(stream: ProbeStream, buffer: Buffer): void {
+      if (!settled.read() && !output.append(stream, buffer)) {
         finish({ kind: 'unavailable', reason: 'output-limit' });
-      } else if (keep && !current.settled) {
-        state.update((previous) => ({ ...previous, output: [...previous.output, buffer] }));
       }
     }
-    process.once('exit', stop);
-    const timer = setTimeout(() => finish({ kind: 'unavailable', reason: 'timeout' }), timeout);
-    child.stdout.on('data', (buffer: Buffer) => receive(buffer, true));
-    child.stderr.on('data', (buffer: Buffer) => receive(buffer, false));
-    child.on('error', () => finish({ kind: 'unavailable', reason: 'spawn' }));
-    child.on('close', (code) =>
+
+    function closed(code: number | null): void {
+      if (settled.read()) {
+        return;
+      }
+
       finish(
         code === 0
-          ? ShellEnvironmentProtocol.parse(Buffer.concat(state.read().output).toString('utf8'))
+          ? ShellEnvironmentProtocol.parse(output.text())
           : { kind: 'unavailable', reason: 'invalid-output' },
-      ),
-    );
+      );
+    }
+
+    process.once('exit', stop);
+    const timer = setTimeout(() => finish({ kind: 'unavailable', reason: 'timeout' }), timeoutMs);
+    child.stdout.on('data', (buffer: Buffer) => receive('stdout', buffer));
+    child.stderr.on('data', (buffer: Buffer) => receive('stderr', buffer));
+    child.on('error', () => finish({ kind: 'unavailable', reason: 'spawn' }));
+    child.on('close', closed);
   });
 }
