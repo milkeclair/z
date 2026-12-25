@@ -10,11 +10,38 @@ import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
+const codePrefix = 'code=';
+
+type FileBody = ReturnType<typeof createZshFileHydration>['analysis']['ast']['body'];
+
+function codeArgument(body: FileBody, canBeUnclosed = false) {
+  const call = findAll(body, 'simpleCommand').find(
+    (command) => command.syntax.commandName?.word.raw === 'run',
+  );
+
+  if (!call) {
+    throw new Error('run expected');
+  }
+
+  const word = call.syntax.arguments[0];
+  const decoded = decodeLiteral(word, canBeUnclosed);
+
+  if (!decoded) {
+    throw new Error('literal required');
+  }
+
+  return { word, literal: literalValue(decoded, codePrefix.length) };
+}
+
 describe('createCodeSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {
     test('複数段の引用を平坦なmapへ合成する', () => {
       const quote = (value: string) => `'${value.split("'").join("'\\''")}'`;
-      const text = numberRange(0, 4).reduce((text) => `run code=${quote(text)}`, 'missing-command');
+      const layers = 4;
+      const text = numberRange(0, layers).reduce(
+        (text) => `run code=${quote(text)}`,
+        'missing-command',
+      );
       const physical = `print 😀;\r\n${text}\r\n`;
 
       type Layer = {
@@ -26,27 +53,12 @@ describe('createCodeSourceMap', () => {
         file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: physical }),
         source: undefined,
       };
-      const { file, source } = numberRange(0, 4).reduce<Layer>((previous) => {
-        const call = findAll(previous.file.analysis.ast, 'simpleCommand').find(
-          (command) => command.syntax.commandName?.word.raw === 'run',
-        );
-
-        if (!call) {
-          throw new Error('run expected');
-        }
-
-        const word = call.syntax.arguments[0];
-        const decoded = decodeLiteral(word);
-
-        if (!decoded) {
-          throw new Error('literal expected');
-        }
-
-        const value = literalValue(decoded, 5);
+      const { file, source } = numberRange(0, layers).reduce<Layer>((previous) => {
+        const { word, literal } = codeArgument(previous.file.analysis.ast.body);
 
         return {
-          source: createCodeSourceMap({ word, literal: value, parent: previous.source }),
-          file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: value.text }),
+          source: createCodeSourceMap({ word, literal, parent: previous.source }),
+          file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: literal.text }),
         };
       }, initial);
 
@@ -70,17 +82,12 @@ describe('codeRanges', () => {
     test('引用の接続部分を色分けの範囲へ含めず、上限で断片数を抑える', () => {
       const content = "run code='gr'e'et'";
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
-      const decoded = decodeLiteral(word);
+      const source = createCodeSourceMap(codeArgument(file.analysis.ast.body));
 
-      if (!decoded) {
-        throw new Error('literal required');
-      }
-
-      const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
+      const decodedLength = 'greet'.length;
       const range = {
         start: { offset: 0, line: 0, character: 0 },
-        end: { offset: 5, line: 0, character: 5 },
+        end: { offset: decodedLength, line: 0, character: decodedLength },
       };
       const ranges = codeRanges({ source, range });
 
@@ -99,14 +106,7 @@ describe('codeRanges', () => {
     test('同一の物理範囲に対応するUTF-16単位を一つの断片にして元のspanを維持する', () => {
       const content = String.raw`run code=$'\U0001f600'`;
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
-      const decoded = decodeLiteral(word);
-
-      if (!decoded) {
-        throw new Error('literal required');
-      }
-
-      const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
+      const source = createCodeSourceMap(codeArgument(file.analysis.ast.body));
       const original = source.spans.map((span) => ({ ...span }));
       const range = {
         start: { offset: 0, line: 0, character: 0 },
@@ -129,14 +129,7 @@ describe('codeOffset', () => {
       for (const raw of ["code=''", "code='"]) {
         const content = `run ${raw}`;
         const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-        const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
-        const decoded = decodeLiteral(word, true);
-
-        if (!decoded) {
-          throw new Error('literal required');
-        }
-
-        const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
+        const source = createCodeSourceMap(codeArgument(file.analysis.ast.body, true));
         const point = content.indexOf("'") + 1;
 
         expect(codeOffset(source, point)).toBe(0);
@@ -150,19 +143,13 @@ describe('codeOffset', () => {
 
       const content = "run code=$'\\x67reet'";
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
-      const decoded = decodeLiteral(word);
-
-      if (!decoded) {
-        throw new Error('literal required');
-      }
-
-      const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
-      const start = content.indexOf('\\x67');
+      const source = createCodeSourceMap(codeArgument(file.analysis.ast.body));
+      const escaped = '\\x67';
+      const start = content.indexOf(escaped);
 
       expect(codeOffset(source, start)).toBe(0);
       expect(codeOffset(source, start + 2)).toBeNull();
-      expect(codeOffset(source, start + 4)).toBe(1);
+      expect(codeOffset(source, start + escaped.length)).toBe(1);
     });
   });
 });
