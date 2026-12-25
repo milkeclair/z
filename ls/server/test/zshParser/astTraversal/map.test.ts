@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { AstNode, FileNode } from '../../../src/zshParser/ast';
+import type { FileNode, WordNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
@@ -50,18 +50,20 @@ describe('mapAst', () => {
     test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
       const original = parse('source config.zsh').ast;
       const shared = findAll(original, 'word').find((word) => word.raw === 'config.zsh');
-      const visits: AstNode[] = [];
+      const visits: WordNode[] = [];
       const nested: FileNode[] = [];
       const result = mapAst(original, {
-        transform: (node) => {
-          if (node !== shared) {
-            return node;
-          }
+        transform: {
+          word: (node) => {
+            if (node !== shared) {
+              return node;
+            }
 
-          visits.push(node);
-          nested.push(mapAst(original, { transform: identity }));
+            visits.push(node);
+            nested.push(mapAst(original, { transform: identity }));
 
-          return { ...node, changed: true };
+            return { ...node, changed: true };
+          },
         },
       });
 
