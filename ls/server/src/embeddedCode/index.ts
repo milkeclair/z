@@ -5,13 +5,14 @@ import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import type { Declarations } from '../diagnostics/facts';
 import { collectFileFacts } from '../diagnostics/facts';
 import type { Diagnostics } from '../diagnostics/type';
-import { type DecodedLiteral } from '../embeddedSource/literal';
+import type { EmbeddedSource } from '../embeddedSource/embedding';
 import {
   type CodeSourceMap,
   codeRange,
   createCodeSourceMap,
   textLineStarts,
 } from '../embeddedSource/sourceMap';
+import type { FunctionScope } from '../functionResolution/scope';
 import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { projectFileFunctions } from '../refreshFunctions/projection';
@@ -21,22 +22,17 @@ import { again, done, loop } from '../util/loop';
 import { DiagnosticSeverity } from '../vscode_type';
 import type { ZshFileHydration } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
-import type { SimpleCommandNode, WordNode } from '../zshParser/ast';
+import type { SimpleCommandNode } from '../zshParser/ast';
 import type { CodeArgument } from './arguments';
 import { codeArguments } from './arguments';
 
 export type CodeProgram = {
-  readonly file: ZshFileHydration;
-  readonly root: ZshFileHydration;
-  readonly content: string;
-  readonly lineStarts: readonly number[];
-  readonly word: WordNode;
-  readonly literal: DecodedLiteral;
-  readonly prefix: string;
-  readonly source: CodeSourceMap;
-  readonly localSource: CodeSourceMap;
-  readonly targets: FunctionTargets;
-  readonly parent?: CodeProgram;
+  readonly document: {
+    readonly root: ZshFileHydration;
+    readonly parsed: ZshFileHydration;
+  };
+  readonly embedding: EmbeddedSource;
+  readonly scope: FunctionScope;
   readonly complete: boolean;
   readonly depth: number;
 };
@@ -47,7 +43,6 @@ type Pending = {
   readonly context: ResolutionContext;
   readonly scopes: readonly CallScope[];
   readonly program?: CodeProgram;
-  readonly depth: number;
 };
 
 const MAX_CODE_DEPTH = 32;
@@ -96,7 +91,7 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
     return [];
   }
 
-  const child = program.file;
+  const child = program.document.parsed;
   const controls = collectIgnoreControls(child);
   const syntax = [
     ...child.lexerDiagnostics.map((diagnostic) => ({ ...diagnostic, source: 'z-ls/lexer' })),
@@ -116,7 +111,7 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
             ? DiagnosticSeverity.Warning
             : DiagnosticSeverity.Error,
         code: diagnostic.kind,
-        range: protocolRange(codeRange(program.source, diagnostic.range)),
+        range: protocolRange(codeRange(program.embedding.positions.root, diagnostic.range)),
         message: diagnostic.message,
         source: diagnostic.source,
       }),
@@ -154,7 +149,7 @@ function expandArgument(
 ): AnalysisProgress {
   const { current, root, maxDepth, complete, sourceMap, ignores } = context;
 
-  if (argument.kind === 'limit' || current.depth >= maxDepth) {
+  if (argument.kind === 'limit' || (current.program?.depth ?? 0) >= maxDepth) {
     const report =
       complete &&
       (!ignores || !ignored(ignores, argument.word.range.start.line, 'embedded-analysis-limit'));
@@ -183,19 +178,24 @@ function expandArgument(
     content: argument.source.text,
   });
   const program: CodeProgram = {
-    file: child,
-    root,
-    content: argument.source.text,
-    lineStarts: textLineStarts(argument.source.text),
-    word: argument.word,
-    literal: argument.source,
-    prefix: argument.prefix,
-    source,
-    localSource,
-    targets: programTargets(child, source, root.file),
-    parent: current.program,
+    document: { root, parsed: child },
+    embedding: {
+      word: argument.word,
+      decoded: {
+        literal: argument.source,
+        prefix: argument.prefix,
+        lineStarts: textLineStarts(argument.source.text),
+      },
+      positions: { root: source, local: localSource },
+      parent: current.program?.embedding,
+    },
+    scope: {
+      targets: programTargets(child, source, root.file),
+      offsetInParent: argument.word.range.start.offset,
+      parent: current.program?.scope,
+    },
     complete: complete && !argument.source.unterminated,
-    depth: current.depth + 1,
+    depth: (current.program?.depth ?? 0) + 1,
   };
   const facts = collectFileFacts(child);
 
@@ -205,7 +205,6 @@ function expandArgument(
     context: inheritedContext(current.context, facts.declarations),
     program,
     scopes: [{ file: current.file, offset: argument.word.range.start.offset }, ...current.scopes],
-    depth: current.depth + 1,
   };
 
   return {
@@ -232,7 +231,7 @@ export function analyzeEmbeddedCode(
 } {
   const maxDepth = limits.maxDepth ?? MAX_CODE_DEPTH;
   const initial: AnalysisProgress = {
-    pending: collectArray([{ file, calls, context, scopes: [], depth: 0 }]),
+    pending: collectArray([{ file, calls, context, scopes: [] }]),
     diagnostics: collectArray(),
     programs: collectArray(),
     textBudget: limits.maxText ?? MAX_CODE_TEXT,
@@ -251,7 +250,7 @@ export function analyzeEmbeddedCode(
       return done({ diagnostics: state.diagnostics, programs: state.programs });
     }
 
-    const sourceMap = current.program?.source;
+    const sourceMap = current.program?.embedding.positions.root;
     const complete = current.program?.complete ?? true;
     const ignores = sourceMap ? collectIgnoreControls(current.file) : undefined;
     const analysis = analyzeCalls(snapshot, current.file, current.calls, current.context, {

@@ -9,20 +9,20 @@ export function candidateNames(
   scopes: LookupScopes,
 ): ReadonlySet<string> {
   type Names = {
-    readonly program: FunctionScope | undefined;
+    readonly scope: FunctionScope | undefined;
     readonly names: ReadonlySet<string>;
   };
 
   const initial: Names = {
-    program: scopes.program,
+    scope: scopes.scope,
     names: unionValues(makeSet(targets.keys()), scopes.targets?.keys() ?? []),
   };
 
   return loop<Names, ReadonlySet<string>>(initial, (current) =>
-    current.program
+    current.scope
       ? again({
-          program: current.program.parent,
-          names: unionValues(current.names, current.program.targets.keys()),
+          scope: current.scope.parent,
+          names: unionValues(current.names, current.scope.targets.keys()),
         })
       : done(new Set(current.names)),
   );

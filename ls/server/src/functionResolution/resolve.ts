@@ -17,21 +17,21 @@ export function resolveFunction(
   location: LookupScopes & { readonly sourceFile: string; readonly offset: number },
 ): FunctionTarget | null {
   type Search = {
-    readonly program: FunctionScope | undefined;
+    readonly scope: FunctionScope | undefined;
     readonly offset: number;
   };
 
   return loop<Search, FunctionTarget | null>(
-    { program: location.program, offset: location.offset },
+    { scope: location.scope, offset: location.offset },
     (current) => {
-      if (current.program) {
-        const local = closest(current.program.targets.get(name) ?? [], current.offset);
+      if (current.scope) {
+        const local = closest(current.scope.targets.get(name) ?? [], current.offset);
 
         return local
           ? done(local)
           : again({
-              program: current.program.parent,
-              offset: current.program.word.range.start.offset,
+              scope: current.scope.parent,
+              offset: current.scope.offsetInParent,
             });
       }
 

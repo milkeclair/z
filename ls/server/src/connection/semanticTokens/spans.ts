@@ -52,9 +52,16 @@ function add(
   const length = Math.min(range.end.offset - range.start.offset, state.remaining);
   const bounded =
     length < range.end.offset - range.start.offset
-      ? { ...range, end: textPosition(program.lineStarts, range.start.offset + length) }
+      ? {
+          ...range,
+          end: textPosition(program.embedding.decoded.lineStarts, range.start.offset + length),
+        }
       : range;
-  const physical = codeRanges(program.source, bounded, maxSpans - state.spans.length)
+  const physical = codeRanges(
+    program.embedding.positions.root,
+    bounded,
+    maxSpans - state.spans.length,
+  )
     .filter((range) => range.end.offset > range.start.offset)
     .map(
       (range): Span => ({
@@ -117,9 +124,9 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
   const initial: Progress = {
     spans: collectArray(),
     words: collectArray(),
-    remaining: program.content.length * 8,
+    remaining: program.embedding.decoded.literal.text.length * 8,
   };
-  const syntax = foldAst(program.file.ast, initial, (state, node) => {
+  const syntax = foldAst(program.document.parsed.ast, initial, (state, node) => {
     const classified = classify(state, node, program, maxSpans);
     const opening =
       'keywords' in node ? node.keywords.open : 'keyword' in node ? node.keyword : null;
@@ -146,7 +153,7 @@ function tokenSpans(program: CodeProgram, syntax: Progress, maxSpans: number): r
   const sortedWords = syntax.words.toSorted(
     (left, right) => left.start.offset - right.start.offset,
   );
-  const result = program.file.tokens.reduce(
+  const result = program.document.parsed.tokens.reduce(
     (previous, token) => {
       const covered = loop({ index: previous.wordIndex, end: previous.coveredEnd }, (current) =>
         current.index < sortedWords.length &&

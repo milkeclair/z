@@ -26,7 +26,7 @@ describe('candidateNames', () => {
       }
 
       const names = candidateNames(globalTargets, {
-        program: { targets: localTargets, word: target.nameNode },
+        scope: { targets: localTargets, offsetInParent: target.nameNode.range.start.offset },
       });
 
       expect(names).toEqual(new Set(['global_helper', 'local_helper']));

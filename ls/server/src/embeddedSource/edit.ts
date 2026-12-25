@@ -1,7 +1,7 @@
-import { codeRange } from '../embeddedSource/sourceMap';
 import { again, done, loop } from '../util/loop';
 import type { SourceRange } from '../zshParser/source/location';
-import type { CodeProgram } from './index';
+import type { EmbeddedSource } from './embedding';
+import { codeRange } from './sourceMap';
 
 type Quote = '' | "'" | '"' | 'ansi';
 
@@ -67,7 +67,7 @@ function escaped(text: string, quote: Quote): string {
 
 /** 入れ子の各引用を順番に通し、補完編集を元文書の範囲と文字列へ戻す。 */
 export function codeEdit(
-  program: CodeProgram,
+  embedding: EmbeddedSource,
   range: SourceRange,
   newText: string,
 ): {
@@ -80,18 +80,18 @@ export function codeEdit(
   };
 
   type Progress = {
-    readonly current: CodeProgram | undefined;
+    readonly current: EmbeddedSource | undefined;
     readonly edit: Edit;
   };
 
-  return loop<Progress, Edit>({ current: program, edit: { range, newText } }, (state) => {
+  return loop<Progress, Edit>({ current: embedding, edit: { range, newText } }, (state) => {
     const { current, edit } = state;
 
     if (!current) {
       return done(edit);
     }
 
-    const mapped = codeRange(current.localSource, edit.range);
+    const mapped = codeRange(current.positions.local, edit.range);
     const start = mapped.start.offset - current.word.range.start.offset;
     const end = mapped.end.offset - current.word.range.start.offset;
     const before = quoteAt(current.word.raw, start);
@@ -105,17 +105,17 @@ export function codeEdit(
     }
 
     const content =
-      current.prefix +
-      current.content.slice(0, edit.range.start.offset) +
+      current.decoded.prefix +
+      current.decoded.literal.text.slice(0, edit.range.start.offset) +
       edit.newText +
-      current.content.slice(edit.range.end.offset);
+      current.decoded.literal.text.slice(edit.range.end.offset);
     const replacement = singleQuoted(content);
 
     return again({
       current: current.parent,
       edit: {
         range: current.word.range,
-        newText: current.literal.unterminated ? replacement.slice(0, -1) : replacement,
+        newText: current.decoded.literal.unterminated ? replacement.slice(0, -1) : replacement,
       },
     });
   });

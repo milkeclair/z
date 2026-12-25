@@ -1,5 +1,5 @@
 import type { Position } from 'vscode-languageserver/node';
-import { codeEdit } from '../embeddedCode/edit';
+import { codeEdit } from '../embeddedSource/edit';
 import { textPosition } from '../embeddedSource/sourceMap';
 import { candidateNames } from '../functionResolution/names';
 import { resolveFunction } from '../functionResolution/resolve';
@@ -46,7 +46,7 @@ export function zCompletion({
   const { prefix, range } = completion;
 
   return [
-    ...candidateNames(snapshot.targets, { program: cursor.program, targets: cursor.targets }),
+    ...candidateNames(snapshot.targets, { scope: cursor.program?.scope, targets: cursor.targets }),
   ].flatMap((name): CompletionItem[] => {
     if (
       !name.startsWith(prefix) ||
@@ -58,7 +58,7 @@ export function zCompletion({
     const target = resolveFunction(snapshot.targets, name, {
       sourceFile: cursor.file.sourceFile,
       offset: cursor.offset,
-      program: cursor.program,
+      scope: cursor.program?.scope,
       targets: cursor.targets,
     });
 
@@ -67,7 +67,7 @@ export function zCompletion({
     }
 
     const edit = cursor.program
-      ? codeEdit(cursor.program, range, commandInsertion(name))
+      ? codeEdit(cursor.program.embedding, range, commandInsertion(name))
       : { range, newText: commandInsertion(name) };
 
     if (
@@ -223,7 +223,7 @@ function completionAtCursor(
   }
 
   const position = cursor.program
-    ? textPosition(cursor.program.lineStarts, cursor.offset)
+    ? textPosition(cursor.program.embedding.decoded.lineStarts, cursor.offset)
     : { ...requestPosition, offset: cursor.offset };
 
   return { prefix: '', range: { start: position, end: position } };

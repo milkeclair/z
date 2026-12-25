@@ -25,7 +25,7 @@ export function declarationAt(snapshot: FunctionSnapshot, cursor: Cursor): Funct
     const name = literalWord(word);
 
     return name
-      ? ((cursor.program?.targets ?? cursor.targets ?? snapshot.targets)
+      ? ((cursor.program?.scope.targets ?? cursor.targets ?? snapshot.targets)
           .get(name)
           ?.find((target) => target.nameNode === word) ?? null)
       : null;
@@ -46,7 +46,7 @@ export function ownerFunction(snapshot: FunctionSnapshot, cursor: Cursor): Funct
   for (const word of definition.syntax.header.names) {
     const name = literalWord(word);
     const target = name
-      ? (cursor.program?.targets ?? cursor.targets ?? snapshot.targets)
+      ? (cursor.program?.scope.targets ?? cursor.targets ?? snapshot.targets)
           .get(name)
           ?.find((candidate) => candidate.definition === definition)
       : null;
@@ -72,7 +72,7 @@ export function calledFunction(snapshot: FunctionSnapshot, cursor: Cursor): Func
     ? resolveFunction(snapshot.targets, name, {
         sourceFile: cursor.file.sourceFile,
         offset: cursor.offset,
-        program: cursor.program,
+        scope: cursor.program?.scope,
         targets: cursor.targets,
       })
     : null;

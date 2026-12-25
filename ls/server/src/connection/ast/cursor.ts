@@ -74,21 +74,21 @@ export function cursorAt(
   }>(
     (previous, candidate) => {
       if (
-        candidate.root !== cached.file ||
+        candidate.document.root !== cached.file ||
         (previous.program && candidate.depth <= previous.program.depth)
       ) {
         return previous;
       }
 
-      const mapped = codeOffset(candidate.source, inputOffset);
+      const mapped = codeOffset(candidate.embedding.positions.root, inputOffset);
 
       return mapped === null ? previous : { program: candidate, offset: mapped };
     },
     { program: undefined, offset: inputOffset },
   );
   const { program, offset } = scoped;
-  const file = program?.file ?? cached.file;
-  const content = program?.content ?? cached.content;
+  const file = program?.document.parsed ?? cached.file;
+  const content = program?.embedding.decoded.literal.text ?? cached.content;
   const direct = locate(file.query, offset);
 
   if (direct?.kind === 'comment') {

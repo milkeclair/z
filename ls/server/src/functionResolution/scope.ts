@@ -1,13 +1,12 @@
 import type { FunctionTargets } from '../refreshFunctions/target';
-import type { WordNode } from '../zshParser/ast';
 
 export type FunctionScope = {
   readonly targets: FunctionTargets;
-  readonly word: Pick<WordNode, 'range'>;
+  readonly offsetInParent: number;
   readonly parent?: FunctionScope;
 };
 
 export type LookupScopes = {
-  readonly program?: FunctionScope;
+  readonly scope?: FunctionScope;
   readonly targets?: FunctionTargets;
 };

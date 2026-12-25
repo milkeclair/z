@@ -30,10 +30,10 @@ describe('resolveFunction', () => {
       const target = resolveFunction(targets, 'helper', {
         sourceFile,
         offset: 100,
-        program: {
+        scope: {
           targets: new Map(),
-          word: anchor,
-          parent: { targets, word: anchor },
+          offsetInParent: anchor.range.start.offset,
+          parent: { targets, offsetInParent: anchor.range.start.offset },
         },
       });
 
