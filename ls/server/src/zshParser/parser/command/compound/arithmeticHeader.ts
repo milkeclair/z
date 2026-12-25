@@ -1,6 +1,6 @@
 import { hasThreeClauses } from '../../../../zshGrammar/arithmeticFor';
 import type { ArithmeticExpansionNode, IterationHeader } from '../../../ast';
-import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
+import { closingTokenIndex } from '../../../source/closingTokenIndex';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { currentToken, tokenSlice } from '../../state/cursor';
@@ -13,7 +13,7 @@ type ArithmeticHeaderResult = ReadTransition<{
 
 export function readArithmeticHeader(headerStart: ParseState): ArithmeticHeaderResult {
   const openingIndex = headerStart.index;
-  const closingIndex = findDelimitedTokenEnd({
+  const closingIndex = closingTokenIndex({
     source: headerStart.source,
     index: headerStart.index,
     kind: 'arithmetic',

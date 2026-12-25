@@ -1,5 +1,5 @@
 import type { OpaqueCommandNode } from '../../../ast';
-import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
+import { closingTokenIndex } from '../../../source/closingTokenIndex';
 import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { isOperator } from '../../../token';
@@ -24,7 +24,7 @@ export function parseOpaqueCommand({
   }
 
   const condition = isOperator(open, 'conditionStart');
-  const endIndex = findDelimitedTokenEnd({
+  const endIndex = closingTokenIndex({
     source: startState.source,
     index: startState.index,
     kind: condition ? 'condition' : 'arithmetic',

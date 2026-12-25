@@ -1,7 +1,7 @@
 import type { DelimiterKind } from '../../../../zshGrammar/delimiters';
 import type { OperatorKind } from '../../../lexer';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
-import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
+import { closingTokenIndex } from '../../../source/closingTokenIndex';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 
 function delimiterForOperator(kind: OperatorKind): DelimiterKind | null {
@@ -33,5 +33,5 @@ export function followingExpansionEnd(source: TokenTextSource, index: number): n
 
   const kind = delimiterForOperator(next.operatorKind);
 
-  return kind ? findDelimitedTokenEnd({ source, index: index + 1, kind }) : null;
+  return kind ? closingTokenIndex({ source, index: index + 1, kind }) : null;
 }

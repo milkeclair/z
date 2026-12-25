@@ -1,4 +1,4 @@
-import { findDelimitedTokenEnd } from '../../source/delimitedTokenEnd';
+import { closingTokenIndex } from '../../source/closingTokenIndex';
 import type { TokenTextSource } from '../../source/tokenTextIndex';
 import { isOperator } from '../../token';
 
@@ -6,7 +6,7 @@ import { isOperator } from '../../token';
 export function startsParenthesizedWord(source: TokenTextSource, index: number): boolean {
   return (
     isOperator(source.tokens[index], 'leftParen') &&
-    findDelimitedTokenEnd({
+    closingTokenIndex({
       source,
       index,
       kind: 'paren',

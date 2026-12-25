@@ -2,7 +2,7 @@ import { type DelimiterKind, delimitedEnd } from '../../zshGrammar/delimiters';
 import { type TokenTextSource, tokenIndexAtLength, tokenTextFrom } from './tokenTextIndex';
 
 /** シェルの区切りを論理文字列で探し、閉じた字句の位置へ変換する。 */
-export function findDelimitedTokenEnd({
+export function closingTokenIndex({
   source,
   index,
   kind,

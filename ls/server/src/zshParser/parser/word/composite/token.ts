@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
-import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
+import { closingTokenIndex } from '../../../source/closingTokenIndex';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
 import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
@@ -27,7 +27,7 @@ function readWordSegment(source: TokenTextSource, index: number): TokenSegment |
 
   if (startsProcessSubstitution(tokens, index)) {
     const end =
-      findDelimitedTokenEnd({
+      closingTokenIndex({
         source,
         index: index + 1,
         kind: 'paren',
@@ -37,7 +37,7 @@ function readWordSegment(source: TokenTextSource, index: number): TokenSegment |
   }
 
   if (isOperator(token, 'leftParen')) {
-    const end = findDelimitedTokenEnd({
+    const end = closingTokenIndex({
       source,
       index,
       kind: 'paren',
@@ -91,7 +91,7 @@ function readWordTail({
   const kind = wordSuffixKind(token.value, next);
 
   if (kind) {
-    const end = findDelimitedTokenEnd({ source, index: index + 1, kind });
+    const end = closingTokenIndex({ source, index: index + 1, kind });
 
     return end === null ? { nextIndex: index + 1, finished: true } : { nextIndex: end + 1 };
   }
