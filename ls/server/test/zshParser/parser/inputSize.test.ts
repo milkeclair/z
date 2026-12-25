@@ -26,11 +26,14 @@ describe('Parser.parse', () => {
       ).toEqual(['nestingLimitExceeded']);
     });
 
-    test('1万引数のcommandを解析する', () => {
-      const result = parse(`echo ${Array.from({ length: 10000 }, () => 'arg').join(' ')}`);
+    test('1万引数のcommandを出現順に解析する', () => {
+      const count = 10000;
+      const args = Array.from({ length: count }, (_, index) => `arg${index}`);
+      const result = parse(`echo ${args.join(' ')}`);
+      const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments).toHaveLength(10000);
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(args);
     });
 
     test('過度な文法の入れ子を処理上限診断と部分ASTへ変換する', () => {

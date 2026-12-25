@@ -1,3 +1,4 @@
+import { pushStack } from '../../../../util/stack';
 import type { CommandNameNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { readWordNode } from '../../word/composite';
@@ -9,61 +10,58 @@ export function readCommandWord(
   accumulator: SimpleCommandAccumulator,
   token: Token,
 ): SimpleCommandAccumulator {
-  const modifierType = accumulator.syntax.commandName ? null : precommandModifierType(token.value);
-  const word = readWordNode(accumulator.state);
-  const assignment = createAssignNodeFromWord(word.node);
+  const { collected, state } = accumulator;
 
-  if (modifierType && canReadPrecommandModifier(accumulator, modifierType)) {
-    const modifier = readPrecommandModifierNode(accumulator.state, modifierType);
+  if (collected.commandName) {
+    const word = readWordNode(state);
+
+    return {
+      ...accumulator,
+      state: word.state,
+      syntaxEndIndex: word.state.index,
+      collected: { ...collected, arguments: pushStack(word.node, collected.arguments) },
+    };
+  }
+
+  const modifierType = precommandModifierType(token.value);
+
+  if (modifierType && (modifierType !== 'nocorrect' || collected.precommandModifiers === null)) {
+    const modifier = readPrecommandModifierNode(state, modifierType);
 
     return {
       ...accumulator,
       state: modifier.state,
       syntaxEndIndex: modifier.state.index,
-      syntax: {
-        ...accumulator.syntax,
-        precommandModifiers: [...accumulator.syntax.precommandModifiers, modifier.node],
+      collected: {
+        ...collected,
+        precommandModifiers: pushStack(modifier.node, collected.precommandModifiers),
       },
     };
-  } else if (!accumulator.syntax.commandName && assignment) {
+  }
+
+  const word = readWordNode(state);
+  const assignment = createAssignNodeFromWord(word.node);
+
+  if (assignment) {
     return {
       ...accumulator,
       state: word.state,
       syntaxEndIndex: word.state.index,
-      syntax: {
-        ...accumulator.syntax,
-        prefixAssignments: [...accumulator.syntax.prefixAssignments, assignment],
+      collected: {
+        ...collected,
+        prefixAssignments: pushStack(assignment, collected.prefixAssignments),
       },
-    };
-  } else if (!accumulator.syntax.commandName) {
-    return {
-      ...accumulator,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
-      syntax: { ...accumulator.syntax, commandName: createCommandNameNode(word.node) },
     };
   } else {
     return {
       ...accumulator,
       state: word.state,
       syntaxEndIndex: word.state.index,
-      syntax: { ...accumulator.syntax, arguments: [...accumulator.syntax.arguments, word.node] },
+      collected: { ...collected, commandName: createCommandNameNode(word.node) },
     };
   }
 }
 
-function canReadPrecommandModifier(
-  accumulator: SimpleCommandAccumulator,
-  modifierType: NonNullable<ReturnType<typeof precommandModifierType>>,
-): boolean {
-  return modifierType !== 'nocorrect' || accumulator.syntax.precommandModifiers.length === 0;
-}
-
 function createCommandNameNode(word: WordNode): CommandNameNode {
-  return {
-    kind: 'commandName',
-    range: word.range,
-    value: word.raw,
-    word,
-  };
+  return { kind: 'commandName', range: word.range, value: word.raw, word };
 }

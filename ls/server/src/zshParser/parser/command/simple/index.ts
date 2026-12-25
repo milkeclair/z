@@ -1,5 +1,6 @@
 import { again, done, loop } from '../../../../util/loop';
-import type { SimpleCommandNode } from '../../../ast';
+import { pushStack, stackValues } from '../../../../util/stack';
+import type { SimpleCommandNode, SimpleCommandSyntax } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isCommandBoundary } from '../../boundary';
 import { enclosingRange, rangeFromTokens } from '../../range';
@@ -15,7 +16,7 @@ import {
 } from '../../state';
 import { isParenthesizedWordStart, isProcessSubstitutionStart } from '../../word/composite/token';
 import { createSimpleCommandSemantic } from './semantic';
-import type { SimpleCommandAccumulator } from './types';
+import type { CollectedSyntax, SimpleCommandAccumulator } from './types';
 import { readCommandWord } from './word';
 
 export function parseSimpleCommand(state: ParseState): NodeResult<SimpleCommandNode> {
@@ -23,27 +24,38 @@ export function parseSimpleCommand(state: ParseState): NodeResult<SimpleCommandN
   const accumulator = readCommandSyntax({
     state: startState,
     syntaxEndIndex: startState.index,
-    syntax: {
-      precommandModifiers: [],
-      prefixAssignments: [],
+    collected: {
+      precommandModifiers: null,
+      prefixAssignments: null,
       commandName: null,
-      arguments: [],
-      redirects: [],
+      arguments: null,
+      redirects: null,
     },
   });
   const tokens = tokenSlice(accumulator.state, startState.index, accumulator.syntaxEndIndex);
+  const syntax = finishSyntax(accumulator.collected);
 
   return {
     node: {
       kind: 'simpleCommand',
       range: enclosingRange(
         rangeFromTokens(tokens, currentToken(accumulator.state).range),
-        accumulator.syntax.redirects,
+        syntax.redirects,
       ),
-      syntax: accumulator.syntax,
-      semantic: createSimpleCommandSemantic(accumulator.syntax),
+      syntax,
+      semantic: createSimpleCommandSemantic(syntax),
     },
     state: accumulator.state,
+  };
+}
+
+function finishSyntax(collected: CollectedSyntax): SimpleCommandSyntax {
+  return {
+    commandName: collected.commandName,
+    precommandModifiers: Array.from(stackValues(collected.precommandModifiers)).toReversed(),
+    prefixAssignments: Array.from(stackValues(collected.prefixAssignments)).toReversed(),
+    arguments: Array.from(stackValues(collected.arguments)).toReversed(),
+    redirects: Array.from(stackValues(collected.redirects)).toReversed(),
   };
 }
 
@@ -71,7 +83,7 @@ function readCommandPart(
   if (
     token.kind === 'word' ||
     isProcessSubstitutionStart(current.state.tokens, current.state.index) ||
-    (current.syntax.commandName !== null &&
+    (current.collected.commandName !== null &&
       isParenthesizedWordStart(current.state.tokens, current.state.index))
   ) {
     return readCommandWord(current, token);
@@ -87,7 +99,10 @@ function readRedirect(parts: SimpleCommandAccumulator): SimpleCommandAccumulator
     ...parts,
     state: redirect.state,
     syntaxEndIndex: redirect.syntaxEndIndex,
-    syntax: { ...parts.syntax, redirects: [...parts.syntax.redirects, redirect.node] },
+    collected: {
+      ...parts.collected,
+      redirects: pushStack(redirect.node, parts.collected.redirects),
+    },
   };
 }
 
