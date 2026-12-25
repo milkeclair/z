@@ -28,27 +28,33 @@ export function parameterArgument({
     });
   }
 
-  for (const node of cursor.path.toReversed()) {
-    if (!containsCursor(node.range, cursor.offset)) {
-      continue;
-    }
+  const reference = cursor.path.findLast(
+    (
+      node,
+    ): node is Extract<
+      Cursor['path'][number],
+      { readonly kind: 'parameterExpansion' | 'variableReference' }
+    > =>
+      containsCursor(node.range, cursor.offset) &&
+      (node.kind === 'parameterExpansion' || node.kind === 'variableReference'),
+  );
 
-    if (node.kind === 'parameterExpansion') {
-      const direct = argumentByName(parameters, parameterName(node.raw));
-
-      if (direct) {
-        return direct;
-      }
-
-      const name = node.raw[1] === '{' && node.raw.endsWith('}') ? node.raw.slice(2, -1) : '';
-
-      return readVariableName(name) === name.length ? alias(name) : null;
-    }
-
-    if (node.kind === 'variableReference') {
-      return alias(node.name.value);
-    }
+  if (!reference) {
+    return null;
   }
 
-  return null;
+  if (reference.kind === 'variableReference') {
+    return alias(reference.name.value);
+  }
+
+  const direct = argumentByName(parameters, parameterName(reference.raw));
+
+  if (direct) {
+    return direct;
+  }
+
+  const name =
+    reference.raw[1] === '{' && reference.raw.endsWith('}') ? reference.raw.slice(2, -1) : '';
+
+  return readVariableName(name) === name.length ? alias(name) : null;
 }
