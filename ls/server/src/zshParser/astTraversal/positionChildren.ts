@@ -1,6 +1,7 @@
 import { lowerBound } from '../../util/search';
 import type { AstNode, FileNode, ListNode } from '../ast';
-import { type ChildCursor, syntaxChildCursor } from './children';
+import type { ChildCursor } from './childCursor';
+import { syntaxChildCursor } from './children';
 import { foldAst } from './fold';
 
 type ListExtent = {

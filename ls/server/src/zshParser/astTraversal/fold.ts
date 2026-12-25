@@ -1,7 +1,8 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
 import type { AstNode } from '../ast';
-import { type ChildCursor, relatedChildCursor, syntaxChildCursor } from './children';
+import type { ChildCursor } from './childCursor';
+import { relatedChildCursor, syntaxChildCursor } from './children';
 
 type WalkControl = 'skip' | 'stop';
 

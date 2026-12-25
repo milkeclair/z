@@ -1,4 +1,3 @@
-import { again, done, loop } from '../../util/loop';
 import type {
   AstNode,
   AstNodeByKind,
@@ -10,60 +9,60 @@ import type {
   UntilCommandNode,
   WhileCommandNode,
 } from '../ast';
+import { type ChildCursor, childCursor } from './childCursor';
 
-export type ChildCursor = {
-  readonly node: AstNode;
-  readonly tail: () => ChildCursor | null;
-};
-
-function one(node: AstNode | null | undefined): ChildCursor | null {
-  return node ? { node, tail: () => null } : null;
-}
-
-function fromArray(nodes: readonly AstNode[], index = 0): ChildCursor | null {
-  const node = nodes[index];
-
-  return node ? { node, tail: () => fromArray(nodes, index + 1) } : null;
-}
-
-function concat(first: ChildCursor | null, rest: () => ChildCursor | null): ChildCursor | null {
-  return first ? { node: first.node, tail: () => concat(first.tail(), rest) } : rest();
-}
-
-function many(...groups: readonly (ChildCursor | null)[]): ChildCursor | null {
-  return groups.reduceRight<ChildCursor | null>((rest, group) => concat(group, () => rest), null);
-}
-
-function pairs<T>(
+/** リスト・パイプラインの続きは演算子と次の構文を順番に読む。 */
+function continuationPairs<T>(
   items: readonly T[],
   select: (item: T) => readonly [AstNode, AstNode],
-  index = 0,
 ): ChildCursor | null {
-  const item = items[index];
+  return pairCursor({ items, select }, 0);
+}
 
-  return item ? concat(fromArray(select(item)), () => pairs(items, select, index + 1)) : null;
+function pairCursor<T>(
+  input: {
+    readonly items: readonly T[];
+    readonly select: (item: T) => readonly [AstNode, AstNode];
+  },
+  index: number,
+): ChildCursor | null {
+  const item = input.items[index];
+
+  if (!item) {
+    return null;
+  }
+
+  const [operator, continuation] = input.select(item);
+
+  return {
+    node: operator,
+    tail: () => ({
+      node: continuation,
+      tail: () => pairCursor(input, index + 1),
+    }),
+  };
 }
 
 function conditionLoopChildren(node: WhileCommandNode | UntilCommandNode): ChildCursor | null {
-  return many(one(node.condition), one(node.body), fromArray(node.postBodyRedirects));
+  return childCursor(node.condition, node.body, node.postBodyRedirects);
 }
 
 function iterationChildren(
   node: ForCommandNode | SelectCommandNode | ForeachCommandNode,
 ): ChildCursor | null {
-  return many(
+  return childCursor(
     node.header.form === 'variables'
-      ? many(fromArray(node.header.variables), fromArray(node.header.words ?? []))
-      : one(node.header.arithmetic),
-    one(node.body),
-    fromArray(node.postBodyRedirects),
+      ? childCursor(node.header.variables, node.header.words ?? [])
+      : node.header.arithmetic,
+    node.body,
+    node.postBodyRedirects,
   );
 }
 
 function substitutionChildren(
   node: CommandSubstitutionNode | ProcessSubstitutionNode,
 ): ChildCursor | null {
-  return one(node.body);
+  return childCursor(node.body);
 }
 
 function noChildren(): null {
@@ -76,62 +75,60 @@ type ChildReaders = {
 
 /** 構文が所有する子だけを原文の出現順で読み取る。 */
 const syntaxReaders: ChildReaders = {
-  file: (node) => many(one(node.body), one(node.eof)),
-  list: (node) => fromArray(node.items),
-  listItem: (node) => many(one(node.sublist), one(node.terminator)),
+  file: (node) => childCursor(node.body, node.eof),
+  list: (node) => childCursor(node.items),
+  listItem: (node) => childCursor(node.sublist, node.terminator),
   sublist: (node) =>
-    many(
-      one(node.first),
-      pairs(node.rest, (item) => [item.operator, item.pipeline]),
+    childCursor(
+      node.first,
+      continuationPairs(node.rest, (item) => [item.operator, item.pipeline]),
     ),
   pipeline: (node) =>
-    many(
-      one(node.timing),
-      one(node.modifier),
-      one(node.first),
-      pairs(node.rest, (item) => [item.operator, item.command]),
+    childCursor(
+      node.timing,
+      node.modifier,
+      node.first,
+      continuationPairs(node.rest, (item) => [item.operator, item.command]),
     ),
   simpleCommand: (node) =>
-    many(
-      fromArray(node.syntax.precommandModifiers),
-      fromArray(node.syntax.prefixAssignments),
-      one(node.syntax.commandName),
-      fromArray(node.syntax.arguments),
-      fromArray(node.syntax.redirects),
+    childCursor(
+      node.syntax.precommandModifiers,
+      node.syntax.prefixAssignments,
+      node.syntax.commandName,
+      node.syntax.arguments,
+      node.syntax.redirects,
     ),
   functionDefinition: (node) =>
-    many(
-      node.syntax.header.form === 'functionKeyword' ? fromArray(node.syntax.header.options) : null,
-      fromArray(node.syntax.header.names),
-      one(node.syntax.body),
-      fromArray(node.syntax.postBodyRedirects),
+    childCursor(
+      node.syntax.header.form === 'functionKeyword' ? node.syntax.header.options : null,
+      node.syntax.header.names,
+      node.syntax.body,
+      node.syntax.postBodyRedirects,
     ),
-  groupCommand: (node) => many(one(node.body), one(node.always), fromArray(node.postBodyRedirects)),
-  alwaysClause: (node) => one(node.body),
-  subshellCommand: (node) => many(one(node.body), fromArray(node.postBodyRedirects)),
-  ifCommand: (node) =>
-    many(fromArray(node.branches), one(node.elseBody), fromArray(node.postBodyRedirects)),
-  ifBranch: (node) => many(one(node.condition), one(node.body)),
+  groupCommand: (node) => childCursor(node.body, node.always, node.postBodyRedirects),
+  alwaysClause: (node) => childCursor(node.body),
+  subshellCommand: (node) => childCursor(node.body, node.postBodyRedirects),
+  ifCommand: (node) => childCursor(node.branches, node.elseBody, node.postBodyRedirects),
+  ifBranch: (node) => childCursor(node.condition, node.body),
   whileCommand: conditionLoopChildren,
   untilCommand: conditionLoopChildren,
   forCommand: iterationChildren,
   selectCommand: iterationChildren,
   foreachCommand: iterationChildren,
-  repeatCommand: (node) => many(one(node.count), one(node.body), fromArray(node.postBodyRedirects)),
-  caseCommand: (node) =>
-    many(one(node.subject), fromArray(node.arms), fromArray(node.postBodyRedirects)),
-  caseArm: (node) => many(fromArray(node.patterns), one(node.body)),
-  opaqueCommand: (node) => fromArray(node.postBodyRedirects),
-  precommandModifier: (node) => fromArray(node.options),
-  commandName: (node) => one(node.word),
-  option: (node) => one(node.value),
-  assign: (node) => many(one(node.name), one(node.subscript), one(node.value)),
-  variableValue: (node) => one(node.value),
-  word: (node) => fromArray(node.parts),
-  variableReference: (node) => one(node.name),
+  repeatCommand: (node) => childCursor(node.count, node.body, node.postBodyRedirects),
+  caseCommand: (node) => childCursor(node.subject, node.arms, node.postBodyRedirects),
+  caseArm: (node) => childCursor(node.patterns, node.body),
+  opaqueCommand: (node) => childCursor(node.postBodyRedirects),
+  precommandModifier: (node) => childCursor(node.options),
+  commandName: (node) => childCursor(node.word),
+  option: (node) => childCursor(node.value),
+  assign: (node) => childCursor(node.name, node.subscript, node.value),
+  variableValue: (node) => childCursor(node.value),
+  word: (node) => childCursor(node.parts),
+  variableReference: (node) => childCursor(node.name),
   commandSubstitution: substitutionChildren,
   processSubstitution: substitutionChildren,
-  redirect: (node) => many(one(node.target), one(node.hereDocument)),
+  redirect: (node) => childCursor(node.target, node.hereDocument),
   hereDocument: noChildren,
   docBlock: noChildren,
   comment: noChildren,
@@ -150,17 +147,17 @@ const syntaxReaders: ChildReaders = {
 
 /** コメントと意味情報の参照は構文辺と別に提供する。 */
 const relatedReaders: Partial<ChildReaders> = {
-  file: (node) => fromArray(node.comments),
-  functionDefinition: (node) => one(node.leadingDoc),
-  docBlock: (node) => fromArray(node.comments),
+  file: (node) => childCursor(node.comments),
+  functionDefinition: (node) => childCursor(node.leadingDoc),
+  docBlock: (node) => childCursor(node.comments),
   simpleCommand: (node) => {
     if (node.semantic.role === 'source') {
-      return one(node.semantic.source.target);
+      return childCursor(node.semantic.source.target);
     } else if (node.semantic.role === 'declaration') {
-      return many(
-        fromArray(node.semantic.declaration.options),
-        fromArray(node.semantic.declaration.assignments),
-        fromArray(node.semantic.declaration.names),
+      return childCursor(
+        node.semantic.declaration.options,
+        node.semantic.declaration.assignments,
+        node.semantic.declaration.names,
       );
     } else {
       return null;
@@ -177,14 +174,8 @@ export function syntaxChildCursor<Kind extends keyof AstNodeByKind>(
 export function relatedChildCursor<Kind extends keyof AstNodeByKind>(
   node: AstNodeByKind[Kind] & { readonly kind: Kind },
 ): ChildCursor | null {
-  return concat(syntaxChildCursor<Kind>(node), () => relatedReaders[node.kind]?.(node) ?? null);
-}
+  const syntax = syntaxChildCursor<Kind>(node);
+  const readRelated = relatedReaders[node.kind];
 
-export function someChild(
-  cursor: ChildCursor | null,
-  predicate: (node: AstNode) => boolean,
-): boolean {
-  return loop<ChildCursor | null, boolean>(cursor, (current) =>
-    !current ? done(false) : predicate(current.node) ? done(true) : again(current.tail()),
-  );
+  return readRelated ? childCursor(syntax, () => readRelated(node)) : syntax;
 }

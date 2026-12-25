@@ -1,7 +1,8 @@
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
 import type { AstNode, FileNode } from '../ast';
-import { type ChildCursor, relatedChildCursor, someChild } from './children';
+import type { ChildCursor } from './childCursor';
+import { relatedChildCursor } from './children';
 import { type ChildMapper, childMapper } from './mapping';
 import { rebuildNode } from './rebuildNode';
 
@@ -62,10 +63,15 @@ function completeNode({
   readonly index: TransformIndex;
   readonly transform: MapPlan['transform'];
 }): void {
-  const changed = someChild(
-    relatedChildCursor(node),
-    (source) => (index.mapped.get(source) ?? source) !== source,
-  );
+  const changed = loop<ChildCursor | null, boolean>(relatedChildCursor(node), (child) => {
+    if (!child) {
+      return done(false);
+    }
+
+    return (index.mapped.get(child.node) ?? child.node) !== child.node
+      ? done(true)
+      : again(child.tail());
+  });
   const rebuilt = changed ? rebuildNode(node, index.mapChild) : node;
   const transformed = transform(rebuilt);
 

@@ -2,7 +2,7 @@ import { again, done, loop } from '../../util/loop';
 import { lowerBound } from '../../util/search';
 import type { AstNode, CommentNode, DocBlockNode, FileNode, FunctionDefinitionNode } from '../ast';
 import type { SourceRange } from '../source/location';
-import type { ChildCursor } from './children';
+import type { ChildCursor } from './childCursor';
 import { findAll } from './findAll';
 import { PositionChildren } from './positionChildren';
 import { type PositionRank, PositionRanking } from './positionRank';
