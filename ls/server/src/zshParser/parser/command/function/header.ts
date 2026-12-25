@@ -1,6 +1,6 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
-import type { DelimiterRanges, FunctionHeader, OptionNode, WordNode } from '../../../ast';
+import { type Stack, pushStack, stackValues } from '../../../../util/stack';
+import type { DelimiterRanges, FunctionHeader } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
 import { createOptionNodeFromToken } from '../../option';
@@ -29,67 +29,54 @@ export function readFunctionHeader(state: ParseState): HeaderResult {
 
 function readFunctionKeywordHeader(state: ParseState): HeaderResult {
   const afterKeyword = skipTrivia(advanceState(state));
-  const options = readFunctionOptions(afterKeyword);
-  const names = readFunctionNames(options.state);
+  const options = readHeaderTokens(afterKeyword, isFunctionOption);
+  const names = readHeaderTokens(options.state, isHeaderName);
   const parens = readOptionalParens(names.state);
 
   return {
     header: {
       form: 'functionKeyword',
-      options: options.options,
-      names: names.names,
+      options: options.tokens.map((token) => createOptionNodeFromToken(token, null)),
+      names: names.tokens.map(createWordNode),
       parentheses: parens.parentheses,
     },
     state: parens.state,
   };
 }
 
-function readFunctionOptions(state: ParseState): {
-  readonly options: readonly OptionNode[];
-  readonly state: ParseState;
-} {
-  const initial = { current: skipTrivia(state), collected: collectArray<OptionNode>() };
-
-  return loop<
-    typeof initial,
-    {
-      readonly options: readonly OptionNode[];
-      readonly state: ParseState;
-    }
-  >(initial, (progress) => {
-    const token = currentToken(progress.current);
-
-    return token.kind === 'word' && token.value === '-T'
-      ? again({
-          current: skipTrivia(advanceState(progress.current)),
-          collected: appendItems(progress.collected, createOptionNodeFromToken(token, null)),
-        })
-      : done({ options: progress.collected, state: progress.current });
-  });
+function isFunctionOption(token: Token): boolean {
+  return token.kind === 'word' && token.value === '-T';
 }
 
-function readFunctionNames(state: ParseState): {
-  readonly names: readonly WordNode[];
+function isHeaderName(token: Token): boolean {
+  return token.kind === 'word' && !isFunctionKeyword(token);
+}
+
+function readHeaderTokens(
+  state: ParseState,
+  accepts: (token: Token) => boolean,
+): {
+  readonly tokens: readonly Token[];
   readonly state: ParseState;
 } {
-  const initial = { current: skipTrivia(state), collected: collectArray<WordNode>() };
+  const initial = { current: skipTrivia(state), tokens: null as Stack<Token> | null };
 
-  return loop<
-    typeof initial,
-    {
-      readonly names: readonly WordNode[];
-      readonly state: ParseState;
-    }
-  >(initial, (progress) => {
-    const token = currentToken(progress.current);
+  return loop<typeof initial, { readonly tokens: readonly Token[]; readonly state: ParseState }>(
+    initial,
+    (progress) => {
+      const token = currentToken(progress.current);
 
-    return token.kind === 'word' && !isFunctionKeyword(token)
-      ? again({
-          current: skipTrivia(advanceState(progress.current)),
-          collected: appendItems(progress.collected, createWordNode(token)),
-        })
-      : done({ names: progress.collected, state: progress.current });
-  });
+      return accepts(token)
+        ? again({
+            current: skipTrivia(advanceState(progress.current)),
+            tokens: pushStack(token, progress.tokens),
+          })
+        : done({
+            tokens: Array.from(stackValues(progress.tokens)).toReversed(),
+            state: progress.current,
+          });
+    },
+  );
 }
 
 function readOptionalParens(state: ParseState): ParenthesesResult {
@@ -131,11 +118,15 @@ function readCloseParen(state: ParseState, openParen: Token): ParenthesesResult 
 }
 
 function readShCompatibleHeader(state: ParseState): HeaderResult {
-  const names = readFunctionNames(state);
+  const names = readHeaderTokens(state, isHeaderName);
   const parens = readOptionalParens(names.state);
 
   return {
-    header: { form: 'shCompatible', names: names.names, parentheses: parens.parentheses },
+    header: {
+      form: 'shCompatible',
+      names: names.tokens.map(createWordNode),
+      parentheses: parens.parentheses,
+    },
     state: parens.state,
   };
 }

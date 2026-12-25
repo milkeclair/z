@@ -248,6 +248,37 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('コマンド末尾のcommentを含めずインデントされた直前の行を順に接続する', () => {
+      const source = 'echo hi # independent\n  # first\n  # second\nfoo() { : }\n';
+      const result = parse(source);
+      const command = commandFromItem(result.ast.body.items[1]);
+
+      expect(command).toMatchObject({
+        leadingDoc: {
+          comments: [{ text: '# first' }, { text: '# second' }],
+          range: {
+            start: { offset: source.indexOf('# first') },
+            end: { offset: source.indexOf('# second') + '# second'.length },
+          },
+        },
+      });
+    });
+
+    test('function形式の連続するオプションと名前をそれぞれ入力順に保持する', () => {
+      const command = commandFromItem(
+        parse('function -T -T first second third () { : }\n').ast.body.items[0],
+      );
+
+      expect(command).toMatchObject({
+        syntax: {
+          header: {
+            options: [{ name: '-T' }, { name: '-T' }],
+            names: [{ raw: 'first' }, { raw: 'second' }, { raw: 'third' }],
+          },
+        },
+      });
+    });
+
     test('空行を挟んだcommentはDocBlockにしない', () => {
       const command = commandFromItem(parse('# one\n\nfoo() { echo hi }\n').ast.body.items[0]);
 

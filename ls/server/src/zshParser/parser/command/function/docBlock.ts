@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { type Stack, pushStack, stackValues } from '../../../../util/stack';
 import type { DocBlockNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { SourceRange } from '../../../source/location';
@@ -25,7 +25,6 @@ export function createLeadingDocBlock({
   const comments = collectLeadingCommentTokens({
     tokens,
     index: targetIndex - 1,
-    comments: [],
   });
 
   if (comments.length === 0) {
@@ -51,29 +50,27 @@ export function createLeadingDocBlock({
 function collectLeadingCommentTokens({
   tokens,
   index,
-  comments,
 }: {
   readonly tokens: readonly Token[];
   readonly index: number;
-  readonly comments: readonly Token[];
 }): readonly Token[] {
-  const initial = { index, comments: collectArray(comments) };
+  const initial = { index, comments: null as Stack<Token> | null };
 
   return loop<typeof initial, readonly Token[]>(initial, (current) => {
     if (current.index < 0) {
-      return done(current.comments.toReversed());
+      return done(Array.from(stackValues(current.comments)));
     }
 
     const beforeLine = findPreviousNewline({ tokens, index: current.index });
     const beforeComment =
-      beforeLine && findPreviousComment({ tokens, index: beforeLine.index - 1 });
+      beforeLine !== null ? findPreviousComment({ tokens, index: beforeLine - 1 }) : null;
 
     return beforeComment
       ? again({
           index: beforeComment.index - 1,
-          comments: appendItems(current.comments, beforeComment.comment),
+          comments: pushStack(beforeComment.comment, current.comments),
         })
-      : done(current.comments.toReversed());
+      : done(Array.from(stackValues(current.comments)));
   });
 }
 
@@ -83,45 +80,18 @@ function findPreviousNewline({
 }: {
   readonly tokens: readonly Token[];
   readonly index: number;
-}): {
-  readonly index: number;
-} | null {
-  const result = skipBackwardTrivia({
-    tokens,
-    index,
-    allowNewline: false,
-  });
-  const token = tokens[result.index];
+}): number | null {
+  const cursor = skipBackwardTrivia(tokens, index);
 
-  if (token?.kind === 'newline') {
-    return {
-      index: result.index,
-    };
-  } else {
-    return null;
-  }
+  return tokens[cursor]?.kind === 'newline' ? cursor : null;
 }
 
-function skipBackwardTrivia({
-  tokens,
-  index,
-  allowNewline,
-}: {
-  readonly tokens: readonly Token[];
-  readonly index: number;
-  readonly allowNewline: boolean;
-}): {
-  readonly index: number;
-} {
-  const cursor = loop(index, (current) =>
-    tokens[current]?.kind === 'whitespace' ||
-    tokens[current]?.kind === 'continuation' ||
-    (allowNewline && tokens[current]?.kind === 'newline')
-      ? again(current - 1)
-      : done(current),
+function skipBackwardTrivia(tokens: readonly Token[], index: number): number {
+  return loop(index, (cursor) =>
+    tokens[cursor]?.kind === 'whitespace' || tokens[cursor]?.kind === 'continuation'
+      ? again(cursor - 1)
+      : done(cursor),
   );
-
-  return { index: cursor };
 }
 
 function findPreviousComment({
@@ -131,17 +101,13 @@ function findPreviousComment({
   readonly tokens: readonly Token[];
   readonly index: number;
 }): CommentSearchResult | null {
-  const result = skipBackwardTrivia({
-    tokens,
-    index,
-    allowNewline: false,
-  });
-  const token = tokens[result.index];
+  const cursor = skipBackwardTrivia(tokens, index);
+  const token = tokens[cursor];
 
-  if (token?.kind === 'comment' && hasOnlyTriviaBeforeCommentOnLine(tokens, result.index - 1)) {
+  if (token?.kind === 'comment' && hasOnlyTriviaBeforeCommentOnLine(tokens, cursor - 1)) {
     return {
       comment: token,
-      index: result.index,
+      index: cursor,
     };
   } else {
     return null;
@@ -149,7 +115,7 @@ function findPreviousComment({
 }
 
 function hasOnlyTriviaBeforeCommentOnLine(tokens: readonly Token[], index: number): boolean {
-  const cursor = skipBackwardTrivia({ tokens, index, allowNewline: false }).index;
+  const cursor = skipBackwardTrivia(tokens, index);
 
   return !tokens[cursor] || tokens[cursor].kind === 'newline';
 }
