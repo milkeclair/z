@@ -30,7 +30,7 @@ const semantic = (items: ReturnType<typeof validateTextDocument>) =>
   );
 
 describe('validateTextDocument', () => {
-  describe('呼び出しの引数を診断する場合', () => {
+  describe('一般の関数呼び出しや置換内の呼び出しを診断する場合', () => {
     test('一般名の関数・正確なコマンドrangeと位置番号で不足を判定する', () => {
       const project = fixture.prepare('  "greet" one\n');
 
@@ -54,6 +54,18 @@ describe('validateTextDocument', () => {
       ]);
     });
 
+    test('コマンド置換の中の呼び出しを診断する', () => {
+      const source = 'print "$(greet one two)"\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(semantic(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('関数名と同名の非コマンド構文を診断する場合', () => {
     test('通常の引数にある関数名を呼び出しにしない', () => {
       const source = 'print greet\n';
 
@@ -93,19 +105,11 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
 
+  describe('引用や行継続を含む位置引数を数える場合', () => {
     test('複数行の引用を一つの引数として数える', () => {
       const source = 'greet "one\ntwo" three\n';
-
-      const project = fixture.prepare(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('コマンド置換の中の呼び出しを診断する', () => {
-      const source = 'print "$(greet one two)"\n';
 
       const project = fixture.prepare(source);
 
@@ -124,6 +128,18 @@ describe('validateTextDocument', () => {
       expect(semantic(diagnostics)).toEqual([]);
     });
 
+    test('引用したscalar展開は一つの引数として扱う', () => {
+      const project = fixture.prepare('greet "$value"\n');
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(semantic(diagnostics)).toMatchObject([
+        { message: 'Missing required argument(s): $2' },
+      ]);
+    });
+  });
+
+  describe('実行区切りやリダイレクトを引数から除外する場合', () => {
     test('パイプの後のコマンドを引数に数えない', () => {
       const source = 'greet one | print two\n';
 
@@ -163,7 +179,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
+  });
 
+  describe('展開によって引数の個数が不確定になる場合', () => {
     test('引用されていない変数の展開数を保留する', () => {
       const source = 'greet $values\n';
 
@@ -213,17 +231,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
 
-    test('引用したscalar展開は一つの引数として扱う', () => {
-      const project = fixture.prepare('greet "$value"\n');
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toMatchObject([
-        { message: 'Missing required argument(s): $2' },
-      ]);
-    });
-
+  describe('静的なkeyや名前のエスケープを照合する場合', () => {
     test('名前付き引数を静的なkeyから照合する', () => {
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
@@ -244,6 +254,20 @@ describe('validateTextDocument', () => {
       expect(semantic(diagnostics3)).toEqual([]);
     });
 
+    test('名前のエスケープを除いて照合する', () => {
+      const argument = 'op\\tion=value';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(semantic(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('二重引用された名前付き引数を解決する場合', () => {
     test('二重引用された名前付き引数を数える', () => {
       const argument = '"option=value with spaces"';
 
@@ -279,7 +303,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
 
+  describe('単引用や部分的な引用を含む名前付き引数の場合', () => {
     test('単引用された名前付き引数を数える', () => {
       const argument = "'option=value with spaces'";
 
@@ -327,19 +353,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
 
-    test('名前のエスケープを除いて照合する', () => {
-      const argument = 'op\\tion=value';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
+  describe('名前付き引数の形式に当てはまらない場合', () => {
     test('別名の名前付き引数では不足を解消しない', () => {
       const argument = '"other=value"';
 
@@ -395,7 +411,9 @@ describe('validateTextDocument', () => {
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
+  });
 
+  describe('位置引数と名前付き引数を区別する場合', () => {
     test('引用した名前付き引数を位置引数へ数えない', () => {
       const doc = '# $1: first\n# $option: value\ngreet() { print "$1" "$option" }\n';
 
@@ -425,9 +443,7 @@ describe('validateTextDocument', () => {
       expect(semantic(diagnostics)).toEqual([]);
     });
   });
-});
 
-describe('analyzeCalls', () => {
   describe('多数の呼び出しを解析する場合', () => {
     test('1000件の診断と参照先を出現順に保持する', () => {
       const count = 1000;
