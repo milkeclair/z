@@ -320,6 +320,33 @@ describe('refreshZshHydrator', () => {
       parity(next, [opened, additional]);
     });
 
+    test('明示したprojectルートのリンクはたどり、文書のパスには指定時の名前を使う', () => {
+      const fixture = createHydrationFixture();
+      const physical = path.join(fixture, 'physical');
+      const projectRoot = path.join(fixture, 'project');
+      const file = path.join('nested', 'helper.zsh');
+      writeProjectFile({ root: physical, file, content: 'helper() { : }\n' });
+      fs.symlinkSync(physical, projectRoot, 'junction');
+      fs.symlinkSync(path.join(physical, 'nested'), path.join(physical, 'linked'), 'junction');
+
+      const previous = refreshZshHydrator({ projectRoot, documents: [] });
+
+      expect(previous.projectRoot).toBe(projectRoot);
+      expect([...previous.files.keys()]).toEqual([file]);
+      expect(previous.files.get(file)?.sourceFile).toBe(path.join(projectRoot, file));
+      expect([...previous.diskPaths]).toEqual([file]);
+
+      const next = refreshZshHydrator({
+        previous,
+        projectRoot,
+        documents: [],
+        changedPaths: [file],
+      });
+
+      expect(next).toBe(previous);
+      parity(next);
+    });
+
     test('リンク先のディレクトリは差分通知からも重複して索引化しない', () => {
       const root = createHydrationFixture();
       const file = path.join('physical', 'helper.zsh');

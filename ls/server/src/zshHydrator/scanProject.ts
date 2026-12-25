@@ -1,6 +1,5 @@
-import { globSync } from 'glob';
+import { discoverDiskFiles } from './discoverDiskFiles';
 import { hydrateDiskFile } from './diskEntry';
-import { DiskScope } from './diskScope';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrator } from './hydrator';
 import type { DocumentInput } from './inputs';
@@ -15,14 +14,7 @@ export function scanProject({
   readonly documents: readonly DocumentInput[];
 }): ZshHydrator {
   const { options, files: cachedFiles } = previous;
-  const diskFiles = globSync('**/*.zsh', {
-    cwd: projectRoot,
-    nodir: true,
-    dot: true,
-    // 拡張子と除外名はファイルシステムの照合ではなく、差分更新と同じ文字列規則で判定する。
-    nocase: false,
-    ignore: DiskScope.ignorePatterns,
-  }).toSorted();
+  const diskFiles = discoverDiskFiles(projectRoot);
   const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));
 
   const diskEntries = diskFiles.flatMap((relativePath) => {

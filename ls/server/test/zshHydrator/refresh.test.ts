@@ -198,6 +198,22 @@ describe('refreshZshHydrator', () => {
       ).toHaveLength(1);
     });
 
+    test('存在しないprojectルートでも開いている文書を解析する', () => {
+      const root = path.join(createHydrationFixture(), 'missing');
+      const document = createShellDocument({
+        root,
+        file: 'unsaved.zsh',
+        version: 1,
+        content: 'helper() { : }\n',
+      });
+
+      const result = refreshZshHydrator({ projectRoot: root, documents: [document] });
+
+      expect([...result.files.keys()]).toEqual(['unsaved.zsh']);
+      expect(result.diskPaths.size).toBe(0);
+      expect(result.files.get('unsaved.zsh')?.sourceFile).toBe(path.join(root, 'unsaved.zsh'));
+    });
+
     test('隠しファイルと隠しディレクトリ内のdisk文書も読み込む', () => {
       const root = createHydrationFixture();
       fs.mkdirSync(path.join(root, '.config'));
