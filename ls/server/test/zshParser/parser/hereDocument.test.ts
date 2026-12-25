@@ -327,8 +327,8 @@ describe('Parser.parse', () => {
     });
 
     test('終端語のバッククォートを実行せず保持する', () => {
-      const header = `${String.fromCharCode(96)}EOF${String.fromCharCode(96)}`;
-      const delimiter = `${String.fromCharCode(96)}EOF${String.fromCharCode(96)}`;
+      const header = `\`EOF\``;
+      const delimiter = `\`EOF\``;
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
         const command = `cat <<${header}\n) # literal\n${delimiter}\n`;

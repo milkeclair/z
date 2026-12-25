@@ -463,14 +463,7 @@ describe('zCompletion', () => {
     });
 
     test('複数段の引用でも特殊文字を実行可能な展開へ変えず挿入する', () => {
-      const names = [
-        "a'b",
-        'a"b',
-        'a\\b',
-        '$value',
-        '$(never-run)',
-        `${String.fromCharCode(96)}never-run${String.fromCharCode(96)}`,
-      ];
+      const names = ["a'b", 'a"b', 'a\\b', '$value', '$(never-run)', `\`never-run\``];
 
       for (const name of names) {
         const extra = [`function ${commandInsertion(name)} { : }\n`];
@@ -511,9 +504,7 @@ describe('zCompletion', () => {
     });
 
     test('物理的に複数行になる補完編集やカーソルを含まない範囲を返さない', () => {
-      const request = createLanguageFeatureRequest(
-        `run_code code="gr${String.fromCharCode(92)}\nee¦t"`,
-      );
+      const request = createLanguageFeatureRequest(`run_code code="gr\\\nee¦t"`);
 
       const completion = zCompletion(request);
 

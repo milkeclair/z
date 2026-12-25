@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { startPeriodicRescan } from '../../src/server/periodicRescan';
 
+const RESCAN_PERIOD_MS = 60_000;
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -12,15 +14,15 @@ describe('startPeriodicRescan', () => {
       const refresh = vi.fn();
       const report = vi.fn();
       const stop = startPeriodicRescan(refresh, report);
-      vi.advanceTimersByTime(59_999);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS - 1);
 
       expect(refresh).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1);
 
       expect(refresh).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(120_000);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS * 2);
 
-      expect(refresh).toHaveBeenCalledTimes(3);
+      expect(refresh).toHaveBeenCalledTimes(1 + 2);
       expect(report).not.toHaveBeenCalled();
       stop();
 
@@ -35,10 +37,10 @@ describe('startPeriodicRescan', () => {
       });
       const report = vi.fn();
       const stop = startPeriodicRescan(refresh, report);
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS);
 
       expect(report).toHaveBeenCalledExactlyOnceWith(error);
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS);
 
       expect(refresh).toHaveBeenCalledTimes(2);
       expect(report).toHaveBeenCalledTimes(1);
@@ -49,9 +51,9 @@ describe('startPeriodicRescan', () => {
       vi.useFakeTimers();
       const refresh = vi.fn();
       const stop = startPeriodicRescan(refresh, vi.fn());
-      vi.advanceTimersByTime(59_999);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS - 1);
       stop();
-      vi.advanceTimersByTime(120_000);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS * 2);
 
       expect(refresh).not.toHaveBeenCalled();
       expect(vi.getTimerCount()).toBe(0);
@@ -63,10 +65,10 @@ describe('startPeriodicRescan', () => {
       const second = vi.fn();
       const stopFirst = startPeriodicRescan(first, vi.fn());
       const stopSecond = startPeriodicRescan(second, vi.fn());
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS);
       stopFirst();
       stopFirst();
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(RESCAN_PERIOD_MS);
 
       expect(first).toHaveBeenCalledTimes(1);
       expect(second).toHaveBeenCalledTimes(2);

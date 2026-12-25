@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { parse, simpleCommandFromItem, sublistFromItem } from './helper';
 
+const INPUT_TIMEOUT_MS = 20_000;
+
 describe('Parser.parse', () => {
   describe('長い入力を解析する場合', () => {
     test('置換の処理上限が外側へ伝わり、後続をUnknownとして保持する', () => {
@@ -20,10 +22,13 @@ describe('Parser.parse', () => {
     });
 
     test('既定の入れ子上限より下では全体を解析し、上限で一件の診断へ切り替える', () => {
-      expect(parse(`${'{ '.repeat(63)}true${'; }'.repeat(63)}`).diagnostics).toEqual([]);
-      expect(
-        parse(`${'{ '.repeat(64)}true${'; }'.repeat(64)}`).diagnostics.map((item) => item.kind),
-      ).toEqual(['nestingLimitExceeded']);
+      const defaultNestingLimit = 64;
+      const belowLimit = defaultNestingLimit - 1;
+      const accepted = `${'{ '.repeat(belowLimit)}true${'; }'.repeat(belowLimit)}`;
+      const rejected = `${'{ '.repeat(defaultNestingLimit)}true${'; }'.repeat(defaultNestingLimit)}`;
+
+      expect(parse(accepted).diagnostics).toEqual([]);
+      expect(parse(rejected).diagnostics).toMatchObject([{ kind: 'nestingLimitExceeded' }]);
     });
 
     test('1万引数のcommandを出現順に解析する', () => {
@@ -37,7 +42,8 @@ describe('Parser.parse', () => {
     });
 
     test('過度な文法の入れ子を処理上限診断と部分ASTへ変換する', () => {
-      const source = `${'{ '.repeat(1000)}echo ok${'; }'.repeat(1000)}`;
+      const excessiveDepth = 1000;
+      const source = `${'{ '.repeat(excessiveDepth)}echo ok${'; }'.repeat(excessiveDepth)}`;
       const result = parse(source);
 
       expect(result.diagnostics).toMatchObject([{ kind: 'nestingLimitExceeded' }]);
@@ -73,52 +79,62 @@ describe('Parser.parse', () => {
     });
 
     test('コメント付き1000関数を再走査の再帰なしで解析する', () => {
+      const functionCount = 1000;
       const source = Array.from(
-        { length: 1000 },
+        { length: functionCount },
         (_, index) => `# docs\nf${index}() { print ok }\n`,
       ).join('');
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1000);
-      expect(result.ast.comments).toHaveLength(1000);
+      expect(result.ast.body.items).toHaveLength(functionCount);
+      expect(result.ast.comments).toHaveLength(functionCount);
     });
 
-    test('3000行の入力をスタック上限に達せず解析する', () => {
-      const count = 3000;
+    test(
+      '3000行の入力をスタック上限に達せず解析する',
+      () => {
+        const count = 3000;
 
-      const source = 'echo ok\n'.repeat(count);
-      const result = parse(source);
+        const source = 'echo ok\n'.repeat(count);
+        const result = parse(source);
 
-      expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(count);
-      expect(result.ast.eof.range.start.offset).toBe(source.length);
-      expect(simpleCommandFromItem(result.ast.body.items[count - 1]).syntax.arguments[0].raw).toBe(
-        'ok',
-      );
-    }, 20000);
+        expect(result.diagnostics).toEqual([]);
+        expect(result.ast.body.items).toHaveLength(count);
+        expect(result.ast.eof.range.start.offset).toBe(source.length);
+        expect(
+          simpleCommandFromItem(result.ast.body.items[count - 1]).syntax.arguments[0].raw,
+        ).toBe('ok');
+      },
+      INPUT_TIMEOUT_MS,
+    );
 
-    test('10000行の入力をスタック上限に達せず解析する', () => {
-      const count = 10000;
+    test(
+      '10000行の入力をスタック上限に達せず解析する',
+      () => {
+        const count = 10000;
 
-      const source = 'echo ok\n'.repeat(count);
-      const result = parse(source);
+        const source = 'echo ok\n'.repeat(count);
+        const result = parse(source);
 
-      expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(count);
-      expect(result.ast.eof.range.start.offset).toBe(source.length);
-      expect(simpleCommandFromItem(result.ast.body.items[count - 1]).syntax.arguments[0].raw).toBe(
-        'ok',
-      );
-    }, 20000);
+        expect(result.diagnostics).toEqual([]);
+        expect(result.ast.body.items).toHaveLength(count);
+        expect(result.ast.eof.range.start.offset).toBe(source.length);
+        expect(
+          simpleCommandFromItem(result.ast.body.items[count - 1]).syntax.arguments[0].raw,
+        ).toBe('ok');
+      },
+      INPUT_TIMEOUT_MS,
+    );
 
     test('1000の変数参照とリテラルを含む単語を出現順に解析する', () => {
-      const raw = '$x-'.repeat(1000);
+      const repetitions = 1000;
+      const raw = '$x-'.repeat(repetitions);
       const result = parse(`echo ${raw}`);
       const word = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
-      expect(word.parts).toHaveLength(2000);
+      expect(word.parts).toHaveLength(repetitions * 2);
       expect(
         word.parts
           .map((part) =>
@@ -129,11 +145,12 @@ describe('Parser.parse', () => {
           )
           .join(''),
       ).toBe(raw);
-      expect(word.parts.at(-1)?.range.end.offset).toBe(raw.length + 5);
+      expect(word.parts.at(-1)?.range.end.offset).toBe('echo '.length + raw.length);
     });
 
     test('1000コマンドを含む置換の内側も元文書の範囲を保持する', () => {
-      const raw = 'echo x; '.repeat(1000);
+      const commandCount = 1000;
+      const raw = 'echo x; '.repeat(commandCount);
       const result = parse(`echo $(${raw})`);
       const word = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
@@ -144,17 +161,18 @@ describe('Parser.parse', () => {
       if (part.kind !== 'commandSubstitution' || !part.body) {
         throw new Error('コマンド置換ではありません');
       }
-      expect(part.body.items).toHaveLength(1000);
+      expect(part.body.items).toHaveLength(commandCount);
       expect(simpleCommandFromItem(part.body.items[0]).syntax.commandName?.range.start.offset).toBe(
-        7,
+        'echo $('.length,
       );
       expect(
         simpleCommandFromItem(part.body.items.at(-1)).syntax.arguments[0].range.end.offset,
-      ).toBe(7 + raw.length - 2);
+      ).toBe('echo $('.length + raw.trimEnd().length - ';'.length);
     });
 
     test('長い単語をスタック上限に達せず解析する', () => {
-      const word = 'x'.repeat(20000);
+      const wordLength = 20000;
+      const word = 'x'.repeat(wordLength);
       const result = parse(`echo ${word}\n`);
 
       expect(result.diagnostics).toEqual([]);

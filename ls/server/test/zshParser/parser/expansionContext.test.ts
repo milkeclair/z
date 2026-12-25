@@ -14,7 +14,7 @@ describe('Parser.parse', () => {
     });
 
     test('未終端backtick内部の診断も元の範囲内に収まる', () => {
-      const source = `echo ${String.fromCharCode(96)}printf "`;
+      const source = `echo \`printf "`;
       const result = parse(source);
 
       expect(result.diagnostics.length).toBeGreaterThan(0);
@@ -50,7 +50,7 @@ describe('Parser.parse', () => {
     });
 
     test('backtickのコマンド置換も本体をASTとして保持する', () => {
-      const raw = `${String.fromCharCode(96)}printf "%s" "a b"${String.fromCharCode(96)}`;
+      const raw = `\`printf "%s" "a b"\``;
       const result = parse(`echo ${raw}`);
 
       expect(result.diagnostics).toEqual([]);

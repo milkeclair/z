@@ -38,6 +38,8 @@ function rawTokens(content: string) {
   return { document, result: zSemanticTokens({ document, programs }) };
 }
 
+const SEMANTIC_TOKEN_WIDTH = 5;
+
 function tokens(content: string) {
   const { document, result } = rawTokens(content);
 
@@ -49,17 +51,18 @@ function tokens(content: string) {
     readonly end: number;
   };
 
-  return numberRange(0, result.data.length, 5).reduce<{
+  return numberRange(0, result.data.length, SEMANTIC_TOKEN_WIDTH).reduce<{
     readonly line: number;
     readonly character: number;
     readonly tokens: readonly Decoded[];
   }>(
     (previous, index) => {
-      const line = previous.line + result.data[index];
-      const character = result.data[index]
-        ? result.data[index + 1]
-        : previous.character + result.data[index + 1];
-      const length = result.data[index + 2];
+      const [lineDelta, characterDelta, length, tokenType] = result.data.slice(
+        index,
+        index + SEMANTIC_TOKEN_WIDTH,
+      );
+      const line = previous.line + lineDelta;
+      const character = lineDelta ? characterDelta : previous.character + characterDelta;
       const last = previous.tokens.at(-1);
 
       expect(length).toBeGreaterThan(0);
@@ -76,7 +79,7 @@ function tokens(content: string) {
             start: { line, character },
             end: { line, character: character + length },
           }),
-          type: codeTokenTypes[result.data[index + 3]],
+          type: codeTokenTypes[tokenType],
           line,
           start: character,
           end: character + length,
@@ -146,7 +149,11 @@ describe('zSemanticTokens', () => {
 
   describe('解析量の上限を守る場合', () => {
     test('深いコマンド置換でも色分けを有界に返す', () => {
-      const code = numberRange(0, 1000).reduce((code) => `print "$(${code})"`, 'greet value');
+      const nestingDepth = 1000;
+      const code = numberRange(0, nestingDepth).reduce(
+        (code) => `print "$(${code})"`,
+        'greet value',
+      );
       const result = tokens(`run_code code='${code}'\n`);
 
       expect(result.length).toBeGreaterThan(0);
@@ -154,11 +161,12 @@ describe('zSemanticTokens', () => {
     });
 
     test('大量の物理行にまたがる文字列でも出力token数を抑える', () => {
-      const lines = 'a\n'.repeat(50000);
+      const lineCount = 50000;
+      const lines = 'a\n'.repeat(lineCount);
       const { result } = rawTokens(`run_code code='print "${lines}"'\n`);
 
       expect(result.data.length).toBeGreaterThan(0);
-      expect(result.data.length).toBeLessThan(50000 * 5);
+      expect(result.data.length).toBeLessThan(lineCount * SEMANTIC_TOKEN_WIDTH);
     });
   });
 });

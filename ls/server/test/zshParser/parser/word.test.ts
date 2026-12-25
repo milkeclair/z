@@ -17,6 +17,15 @@ function partRaw(part: WordPartNode): string {
   }
 }
 
+/** 元文書の座標から単語の断片を復元し、ASTのrawとは独立して検証する。 */
+function partsSource(source: string, parts: readonly WordPartNode[]): string {
+  return parts.map((part) => source.slice(part.range.start.offset, part.range.end.offset)).join('');
+}
+
+function variableReferenceNames(parts: readonly WordPartNode[]): readonly string[] {
+  return parts.flatMap((part) => (part.kind === 'variableReference' ? [part.name.value] : []));
+}
+
 describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
     test('引用なしの単語は引用方法noneで表現する', () => {
@@ -508,154 +517,105 @@ describe('Parser.parse', () => {
       const word = `pre'$a'"$b"`;
       const names = ['b'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
 
     test('エスケープされたドル記号を変数参照にしない', () => {
       const word = String.raw`"a\$literal $real"`;
       const names = ['real'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
 
     test('空白エスケープ後の変数参照を読む', () => {
       const word = String.raw`a\ b$var`;
       const names = ['var'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
 
     test('二重引用符のエスケープ後も変数を読む', () => {
       const word = String.raw`"a\"$real"`;
       const names = ['real'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
 
     test('バックスラッシュのエスケープ後も変数を読む', () => {
       const word = String.raw`"\\$real"`;
       const names = ['real'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
 
     test('通常文字へのバックスラッシュの後も変数を読む', () => {
       const word = String.raw`"\q$real"`;
       const names = ['real'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
 
     test('ANSI引用部分を除外して後続の変数を読む', () => {
       const word = String.raw`$'it\'s $literal'"$real"`;
       const names = ['real'];
 
-      const result = parse(`echo ${word}\n`);
+      const source = `echo ${word}\n`;
+      const result = parse(source);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
-      expect(
-        argument.parts.flatMap((part) =>
-          part.kind === 'variableReference' ? [part.name.value] : [],
-        ),
-      ).toEqual(names);
+      expect(variableReferenceNames(argument.parts)).toEqual(names);
       expect(partsRaw(argument.parts)).toBe(word);
-      expect(
-        argument.parts
-          .map((part) => word.slice(part.range.start.offset - 5, part.range.end.offset - 5))
-          .join(''),
-      ).toBe(word);
+      expect(partsSource(source, argument.parts)).toBe(word);
     });
   });
 

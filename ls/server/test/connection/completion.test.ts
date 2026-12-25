@@ -420,7 +420,7 @@ describe('zCompletion', () => {
     });
 
     test('複数行のcommand wordには不正なcompletion editを返さない', () => {
-      const request = createLanguageFeatureRequest(`gr${String.fromCharCode(92)}\\ne¦et`);
+      const request = createLanguageFeatureRequest(`gr\\\\ne¦et`);
 
       const completion = zCompletion(request);
 
@@ -447,7 +447,7 @@ describe('zCompletion', () => {
     });
 
     test('glob・引用符・modifier名はリテラルとして挿入する', () => {
-      const quoted = `'a'${String.fromCharCode(92)}''b'`;
+      const quoted = `'a'\\''b'`;
       const request = createLanguageFeatureRequest(
         '¦',
         `function 'hello?' command ${quoted} { : }`,
