@@ -7,8 +7,9 @@ import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
 import type { ReadWord, RedirectOwner } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
-import type { NodeResult, ReadInput } from '../../state';
-import { addDiagnostic, advanceState, currentToken, tokenSlice } from '../../state';
+import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import type { NodeResult, ReadInput } from '../../state/types';
 
 export function parseOpaqueCommandIfStart({
   startState,

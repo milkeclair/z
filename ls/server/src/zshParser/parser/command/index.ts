@@ -1,10 +1,12 @@
 import type { CommandNode } from '../../ast';
 import { isOperator } from '../../token';
-import { isCommandBoundary } from '../boundary';
+import { isCommandBoundary } from '../boundary/command';
 import type { CommandReaders, RedirectOwner } from '../readers';
-import type { NodeResult, ReadInput } from '../state';
-import { addDiagnostic, currentToken, skipTrivia } from '../state';
+import { currentToken } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
 import { enterNesting } from '../state/nesting';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
 import { isCompoundStart, parseCompoundCommand } from './compound';
 import { isFunctionDefinitionStart, parseFunctionDefinition } from './function';
 import { parseGroupCommand } from './group';

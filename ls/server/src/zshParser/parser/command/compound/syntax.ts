@@ -1,7 +1,9 @@
 import type { Token } from '../../../lexer';
-import type { ParseState, ReadTransition } from '../../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { isProcessSubstitutionStart } from '../../word';
+import { isProcessSubstitutionStart } from '../../boundary/processSubstitutionStart';
+import { advanceState, currentToken } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipTrivia } from '../../state/trivia';
+import type { ParseState, ReadTransition } from '../../state/types';
 
 export function isWordStart(state: ParseState): boolean {
   return (
@@ -18,8 +20,6 @@ export function endAt(...words: readonly string[]) {
   return (token: Token): boolean =>
     token.kind === 'eof' || words.some((word) => isWord(token, word));
 }
-
-export { skipCommandTerm } from '../term';
 
 export function takeKeyword(
   state: ParseState,

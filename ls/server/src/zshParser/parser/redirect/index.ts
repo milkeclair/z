@@ -6,11 +6,13 @@ import type { Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
+import { isProcessSubstitutionStart } from '../boundary/processSubstitutionStart';
 import type { ReadWord, RedirectOwner } from '../readers';
-import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../state';
+import { advanceState, currentToken } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
 import { readHereDocumentTokens } from '../state/hereDocuments';
-import { isProcessSubstitutionStart } from '../word';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
 
 type RedirectsReadResult = ReadTransition<{
   readonly redirects: readonly RedirectNode[];

@@ -3,8 +3,8 @@ import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ParseList } from '../../list/types';
-import type { NodeResult, ParseState, ReadInput } from '../../state';
-import { advanceState, currentToken } from '../../state';
+import { advanceState, currentToken } from '../../state/cursor';
+import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { endAt, isWord, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
 

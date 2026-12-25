@@ -1,7 +1,8 @@
 import { again, done, loop } from '../../../util/loop';
 import { isOperator } from '../../token';
-import type { ParseState } from '../state';
-import { advanceState, currentToken, skipTrivia } from '../state';
+import { advanceState, currentToken } from './cursor';
+import { skipTrivia } from './trivia';
+import type { ParseState } from './types';
 
 export function skipCommandTerm(state: ParseState): ParseState {
   return loop(skipTrivia(state), (current) => {

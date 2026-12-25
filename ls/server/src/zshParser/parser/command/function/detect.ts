@@ -1,9 +1,9 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
-import type { ParseState } from '../../state';
-import { currentToken } from '../../state';
-import { isAssignmentPrefix } from '../../word';
+import { currentToken } from '../../state/cursor';
+import type { ParseState } from '../../state/types';
+import { isAssignmentPrefix } from '../../word/assignmentPrefix';
 
 const FunctionKeyword = 'function';
 

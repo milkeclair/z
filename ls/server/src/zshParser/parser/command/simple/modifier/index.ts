@@ -1,11 +1,12 @@
 import { again, done, loop } from '../../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../../util/stack';
 import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
+import { isProcessSubstitutionStart } from '../../../boundary/processSubstitutionStart';
 import { createOptionNodeFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
-import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../../state';
-import { advanceState, currentToken, skipTrivia } from '../../../state';
-import { isProcessSubstitutionStart } from '../../../word';
+import { advanceState, currentToken } from '../../../state/cursor';
+import { skipTrivia } from '../../../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../../state/types';
 
 const Dash = '-';
 

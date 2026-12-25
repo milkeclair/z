@@ -6,11 +6,12 @@ import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import type { CommandReaders, ReadWord, RedirectOwner } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
-import type { NodeResult, ParseState, ReadInput } from '../../state';
-import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
-
+import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { skipCommandTerm } from '../../state/skipCommandTerm';
+import { skipTrivia } from '../../state/trivia';
+import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { type CompoundRule, compoundRules } from './grammar';
-import { isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
+import { isWord, isWordStart, takeKeyword } from './syntax';
 
 export function isCompoundStart(token: Token): boolean {
   return token.kind === 'word' && token.quoteKind === 'none' && compoundRules.has(token.value);

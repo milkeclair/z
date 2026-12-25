@@ -1,7 +1,7 @@
 import type { ListTerminatorNode, ListTerminatorType } from '../../ast';
-import { listTerminatorType } from '../boundary';
-import type { NodeResult, ParseState } from '../state';
-import { advanceState, currentToken } from '../state';
+import { listTerminatorType } from '../boundary/listTerminator';
+import { advanceState, currentToken } from '../state/cursor';
+import type { NodeResult, ParseState } from '../state/types';
 
 export function readListTerminator(state: ParseState): NodeResult<ListTerminatorNode | null> {
   const token = currentToken(state);

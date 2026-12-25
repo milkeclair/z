@@ -22,10 +22,8 @@
           "why": "字句スコープの入れ子・直前トークン・ヒアドキュメントの待機状態を一緒に管理し、原文を読む個別readerと、読取り結果に応じた状態遷移を分離するため。"
         },
         "server/src/zshParser/parser/word": {
-          "entry": [
-            "createWordNode"
-          ],
-          "why": "単語とその部分構文を解析して共通のWordNodeへ変換するため。"
+          "kind": "group",
+          "why": "単独の字句と連続する字句の読取、名前や部分構文の構築は別の操作である。連続する字句と内部の構文を組み立てる主操作をindexに置き、他の独立した構文操作を同じWordNodeの領域に配置する。"
         },
         "server/src/zshHydrator": {
           "kind": "unit",
@@ -113,6 +111,9 @@
         },
         "server/src/zshParser/parser/comment": {
           "why": "トークン上のコメントを原文オフセットで共有する索引に構築し、関数文書への関連付けとファイル全体のコメント一覧が同じノードを参照するため。"
+        },
+        "server/src/zshParser/parser/boundary": {
+          "why": "単純コマンドの終了、リストの実行区切り、プロセス置換と括弧付き単語の開始は構文の階層をまたいで共有する字句規則であり、各構文の読み取りから独立させるため。"
         },
         "server/src/zshParser/parser/state": {
           "why": "入力トークン・現在位置・入れ子の上限・観測したコメントと診断を同じ解析状態で扱い、個別の構文Readerに状態の構築や共通遷移を重複させないため。"

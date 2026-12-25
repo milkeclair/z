@@ -2,8 +2,9 @@ import type { ListItemNode } from '../../ast';
 import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
-import type { NodeResult, ReadInput } from '../state';
-import { skipTrivia, tokenSlice } from '../state';
+import { tokenSlice } from '../state/cursor';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
 import { parseSublist } from '../sublist';
 import { readListTerminator } from './terminator';
 

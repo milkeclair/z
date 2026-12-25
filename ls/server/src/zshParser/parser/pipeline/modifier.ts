@@ -1,8 +1,10 @@
 import { again, done, loop } from '../../../util/loop';
 import type { PipelineModifierNode } from '../../ast';
 import type { Token } from '../../lexer';
-import type { ParseState, ReadTransition } from '../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../state';
+import { advanceState, currentToken } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
+import { skipTrivia } from '../state/trivia';
+import type { ParseState, ReadTransition } from '../state/types';
 
 type PipelineModifierResult = ReadTransition<{
   readonly modifier: PipelineModifierNode | null;

@@ -6,7 +6,7 @@ import type {
   RedirectNode,
   WordNode,
 } from '../../../ast';
-import type { ParseState } from '../../state';
+import type { ParseState } from '../../state/types';
 
 /** 読んだ順に先頭へ追加し、完了時に一度だけ構文の出現順へ戻す。 */
 export type CollectedSyntax = {

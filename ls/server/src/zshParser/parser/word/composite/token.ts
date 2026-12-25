@@ -4,6 +4,7 @@ import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
+import { isProcessSubstitutionStart } from '../../boundary/processSubstitutionStart';
 import { expansionEndAfterWord } from './expansion';
 
 type TokenReadResult = {
@@ -15,30 +16,6 @@ type TokenSegment = {
   readonly nextIndex: number;
   readonly finished?: true;
 };
-
-export function isProcessSubstitutionStart(tokens: readonly Token[], index: number): boolean {
-  const token = tokens[index];
-  const next = tokens[index + 1];
-
-  return Boolean(
-    token &&
-      ['<', '>', '='].includes(token.value) &&
-      isOperator(next, 'leftParen') &&
-      areAdjacentTokens(token, next),
-  );
-}
-
-/** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
-export function isParenthesizedWordStart(source: TokenTextSource, index: number): boolean {
-  return (
-    isOperator(source.tokens[index], 'leftParen') &&
-    findDelimitedTokenEnd({
-      source,
-      index,
-      kind: 'paren',
-    }) !== null
-  );
-}
 
 function readWordSegment(source: TokenTextSource, index: number): TokenSegment | null {
   const { tokens } = source;

@@ -11,7 +11,7 @@ import type {
   WordNode,
 } from '../../../../ast';
 import { rangeWithinText } from '../../../../source/rangeWithinText';
-import { createVariableNameNode } from '../../../word';
+import { createVariableNameNode } from '../../../word/variableName';
 import { createAssignNodeFromWord } from '../assign';
 
 const Empty = '';

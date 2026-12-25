@@ -5,8 +5,10 @@ import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
 import { readPostCommandRedirects } from '../redirect';
-import type { NodeResult, ReadInput } from '../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
 
 export function parseSubshellCommand({
   startState,

@@ -5,9 +5,8 @@ import { parseCommand } from '../command';
 import { collectDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import { parseList } from '../list';
 import type { CommandReaders, ReadCommand } from '../readers';
-import type { ParseOptions } from '../state';
-import { createParseState } from '../state';
-import type { ParseStateOptions } from '../state/types';
+import { createParseState } from '../state/create';
+import type { ParseOptions, ParseStateOptions } from '../state/types';
 import { readWordNode } from '../word';
 
 type ParseResult = {

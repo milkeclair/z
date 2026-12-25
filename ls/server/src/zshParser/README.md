@@ -34,8 +34,10 @@ for・select・foreachの`header`は変数と列挙値を持つ形式と、算�
 - `token`: LexerとParserが共有する語・演算子・ヒアドキュメントのトークン表現。
 - `../zshGrammar`: Lexer、Parser、文字列内のコード解析で共通に使うZshの区切り・エスケープ・ヒアドキュメント・変数名・10進数字の文法。変数名と数字の字句判定は文書コメントや診断でも共用します。変数名の開始文字と後続文字を区別し、添字や数値の意味は利用する側が判断します。
 - `parser/list`・`listItem`・`sublist`・`pipeline`: 入れ子ごとの終了条件、実行区切り、論理演算子、パイプによる接続という異なる構文の各段階。
+- `parser/boundary`: コマンド・リストの終端、プロセス置換と括弧付き単語の開始判定。
+- `parser/state`: 入力・位置・診断・トリビアの共通操作をそれぞれの定義元で扱います。
 - `parser/command`: 単純コマンド、関数定義、複合コマンド、詳細を保持しない式。
-- `parser/word`: 単語の断片、引用、展開。
+- `parser/word`: 単語の断片、引用、展開。連続字句の読取と内部構文の関連付けは`word/index.ts`が組み立て、`word/composite`は個別の字句・ノード構築を担当します。
 - `ast/command`・`ast/word`: それぞれのノードの型。
 - `ast/file.ts`と`ast/sequence`: ファイルとコマンド列の型。`ast/common`と`ast/documentation`は構文全体の共通契約と関連コメントを扱います。
 

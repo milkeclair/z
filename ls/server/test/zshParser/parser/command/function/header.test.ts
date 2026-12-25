@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../../src/zshParser/lexer';
 import { readFunctionHeader } from '../../../../../src/zshParser/parser/command/function/header';
-import {
-  createParseState,
-  currentToken,
-  skipTrivia,
-} from '../../../../../src/zshParser/parser/state';
+import { createParseState } from '../../../../../src/zshParser/parser/state/create';
+import { currentToken } from '../../../../../src/zshParser/parser/state/cursor';
+import { skipTrivia } from '../../../../../src/zshParser/parser/state/trivia';
 
 describe('readFunctionHeader', () => {
   describe('ヘッダーだけを読む場合', () => {

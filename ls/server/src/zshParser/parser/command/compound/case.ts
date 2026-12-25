@@ -3,9 +3,12 @@ import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
-import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { endAt, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
+import { advanceState, currentToken } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipCommandTerm } from '../../state/skipCommandTerm';
+import { skipTrivia } from '../../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
+import { endAt, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
 function readSubject(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {

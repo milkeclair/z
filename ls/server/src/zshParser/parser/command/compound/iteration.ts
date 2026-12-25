@@ -6,10 +6,12 @@ import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
-import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
-
-import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
+import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipCommandTerm } from '../../state/skipCommandTerm';
+import { skipTrivia } from '../../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
+import { endAt, isWord, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
 type IterationHeaderResult = ReadTransition<{

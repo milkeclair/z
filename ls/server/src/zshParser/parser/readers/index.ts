@@ -2,8 +2,7 @@ import type { CommandNode, FileNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
 import type { ParserDiagnostic } from '../diagnostic';
 import type { ParseList } from '../list/types';
-import type { NodeResult, ParseState } from '../state';
-import type { ParseStateOptions } from '../state/types';
+import type { NodeResult, ParseState, ParseStateOptions } from '../state/types';
 
 export type ReadWord = (state: ParseState) => NodeResult<WordNode>;
 

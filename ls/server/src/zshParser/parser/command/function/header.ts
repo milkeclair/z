@@ -3,9 +3,11 @@ import type { DelimiterRanges, FunctionHeader } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
 import { createOptionNodeFromToken } from '../../option';
-import type { ParseState, ReadTransition } from '../../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { createWordNode } from '../../word';
+import { advanceState, currentToken } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipTrivia } from '../../state/trivia';
+import type { ParseState, ReadTransition } from '../../state/types';
+import { createWordNode } from '../../word/single';
 import { isFunctionKeyword } from './detect';
 
 type HeaderResult = ReadTransition<{

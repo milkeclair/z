@@ -1,5 +1,5 @@
 import type { Token } from '../../../lexer';
-import type { NodeResult, ReadInput } from '../../state';
+import type { NodeResult, ReadInput } from '../../state/types';
 import { readCaseBody } from './case';
 import { readConditionalLoopBody, readIfBody } from './conditional';
 import { type IterationGrammar, readIterationBody } from './iteration';
