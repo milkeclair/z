@@ -42,8 +42,7 @@ function localDefinitions(
 /** 既存の前方参照の動作を保ちながら、直前にある最も近い定義を優先する。 */
 function localDefinition(
   definitions: ReadonlyMap<string, readonly FunctionDefinitionNode[]>,
-  name: string,
-  offset: number,
+  { name, offset }: { readonly name: string; readonly offset: number },
 ) {
   const candidates = definitions.get(name) ?? [];
 
@@ -73,14 +72,14 @@ export function createDefinitionResolver({
   const uri = pathToFileURL((origin?.file ?? file).sourceFile).href;
 
   return (name, offset) => {
-    const direct = localDefinition(local, name, offset);
+    const direct = localDefinition(local, { name, offset });
 
     if (direct) {
       return direct;
     }
 
     for (const scope of inherited) {
-      const target = localDefinition(scope.definitions, name, scope.offset);
+      const target = localDefinition(scope.definitions, { name, offset: scope.offset });
 
       if (target) {
         return target;
