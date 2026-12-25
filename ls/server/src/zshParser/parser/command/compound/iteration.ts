@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
-import { delimitedEnd } from '../../../../zshGrammar/delimiters';
+import { hasThreeClauses } from '../../../../zshGrammar/arithmeticFor';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
@@ -67,7 +67,7 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
     range: rangeFromTokens(tokens),
     raw: tokens.map((token) => token.value).join(''),
   };
-  const invalid = end !== null && arithmeticSeparatorCount(arithmetic.raw.slice(2, -2)) !== 2;
+  const invalid = end !== null && !hasThreeClauses(arithmetic.raw);
 
   return {
     nextState: invalid
@@ -224,44 +224,4 @@ export function readIterationBody({
     node: { kind, header: iteration.header, body: body.node },
     nextState: body.nextState,
   };
-}
-
-function arithmeticSeparatorCount(text: string): number {
-  const initial = { index: 0, count: 0 };
-
-  return loop<typeof initial, number>(initial, (state) => {
-    const { index, count } = state;
-
-    if (index >= text.length) {
-      return done(count);
-    }
-
-    const char = text[index];
-
-    if (char === '\\') {
-      return again({ index: index + 2, count });
-    }
-
-    if (char === '$' && (text[index + 1] === '(' || text[index + 1] === '{')) {
-      const kind =
-        text[index + 1] === '{' ? 'brace' : text[index + 2] === '(' ? 'arithmetic' : 'paren';
-
-      return again({ index: delimitedEnd(text, index + 1, kind) ?? text.length, count });
-    }
-
-    if (char === '(' || char === "'" || char === '"' || text.charCodeAt(index) === 96) {
-      const kind =
-        char === '('
-          ? 'patternParen'
-          : char === "'"
-            ? 'single'
-            : char === '"'
-              ? 'double'
-              : 'backtick';
-
-      return again({ index: delimitedEnd(text, index, kind) ?? text.length, count });
-    }
-
-    return again({ index: index + 1, count: count + (char === ';' ? 1 : 0) });
-  });
 }
