@@ -26,7 +26,7 @@ function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<Wor
   return {
     node: null,
     nextState: addDiagnostic({
-      state,
+      parseState: state,
       kind: 'unexpectedToken',
       message: 'Expected repeat count',
       tokens: [currentToken(state)],
@@ -44,7 +44,7 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   const diagnosed =
     end === null
       ? addDiagnostic({
-          state,
+          parseState: state,
           kind: 'missingArithmeticEnd',
           message: 'Missing arithmetic for closing delimiter',
           tokens: [currentToken(state)],
@@ -66,7 +66,7 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   return {
     nextState: invalid
       ? addDiagnostic({
-          state: current,
+          parseState: current,
           kind: 'unexpectedToken',
           message: 'Arithmetic for requires two clause separators',
           tokens,
@@ -138,7 +138,7 @@ function readVariableHeader({
   const current =
     variables.variables.length === 0
       ? addDiagnostic({
-          state: variables.nextState,
+          parseState: variables.nextState,
           kind: 'unexpectedToken',
           message: `Expected loop variable after ${syntax}`,
           tokens: [currentToken(variables.nextState)],

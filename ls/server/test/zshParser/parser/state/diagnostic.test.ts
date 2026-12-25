@@ -10,13 +10,13 @@ describe('addDiagnostic', () => {
       const tokens = Lexer.tokenize('echo hi', { sourceFile: 'example.zsh' }).tokens;
       const initial = createParseState(tokens);
       const first = addDiagnostic({
-        state: initial,
+        parseState: initial,
         kind: 'unexpectedToken',
         message: 'first',
         tokens: [tokens[0]],
       });
       const second = addDiagnostic({
-        state: first,
+        parseState: first,
         kind: 'missingTerminator',
         message: 'second',
         tokens: [tokens[2]],
@@ -38,7 +38,7 @@ describe('addDiagnostic', () => {
 
       expect(
         addDiagnostic({
-          state: stopped,
+          parseState: stopped,
           kind: 'unexpectedToken',
           message: 'ignored',
           tokens: [tokens[0]],

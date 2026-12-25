@@ -125,7 +125,7 @@ function readUnexpectedToken(
   token: Token,
 ): SimpleCommandAccumulator {
   const diagnosed = addDiagnostic({
-    state: parts.state,
+    parseState: parts.state,
     kind: 'unexpectedToken',
     message: `Unexpected token in simple command: ${token.value}`,
     tokens: [token],

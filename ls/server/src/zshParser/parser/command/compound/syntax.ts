@@ -37,7 +37,7 @@ export function takeKeyword(
   return {
     token: null,
     nextState: addDiagnostic({
-      state: current,
+      parseState: current,
       kind: 'missingCompoundEnd',
       message: `Expected ${value}`,
       tokens: [token],

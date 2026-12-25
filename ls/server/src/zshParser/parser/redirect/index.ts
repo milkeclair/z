@@ -139,7 +139,7 @@ export function readRedirectNode(cursor: ParseState, readWord: ReadWord): Redire
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: afterOperator,
+      parseState: afterOperator,
       kind: 'unexpectedToken',
       message: `Missing redirect target after ${operator.value}`,
       tokens: [operator],

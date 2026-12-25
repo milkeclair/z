@@ -41,7 +41,7 @@ function skipExtraPipelineModifiers(state: ParseState): ParseState {
           skipTrivia(
             advanceState(
               addDiagnostic({
-                state: current,
+                parseState: current,
                 kind: 'unexpectedToken',
                 message: `Multiple pipeline modifiers are not allowed: ${token.value}`,
                 tokens: [token],

@@ -48,7 +48,7 @@ export function parseSubshellCommand({
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: closeState,
+      parseState: closeState,
       kind: 'missingClosingParen',
       message: 'Missing closing parenthesis for subshell command',
       tokens: [openParen],

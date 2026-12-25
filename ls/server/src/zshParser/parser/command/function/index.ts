@@ -82,7 +82,7 @@ function readFunctionBody({
 
 function createMissingFunctionBody(state: ParseState, token: Token): NodeResult<UnknownNode> {
   const diagnosed = addDiagnostic({
-    state,
+    parseState: state,
     kind: 'missingFunctionBody',
     message: 'Missing function body',
     tokens: [token],

@@ -35,7 +35,7 @@ export function parseOpaqueCommandIfStart({
     endIndex === null
       ? {
           ...addDiagnostic({
-            state: startState,
+            parseState: startState,
             kind: condition ? 'missingConditionEnd' : 'missingArithmeticEnd',
             message: condition
               ? 'Missing closing ]] for condition command'

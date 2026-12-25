@@ -55,7 +55,7 @@ export function parseGroupCommand({
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: closeState,
+      parseState: closeState,
       kind: 'missingClosingBrace',
       message: 'Missing closing brace for group command',
       tokens: [openBrace],

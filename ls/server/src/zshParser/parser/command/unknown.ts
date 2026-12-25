@@ -13,7 +13,7 @@ export function createUnknownCommand(
   } = {},
 ): NodeResult<UnknownNode> {
   const diagnosed = addDiagnostic({
-    state,
+    parseState: state,
     kind: 'unknownCommand',
     message,
     tokens: [token],

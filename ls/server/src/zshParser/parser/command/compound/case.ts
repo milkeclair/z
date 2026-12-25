@@ -19,7 +19,7 @@ function readSubject(state: ParseState, readWord: ReadWord): NodeResult<WordNode
     : {
         node: null,
         nextState: addDiagnostic({
-          state: current,
+          parseState: current,
           kind: 'unexpectedToken',
           message: 'Expected case subject',
           tokens: [currentToken(current)],
@@ -67,7 +67,7 @@ function readCaseArm({
   const diagnosed =
     patterns.patterns.length === 0
       ? addDiagnostic({
-          state: patterns.nextState,
+          parseState: patterns.nextState,
           kind: 'unexpectedToken',
           message: 'Expected case pattern',
           tokens: [currentToken(patterns.nextState)],

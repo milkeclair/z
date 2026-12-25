@@ -28,7 +28,7 @@ export function parseCommand(
     const diagnosed = commandStart.stopped
       ? commandStart
       : addDiagnostic({
-          state: commandStart,
+          parseState: commandStart,
           kind: 'nestingLimitExceeded',
           message: 'Parser nesting limit exceeded',
           tokens: [currentToken(commandStart)],

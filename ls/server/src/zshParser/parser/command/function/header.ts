@@ -110,7 +110,7 @@ function readCloseParen(state: ParseState, openParen: Token): ParenthesesResult 
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: closeState,
+      parseState: closeState,
       kind: 'missingClosingParen',
       message: 'Missing closing parenthesis in function definition',
       tokens: [openParen],
