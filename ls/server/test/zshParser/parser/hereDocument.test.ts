@@ -1,9 +1,54 @@
 import { describe, expect, test } from 'vitest';
-import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
 import { reconstructedSource } from '../../support/reconstructedSource';
 import { astContractViolations } from './contractViolations';
 import { parse, simpleCommandFromItem } from './helper';
+
+// 直置き・置換内ともにcatのリダイレクトとして読む。後続のprintは本文に含めない。
+function heredocRedirect(command: string, isNested: boolean) {
+  const source = `${isNested ? `print "$(${command})"\n` : command}print after\n`;
+  const parsed = parse(source);
+
+  expect(parsed.lexerDiagnostics).toEqual([]);
+  expect(parsed.diagnostics).toEqual([]);
+  expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
+  expect(parsed.ast.syntax.body.items).toHaveLength(2);
+  const first = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+  const after = simpleCommandFromItem(parsed.ast.syntax.body.items[1]);
+
+  expect(after.syntax).toMatchObject({
+    commandName: { value: 'print' },
+    arguments: [{ raw: 'after' }],
+    redirects: [],
+  });
+
+  if (isNested) {
+    expect(first.syntax).toMatchObject({
+      commandName: { value: 'print' },
+      redirects: [],
+      arguments: [
+        {
+          parts: [
+            { kind: 'stringLiteral', value: '"' },
+            { kind: 'commandSubstitution', body: { items: [expect.any(Object)] } },
+            { kind: 'stringLiteral', value: '"' },
+          ],
+        },
+      ],
+    });
+  }
+
+  const substitution = first.syntax.arguments[0]?.parts[1];
+  const cat =
+    isNested && substitution?.kind === 'commandSubstitution'
+      ? simpleCommandFromItem(substitution.body?.items[0])
+      : first;
+
+  expect(cat.syntax.commandName?.value).toBe('cat');
+  expect(cat.syntax.redirects).toHaveLength(1);
+
+  return cat.syntax.redirects[0];
+}
 
 /** 同じヒアドキュメントを通常のコマンドとコマンド置換の両方で検証する。 */
 function expectHeredocContexts({
@@ -16,34 +61,9 @@ function expectHeredocContexts({
   readonly raw: string;
 }): void {
   for (const nested of [false, true]) {
-    const command = `cat <<${header}\n${input}`;
-    const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-    const parsed = parse(source);
+    const redirect = heredocRedirect(`cat <<${header}\n${input}`, nested);
 
-    expect(parsed.lexerDiagnostics).toEqual([]);
-    expect(parsed.diagnostics).toEqual([]);
-    expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-    expect(parsed.ast.syntax.body.items).toHaveLength(2);
-    const commandNode = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
-
-    if (nested) {
-      expect(
-        commandNode.syntax.arguments[0].parts.find((part) => part.kind === 'commandSubstitution'),
-      ).toMatchObject({
-        kind: 'commandSubstitution',
-        body: {
-          items: [
-            {
-              sublist: {
-                first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
-              },
-            },
-          ],
-        },
-      });
-    } else {
-      expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
-    }
+    expect(redirect.hereDocument?.raw).toBe(raw);
   }
 }
 
@@ -58,25 +78,36 @@ function expectLiteralHeader({
   readonly placement?: 'direct' | 'both';
 }): void {
   for (const nested of placement === 'direct' ? [false] : [false, true]) {
-    const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
-    const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-    const parsed = parse(source);
-
-    expect(parsed.lexerDiagnostics).toEqual([]);
-    expect(parsed.diagnostics).toEqual([]);
-    expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-    expect(parsed.ast.syntax.body.items).toHaveLength(2);
-    const redirects = findAll(parsed.ast, 'redirect');
-
-    expect(redirects).toHaveLength(1);
-    const target = redirects[0]?.target;
+    const redirect = heredocRedirect(`cat <<${header}\n) # literal\n${delimiter}\n`, nested);
+    const target = redirect.target;
 
     expect(target?.parts).toEqual([{ kind: 'stringLiteral', range: target?.range, value: header }]);
-    expect(redirects[0]?.hereDocument).toMatchObject({
+    expect(redirect.hereDocument).toMatchObject({
       header: { delimiter },
       raw: ') # literal\n',
     });
   }
+}
+
+function expectMissingHeader(header: string): void {
+  const parsed = parse(`cat <<${header}\nprint after\n`);
+
+  expect(parsed.diagnostics).toContainEqual(expect.objectContaining({ kind: 'unexpectedToken' }));
+  expect(parsed.ast.comments).toHaveLength(1);
+  expect(parsed.ast.syntax.body.items).toHaveLength(2);
+
+  const cat = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+  const after = simpleCommandFromItem(parsed.ast.syntax.body.items[1]);
+
+  expect(cat.syntax).toMatchObject({
+    commandName: { value: 'cat' },
+    redirects: [{ operator: '<<', target: null, hereDocument: null }],
+  });
+  expect(after.syntax).toMatchObject({
+    commandName: { value: 'print' },
+    arguments: [{ raw: 'after' }],
+    redirects: [],
+  });
 }
 
 /** ヒアドキュメント本文が親の構文範囲に含まれ、本文の位置から参照できる。 */
@@ -99,40 +130,19 @@ describe('Parser.parse', () => {
     test('終端語の前に空白とコメントだけがある場合を診断する', () => {
       const header = ' # note';
 
-      const parsed = parse(`cat <<${header}\nprint after\n`);
-
-      expect(parsed.diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-      expect(parsed.ast.comments).toHaveLength(1);
-      expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
-      expect(parsed.ast.syntax.body.items).toHaveLength(2);
+      expectMissingHeader(header);
     });
 
     test('空白のないハッシュを終端語として保持する', () => {
       const header = '#EOF';
 
-      const parsed = parse(`cat <<${header}\nprint after\n`);
-
-      expect(parsed.diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-      expect(parsed.ast.comments).toHaveLength(1);
-      expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
-      expect(parsed.ast.syntax.body.items).toHaveLength(2);
+      expectMissingHeader(header);
     });
 
     test('行継続の後にコメントだけがある場合を診断する', () => {
       const header = '\\\n # note';
 
-      const parsed = parse(`cat <<${header}\nprint after\n`);
-
-      expect(parsed.diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-      expect(parsed.ast.comments).toHaveLength(1);
-      expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
-      expect(parsed.ast.syntax.body.items).toHaveLength(2);
+      expectMissingHeader(header);
     });
   });
 
@@ -142,9 +152,10 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.lexerDiagnostics).toEqual([]);
-      expect(findAll(parsed.ast, 'hereDocument')[0]).toMatchObject({
-        header: { delimiter: 'EOF', quoted: false },
-      });
+      const cat = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      expect(cat.syntax.redirects).toMatchObject([
+        { hereDocument: { header: { delimiter: 'EOF', quoted: false } } },
+      ]);
     });
 
     test('<<-は継続で連結した行の途中のタブを保持して終端を照合する', () => {
@@ -152,7 +163,8 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.lexerDiagnostics).toEqual([]);
-      expect(findAll(parsed.ast, 'hereDocument')[0]?.raw).toBe('EO\\\n\tF\n');
+      const cat = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      expect(cat.syntax.redirects).toMatchObject([{ hereDocument: { raw: 'EO\\\n\tF\n' } }]);
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
   });
