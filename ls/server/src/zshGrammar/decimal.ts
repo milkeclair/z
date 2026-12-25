@@ -1,4 +1,4 @@
-import { textWhileEnd } from '../util/text';
+import { textWhileEnd } from '../util/textWhileEnd';
 
 function isDigit(char: string): boolean {
   return char >= '0' && char <= '9';

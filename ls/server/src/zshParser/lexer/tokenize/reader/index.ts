@@ -1,3 +1,4 @@
+import { isHorizontalWhitespace } from '../../../../util/isHorizontalWhitespace';
 import { delimitedEnd, hereDocHeader } from '../../../../zshGrammar/delimiters';
 import type { Token } from '../../../token';
 import type { Cursor, ReadResult } from '../../cursor';
@@ -12,7 +13,7 @@ import { readComment } from './comment';
 import { readHereDocuments } from './heredoc';
 import { readLine } from './line';
 import { readOperator } from './operator';
-import { isContinuation, isHorizontalWhitespace, isNewline } from './predicate';
+import { isContinuation, isNewline } from './predicate';
 import { readWhitespace } from './whitespace';
 import { readWord } from './word';
 

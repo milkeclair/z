@@ -1,4 +1,4 @@
-import { horizontalWhitespaceEnd } from '../../util/text';
+import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
 import { readDecimal } from '../../zshGrammar/decimal';
 import { readVariableName } from '../../zshGrammar/variableName';
 import type { CommentNode } from '../../zshParser/ast';

@@ -1,6 +1,6 @@
+import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../util/stack';
-import { horizontalWhitespaceEnd } from '../../util/text';
 import { parseLiteralChoice } from './literalChoice';
 
 type CodeTypeAnnotation = {

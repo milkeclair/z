@@ -1,4 +1,4 @@
-import { horizontalWhitespaceEnd } from '../../util/text';
+import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
 import type { CommentNode } from '../../zshParser/ast';
 
 /** コメント記号と先頭の水平空白を除き、元の文字位置も保持する。 */

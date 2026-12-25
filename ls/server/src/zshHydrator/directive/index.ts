@@ -1,6 +1,8 @@
+import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
+import { isHorizontalWhitespace } from '../../util/isHorizontalWhitespace';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../util/stack';
-import { horizontalWhitespaceEnd, textWhileEnd } from '../../util/text';
+import { textWhileEnd } from '../../util/textWhileEnd';
 import type { CommentNode } from '../../zshParser/ast';
 import type { SourceRange } from '../../zshParser/source/location';
 import { createTextRangeIndex, type TextRangeIndex } from '../../zshParser/source/textRangeIndex';
@@ -56,7 +58,7 @@ function readDirectiveWord(text: string, offset: number): DirectiveWord | null {
     return null;
   }
 
-  const end = textWhileEnd({ text, start }, (char) => char !== ' ' && char !== '\t');
+  const end = textWhileEnd({ text, start }, (char) => !isHorizontalWhitespace(char));
 
   return { raw: text.slice(start, end), start, end };
 }

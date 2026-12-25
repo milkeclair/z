@@ -1,4 +1,4 @@
-import { textWhileEnd } from '../util/text';
+import { textWhileEnd } from '../util/textWhileEnd';
 
 function isStart(char: string): boolean {
   return char === '_' || (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z');

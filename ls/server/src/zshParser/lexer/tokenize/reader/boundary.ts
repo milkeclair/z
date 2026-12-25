@@ -1,7 +1,8 @@
+import { isHorizontalWhitespace } from '../../../../util/isHorizontalWhitespace';
 import type { Cursor } from '../../cursor';
 import { current } from '../../cursor';
 import { readOperatorPrefix } from '../../operator';
-import { isHorizontalWhitespace, isNewline } from './predicate';
+import { isNewline } from './predicate';
 
 export function isWordBoundary(cursor: Cursor): boolean {
   return (
