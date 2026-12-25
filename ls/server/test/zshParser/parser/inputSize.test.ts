@@ -30,7 +30,7 @@ describe('Parser.parse', () => {
       const result = parse(`echo ${Array.from({ length: 10000 }, () => 'arg').join(' ')}`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).arguments).toHaveLength(10000);
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments).toHaveLength(10000);
     });
 
     test('過度な文法の入れ子を処理上限診断と部分ASTへ変換する', () => {
@@ -71,7 +71,9 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(count);
       expect(result.ast.eof.range.start.offset).toBe(source.length);
-      expect(simpleCommandFromItem(result.ast.body.items[count - 1]).arguments[0].raw).toBe('ok');
+      expect(simpleCommandFromItem(result.ast.body.items[count - 1]).syntax.arguments[0].raw).toBe(
+        'ok',
+      );
     }, 20000);
 
     test('10000行の入力をスタック上限に達せず解析する', () => {
@@ -83,7 +85,9 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(count);
       expect(result.ast.eof.range.start.offset).toBe(source.length);
-      expect(simpleCommandFromItem(result.ast.body.items[count - 1]).arguments[0].raw).toBe('ok');
+      expect(simpleCommandFromItem(result.ast.body.items[count - 1]).syntax.arguments[0].raw).toBe(
+        'ok',
+      );
     }, 20000);
 
     test('長い単語をスタック上限に達せず解析する', () => {
@@ -91,7 +95,7 @@ describe('Parser.parse', () => {
       const result = parse(`echo ${word}\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).arguments[0].raw).toBe(word);
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0].raw).toBe(word);
     });
   });
 });

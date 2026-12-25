@@ -163,7 +163,7 @@ export function codeArguments(
     result: collectArray(),
     remaining: maxText,
   };
-  const parsed = command.arguments.reduce((previous, word) => {
+  const parsed = command.syntax.arguments.reduce((previous, word) => {
     const selected = selectParameter(word, previous, indexed, context);
 
     return selected

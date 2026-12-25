@@ -18,6 +18,26 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('prefix・引数・redirectを構文に残したままsourceの対象を共有する', () => {
+      const result = parse('MODE=x builtin source ./script.zsh >log\n');
+      const command = simpleCommandFromItem(result.ast.body.items[0]);
+
+      expect(command.syntax).toMatchObject({
+        prefixAssignments: [{ name: { value: 'MODE' } }],
+        precommandModifiers: [{ type: 'builtin' }],
+        commandName: { value: 'source' },
+        arguments: [{ raw: './script.zsh' }],
+        redirects: [{ operator: '>', target: { raw: 'log' } }],
+      });
+
+      if (command.semantic.role !== 'source') {
+        throw new Error('sourceの意味情報ではありません');
+      }
+
+      expect(command.semantic.source.target).toBe(command.syntax.arguments[0]);
+      expect(result.diagnostics).toEqual([]);
+    });
+
     test('dotはsourceのsemanticを持つ', () => {
       const command = simpleCommandFromItem(parse('. ./somefile\n').ast.body.items[0]);
 
@@ -35,7 +55,10 @@ describe('Parser.parse', () => {
     test('localはdeclarationのsemanticを持つ', () => {
       const command = simpleCommandFromItem(parse('local somevar=$other name\n').ast.body.items[0]);
 
-      expect(command.arguments.map((argument) => argument.raw)).toEqual(['somevar=$other', 'name']);
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual([
+        'somevar=$other',
+        'name',
+      ]);
       expect(command.semantic).toMatchObject({
         role: 'declaration',
         declaration: {
@@ -66,7 +89,9 @@ describe('Parser.parse', () => {
     test('builtin経由のtypesetはbuiltinInterfaceのdeclarationになる', () => {
       const command = simpleCommandFromItem(parse('builtin typeset foo=bar\n').ast.body.items[0]);
 
-      expect(command.precommandModifiers.map((modifier) => modifier.type)).toEqual(['builtin']);
+      expect(command.syntax.precommandModifiers.map((modifier) => modifier.type)).toEqual([
+        'builtin',
+      ]);
       expect(command.semantic).toMatchObject({
         role: 'declaration',
         declaration: {
@@ -79,7 +104,9 @@ describe('Parser.parse', () => {
     test('command経由のtypesetはdeclarationにしない', () => {
       const command = simpleCommandFromItem(parse('command typeset foo=bar\n').ast.body.items[0]);
 
-      expect(command.precommandModifiers.map((modifier) => modifier.type)).toEqual(['command']);
+      expect(command.syntax.precommandModifiers.map((modifier) => modifier.type)).toEqual([
+        'command',
+      ]);
       expect(command.semantic).toEqual({ role: 'normal' });
     });
   });

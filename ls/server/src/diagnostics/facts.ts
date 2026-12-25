@@ -139,10 +139,10 @@ function wordUsage(word: WordNode, usage: Usage): Usage {
 }
 
 function collectDeclarations(command: SimpleCommandNode, sets: DeclarationSets): DeclarationSets {
-  const name = command.commandName && literalWord(command.commandName.word);
+  const name = command.syntax.commandName && literalWord(command.syntax.commandName.word);
 
   if (name === 'autoload') {
-    const names = command.arguments.flatMap((word) => {
+    const names = command.syntax.arguments.flatMap((word) => {
       const value = literalWord(word);
 
       return value && !value.startsWith('-') && !value.startsWith('+')
@@ -163,7 +163,7 @@ function collectDeclarations(command: SimpleCommandNode, sets: DeclarationSets):
 
   type Target = 'aliases' | 'globalAliases' | 'suffixAliases';
 
-  return command.arguments.reduce<{
+  return command.syntax.arguments.reduce<{
     readonly target: Target;
     readonly sets: DeclarationSets;
   }>(
@@ -279,9 +279,9 @@ function enterFunctionScope(
 function argumentUsage(usage: Usage, node: AstNode): Usage {
   const named =
     node.kind === 'simpleCommand' &&
-    node.commandName &&
-    literalWord(node.commandName.word) === 'z.arg.named'
-      ? node.arguments[0] && literalWord(node.arguments[0])
+    node.syntax.commandName &&
+    literalWord(node.syntax.commandName.word) === 'z.arg.named'
+      ? node.syntax.arguments[0] && literalWord(node.syntax.arguments[0])
       : null;
   const read = named ? use(usage, named) : usage;
   const words = node.kind === 'word' ? wordUsage(node, read) : read;
@@ -306,7 +306,7 @@ function collectNodeFacts(
     node.kind === 'simpleCommand'
       ? {
           ...scoped,
-          calls: node.commandName ? appendItems(scoped.calls, node) : scoped.calls,
+          calls: node.syntax.commandName ? appendItems(scoped.calls, node) : scoped.calls,
           declarations: collectDeclarations(node, scoped.declarations),
         }
       : scoped;

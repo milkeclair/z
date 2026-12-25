@@ -22,7 +22,7 @@ describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
     test('wordは変数参照をpartとして持つ', () => {
       const command = simpleCommandFromItem(parse('echo somevar=$other\n').ast.body.items[0]);
-      const word = command.arguments[0];
+      const word = command.syntax.arguments[0];
 
       expect(word).toMatchObject({
         kind: 'word',
@@ -116,7 +116,7 @@ describe('Parser.parse', () => {
       );
 
       expect(
-        command.arguments.map((argument) => ({
+        command.syntax.arguments.map((argument) => ({
           raw: argument.raw,
           parts: argument.parts.map((part) => part.kind),
         })),
@@ -146,7 +146,7 @@ describe('Parser.parse', () => {
       );
 
       expect(
-        command.arguments.map((argument) => ({
+        command.syntax.arguments.map((argument) => ({
           raw: argument.raw,
           parts: argument.parts.map((part) => part.kind),
         })),
@@ -172,7 +172,7 @@ describe('Parser.parse', () => {
       );
 
       expect(
-        command.arguments.map((argument) => ({
+        command.syntax.arguments.map((argument) => ({
           raw: argument.raw,
           parts: argument.parts.map((part) => part.kind),
         })),
@@ -212,7 +212,7 @@ describe('Parser.parse', () => {
       const command = simpleCommandFromItem(parse('local args=($@) pids=($!)\n').ast.body.items[0]);
 
       expect(
-        command.arguments.map((argument) => ({
+        command.syntax.arguments.map((argument) => ({
           raw: argument.raw,
           partsRaw: partsRaw(argument.parts),
         })),
@@ -279,10 +279,10 @@ describe('Parser.parse', () => {
 
       const [words, resultAssignment] = command.semantic.declaration.assignments;
 
-      expect(command.arguments[0].raw).toBe(`words=( \${=str} )`);
-      expect(partsRaw(command.arguments[0].parts)).toBe(`words=( \${=str} )`);
-      expect(command.arguments[1].raw).toBe('result=($log $failed $compact)');
-      expect(partsRaw(command.arguments[1].parts)).toBe('result=($log $failed $compact)');
+      expect(command.syntax.arguments[0].raw).toBe(`words=( \${=str} )`);
+      expect(partsRaw(command.syntax.arguments[0].parts)).toBe(`words=( \${=str} )`);
+      expect(command.syntax.arguments[1].raw).toBe('result=($log $failed $compact)');
+      expect(partsRaw(command.syntax.arguments[1].parts)).toBe('result=($log $failed $compact)');
       expect(words.value?.value.raw).toBe(`( \${=str} )`);
       expect(partsRaw(words.value?.value.parts ?? [])).toBe(`( \${=str} )`);
       expect(resultAssignment.value?.value.raw).toBe('($log $failed $compact)');
@@ -294,7 +294,7 @@ describe('Parser.parse', () => {
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(command.prefixAssignments).toMatchObject([
+      expect(command.syntax.prefixAssignments).toMatchObject([
         {
           name: { value: 'args' },
           value: {
@@ -304,7 +304,7 @@ describe('Parser.parse', () => {
           },
         },
       ]);
-      expect(command.commandName?.value).toBe('echo');
+      expect(command.syntax.commandName?.value).toBe('echo');
     });
 
     test('添字付き代入はprefixAssignmentとして読む', () => {
@@ -315,8 +315,8 @@ describe('Parser.parse', () => {
       const second = simpleCommandFromItem(result.ast.body.items[1]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(first.commandName).toBeNull();
-      expect(first.prefixAssignments).toMatchObject([
+      expect(first.syntax.commandName).toBeNull();
+      expect(first.syntax.prefixAssignments).toMatchObject([
         {
           name: { value: 'hash' },
           subscript: { raw: 'name' },
@@ -328,8 +328,8 @@ describe('Parser.parse', () => {
           },
         },
       ]);
-      expect(second.commandName).toBeNull();
-      expect(second.prefixAssignments).toMatchObject([
+      expect(second.syntax.commandName).toBeNull();
+      expect(second.syntax.prefixAssignments).toMatchObject([
         {
           name: { value: 'z_completion_docs' },
           subscript: { raw: 'z.example' },
@@ -346,8 +346,8 @@ describe('Parser.parse', () => {
     test('fd付きredirectはargumentにしない', () => {
       const command = simpleCommandFromItem(parse('echo ok 2>&1\n').ast.body.items[0]);
 
-      expect(command.arguments.map((argument) => argument.raw)).toEqual(['ok']);
-      expect(command.redirects).toMatchObject([
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['ok']);
+      expect(command.syntax.redirects).toMatchObject([
         {
           operator: '2>&',
           target: {
@@ -366,8 +366,8 @@ describe('Parser.parse', () => {
           : null;
 
       expect(result.ast.comments.map((comment) => comment.text)).toEqual(['# var are used in fn']);
-      expect(command.arguments[0].raw).toBe('order=(\n  var # var are used in fn\n  fn\n)');
-      expect(partsRaw(command.arguments[0].parts)).toBe(
+      expect(command.syntax.arguments[0].raw).toBe('order=(\n  var # var are used in fn\n  fn\n)');
+      expect(partsRaw(command.syntax.arguments[0].parts)).toBe(
         'order=(\n  var # var are used in fn\n  fn\n)',
       );
       expect(assignment?.value?.value.raw).toBe('(\n  var # var are used in fn\n  fn\n)');
@@ -425,7 +425,7 @@ describe('Parser.parse', () => {
           ],
         },
       });
-      expect(secondCommand.prefixAssignments).toMatchObject([
+      expect(secondCommand.syntax.prefixAssignments).toMatchObject([
         {
           name: { value: 'str' },
           value: {
@@ -444,7 +444,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
       expect(sublist.rest).toHaveLength(1);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).arguments).toMatchObject([
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments).toMatchObject([
         {
           raw: `\${#function_names[@]}`,
           parts: [
@@ -458,14 +458,16 @@ describe('Parser.parse', () => {
       expect(sublist.rest[0]?.operator.type).toBe('andIf');
       expect(sublist.rest[0]?.pipeline.first).toMatchObject({
         kind: 'simpleCommand',
-        commandName: {
-          value: 'return',
-        },
-        arguments: [
-          {
-            raw: '1',
+        syntax: {
+          commandName: {
+            value: 'return',
           },
-        ],
+          arguments: [
+            {
+              raw: '1',
+            },
+          ],
+        },
       });
     });
 
@@ -474,7 +476,7 @@ describe('Parser.parse', () => {
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(command.arguments).toMatchObject([
+      expect(command.syntax.arguments).toMatchObject([
         {
           raw: '$(dirname $(pwd))',
           parts: [
@@ -492,7 +494,7 @@ describe('Parser.parse', () => {
       const names = ['b'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -514,7 +516,7 @@ describe('Parser.parse', () => {
       const names = ['real'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -536,7 +538,7 @@ describe('Parser.parse', () => {
       const names = ['var'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -558,7 +560,7 @@ describe('Parser.parse', () => {
       const names = ['real'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -580,7 +582,7 @@ describe('Parser.parse', () => {
       const names = ['real'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -602,7 +604,7 @@ describe('Parser.parse', () => {
       const names = ['real'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -624,7 +626,7 @@ describe('Parser.parse', () => {
       const names = ['real'];
 
       const result = parse(`echo ${word}\n`);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);

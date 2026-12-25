@@ -13,9 +13,9 @@ describe('Parser.parse', () => {
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(findAll(parsed.ast, 'simpleCommand')[0].arguments.map((word) => word.raw)).toEqual(
-        expected,
-      );
+      expect(
+        findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments.map((word) => word.raw),
+      ).toEqual(expected);
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
     });
 
@@ -26,9 +26,9 @@ describe('Parser.parse', () => {
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(findAll(parsed.ast, 'simpleCommand')[0].arguments.map((word) => word.raw)).toEqual(
-        expected,
-      );
+      expect(
+        findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments.map((word) => word.raw),
+      ).toEqual(expected);
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
     });
 
@@ -39,9 +39,9 @@ describe('Parser.parse', () => {
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(findAll(parsed.ast, 'simpleCommand')[0].arguments.map((word) => word.raw)).toEqual(
-        expected,
-      );
+      expect(
+        findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments.map((word) => word.raw),
+      ).toEqual(expected);
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
     });
 
@@ -51,7 +51,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(
-        findAll(parsed.ast, 'simpleCommand').map((command) => command.commandName?.value),
+        findAll(parsed.ast, 'simpleCommand').map((command) => command.syntax.commandName?.value),
       ).toEqual(['print', 'print']);
     });
 

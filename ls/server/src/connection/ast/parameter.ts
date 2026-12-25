@@ -129,11 +129,14 @@ function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {
 
   const previous = preceding.first;
 
-  if (!previous.commandName || literalWord(previous.commandName.word) !== 'z.arg.named') {
+  if (
+    !previous.syntax.commandName ||
+    literalWord(previous.syntax.commandName.word) !== 'z.arg.named'
+  ) {
     return null;
   }
 
-  return previous.arguments[0] ? literalWord(previous.arguments[0]) : null;
+  return previous.syntax.arguments[0] ? literalWord(previous.syntax.arguments[0]) : null;
 }
 
 function aliasArgument(target: FunctionTarget, cursor: Cursor, name: string): FuncArg | null {
@@ -171,7 +174,7 @@ function aliasArgument(target: FunctionTarget, cursor: Cursor, name: string): Fu
 
       const declaration = node.semantic.role === 'declaration' ? node.semantic.declaration : null;
       const assignments =
-        declaration?.assignments ?? (node.commandName ? [] : node.prefixAssignments);
+        declaration?.assignments ?? (node.syntax.commandName ? [] : node.syntax.prefixAssignments);
       const result = assignments.reduce((current, assignment) => {
         if (assignment.name.value !== name || assignment.range.start.offset >= cursor.offset) {
           return current;

@@ -8,7 +8,7 @@ describe('Parser.parse', () => {
         parse('command -p typeset foo=bar\n').ast.body.items[0],
       );
 
-      expect(command.precommandModifiers).toMatchObject([
+      expect(command.syntax.precommandModifiers).toMatchObject([
         {
           type: 'command',
           options: [
@@ -19,15 +19,15 @@ describe('Parser.parse', () => {
           ],
         },
       ]);
-      expect(command.commandName?.value).toBe('typeset');
-      expect(command.arguments.map((argument) => argument.raw)).toEqual(['foo=bar']);
+      expect(command.syntax.commandName?.value).toBe('typeset');
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['foo=bar']);
       expect(command.semantic).toEqual({ role: 'normal' });
     });
 
     test('execの-aは値を持つoptionとして読む', () => {
       const command = simpleCommandFromItem(parse('exec -cl -a shell zsh\n').ast.body.items[0]);
 
-      expect(command.precommandModifiers).toMatchObject([
+      expect(command.syntax.precommandModifiers).toMatchObject([
         {
           type: 'exec',
           options: [
@@ -44,15 +44,17 @@ describe('Parser.parse', () => {
           ],
         },
       ]);
-      expect(command.commandName?.value).toBe('zsh');
+      expect(command.syntax.commandName?.value).toBe('zsh');
     });
 
     test('nocorrectは他のprecommand modifierの後ではcommandNameとして読む', () => {
       const command = simpleCommandFromItem(parse('command nocorrect echo ok\n').ast.body.items[0]);
 
-      expect(command.precommandModifiers.map((modifier) => modifier.type)).toEqual(['command']);
-      expect(command.commandName?.value).toBe('nocorrect');
-      expect(command.arguments.map((argument) => argument.raw)).toEqual(['echo', 'ok']);
+      expect(command.syntax.precommandModifiers.map((modifier) => modifier.type)).toEqual([
+        'command',
+      ]);
+      expect(command.syntax.commandName?.value).toBe('nocorrect');
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['echo', 'ok']);
     });
   });
 
@@ -61,7 +63,9 @@ describe('Parser.parse', () => {
       const result = parse('exec -a $(print custom) echo ok');
 
       expect(result.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).precommandModifiers).toMatchObject([
+      expect(
+        simpleCommandFromItem(result.ast.body.items[0]).syntax.precommandModifiers,
+      ).toMatchObject([
         {
           type: 'exec',
           options: [

@@ -79,7 +79,7 @@ describe('hydrateAst', () => {
         throw new Error('sourceコマンドが必要です');
       }
 
-      expect(sourceCommand.semantic.source.target).toBe(sourceCommand.arguments[0]);
+      expect(sourceCommand.semantic.source.target).toBe(sourceCommand.syntax.arguments[0]);
       expect(hydrated.body.items[0]).toBe(ast.body.items[0]);
       expect(hydrated.body.items[2]).toBe(ast.body.items[2]);
     });

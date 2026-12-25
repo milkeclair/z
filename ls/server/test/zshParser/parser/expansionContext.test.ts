@@ -7,7 +7,7 @@ describe('Parser.parse', () => {
       const result = parse('echo $(( ((1)+2) ))');
 
       expect(result.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).arguments[0]).toMatchObject({
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0]).toMatchObject({
         raw: '$(( ((1)+2) ))',
         parts: [{ kind: 'arithmeticExpansion', raw: '$(( ((1)+2) ))' }],
       });
@@ -38,7 +38,11 @@ describe('Parser.parse', () => {
           first: {
             kind: 'subshellCommand',
             body: {
-              items: [{ sublist: { first: { first: { arguments: [{ raw: '$(print x)' }] } } } }],
+              items: [
+                {
+                  sublist: { first: { first: { syntax: { arguments: [{ raw: '$(print x)' }] } } } },
+                },
+              ],
             },
           },
         },
@@ -50,7 +54,7 @@ describe('Parser.parse', () => {
       const result = parse(`echo ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).arguments[0]).toMatchObject({
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0]).toMatchObject({
         raw,
         parts: [{ kind: 'commandSubstitution', raw, body: { items: expect.any(Array) } }],
       });
@@ -64,8 +68,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
-      expect(command.arguments).toHaveLength(1);
-      const argument = command.arguments[0];
+      expect(command.syntax.arguments).toHaveLength(1);
+      const argument = command.syntax.arguments[0];
 
       expect(argument.raw).toBe(source.slice(5));
       const raw = argument.raw.startsWith('"') ? argument.raw.slice(1, -1) : argument.raw;
@@ -83,8 +87,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
-      expect(command.arguments).toHaveLength(1);
-      const argument = command.arguments[0];
+      expect(command.syntax.arguments).toHaveLength(1);
+      const argument = command.syntax.arguments[0];
 
       expect(argument.raw).toBe(source.slice(5));
       const raw = argument.raw.startsWith('"') ? argument.raw.slice(1, -1) : argument.raw;
@@ -102,8 +106,8 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
-      expect(command.arguments).toHaveLength(1);
-      const argument = command.arguments[0];
+      expect(command.syntax.arguments).toHaveLength(1);
+      const argument = command.syntax.arguments[0];
 
       expect(argument.raw).toBe(source.slice(5));
       const raw = argument.raw.startsWith('"') ? argument.raw.slice(1, -1) : argument.raw;

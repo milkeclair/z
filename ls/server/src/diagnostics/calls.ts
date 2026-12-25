@@ -60,7 +60,7 @@ function argumentDiagnostics(
 ): readonly Diagnostics[] {
   const parameters = documentationOf(definition)?.parameters ?? [];
 
-  if (!parameters.length || command.arguments.some((word) => uncertainWord(word, context))) {
+  if (!parameters.length || command.syntax.arguments.some((word) => uncertainWord(word, context))) {
     return [];
   }
 
@@ -69,7 +69,7 @@ function argumentDiagnostics(
       .filter((parameter) => parameter.kind === 'namedParameterDoc')
       .map((parameter) => parameter.name),
   );
-  const supplied = command.arguments.reduce(
+  const supplied = command.syntax.arguments.reduce(
     (current, word) => {
       const key = namedKey(word);
 
@@ -80,7 +80,7 @@ function argumentDiagnostics(
     { present: makeSet<string>(), positional: 0 },
   );
   const { present, positional } = supplied;
-  const range = protocolRange(mapRange(command.commandName?.range ?? command.range));
+  const range = protocolRange(mapRange(command.syntax.commandName?.range ?? command.range));
   const missing = parameters.filter(
     (parameter) =>
       parameter.kind === 'positionalParameterDoc' &&
@@ -201,7 +201,7 @@ export function analyzeCalls(
     targets: makeMap<SimpleCommandNode, FunctionDefinitionNode>(),
   };
   const result = commands.reduce((previous, command) => {
-    const word = command.commandName?.word;
+    const word = command.syntax.commandName?.word;
     const name = word && literalWord(word);
 
     if (
@@ -213,7 +213,7 @@ export function analyzeCalls(
       return previous;
     }
 
-    const inspect = command.precommandModifiers.some(
+    const inspect = command.syntax.precommandModifiers.some(
       (modifier) =>
         modifier.type === 'command' &&
         modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),

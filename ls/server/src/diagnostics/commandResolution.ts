@@ -71,17 +71,21 @@ export function isKnownShellCommand(
     return null;
   }
 
-  const builtin = command.precommandModifiers.some((modifier) => modifier.type === 'builtin');
+  const builtin = command.syntax.precommandModifiers.some(
+    (modifier) => modifier.type === 'builtin',
+  );
   const knownBuiltin = environment.builtins.has(name) || context.builtins.has(name);
 
   if (builtin) {
     return knownBuiltin;
   }
 
-  const commandOnly = command.precommandModifiers.some((modifier) => modifier.type === 'command');
+  const commandOnly = command.syntax.precommandModifiers.some(
+    (modifier) => modifier.type === 'command',
+  );
 
   if (
-    command.precommandModifiers.some(
+    command.syntax.precommandModifiers.some(
       (modifier) =>
         modifier.type === 'command' && modifier.options.some((option) => option.name.includes('p')),
     )

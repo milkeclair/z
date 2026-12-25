@@ -369,7 +369,7 @@ describe('zCompletion', () => {
         const outer = createZshFileHydration({ sourceFile: 'x', file: 'x', content: edited });
 
         expect(outer.lexerDiagnostics).toEqual([]);
-        const word = findAll(outer.ast, 'simpleCommand')[0].arguments[0];
+        const word = findAll(outer.ast, 'simpleCommand')[0].syntax.arguments[0];
         const decoded = decodeLiteral(word);
 
         if (!decoded) {
@@ -383,11 +383,11 @@ describe('zCompletion', () => {
         });
         const command = findAll(inner.ast, 'simpleCommand')[0];
 
-        if (!command.commandName) {
+        if (!command.syntax.commandName) {
           throw new Error('command expected');
         }
 
-        expect(literalWord(command.commandName.word)).toBe('hello world');
+        expect(literalWord(command.syntax.commandName.word)).toBe('hello world');
       }
     });
 
@@ -488,7 +488,7 @@ describe('zCompletion', () => {
           const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content: previous });
 
           expect(file.lexerDiagnostics).toEqual([]);
-          const argument = findAll(file.ast, 'simpleCommand')[0].arguments[0];
+          const argument = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
           const decoded = decodeLiteral(argument);
 
           if (!decoded) {
@@ -498,7 +498,7 @@ describe('zCompletion', () => {
           return literalValue(decoded, 5).text;
         }, initial);
         const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content: text });
-        const word = findAll(file.ast, 'simpleCommand')[0].commandName?.word;
+        const word = findAll(file.ast, 'simpleCommand')[0].syntax.commandName?.word;
 
         if (!word) {
           throw new Error('command expected');

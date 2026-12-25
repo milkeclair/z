@@ -57,11 +57,11 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
       );
     case 'simpleCommand':
       return many(
-        fromArray(node.precommandModifiers),
-        fromArray(node.prefixAssignments),
-        one(node.commandName),
-        fromArray(node.arguments),
-        fromArray(node.redirects),
+        fromArray(node.syntax.precommandModifiers),
+        fromArray(node.syntax.prefixAssignments),
+        one(node.syntax.commandName),
+        fromArray(node.syntax.arguments),
+        fromArray(node.syntax.redirects),
       );
     case 'functionDefinition':
       return many(

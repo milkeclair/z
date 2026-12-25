@@ -39,8 +39,10 @@ describe('Parser.parse', () => {
                   first: {
                     first: {
                       kind: 'simpleCommand',
-                      commandName: {
-                        value: 'echo',
+                      syntax: {
+                        commandName: {
+                          value: 'echo',
+                        },
                       },
                     },
                   },
@@ -83,8 +85,10 @@ describe('Parser.parse', () => {
         kind: 'functionDefinition',
         body: {
           kind: 'simpleCommand',
-          commandName: {
-            value: 'echo',
+          syntax: {
+            commandName: {
+              value: 'echo',
+            },
           },
         },
       });
@@ -106,17 +110,19 @@ describe('Parser.parse', () => {
                   first: {
                     first: {
                       kind: 'simpleCommand',
-                      prefixAssignments: [
-                        {
-                          name: { value: 'values' },
-                          value: {
+                      syntax: {
+                        prefixAssignments: [
+                          {
+                            name: { value: 'values' },
                             value: {
-                              raw: '()',
+                              value: {
+                                raw: '()',
+                              },
                             },
                           },
-                        },
-                      ],
-                      commandName: null,
+                        ],
+                        commandName: null,
+                      },
                     },
                   },
                 },

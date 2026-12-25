@@ -128,7 +128,7 @@ export function astContractViolations(
     const semantic =
       node.kind === 'simpleCommand' &&
       node.semantic.role === 'source' &&
-      node.semantic.source.target !== (node.arguments[0] ?? null)
+      node.semantic.source.target !== (node.syntax.arguments[0] ?? null)
         ? ['sourceIdentity']
         : [];
 

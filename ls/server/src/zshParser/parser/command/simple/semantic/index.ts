@@ -1,17 +1,14 @@
-import type { SimpleCommandSemantic } from '../../../../ast';
-import type { SimpleCommandSemanticInput } from '../types';
+import type { SimpleCommandSemantic, SimpleCommandSyntax } from '../../../../ast';
 import { createDeclarationSemantic } from './declaration';
 import { createSourceSemantic } from './source';
 
-export function createSimpleCommandSemantic(
-  parts: SimpleCommandSemanticInput,
-): SimpleCommandSemantic {
-  const source = createSourceSemantic(parts);
+export function createSimpleCommandSemantic(syntax: SimpleCommandSyntax): SimpleCommandSemantic {
+  const source = createSourceSemantic(syntax);
 
   if (source) {
     return source;
   } else {
-    const declaration = createDeclarationSemantic(parts);
+    const declaration = createDeclarationSemantic(syntax);
 
     if (declaration) {
       return declaration;

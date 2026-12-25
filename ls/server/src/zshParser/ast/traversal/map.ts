@@ -170,15 +170,21 @@ function rebuildSimpleCommand(node: SimpleCommandNode, mapped: NodeMap): AstNode
   return {
     ...node,
     semantic: rebuildSemantic(node.semantic, mapped),
-    precommandModifiers: node.precommandModifiers.map((modifier) =>
-      getMappedNode(mapped, modifier, 'precommandModifier'),
-    ),
-    prefixAssignments: node.prefixAssignments.map((assignment) =>
-      getMappedNode(mapped, assignment, 'assign'),
-    ),
-    commandName: node.commandName ? getMappedNode(mapped, node.commandName, 'commandName') : null,
-    arguments: node.arguments.map((word) => getMappedNode(mapped, word, 'word')),
-    redirects: node.redirects.map((redirect) => getMappedNode(mapped, redirect, 'redirect')),
+    syntax: {
+      precommandModifiers: node.syntax.precommandModifiers.map((modifier) =>
+        getMappedNode(mapped, modifier, 'precommandModifier'),
+      ),
+      prefixAssignments: node.syntax.prefixAssignments.map((assignment) =>
+        getMappedNode(mapped, assignment, 'assign'),
+      ),
+      commandName: node.syntax.commandName
+        ? getMappedNode(mapped, node.syntax.commandName, 'commandName')
+        : null,
+      arguments: node.syntax.arguments.map((word) => getMappedNode(mapped, word, 'word')),
+      redirects: node.syntax.redirects.map((redirect) =>
+        getMappedNode(mapped, redirect, 'redirect'),
+      ),
+    },
   };
 }
 

@@ -5,52 +5,58 @@ import { createAssignNodeFromWord } from './assign';
 import { precommandModifierType, readPrecommandModifierNode } from './modifier';
 import type { SimpleCommandAccumulator } from './types';
 
-export function readSimpleCommandWord(
-  parts: SimpleCommandAccumulator,
+export function readCommandWord(
+  accumulator: SimpleCommandAccumulator,
   token: Token,
 ): SimpleCommandAccumulator {
-  const modifierType = parts.commandName ? null : precommandModifierType(token.value);
-  const word = readWordNode(parts.state);
+  const modifierType = accumulator.syntax.commandName ? null : precommandModifierType(token.value);
+  const word = readWordNode(accumulator.state);
   const assignment = createAssignNodeFromWord(word.node);
 
-  if (modifierType && canReadPrecommandModifier(parts, modifierType)) {
-    const modifier = readPrecommandModifierNode(parts.state, modifierType);
+  if (modifierType && canReadPrecommandModifier(accumulator, modifierType)) {
+    const modifier = readPrecommandModifierNode(accumulator.state, modifierType);
 
     return {
-      ...parts,
+      ...accumulator,
       state: modifier.state,
       syntaxEndIndex: modifier.state.index,
-      precommandModifiers: [...parts.precommandModifiers, modifier.node],
+      syntax: {
+        ...accumulator.syntax,
+        precommandModifiers: [...accumulator.syntax.precommandModifiers, modifier.node],
+      },
     };
-  } else if (!parts.commandName && assignment) {
+  } else if (!accumulator.syntax.commandName && assignment) {
     return {
-      ...parts,
+      ...accumulator,
       state: word.state,
       syntaxEndIndex: word.state.index,
-      prefixAssignments: [...parts.prefixAssignments, assignment],
+      syntax: {
+        ...accumulator.syntax,
+        prefixAssignments: [...accumulator.syntax.prefixAssignments, assignment],
+      },
     };
-  } else if (!parts.commandName) {
+  } else if (!accumulator.syntax.commandName) {
     return {
-      ...parts,
+      ...accumulator,
       state: word.state,
       syntaxEndIndex: word.state.index,
-      commandName: createCommandNameNode(word.node),
+      syntax: { ...accumulator.syntax, commandName: createCommandNameNode(word.node) },
     };
   } else {
     return {
-      ...parts,
+      ...accumulator,
       state: word.state,
       syntaxEndIndex: word.state.index,
-      arguments: [...parts.arguments, word.node],
+      syntax: { ...accumulator.syntax, arguments: [...accumulator.syntax.arguments, word.node] },
     };
   }
 }
 
 function canReadPrecommandModifier(
-  parts: SimpleCommandAccumulator,
+  accumulator: SimpleCommandAccumulator,
   modifierType: NonNullable<ReturnType<typeof precommandModifierType>>,
 ): boolean {
-  return modifierType !== 'nocorrect' || parts.precommandModifiers.length === 0;
+  return modifierType !== 'nocorrect' || accumulator.syntax.precommandModifiers.length === 0;
 }
 
 function createCommandNameNode(word: WordNode): CommandNameNode {

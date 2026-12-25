@@ -30,6 +30,7 @@ export type {
   PrecommandModifierType,
   SimpleCommandNode,
   SimpleCommandSemantic,
+  SimpleCommandSyntax,
   SourceInfo,
 } from './command/simple';
 export type { SubshellCommandNode } from './command/subshell';

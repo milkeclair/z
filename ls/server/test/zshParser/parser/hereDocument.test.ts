@@ -87,21 +87,23 @@ describe('Parser.parse', () => {
 
         if (nested) {
           expect(
-            commandNode.arguments[0].parts.find((part) => part.kind === 'commandSubstitution'),
+            commandNode.syntax.arguments[0].parts.find(
+              (part) => part.kind === 'commandSubstitution',
+            ),
           ).toMatchObject({
             kind: 'commandSubstitution',
             body: {
               items: [
                 {
                   sublist: {
-                    first: { first: { redirects: [{ hereDocument: { raw } }] } },
+                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
                   },
                 },
               ],
             },
           });
         } else {
-          expect(commandNode.redirects[0].hereDocument?.raw).toBe(raw);
+          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
         }
       }
     });
@@ -125,21 +127,23 @@ describe('Parser.parse', () => {
 
         if (nested) {
           expect(
-            commandNode.arguments[0].parts.find((part) => part.kind === 'commandSubstitution'),
+            commandNode.syntax.arguments[0].parts.find(
+              (part) => part.kind === 'commandSubstitution',
+            ),
           ).toMatchObject({
             kind: 'commandSubstitution',
             body: {
               items: [
                 {
                   sublist: {
-                    first: { first: { redirects: [{ hereDocument: { raw } }] } },
+                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
                   },
                 },
               ],
             },
           });
         } else {
-          expect(commandNode.redirects[0].hereDocument?.raw).toBe(raw);
+          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
         }
       }
     });
@@ -163,21 +167,23 @@ describe('Parser.parse', () => {
 
         if (nested) {
           expect(
-            commandNode.arguments[0].parts.find((part) => part.kind === 'commandSubstitution'),
+            commandNode.syntax.arguments[0].parts.find(
+              (part) => part.kind === 'commandSubstitution',
+            ),
           ).toMatchObject({
             kind: 'commandSubstitution',
             body: {
               items: [
                 {
                   sublist: {
-                    first: { first: { redirects: [{ hereDocument: { raw } }] } },
+                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
                   },
                 },
               ],
             },
           });
         } else {
-          expect(commandNode.redirects[0].hereDocument?.raw).toBe(raw);
+          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
         }
       }
     });
@@ -201,21 +207,23 @@ describe('Parser.parse', () => {
 
         if (nested) {
           expect(
-            commandNode.arguments[0].parts.find((part) => part.kind === 'commandSubstitution'),
+            commandNode.syntax.arguments[0].parts.find(
+              (part) => part.kind === 'commandSubstitution',
+            ),
           ).toMatchObject({
             kind: 'commandSubstitution',
             body: {
               items: [
                 {
                   sublist: {
-                    first: { first: { redirects: [{ hereDocument: { raw } }] } },
+                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
                   },
                 },
               ],
             },
           });
         } else {
-          expect(commandNode.redirects[0].hereDocument?.raw).toBe(raw);
+          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
         }
       }
     });
@@ -642,7 +650,7 @@ describe('Parser.parse', () => {
       expect(lexed.diagnostics).toEqual([]);
       expect(parsed.ast.body.items).toHaveLength(2);
       expect(
-        simpleCommandFromItem(parsed.ast.body.items[0]).redirects[0].hereDocument,
+        simpleCommandFromItem(parsed.ast.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({
         delimiter: 'EOF',
         raw: '\tbody\n',
@@ -685,15 +693,17 @@ describe('Parser.parse', () => {
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
       const outer = simpleCommandFromItem(parsed.ast.body.items[0]);
 
-      expect(outer.redirects[0].hereDocument?.raw).toBe('outer\n');
-      expect(outer.arguments[0].parts).toMatchObject([
+      expect(outer.syntax.redirects[0].hereDocument?.raw).toBe('outer\n');
+      expect(outer.syntax.arguments[0].parts).toMatchObject([
         {
           kind: 'commandSubstitution',
           body: {
             items: [
               {
                 sublist: {
-                  first: { first: { redirects: [{ hereDocument: { raw: 'inner\n' } }] } },
+                  first: {
+                    first: { syntax: { redirects: [{ hereDocument: { raw: 'inner\n' } }] } },
+                  },
                 },
               },
             ],
@@ -707,12 +717,12 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(parsed.ast.body.items[0]).arguments[0].raw).toBe(
+      expect(simpleCommandFromItem(parsed.ast.body.items[0]).syntax.arguments[0].raw).toBe(
         '$(printf x\n)',
       );
-      expect(simpleCommandFromItem(parsed.ast.body.items[0]).redirects[0].hereDocument?.raw).toBe(
-        'body\n',
-      );
+      expect(
+        simpleCommandFromItem(parsed.ast.body.items[0]).syntax.redirects[0].hereDocument?.raw,
+      ).toBe('body\n');
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
     });
 
@@ -723,7 +733,7 @@ describe('Parser.parse', () => {
       expect(parsed.diagnostics).toEqual([]);
       expect(parsed.ast.comments.map((node) => node.text)).toEqual(['# trailing']);
       expect(
-        simpleCommandFromItem(parsed.ast.body.items[1]).arguments.map((word) => word.raw),
+        simpleCommandFromItem(parsed.ast.body.items[1]).syntax.arguments.map((word) => word.raw),
       ).toEqual(['ok']);
     });
 
@@ -815,7 +825,7 @@ describe('Parser.parse', () => {
       const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(argument.raw).toBe('"$(cat <<EOF\n) literal\nEOF\n)"');
       expect(argument.parts.find((part) => part.kind === 'commandSubstitution')).toMatchObject({
@@ -823,7 +833,9 @@ describe('Parser.parse', () => {
           items: [
             {
               sublist: {
-                first: { first: { redirects: [{ hereDocument: { raw: ') literal\n' } }] } },
+                first: {
+                  first: { syntax: { redirects: [{ hereDocument: { raw: ') literal\n' } }] } },
+                },
               },
             },
           ],
@@ -848,7 +860,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);
       expect(result.ast.comments).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).redirects[0]).toMatchObject({
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects[0]).toMatchObject({
         operator: '<<',
         hereDocument: {
           kind: 'hereDocument',
@@ -863,7 +875,7 @@ describe('Parser.parse', () => {
 
     test('同じ行の複数here-documentを出現順に対応させる', () => {
       const result = parse('cat <<A <<-B\none\nA\n\ttwo\n\tB\n');
-      const redirects = simpleCommandFromItem(result.ast.body.items[0]).redirects;
+      const redirects = simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects;
 
       expect(result.diagnostics).toEqual([]);
       expect(redirects.map((node) => node.hereDocument?.raw)).toEqual(['one\n', '\ttwo\n']);
@@ -877,7 +889,7 @@ describe('Parser.parse', () => {
       const result = parse('cat <<EOF\nbody\n');
 
       expect(
-        simpleCommandFromItem(result.ast.body.items[0]).redirects[0].hereDocument,
+        simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({ raw: 'body\n', close: null });
     });
   });

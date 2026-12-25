@@ -13,7 +13,7 @@ const BUILTINS: ReadonlyMap<string, readonly string[]> = new Map([
 
 export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
   if (
-    command.precommandModifiers.some(
+    command.syntax.precommandModifiers.some(
       (modifier) =>
         modifier.type === 'command' &&
         modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),
@@ -22,7 +22,7 @@ export function moduleBuiltins(command: SimpleCommandNode): readonly string[] {
     return [];
   }
 
-  const values = command.arguments.map((word) => literalWord(word));
+  const values = command.syntax.arguments.map((word) => literalWord(word));
 
   if (!values.every((value): value is string => value !== null)) {
     return [];

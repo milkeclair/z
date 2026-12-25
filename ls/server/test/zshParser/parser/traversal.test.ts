@@ -116,9 +116,9 @@ describe('walk', () => {
         throw new Error('source command required');
       }
 
-      expect(command.arguments[0]).toBe(command.semantic.source.target);
-      expect(command.arguments[0]).not.toBe(before.arguments[0]);
-      expect('testFlag' in before.arguments[0]).toBe(false);
+      expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
+      expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
+      expect('testFlag' in before.syntax.arguments[0]).toBe(false);
       expect(mapAst(original, (node) => node)).toBe(original);
     });
 

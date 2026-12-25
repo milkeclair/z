@@ -84,7 +84,7 @@ describe('Parser.parse', () => {
       }
 
       expect(command.arithmetic?.raw).toBe('((i=(1+(2)); i<4; i++))');
-      expect(findAll(command.body, 'simpleCommand')[0].commandName?.value).toBe('print');
+      expect(findAll(command.body, 'simpleCommand')[0].syntax.commandName?.value).toBe('print');
     });
 
     test('forの変数不足を診断する', () => {
@@ -195,7 +195,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -211,7 +213,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -227,7 +231,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -243,7 +249,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -259,7 +267,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -275,7 +285,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -291,7 +303,9 @@ describe('Parser.parse', () => {
         body: { kind: 'list', items: expect.any(Array) },
       });
       expect(
-        findAll(result.ast, 'simpleCommand').some((node) => node.commandName?.value === 'print'),
+        findAll(result.ast, 'simpleCommand').some(
+          (node) => node.syntax.commandName?.value === 'print',
+        ),
       ).toBe(true);
     });
 
@@ -438,8 +452,10 @@ describe('Parser.parse', () => {
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
-        commandName: { value: 'echo' },
-        arguments: [{ raw: 'after' }],
+        syntax: {
+          commandName: { value: 'echo' },
+          arguments: [{ raw: 'after' }],
+        },
       });
     });
 
@@ -460,8 +476,10 @@ describe('Parser.parse', () => {
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
-        commandName: { value: 'echo' },
-        arguments: [{ raw: 'after' }],
+        syntax: {
+          commandName: { value: 'echo' },
+          arguments: [{ raw: 'after' }],
+        },
       });
     });
 
@@ -482,8 +500,10 @@ describe('Parser.parse', () => {
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
-        commandName: { value: 'echo' },
-        arguments: [{ raw: 'after' }],
+        syntax: {
+          commandName: { value: 'echo' },
+          arguments: [{ raw: 'after' }],
+        },
       });
     });
 
@@ -504,8 +524,10 @@ describe('Parser.parse', () => {
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
-        commandName: { value: 'echo' },
-        arguments: [{ raw: 'after' }],
+        syntax: {
+          commandName: { value: 'echo' },
+          arguments: [{ raw: 'after' }],
+        },
       });
     });
 

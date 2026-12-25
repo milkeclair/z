@@ -103,7 +103,7 @@ describe('Parser.parse', () => {
       const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(argument).toMatchObject({
         raw,
@@ -116,7 +116,9 @@ describe('Parser.parse', () => {
               items: [
                 {
                   sublist: {
-                    first: { first: { kind: 'simpleCommand', commandName: { value: 'print' } } },
+                    first: {
+                      first: { kind: 'simpleCommand', syntax: { commandName: { value: 'print' } } },
+                    },
                   },
                 },
               ],
@@ -133,7 +135,7 @@ describe('Parser.parse', () => {
       const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(argument).toMatchObject({
         raw,
@@ -146,7 +148,9 @@ describe('Parser.parse', () => {
               items: [
                 {
                   sublist: {
-                    first: { first: { kind: 'simpleCommand', commandName: { value: 'print' } } },
+                    first: {
+                      first: { kind: 'simpleCommand', syntax: { commandName: { value: 'print' } } },
+                    },
                   },
                 },
               ],
@@ -163,7 +167,7 @@ describe('Parser.parse', () => {
       const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
+      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
 
       expect(argument).toMatchObject({
         raw,
@@ -176,7 +180,9 @@ describe('Parser.parse', () => {
               items: [
                 {
                   sublist: {
-                    first: { first: { kind: 'simpleCommand', commandName: { value: 'print' } } },
+                    first: {
+                      first: { kind: 'simpleCommand', syntax: { commandName: { value: 'print' } } },
+                    },
                   },
                 },
               ],

@@ -14,7 +14,7 @@ describe('Parser.parse', () => {
       expect(
         sublist.first.rest.map((continuation) =>
           continuation.command.kind === 'simpleCommand'
-            ? continuation.command.commandName?.value
+            ? continuation.command.syntax.commandName?.value
             : continuation.command.kind,
         ),
       ).toEqual(['bar', 'baz']);
@@ -30,7 +30,7 @@ describe('Parser.parse', () => {
       expect(
         sublist.rest.map((continuation) =>
           continuation.pipeline.first.kind === 'simpleCommand'
-            ? continuation.pipeline.first.commandName?.value
+            ? continuation.pipeline.first.syntax.commandName?.value
             : continuation.pipeline.first.kind,
         ),
       ).toEqual(['bar', 'baz']);
@@ -48,7 +48,7 @@ describe('Parser.parse', () => {
       expect(
         sublist.rest.map((continuation) =>
           continuation.pipeline.first.kind === 'simpleCommand'
-            ? continuation.pipeline.first.commandName?.value
+            ? continuation.pipeline.first.syntax.commandName?.value
             : continuation.pipeline.first.kind,
         ),
       ).toEqual(['bar', 'baz']);
@@ -66,7 +66,7 @@ describe('Parser.parse', () => {
       expect(
         sublist.first.rest.map((continuation) =>
           continuation.command.kind === 'simpleCommand'
-            ? continuation.command.commandName?.value
+            ? continuation.command.syntax.commandName?.value
             : continuation.command.kind,
         ),
       ).toEqual(['bar', 'baz']);
@@ -84,7 +84,7 @@ describe('Parser.parse', () => {
       ]);
       expect(
         sublist.first.first.kind === 'simpleCommand'
-          ? sublist.first.first.commandName?.value
+          ? sublist.first.first.syntax.commandName?.value
           : null,
       ).toBe('foo');
     });
@@ -100,13 +100,13 @@ describe('Parser.parse', () => {
       expect(sublist.first.modifier?.type).toBe('bang');
       expect(
         sublist.first.first.kind === 'simpleCommand'
-          ? sublist.first.first.commandName?.value
+          ? sublist.first.first.syntax.commandName?.value
           : null,
       ).toBe('echo');
       expect(
         sublist.first.rest.map((continuation) =>
           continuation.command.kind === 'simpleCommand'
-            ? continuation.command.commandName?.value
+            ? continuation.command.syntax.commandName?.value
             : continuation.command.kind,
         ),
       ).toEqual(['cat']);

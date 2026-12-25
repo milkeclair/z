@@ -136,11 +136,11 @@ export function ownerFunction(snapshot: FunctionSnapshot, cursor: Cursor): Funct
 export function calledFunction(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarget | null {
   const command = callAt(cursor);
 
-  if (!command?.commandName || !functionCommand(command)) {
+  if (!command?.syntax.commandName || !functionCommand(command)) {
     return null;
   }
 
-  const name = literalWord(command.commandName.word);
+  const name = literalWord(command.syntax.commandName.word);
 
   return name ? resolveFunction(snapshot, name, cursor) : null;
 }
@@ -159,7 +159,7 @@ export function targetAtName(
   }
 
   const command = callAt(cursor);
-  const word = command?.commandName?.word;
+  const word = command?.syntax.commandName?.word;
 
   if (!word || !inside(word.range, cursor.offset)) {
     return null;
@@ -171,7 +171,7 @@ export function targetAtName(
 }
 
 export function argumentAt(cursor: Cursor): WordNode | null {
-  return callAt(cursor)?.arguments.find((word) => inside(word.range, cursor.offset)) ?? null;
+  return callAt(cursor)?.syntax.arguments.find((word) => inside(word.range, cursor.offset)) ?? null;
 }
 
 export function activeArgument(
@@ -183,7 +183,10 @@ export function activeArgument(
 } | null {
   const command = callAt(cursor);
 
-  if (!command?.commandName || cursor.offset <= command.commandName.range.end.offset) {
+  if (
+    !command?.syntax.commandName ||
+    cursor.offset <= command.syntax.commandName.range.end.offset
+  ) {
     return null;
   }
 
@@ -199,7 +202,7 @@ export function activeArgument(
   }
 
   const supplied = takeWhile(
-    Iterator.from(command.arguments),
+    Iterator.from(command.syntax.arguments),
     (word) => word !== current && word.range.start.offset < cursor.offset,
   ).reduce(
     (previous, word) => {

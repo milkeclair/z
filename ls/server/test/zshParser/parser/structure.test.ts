@@ -30,8 +30,12 @@ describe('Parser.parse', () => {
         'newline',
         'newline',
       ]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).commandName?.value).toBe('source');
-      expect(simpleCommandFromItem(result.ast.body.items[1]).commandName?.value).toBe('local');
+      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.commandName?.value).toBe(
+        'source',
+      );
+      expect(simpleCommandFromItem(result.ast.body.items[1]).syntax.commandName?.value).toBe(
+        'local',
+      );
     });
 
     test('groupとsubshellはcommandとして読む', () => {
@@ -124,8 +128,10 @@ describe('Parser.parse', () => {
                     first: {
                       first: {
                         kind: 'simpleCommand',
-                        commandName: {
-                          value: 'echo',
+                        syntax: {
+                          commandName: {
+                            value: 'echo',
+                          },
                         },
                       },
                     },

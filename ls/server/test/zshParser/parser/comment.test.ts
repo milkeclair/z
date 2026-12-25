@@ -9,14 +9,14 @@ describe('Parser.parse', () => {
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
       expect(result.ast.comments.map((comment) => comment.text)).toEqual(['# doc', '# inline']);
-      expect(command.commandName?.value).toBe('echo');
-      expect(command.arguments.map((argument) => argument.raw)).toEqual(['foo']);
+      expect(command.syntax.commandName?.value).toBe('echo');
+      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['foo']);
       expect(tokensInRange(result.tokens, command.range).map((token) => token.value)).toEqual([
         'echo',
         ' ',
         'foo',
       ]);
-      expect(command.range.end).toEqual(command.arguments[0]?.range.end);
+      expect(command.range.end).toEqual(command.syntax.arguments[0]?.range.end);
     });
 
     test('parameter expansion内の#はfileのcommentにしない', () => {

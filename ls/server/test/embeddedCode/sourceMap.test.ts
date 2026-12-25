@@ -30,14 +30,14 @@ describe('createCodeSourceMap', () => {
       };
       const { file, source } = numberRange(0, 4).reduce<Layer>((previous) => {
         const call = findAll(previous.file.ast, 'simpleCommand').find(
-          (command) => command.commandName?.word.raw === 'run',
+          (command) => command.syntax.commandName?.word.raw === 'run',
         );
 
         if (!call) {
           throw new Error('run expected');
         }
 
-        const word = call.arguments[0];
+        const word = call.syntax.arguments[0];
         const decoded = decodeLiteral(word);
 
         if (!decoded) {
@@ -84,7 +84,7 @@ describe('codeRanges', () => {
     test('引用の接続部分を色分けの範囲へ含めず、上限で断片数を抑える', () => {
       const content = "run code='gr'e'et'";
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.ast, 'simpleCommand')[0].arguments[0];
+      const word = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
       const decoded = decodeLiteral(word);
 
       if (!decoded) {
@@ -115,7 +115,7 @@ describe('codeOffset', () => {
       for (const raw of ["code=''", "code='"]) {
         const content = `run ${raw}`;
         const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-        const word = findAll(file.ast, 'simpleCommand')[0].arguments[0];
+        const word = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
         const decoded = decodeLiteral(word, true);
 
         if (!decoded) {
@@ -136,7 +136,7 @@ describe('codeOffset', () => {
 
       const content = "run code=$'\\x67reet'";
       const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const word = findAll(file.ast, 'simpleCommand')[0].arguments[0];
+      const word = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
       const decoded = decodeLiteral(word);
 
       if (!decoded) {

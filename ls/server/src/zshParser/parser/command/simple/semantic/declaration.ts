@@ -5,6 +5,7 @@ import type {
   OptionNode,
   PrecommandModifierType,
   SimpleCommandSemantic,
+  SimpleCommandSyntax,
   VariableNameNode,
   WordNode,
 } from '../../../../ast';
@@ -12,34 +13,41 @@ import { createOptionNodeFromWord } from '../../../option';
 import { rangeWithinText } from '../../../range';
 import { createVariableNameNode, isVariableName } from '../../../word';
 import { createAssignNodeFromWord } from '../assign';
-import type { SimpleCommandSemanticInput } from '../types';
 
 const Empty = '';
 const Dash = '-';
 
 export function createDeclarationSemantic(
-  parts: SimpleCommandSemanticInput,
+  syntax: Pick<SimpleCommandSyntax, 'commandName' | 'precommandModifiers' | 'arguments'>,
 ): SimpleCommandSemantic | null {
-  const kind = declarationKind(parts.commandName?.value ?? Empty);
+  const kind = declarationKind(syntax.commandName?.value ?? Empty);
 
-  if (!kind || hasPrecommandModifier(parts, 'command')) {
+  if (!kind || hasPrecommandModifier(syntax.precommandModifiers, 'command')) {
     return null;
   } else {
+    const classified = syntax.arguments.flatMap((word) => {
+      const argument = declarationArgument(word);
+
+      return argument ? [argument] : [];
+    });
+
     return {
       role: 'declaration',
       declaration: {
         kind,
-        syntaxMode: declarationSyntaxMode(parts),
-        options: parts.arguments.flatMap(createDeclarationOption),
-        assignments: parts.arguments.flatMap(createDeclarationAssignment),
-        names: parts.arguments.flatMap(createDeclarationName),
+        syntaxMode: declarationSyntaxMode(syntax.precommandModifiers),
+        options: classified.filter((argument) => argument.kind === 'option'),
+        assignments: classified.filter((argument) => argument.kind === 'assign'),
+        names: classified.filter((argument) => argument.kind === 'variableName'),
       },
     };
   }
 }
 
-function declarationSyntaxMode(parts: SimpleCommandSemanticInput): DeclarationSyntaxMode {
-  if (hasPrecommandModifier(parts, 'builtin')) {
+function declarationSyntaxMode(
+  modifiers: SimpleCommandSyntax['precommandModifiers'],
+): DeclarationSyntaxMode {
+  if (hasPrecommandModifier(modifiers, 'builtin')) {
     return 'builtinInterface';
   } else {
     return 'reservedWord';
@@ -47,40 +55,23 @@ function declarationSyntaxMode(parts: SimpleCommandSemanticInput): DeclarationSy
 }
 
 function hasPrecommandModifier(
-  parts: SimpleCommandSemanticInput,
+  modifiers: SimpleCommandSyntax['precommandModifiers'],
   type: PrecommandModifierType,
 ): boolean {
-  return parts.precommandModifiers.some((modifier) => modifier.type === type);
+  return modifiers.some((modifier) => modifier.type === type);
 }
 
-function createDeclarationOption(word: WordNode): readonly OptionNode[] {
+/** 宣言の引数が担う意味を一度だけ判別する。未対応の書式は構文側に残す。 */
+function declarationArgument(word: WordNode): OptionNode | AssignNode | VariableNameNode | null {
   if (word.raw.startsWith(Dash) && word.raw !== Dash) {
-    return [createOptionNodeFromWord(word, null)];
+    return createOptionNodeFromWord(word, null);
+  } else if (isVariableName(word.raw)) {
+    return createVariableNameNode({
+      value: word.raw,
+      range: rangeWithinText(word.range, word.raw, 0, word.raw.length),
+    });
   } else {
-    return [];
-  }
-}
-
-function createDeclarationAssignment(word: WordNode): readonly AssignNode[] {
-  const assignment = createAssignNodeFromWord(word);
-
-  if (assignment) {
-    return [assignment];
-  } else {
-    return [];
-  }
-}
-
-function createDeclarationName(word: WordNode): readonly VariableNameNode[] {
-  if (isVariableName(word.raw) && !createAssignNodeFromWord(word)) {
-    return [
-      createVariableNameNode({
-        value: word.raw,
-        range: rangeWithinText(word.range, word.raw, 0, word.raw.length),
-      }),
-    ];
-  } else {
-    return [];
+    return createAssignNodeFromWord(word);
   }
 }
 
