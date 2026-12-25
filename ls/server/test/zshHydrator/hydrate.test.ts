@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import * as directive from '../../src/zshHydrator/directive';
 import { directivesOf, documentationOf, hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import * as mapping from '../../src/zshParser/astTraversal/map';
@@ -34,6 +35,23 @@ describe('hydrateAst', () => {
         { namespace: 'custom', command: 'ignore', arguments: [{ value: 'rule' }] },
       ]);
       expect(directivesOf(ast.comments[0])).toEqual([]);
+    });
+
+    test('制御コメントの識別とASTへの付加で同じコメントを解析し直さない', () => {
+      const source = 'print ok # zls: ignore rule\n';
+      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const parseDirective = vi.spyOn(directive, 'parseDirective');
+
+      try {
+        const hydrated = hydrateAst(ast, source);
+
+        expect(directivesOf(hydrated.comments[0])).toMatchObject([
+          { command: 'ignore', arguments: [{ value: 'rule' }] },
+        ]);
+        expect(parseDirective).toHaveBeenCalledTimes(1);
+      } finally {
+        parseDirective.mockRestore();
+      }
     });
 
     test('名前空間の設定変更で古い制御情報を取り除く', () => {
