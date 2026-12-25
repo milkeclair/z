@@ -11,9 +11,9 @@ export function readTextWhile({
   readonly shouldContinue: (cursor: Cursor) => boolean;
 }): ReadResult<string> {
   const end = scan({
-    state: cursor,
-    done: (current) => eof(current) || !shouldContinue(current),
-    step: (current) => advanceCursor(current),
+    initial: cursor,
+    isComplete: (current) => eof(current) || !shouldContinue(current),
+    advance: (current) => advanceCursor(current),
   });
 
   return { value: cursor.text.slice(cursor.position.offset, end.position.offset), cursor: end };

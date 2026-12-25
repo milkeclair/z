@@ -1,10 +1,9 @@
 import type { Token } from '../../../../token';
 import type { Cursor, ReadResult } from '../../../cursor';
-import { position } from '../../../cursor';
+import { eof, position } from '../../../cursor';
 import type { LexerDiagnostic } from '../../../diagnostic';
 import { scan } from '../../../scan';
-import { readWordDone, readWordStep } from './part';
-import type { WordState } from './state';
+import { readWordPart } from './part';
 import { initialWordState } from './state';
 
 type WordBoundary = (cursor: Cursor) => boolean;
@@ -27,9 +26,9 @@ export function readWord({
 }: ReadWordContext): ReadResult<WordReadValue> {
   const start = position(cursor);
   const result = scan({
-    state: initialWordState(cursor),
-    done: (state: WordState) => readWordDone({ isWordBoundary, state }),
-    step: (state: WordState) => readWordStep({ sourceFile, state }),
+    initial: initialWordState(cursor),
+    isComplete: (progress) => eof(progress.cursor) || isWordBoundary(progress.cursor),
+    advance: (progress) => readWordPart({ sourceFile, progress }),
   });
 
   return {
