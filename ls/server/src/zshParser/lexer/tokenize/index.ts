@@ -1,5 +1,4 @@
 import type { Token, TokenizeOptions } from '../../token';
-import { SpecialCharacters } from '../character';
 import type { Cursor } from '../cursor';
 import { createCursor, eof, position } from '../cursor';
 import type { LexerDiagnostic } from '../diagnostic';
@@ -21,7 +20,7 @@ type TokenizeResult = {
 };
 
 export function tokenize(input: string, options: TokenizeOptions = {}): TokenizeResult {
-  const sourceFile = options.sourceFile ?? SpecialCharacters.empty;
+  const sourceFile = options.sourceFile ?? '';
   const cursor = createCursor(input);
   const reader = Reader({ sourceFile });
   const initial: TokenizeState = {
@@ -51,9 +50,7 @@ function* readTokens(
 
   const end = position(state.cursor);
   yield {
-    tokens: [
-      { kind: 'eof', value: SpecialCharacters.empty, sourceFile, range: { start: end, end } },
-    ],
+    tokens: [{ kind: 'eof', value: '', sourceFile, range: { start: end, end } }],
     diagnostics: Array.from(unclosedHereDocuments(state.context, sourceFile, end)),
   };
 }

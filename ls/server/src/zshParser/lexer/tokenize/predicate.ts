@@ -1,24 +1,16 @@
-import type { OperatorDefinition } from '../character';
-import { Operators, SpecialCharacters } from '../character';
 import type { Cursor } from '../cursor';
 import { current, startsWith } from '../cursor';
 
 export function isHorizontalWhitespace(char: string): boolean {
-  return char === SpecialCharacters.space || char === SpecialCharacters.tab;
+  return char === ' ' || char === '\t';
 }
 
 export function isNewline(cursor: Cursor): boolean {
-  return (
-    startsWith(cursor, SpecialCharacters.carriageReturnLineFeed) ||
-    current(cursor) === SpecialCharacters.lineFeed ||
-    current(cursor) === SpecialCharacters.carriageReturn
-  );
+  const char = current(cursor);
+
+  return char === '\n' || char === '\r';
 }
 
 export function isContinuation(cursor: Cursor): boolean {
-  return startsWith(cursor, SpecialCharacters.backslashLineFeed);
-}
-
-export function findOperator(cursor: Cursor): OperatorDefinition | null {
-  return Operators.find((operator) => startsWith(cursor, operator.value)) ?? null;
+  return startsWith(cursor, '\\\n');
 }

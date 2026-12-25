@@ -1,5 +1,5 @@
-import type { OperatorDefinition } from '../../character';
 import type { Cursor } from '../../cursor';
+import type { OperatorDefinition } from '../../operator';
 import { readComment } from './comment';
 import { readContinuation, readNewline } from './line';
 import { readOperator } from './operator';

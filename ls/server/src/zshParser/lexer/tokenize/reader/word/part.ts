@@ -1,6 +1,5 @@
 import type { SourcePosition } from '../../../../source/location';
 import { mergeQuoteKinds } from '../../../../token/quoteKind';
-import { SpecialCharacters } from '../../../character';
 import type { Cursor } from '../../../cursor';
 import { advanceCursor, current, eof, position } from '../../../cursor';
 import { readQuote } from '../quote';
@@ -69,7 +68,7 @@ export function readWordStep({
       quoteStart,
       quotedPart,
     });
-  } else if (current(state.cursor) === SpecialCharacters.backslash) {
+  } else if (current(state.cursor) === '\\') {
     const escapeWidth = 2;
 
     return {

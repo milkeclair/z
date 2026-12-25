@@ -1,17 +1,16 @@
 import { delimitedEnd, hereDocHeader } from '../../../zshGrammar/delimiters';
 import type { Token } from '../../token';
-import type { OperatorDefinition } from '../character';
-import { SpecialCharacters } from '../character';
 import type { Cursor } from '../cursor';
 import { advance, current, position } from '../cursor';
 import type { LexerDiagnostic } from '../diagnostic';
+import { type OperatorDefinition, readOperatorPrefix } from '../operator';
 import type { LexicalContext } from './context';
 import { advanceLexicalContext } from './contextTransition';
 import { emptyHereDocs } from './hereDocumentQueue';
 import { readHereDocuments } from './heredoc';
 import type { TokenizeState } from './index';
 import { expansionOpening } from './opening';
-import { findOperator, isContinuation, isHorizontalWhitespace, isNewline } from './predicate';
+import { isContinuation, isHorizontalWhitespace, isNewline } from './predicate';
 import type { Reader } from './reader';
 import type { ReadResult } from './reader/result';
 
@@ -150,7 +149,7 @@ function readNext({
   }
 
   if (
-    current(cursor) === SpecialCharacters.hash &&
+    current(cursor) === '#' &&
     (state.context.kind === 'command' || state.context.kind === 'array')
   ) {
     return singleToken(reader.comment(cursor));
@@ -179,7 +178,7 @@ function readNext({
 }
 
 function operatorAt(cursor: Cursor, context: LexicalContext): OperatorDefinition | null {
-  const found = findOperator(cursor);
+  const found = readOperatorPrefix(cursor.text, cursor.position.offset);
 
   if (found?.kind === 'arithmeticEnd' && context.kind !== 'arithmetic') {
     return { value: ')', kind: 'rightParen' };

@@ -5,39 +5,7 @@ export type OperatorDefinition = {
   readonly kind: OperatorKind;
 };
 
-type SpecialCharacterSet = {
-  readonly empty: string;
-  readonly space: string;
-  readonly tab: string;
-  readonly lineFeed: string;
-  readonly carriageReturn: string;
-  readonly carriageReturnLineFeed: string;
-  readonly backslash: string;
-  readonly backslashLineFeed: string;
-  readonly dollar: string;
-  readonly hash: string;
-  readonly singleQuote: string;
-  readonly doubleQuote: string;
-  readonly dollarSingleQuoteStart: string;
-};
-
-export const SpecialCharacters: SpecialCharacterSet = {
-  empty: '',
-  space: ' ',
-  tab: '\t',
-  lineFeed: '\n',
-  carriageReturn: '\r',
-  carriageReturnLineFeed: '\r\n',
-  backslash: '\\',
-  backslashLineFeed: '\\\n',
-  dollar: '$',
-  hash: '#',
-  singleQuote: "'",
-  doubleQuote: '"',
-  dollarSingleQuoteStart: "$'",
-};
-
-export const Operators: readonly OperatorDefinition[] = [
+const Operators: readonly OperatorDefinition[] = [
   { value: '&>>', kind: 'redirect' },
   { value: '<<<', kind: 'redirect' },
   { value: '<<-', kind: 'redirect' },
@@ -70,3 +38,12 @@ export const Operators: readonly OperatorDefinition[] = [
   { value: '<', kind: 'redirect' },
   { value: '>', kind: 'redirect' },
 ];
+
+// 候補の優先順は定義表のまま保持し、先頭文字の異なる候補を走査しない。
+const byOpening = Map.groupBy(Operators, (operator) => operator.value[0]);
+
+export function readOperatorPrefix(text: string, offset: number): OperatorDefinition | null {
+  const candidates = byOpening.get(text[offset]);
+
+  return candidates?.find((operator) => text.startsWith(operator.value, offset)) ?? null;
+}

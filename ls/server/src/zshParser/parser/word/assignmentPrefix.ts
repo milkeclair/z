@@ -28,12 +28,20 @@ type AssignmentOperator = {
 };
 
 export function isAssignmentPrefix(value: string): boolean {
+  if (!value.endsWith(Equals)) {
+    return false;
+  }
+
   const syntax = readAssignmentSyntax(value);
 
   return syntax !== null && syntax.valueStart === value.length;
 }
 
 export function readAssignmentSyntax(value: string): AssignmentSyntax | null {
+  if (!value.includes(Equals)) {
+    return null;
+  }
+
   const operator = findAssignmentOperator(value);
 
   if (!operator) {
