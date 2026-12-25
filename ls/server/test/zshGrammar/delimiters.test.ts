@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { delimitedEnd, hereDocDelimiter, hereDocHeader } from '../../src/zshGrammar/delimiters';
+import {
+  delimitedEnd,
+  hereDocDelimiter,
+  hereDocHeader,
+  unquoteWord,
+} from '../../src/zshGrammar/delimiters';
 
 describe('delimitedEnd', () => {
   describe('入れ子の区切りを読む場合', () => {
@@ -54,6 +59,14 @@ describe('hereDocHeader', () => {
         stripTabs: true,
         end: text.indexOf('\n'),
       });
+    });
+  });
+});
+
+describe('unquoteWord', () => {
+  describe('静的な単語の引用を外す場合', () => {
+    test('引用符を含む名前を静的な文字列に戻す', () => {
+      expect(unquoteWord("'hello world'")).toBe('hello world');
     });
   });
 });

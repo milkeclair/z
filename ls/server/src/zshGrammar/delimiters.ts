@@ -7,6 +7,7 @@ import { frameOf } from './delimiters/progress';
 import { readQuotedRegion } from './delimiters/quotes';
 import { readShellSyntax } from './delimiters/shell';
 import type { HereDocDelimiter } from './hereDocumentTypes';
+import { removeWordQuotes } from './wordQuotes';
 
 export type { DelimiterKind } from './delimiters/progress';
 
@@ -58,4 +59,9 @@ export function hereDocHeader(
   start: number,
 ): (HereDocDelimiter & { readonly end: number }) | null {
   return readHereDocHeader(text, start, headerRegion);
+}
+
+/** 静的な単語の引用だけを外し、展開そのものは評価しない。 */
+export function unquoteWord(raw: string): string {
+  return removeWordQuotes(raw, (start) => headerRegion(raw, start + 1, 'paren')).value;
 }

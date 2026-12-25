@@ -1,4 +1,4 @@
-import { hereDocDelimiter } from '../zshGrammar/delimiters';
+import { unquoteWord } from '../zshGrammar/delimiters';
 import type { WordNode } from '../zshParser/ast';
 
 export function literalWord(word: WordNode, end = word.raw.length): string | null {
@@ -6,5 +6,5 @@ export function literalWord(word: WordNode, end = word.raw.length): string | nul
     return null;
   }
 
-  return hereDocDelimiter(word.raw.slice(0, end)).delimiter;
+  return unquoteWord(word.raw.slice(0, end));
 }

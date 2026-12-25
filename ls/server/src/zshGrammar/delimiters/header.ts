@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../util/loop';
 import { doubleEscape } from '../doubleEscape';
-import { removeHereDocQuotes } from '../hereDocument';
 import type { HereDocDelimiter } from '../hereDocumentTypes';
+import { removeWordQuotes } from '../wordQuotes';
 import type { DelimiterKind } from './progress';
 
 type RegionReader = (text: string, start: number, kind: DelimiterKind) => number | null;
@@ -14,7 +14,8 @@ export function decodeHereDocDelimiter(
   readonly delimiter: string;
   readonly quoted: boolean;
 } {
-  return removeHereDocQuotes(raw, stripTabs, (start) => readRegion(raw, start + 1, 'paren'));
+  const { value, quoted } = removeWordQuotes(raw, (start) => readRegion(raw, start + 1, 'paren'));
+  return { delimiter: stripTabs ? value.replace(/^\t+/, '') : value, quoted };
 }
 
 function skipHeaderWhitespace(text: string, start: number): number {
