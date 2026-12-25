@@ -56,7 +56,7 @@ export function refreshZshHydrator({
   const next =
     changedPaths !== undefined && compatible
       ? reconcileProject({ previous: prior, documents: inputs, changedPaths })
-      : scanProject({ previous: prior, projectRoot, options, documents: inputs });
+      : scanProject({ previous: prior, projectRoot, documents: inputs });
   const priorPaths = [...previous.files.keys()];
 
   if (
