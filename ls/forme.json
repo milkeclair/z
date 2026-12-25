@@ -16,7 +16,9 @@
       "public": [
         "server/src/zshHydrator/documentationOf.ts",
         "server/src/zshHydrator/directivesOf.ts",
-        "server/src/util/documentRevision.ts"
+        "server/src/util/documentRevision.ts",
+        "server/src/zshGrammar/hereDocument/index.ts",
+        "server/src/zshGrammar/hereDocument/contracts.ts"
       ],
       "boundaries": {
         "server/src/zshParser/lexer/tokenize/context": {

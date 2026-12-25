@@ -1,5 +1,6 @@
 import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
-import { type HereDocRequest, hereDocEnd } from '../../../../zshGrammar/hereDocument';
+import { hereDocEnd } from '../../../../zshGrammar/hereDocument';
+import type { HereDocRequest } from '../../../../zshGrammar/hereDocument/contracts';
 import type { Token } from '../../../token';
 import type { Cursor } from '../../cursor';
 import { advance, position } from '../../cursor';

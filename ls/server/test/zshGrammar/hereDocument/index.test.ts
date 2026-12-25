@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { hereDocEnd } from '../../src/zshGrammar/hereDocument';
+import { hereDocEnd } from '../../../src/zshGrammar/hereDocument';
 
 describe('hereDocEnd', () => {
   describe('論理的な終端行を読む場合', () => {
@@ -24,7 +24,8 @@ describe('hereDocEnd', () => {
     });
 
     test('途中で不一致になった長い本文ではなくタブ付きの終端行を返す', () => {
-      const text = `EOx${'a'.repeat(1000)}\n\tEOF\nrest`;
+      const unmatchedTailLength = 1000;
+      const text = `EOx${'a'.repeat(unmatchedTailLength)}\n\tEOF\nrest`;
 
       expect(
         hereDocEnd({ text, start: 0, rules: { delimiter: 'EOF', quoted: false, stripTabs: true } }),
