@@ -51,6 +51,7 @@ describe('PositionChildren', () => {
       const body = { ...parsed.body, items: parsed.body.items.toReversed() };
       const file = { ...parsed, body };
       const index = PositionChildren.index(file);
+
       const candidate = PositionChildren.at({
         index,
         node: body,

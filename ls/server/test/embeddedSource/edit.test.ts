@@ -18,6 +18,7 @@ function prepare(content: string) {
   const literal = literalValue(decoded, 'code='.length);
   const lineStarts = textLineStarts(literal.text);
   const map = createCodeSourceMap({ word, literal });
+
   return codeEditPlan(
     {
       word,

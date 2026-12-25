@@ -68,6 +68,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
 
       client.connection.onRequest(ConfigurationRequest.type, (params) => {
         expect(params.items).toEqual([{ section: 'z-ls' }]);
+
         return params.items.map(() => fixture.settings);
       });
 
@@ -106,6 +107,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
 
       client.connection.onRequest(ConfigurationRequest.type, (params) => {
         expect(params.items).toEqual([{ section: 'z-ls', scopeUri: pathToFileURL(root).href }]);
+
         return params.items.map(() => fixture.settings);
       });
 
@@ -151,6 +153,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
 
       client.connection.onRequest(ConfigurationRequest.type, () => {
         fixture.requestCount += 1;
+
         return fixture.respond();
       });
 

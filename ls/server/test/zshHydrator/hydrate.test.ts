@@ -98,6 +98,7 @@ describe('hydrateAst', () => {
       expect(directivesOf(hydrated.comments[2])).toMatchObject([
         { command: 'ignore', arguments: [{ value: 'after' }] },
       ]);
+
       if (sourceCommand?.semantic.role !== 'source') {
         throw new Error('sourceコマンドが必要です');
       }

@@ -19,6 +19,7 @@ describe('candidateNames', () => {
       });
       const globalTargets = projectFileFunctions(globalFile);
       const localTargets = projectFileFunctions(localFile);
+
       const target = globalTargets.get('global_helper')?.[0];
 
       if (!target) {

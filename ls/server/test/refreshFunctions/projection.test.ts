@@ -160,9 +160,11 @@ describe('projectFunctions', () => {
       const first = previous.targets.get('first')?.[0];
 
       expect(first).toBeDefined();
+
       if (!first) {
         throw new Error('first definition is required');
       }
+
       expect(first.info.args[0]).toBe(documentationOf(first.definition)?.parameters[0].parameter);
       expect(previous.targets.get('first')?.[0].definition).toBe(
         previous.targets.get('second')?.[0].definition,

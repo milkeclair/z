@@ -43,6 +43,7 @@ describe('sourceAt', () => {
         environment: emptyShellEnvironment(),
       });
       const programs = diagnostic.files.get(document.uri)?.codePrograms;
+
       const offset = content.indexOf('greet') + 2;
 
       const source = sourceAt({ documents: snapshot.documents, document, offset, programs });

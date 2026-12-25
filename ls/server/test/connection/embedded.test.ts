@@ -65,6 +65,7 @@ function createLanguageFeatureRequest(
   const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
   const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
   const programsFor = (uri: string) => diagnostics.files.get(uri)?.codePrograms ?? [];
+
   const programs = programsFor(document.uri);
 
   const documents = { get: (uri: string) => (uri === document.uri ? document : undefined) };

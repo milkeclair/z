@@ -28,6 +28,7 @@ describe('createCodeProgram', () => {
         argument: argument(parent.document.parsed),
       });
       const command = findAll(child.document.parsed.analysis.ast, 'simpleCommand')[0];
+
       const range = codeRange(child.embedding.positions.root, command.range);
 
       expect(child.document.root).toBe(root);

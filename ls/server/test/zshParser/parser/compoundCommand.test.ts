@@ -396,6 +396,7 @@ describe('Parser.parse', () => {
       const target = command.postBodyRedirects[0].target;
 
       expect(count.raw).toBe('$(print 2)');
+
       if (!count.body) {
         throw new Error('count substitution body required');
       }
@@ -409,6 +410,7 @@ describe('Parser.parse', () => {
       }
 
       const substitution = findAll(target, 'commandSubstitution')[0];
+
       if (!substitution.body) {
         throw new Error('redirect substitution body required');
       }

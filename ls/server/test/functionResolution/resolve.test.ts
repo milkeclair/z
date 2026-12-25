@@ -24,6 +24,7 @@ describe('resolveFunction', () => {
       }
 
       const definitions = targets.get('helper');
+
       if (!definitions) {
         throw new Error('function targets required');
       }

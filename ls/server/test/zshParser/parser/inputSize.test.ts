@@ -162,9 +162,11 @@ describe('Parser.parse', () => {
       expect(word.parts).toHaveLength(1);
       expect(word.parts[0]).toMatchObject({ kind: 'commandSubstitution' });
       const part = word.parts[0];
+
       if (part.kind !== 'commandSubstitution' || !part.body) {
         throw new Error('コマンド置換ではありません');
       }
+
       expect(part.body.items).toHaveLength(commandCount);
       expect(simpleCommandFromItem(part.body.items[0]).syntax.commandName?.range.start.offset).toBe(
         'echo $('.length,

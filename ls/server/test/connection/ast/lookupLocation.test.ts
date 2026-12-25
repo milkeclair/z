@@ -18,6 +18,7 @@ describe('lookupLocation', () => {
         environment: emptyShellEnvironment(),
       });
       const programs = diagnostic.files.get(document.uri)?.codePrograms;
+
       const cursor = cursorAt({
         documents: snapshot.documents,
         document,
