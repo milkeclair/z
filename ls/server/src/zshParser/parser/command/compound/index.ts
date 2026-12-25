@@ -119,7 +119,7 @@ function parseShortRepeat(
     readWord: context.readWord,
     owner: redirectOwner,
   });
-  const tokens = tokenSlice(post.state, state.index, post.state.index);
+  const tokens = tokenSlice(post.state, { start: state.index });
 
   const headerRange = rangeFromTokens(tokens, keyword.range);
   const range = enclosingRange(headerRange, [result.node, ...post.redirects]);
@@ -153,7 +153,7 @@ function parseCompoundWithin(
     readWord: context.readWord,
     owner: redirectOwner,
   });
-  const tokens = tokenSlice(post.state, state.index, post.state.index);
+  const tokens = tokenSlice(post.state, { start: state.index });
 
   const headerRange = rangeFromTokens(tokens, open.range);
   const range = enclosingRange(headerRange, post.redirects);

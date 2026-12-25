@@ -68,7 +68,10 @@ function declarationArgument(word: WordNode): OptionNode | AssignNode | Variable
   } else if (isVariableName(word.raw)) {
     return createVariableNameNode({
       value: word.raw,
-      range: rangeWithinText(word.range, word.raw, 0, word.raw.length),
+      range: rangeWithinText(
+        { range: word.range, text: word.raw },
+        { start: 0, end: word.raw.length },
+      ),
     });
   } else {
     return createAssignNodeFromWord(word);

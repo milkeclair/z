@@ -40,7 +40,10 @@ export function parseSimpleCommand(
     },
     readWord,
   );
-  const tokens = tokenSlice(accumulator.state, startState.index, accumulator.syntaxEndIndex);
+  const tokens = tokenSlice(accumulator.state, {
+    start: startState.index,
+    endExclusive: accumulator.syntaxEndIndex,
+  });
   const syntax = finishSyntax(accumulator.collected);
 
   return {

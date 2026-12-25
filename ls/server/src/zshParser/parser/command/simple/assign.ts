@@ -14,7 +14,10 @@ export function createAssignNodeFromWord(word: WordNode): AssignNode | null {
   } else {
     const name = createVariableNameNode({
       value: word.raw.slice(parts.nameStart, parts.nameEnd),
-      range: rangeWithinText(word.range, word.raw, parts.nameStart, parts.nameEnd),
+      range: rangeWithinText(
+        { range: word.range, text: word.raw },
+        { start: parts.nameStart, end: parts.nameEnd },
+      ),
     });
     const subscript = createSubscriptWordNode({
       word,

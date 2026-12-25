@@ -1,31 +1,34 @@
 import { again, done, loop } from '../../../util/loop';
+import type { Token } from '../../lexer';
 import { advanceState, currentToken } from './cursor';
 import type { ParseState } from './types';
 
-function skip(state: ParseState, comments: boolean, lines: boolean): ParseState {
-  return loop(state, (current) => {
-    const token = currentToken(current);
-    const trivia =
-      token.kind === 'whitespace' ||
-      token.kind === 'continuation' ||
-      (comments &&
-        (token.kind === 'comment' ||
-          token.kind === 'hereDocBody' ||
-          token.kind === 'hereDocEnd')) ||
-      (lines && token.kind === 'newline');
+const InlineTriviaKinds: ReadonlySet<Token['kind']> = new Set(['whitespace', 'continuation']);
+const CommentTriviaKinds: ReadonlySet<Token['kind']> = new Set([
+  ...InlineTriviaKinds,
+  'comment',
+  'hereDocBody',
+  'hereDocEnd',
+]);
+const ContinuingTriviaKinds: ReadonlySet<Token['kind']> = new Set([
+  ...CommentTriviaKinds,
+  'newline',
+]);
 
-    return trivia ? again(advanceState(current)) : done(current);
-  });
+function skipKinds(state: ParseState, kinds: ReadonlySet<Token['kind']>): ParseState {
+  return loop(state, (cursor) =>
+    kinds.has(currentToken(cursor).kind) ? again(advanceState(cursor)) : done(cursor),
+  );
 }
 
 export function skipTrivia(state: ParseState): ParseState {
-  return skip(state, true, false);
+  return skipKinds(state, CommentTriviaKinds);
 }
 
 export function skipInlineTrivia(state: ParseState): ParseState {
-  return skip(state, false, false);
+  return skipKinds(state, InlineTriviaKinds);
 }
 
 export function skipLineContinuingTrivia(state: ParseState): ParseState {
-  return skip(state, true, true);
+  return skipKinds(state, ContinuingTriviaKinds);
 }

@@ -61,7 +61,7 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
     ...diagnosed,
     index: end === null ? findLineBoundaryIndex(state.source.tokens, state.index + 1) : end + 1,
   };
-  const tokens = tokenSlice(current, start, current.index);
+  const tokens = tokenSlice(current, { start });
 
   const arithmetic: ArithmeticExpansionNode = {
     kind: 'arithmeticExpansion',

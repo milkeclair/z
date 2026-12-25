@@ -43,7 +43,7 @@ export function parseGroupCommand({
       readWord: context.readWord,
       owner: redirectOwner,
     });
-    const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
+    const tokens = tokenSlice(postBodyRedirects.state, { start: startIndex });
 
     return {
       node: {
@@ -66,7 +66,7 @@ export function parseGroupCommand({
       message: 'Missing closing brace for group command',
       tokens: [openBrace],
     });
-    const tokens = tokenSlice(diagnosed, startIndex, diagnosed.index);
+    const tokens = tokenSlice(diagnosed, { start: startIndex });
 
     return {
       node: {

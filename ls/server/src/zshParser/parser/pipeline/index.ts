@@ -38,7 +38,7 @@ export function parsePipeline({
     state: command.state,
     readCommand,
   });
-  const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
+  const tokens = tokenSlice(rest.state, { start: startIndex });
 
   return {
     node: {

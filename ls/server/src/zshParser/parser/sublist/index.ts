@@ -37,7 +37,7 @@ export function parseSublist({
     state: first.state,
     readCommand,
   });
-  const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
+  const tokens = tokenSlice(rest.state, { start: startIndex });
 
   return {
     node: {

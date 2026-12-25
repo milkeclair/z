@@ -22,7 +22,9 @@ export function createWordNodeFromWordSlice({
 
   return {
     kind: 'word',
-    range: rangeFromWordParts(parts) ?? rangeWithinText(word.range, word.raw, start, end),
+    range:
+      rangeFromWordParts(parts) ??
+      rangeWithinText({ range: word.range, text: word.raw }, { start, end }),
     raw,
     quoteKind: word.quoteKind,
     parts,
@@ -84,13 +86,13 @@ function sliceWordPart({
   } else if (part.kind === 'stringLiteral') {
     return {
       kind: 'stringLiteral',
-      range: rangeWithinText(part.range, part.value, start, end),
+      range: rangeWithinText({ range: part.range, text: part.value }, { start, end }),
       value: part.value.slice(start, end),
     };
   } else {
     return {
       kind: 'stringLiteral',
-      range: rangeWithinText(part.range, raw, start, end),
+      range: rangeWithinText({ range: part.range, text: raw }, { start, end }),
       value: raw.slice(start, end),
     } satisfies StringLiteralNode;
   }

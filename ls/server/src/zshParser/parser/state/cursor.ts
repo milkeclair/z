@@ -12,10 +12,10 @@ export function advanceState(state: ParseState, count = 1): ParseState {
   };
 }
 
+/** 現在の字句位置までに消費した範囲を返す。構文終端が手前の場合は明示できる。 */
 export function tokenSlice(
   state: ParseState,
-  startIndex: number,
-  endIndexExclusive: number,
+  extent: { readonly start: number; readonly endExclusive?: number },
 ): readonly Token[] {
-  return state.source.tokens.slice(startIndex, endIndexExclusive);
+  return state.source.tokens.slice(extent.start, extent.endExclusive ?? state.index);
 }

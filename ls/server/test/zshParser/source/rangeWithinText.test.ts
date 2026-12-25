@@ -10,7 +10,7 @@ describe('rangeWithinText', () => {
       };
       const text = 'A\r\n🌸B';
 
-      const result = rangeWithinText(range, text, 3, 6);
+      const result = rangeWithinText({ range, text }, { start: 3, end: 6 });
 
       expect(result).toEqual({
         start: { offset: 13, line: 5, character: 0 },

@@ -29,7 +29,7 @@ export function parseList({
     readCommand,
     isEnd,
   });
-  const tokens = tokenSlice(result.state, startIndex, result.state.index);
+  const tokens = tokenSlice(result.state, { start: startIndex });
 
   return {
     node: {

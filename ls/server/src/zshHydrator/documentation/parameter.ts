@@ -55,12 +55,7 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
   const syntax = {
     range: comment.range,
     raw: comment.text,
-    markerRange: rangeWithinText(
-      comment.range,
-      comment.text,
-      payload.start,
-      payload.start + markerEnd,
-    ),
+    markerRange: rangeWithinText(comment, { start: payload.start, end: payload.start + markerEnd }),
   };
   const details = {
     optional,

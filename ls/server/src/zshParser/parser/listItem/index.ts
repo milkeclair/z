@@ -20,7 +20,7 @@ export function parseListItem({
     readCommand,
   });
   const terminator = readListTerminator(skipTrivia(sublist.state));
-  const tokens = tokenSlice(terminator.state, startIndex, terminator.state.index);
+  const tokens = tokenSlice(terminator.state, { start: startIndex });
 
   return {
     node: {

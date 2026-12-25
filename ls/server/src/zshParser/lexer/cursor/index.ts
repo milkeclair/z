@@ -46,7 +46,7 @@ function advanceOne(cursor: Cursor, char: string): Cursor {
   const nextChar = cursor.text[cursor.position.offset + 1] ?? SpecialCharacters.empty;
   return {
     text: cursor.text,
-    position: advancePosition(cursor.position, char, nextChar),
+    position: advancePosition(cursor.position, { character: char, nextCharacter: nextChar }),
   };
 }
 
