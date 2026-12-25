@@ -2,7 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import type { DelimiterRanges, FunctionHeader } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
-import { createOptionNodeFromToken } from '../../option';
+import { optionFromToken } from '../../option';
 import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
@@ -30,7 +30,7 @@ function readFunctionKeywordHeader(keywordStart: ParseState): HeaderResult {
   const options = readHeaderNodes({
     startState: advanceState(keywordStart),
     accepts: isFunctionOption,
-    convert: (token) => createOptionNodeFromToken(token, null),
+    convert: (token) => optionFromToken(token, null),
   });
   const names = readHeaderNodes({
     startState: options.nextState,

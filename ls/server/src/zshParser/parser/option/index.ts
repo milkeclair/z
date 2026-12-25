@@ -1,7 +1,7 @@
 import type { OptionNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
 
-export function createOptionNodeFromToken(
+export function optionFromToken(
   token: Pick<Token, 'range' | 'value'>,
   value: WordNode | null,
 ): OptionNode {

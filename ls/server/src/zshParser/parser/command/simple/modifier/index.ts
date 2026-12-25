@@ -1,8 +1,13 @@
 import { again, done, loop } from '../../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../../util/stack';
-import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
+import type {
+  OptionNode,
+  PrecommandModifierNode,
+  PrecommandModifierType,
+  WordNode,
+} from '../../../../ast';
 import { isProcessSubstitutionStart } from '../../../boundary/processSubstitutionStart';
-import { createOptionNodeFromToken } from '../../../option';
+import { optionFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
 import { advanceState, currentToken } from '../../../state/cursor';
 import { skipTrivia } from '../../../state/trivia';
@@ -112,12 +117,17 @@ function readOption({
   }
 
   if (grammar.valueOptions.has(optionToken.value)) {
-    return readValueOption(startState, readWord);
+    const value = readOptionValue(advanceState(startState), readWord);
+
+    return {
+      node: optionFromToken(optionToken, value.node),
+      nextState: value.nextState,
+    };
   }
 
   if (isFlagGroup(optionToken.value, grammar.flagLetters)) {
     return {
-      node: createOptionNodeFromToken(optionToken, null),
+      node: optionFromToken(optionToken, null),
       nextState: advanceState(startState),
     };
   }
@@ -125,26 +135,17 @@ function readOption({
   return null;
 }
 
-function readValueOption(state: ParseState, readWord: ReadWord): NodeResult<OptionNode> {
-  const optionToken = currentToken(state);
-  const valueState = skipTrivia(advanceState(state), 'inline');
+function readOptionValue(valueStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
+  const valueState = skipTrivia(valueStart, 'inline');
   const valueToken = currentToken(valueState);
 
   if (
     valueToken.kind === 'word' ||
     isProcessSubstitutionStart(valueState.source.tokens, valueState.index)
   ) {
-    const value = readWord(valueState);
-
-    return {
-      node: createOptionNodeFromToken(optionToken, value.node),
-      nextState: value.nextState,
-    };
+    return readWord(valueState);
   } else {
-    return {
-      node: createOptionNodeFromToken(optionToken, null),
-      nextState: advanceState(state),
-    };
+    return { node: null, nextState: valueStart };
   }
 }
 
