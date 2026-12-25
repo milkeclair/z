@@ -1,169 +1,91 @@
 import type { CodeProgram } from '../../embeddedCode/program';
-import { type CodeSourceMap, codeRanges } from '../../embeddedSource/sourceMap';
-import { textPosition } from '../../embeddedSource/textCoordinates';
-import { again, done, loop } from '../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../util/stack';
 import type { FileNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/astTraversal/fold';
 import type { Token } from '../../zshParser/lexer';
 import type { SourceRange } from '../../zshParser/source/location';
+import { type SpanCollector, spanCollector } from './collector';
 import { classifySyntax } from './syntaxClassification';
 import { classifyToken } from './tokenClassification';
-import type { Classified, Span } from './types';
+import type { Span } from './types';
 
-type Budget = {
-  readonly remainingText: number;
-  readonly remainingSpans: number;
-};
-
-type Progress = {
-  readonly chunks: Stack<readonly Span[]> | null;
-  readonly words: Stack<SourceRange> | null;
-  readonly budget: Budget;
-};
-
-type Projection = {
-  readonly root: CodeSourceMap;
-  readonly lineStarts: readonly number[];
-  readonly depth: number;
-};
-
-const EMBEDDING_PRIORITY_STRIDE = 100;
-const TEXT_BUDGET_FACTOR = 8;
-
-function projectSpan({
-  progress,
-  classified,
-  projection,
-}: {
-  readonly progress: Progress;
-  readonly classified: Classified;
-  readonly projection: Projection;
-}): Progress {
-  const { remainingText, remainingSpans } = progress.budget;
-
-  if (remainingText <= 0 || remainingSpans <= 0) {
-    return progress;
-  }
-
-  const { range, type, priority } = classified;
-  const length = Math.min(range.end.offset - range.start.offset, remainingText);
-  const bounded =
-    length < range.end.offset - range.start.offset
-      ? {
-          ...range,
-          end: textPosition(projection.lineStarts, range.start.offset + length),
-        }
-      : range;
-  const spans = codeRanges({ source: projection.root, range: bounded, maxRanges: remainingSpans })
-    .filter((range) => range.end.offset > range.start.offset)
-    .map(
-      (range): Span => ({
-        start: range.start.offset,
-        end: range.end.offset,
-        type,
-        priority: projection.depth * EMBEDDING_PRIORITY_STRIDE + priority,
-      }),
-    );
-
-  return {
-    ...progress,
-    chunks: spans.length ? pushStack(spans, progress.chunks) : progress.chunks,
-    budget: {
-      remainingText: remainingText - length,
-      remainingSpans: remainingSpans - spans.length,
-    },
-  };
-}
-
-function syntaxSpans({
-  ast,
-  budget,
-  projection,
-}: {
-  readonly ast: FileNode;
-  readonly budget: Budget;
-  readonly projection: Projection;
-}): Progress {
-  const initial: Progress = {
-    chunks: null,
-    words: null,
-    budget,
-  };
+/** 所有する各構文を分類し、字句上の構文要素を調べるための単語範囲も取得する。 */
+function syntaxSpans(ast: FileNode, collector: SpanCollector): readonly SourceRange[] {
+  const words: SourceRange[] = [];
 
   return foldAst(ast, {
-    initial,
-    reduce: (rendering, { node }) => {
-      const words = node.kind === 'word' ? pushStack(node.range, rendering.words) : rendering.words;
-      const classified = classifySyntax(node);
+    initial: words,
+    reduce: (ranges, { node }) => {
+      if (collector.isFull()) {
+        return { accumulator: ranges, control: 'stop' };
+      }
 
-      return {
-        accumulator: classified.reduce(
-          (previous, span) => projectSpan({ progress: previous, classified: span, projection }),
-          words === rendering.words ? rendering : { ...rendering, words },
-        ),
-      };
+      if (node.kind === 'word') {
+        ranges.push(node.range);
+      }
+
+      for (const classified of classifySyntax(node)) {
+        collector.append(classified);
+      }
+
+      return { accumulator: ranges };
     },
   });
 }
 
+/** 単語とトークンの範囲をそれぞれ順に進め、ASTが分類済みの単語を再分類しない。 */
 function tokenSpans({
   tokens,
-  syntax,
-  projection,
+  words,
+  collector,
 }: {
   readonly tokens: readonly Token[];
-  readonly syntax: Progress;
-  readonly projection: Projection;
-}): Progress {
-  const sortedWords = Array.from(stackValues(syntax.words))
-    .toReversed()
-    .toSorted((left, right) => left.start.offset - right.start.offset);
-  const result = tokens.reduce(
-    (previous, token) => {
-      const covered = loop({ index: previous.wordIndex, end: previous.coveredEnd }, (current) =>
-        current.index < sortedWords.length &&
-        sortedWords[current.index].start.offset <= token.range.start.offset
-          ? again({
-              index: current.index + 1,
-              end: Math.max(current.end, sortedWords[current.index].end.offset),
-            })
-          : done(current),
-      );
-      const classified = classifyToken(token, covered.end);
+  readonly words: readonly SourceRange[];
+  readonly collector: SpanCollector;
+}): void {
+  const sortedWords = words.toSorted((left, right) => left.start.offset - right.start.offset);
+  const covered = { index: 0, end: -1 };
 
-      return {
-        wordIndex: covered.index,
-        coveredEnd: covered.end,
-        rendering: classified
-          ? projectSpan({ progress: previous.rendering, classified, projection })
-          : previous.rendering,
-      };
-    },
-    { wordIndex: 0, coveredEnd: -1, rendering: syntax },
-  );
+  for (const token of tokens) {
+    if (collector.isFull()) {
+      break;
+    }
 
-  return result.rendering;
+    while (
+      covered.index < sortedWords.length &&
+      sortedWords[covered.index].start.offset <= token.range.start.offset
+    ) {
+      covered.end = Math.max(covered.end, sortedWords[covered.index].end.offset);
+      covered.index += 1;
+    }
+
+    const classified = classifyToken(token, covered.end);
+
+    if (classified) {
+      collector.append(classified);
+    }
+  }
 }
 
 /** 内側のASTに従って分類し、物理的に連続する元文書の範囲へ戻す。 */
-export function programSpans(program: CodeProgram, maxSpans: number): readonly Span[] {
-  const projection: Projection = {
-    root: program.embedding.positions.root,
-    lineStarts: program.embedding.decoded.lineStarts,
-    depth: program.depth,
-  };
+export function programSpans(
+  program: Pick<CodeProgram, 'embedding' | 'document' | 'depth'>,
+  maxSpans: number,
+): readonly Span[] {
   const { ast, tokens } = program.document.parsed.analysis;
-  const budget = {
-    remainingText: program.embedding.decoded.literal.text.length * TEXT_BUDGET_FACTOR,
-    remainingSpans: maxSpans,
-  };
-  const syntax = syntaxSpans({ ast, budget, projection });
+  const collector = spanCollector({
+    projection: {
+      root: program.embedding.positions.root,
+      lineStarts: program.embedding.decoded.lineStarts,
+      depth: program.depth,
+    },
+    textLength: program.embedding.decoded.literal.text.length,
+    maxSpans,
+  });
+  const words = syntaxSpans(ast, collector);
 
-  const rendering =
-    syntax.budget.remainingText <= 0 || syntax.budget.remainingSpans <= 0
-      ? syntax
-      : tokenSpans({ tokens, syntax, projection });
+  if (!collector.isFull()) {
+    tokenSpans({ tokens, words, collector });
+  }
 
-  return Array.from(stackValues(rendering.chunks)).toReversed().flat();
+  return collector.result();
 }
