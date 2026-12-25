@@ -1,11 +1,11 @@
-import type { DidChangeConfigurationParams, InitializeParams } from 'vscode-languageserver/node';
+import type { InitializeParams } from 'vscode-languageserver/node';
 import { DidChangeWatchedFilesNotification } from 'vscode-languageserver/node';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../diagnostics/environment';
 import { flushAnalysis, refreshAll, scheduleAnalysis, scheduleUriChanges } from './analysis';
-import { zInitialize, zSettingsFromConfigurationNotification } from './initialize';
+import { configurationLifecycle } from './configuration';
+import { zInitialize } from './initialize';
 import { startPeriodicRescan } from './periodicRescan';
-import { projectRootFromSettings } from './projectRoot';
 import type { ServerContext } from './state';
 
 async function initializeServer(context: ServerContext, params: InitializeParams) {
@@ -35,6 +35,11 @@ async function initializeServer(context: ServerContext, params: InitializeParams
       supportsRefresh: params.capabilities.workspace?.diagnostics?.refreshSupport === true,
       supportsWatchRegistration:
         params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true,
+      configuration: {
+        pull: params.capabilities.workspace?.configuration === true,
+        dynamicRegistration:
+          params.capabilities.workspace?.didChangeConfiguration?.dynamicRegistration === true,
+      },
     },
   });
 
@@ -88,17 +93,6 @@ function startWatching(context: ServerContext) {
   }
 }
 
-function applyConfiguration(context: ServerContext, params: DidChangeConfigurationParams) {
-  const { state } = context;
-
-  const settings = zSettingsFromConfigurationNotification(params.settings);
-  state.update((previous) => ({
-    ...previous,
-    client: { ...previous.client, showPrivateFunctions: settings.completion.showPrivateFunctions },
-  }));
-  refreshAll(context, projectRootFromSettings(state.read().client.workspaceRoot, settings.zPath));
-}
-
 function stopServer(context: ServerContext) {
   const { state } = context;
 
@@ -122,10 +116,14 @@ function synchronizeDocument(context: ServerContext, uri: string): void {
 
 export function registerServerLifecycle(context: ServerContext): void {
   const { connection, documents } = context;
+  const configuration = configurationLifecycle(context);
 
   connection.onInitialize((params) => initializeServer(context, params));
-  connection.onInitialized(() => startWatching(context));
-  connection.onDidChangeConfiguration((params) => applyConfiguration(context, params));
+  connection.onInitialized(() => {
+    startWatching(context);
+    configuration.start();
+  });
+  connection.onDidChangeConfiguration(configuration.change);
   connection.onShutdown(() => stopServer(context));
 
   connection.onDidChangeWatchedFiles((params) =>

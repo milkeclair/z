@@ -28,7 +28,8 @@ type LspClientOptions = {
 type InitializeClientOptions = {
   projectRoot: string;
   supportsRefresh: boolean;
-  useWorkspace?: boolean;
+  supportsConfiguration?: boolean;
+  includeWorkspace?: boolean;
 };
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -116,7 +117,8 @@ export function createLspClient({
     async initialize({
       projectRoot: root,
       supportsRefresh: refreshSupport,
-      useWorkspace: workspace = true,
+      includeWorkspace: workspace = true,
+      supportsConfiguration: configurationSupport = false,
     }: InitializeClientOptions) {
       const params: InitializeParams = {
         processId: null,
@@ -125,6 +127,8 @@ export function createLspClient({
         capabilities: {
           workspace: {
             didChangeWatchedFiles: { dynamicRegistration: refreshSupport },
+            configuration: configurationSupport,
+            didChangeConfiguration: { dynamicRegistration: configurationSupport },
             diagnostics: { refreshSupport },
           },
         },

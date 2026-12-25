@@ -49,7 +49,6 @@ function createClientOptions(): LanguageClientOptions {
     documentSelector: [{ scheme: 'file', language: 'shellscript' }],
     synchronize: {
       fileEvents: workspace.createFileSystemWatcher('**/*.{zsh}'),
-      configurationSection: 'z-ls',
     },
     initializationOptions: {
       zPath: configuration.get<string>('zPath'),

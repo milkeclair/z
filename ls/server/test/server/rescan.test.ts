@@ -94,7 +94,7 @@ describe('startServer', () => {
         await client.initialize({
           projectRoot: first,
           supportsRefresh: false,
-          useWorkspace: false,
+          includeWorkspace: false,
         });
         await client.open(caller, 'z.');
         await client.items(caller);

@@ -3,74 +3,7 @@ import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFuncti
 import { serverCapability } from './capability';
 import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
 
-type ZLsSettings = {
-  readonly zPath: string;
-  readonly completion: {
-    showPrivateFunctions: boolean;
-  };
-};
-
-const DEFAULT_Z_PATH = '~/.z';
-const DEFAULT_SHOW_PRIVATE_FUNCTIONS = false;
-
-type UnknownRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function readObject(value: unknown, key: string): UnknownRecord {
-  if (!isRecord(value)) {
-    return {};
-  }
-
-  const child = value[key];
-
-  return isRecord(child) ? child : {};
-}
-
-function readString(value: unknown, key: string, defaultValue: string): string {
-  if (!isRecord(value)) {
-    return defaultValue;
-  }
-
-  const child = value[key];
-
-  return typeof child === 'string' ? child : defaultValue;
-}
-
-function readBoolean(value: unknown, key: string, defaultValue: boolean): boolean {
-  if (!isRecord(value)) {
-    return defaultValue;
-  }
-
-  const child = value[key];
-
-  return typeof child === 'boolean' ? child : defaultValue;
-}
-
-function zSettingsFromInitializationOptions(value: unknown): ZLsSettings {
-  const completion = readObject(value, 'completion');
-
-  return {
-    zPath: readString(value, 'zPath', DEFAULT_Z_PATH),
-    completion: {
-      showPrivateFunctions: readBoolean(
-        completion,
-        'showPrivateFunctions',
-        DEFAULT_SHOW_PRIVATE_FUNCTIONS,
-      ),
-    },
-  };
-}
-
-export function zSettingsFromConfigurationNotification(value: unknown): ZLsSettings {
-  if (!isRecord(value)) {
-    return zSettingsFromInitializationOptions({});
-  }
-
-  return zSettingsFromInitializationOptions(value['z-ls']);
-}
+import { readSettings, type ZLsSettings } from './settings';
 
 export function zInitialize(params: InitializeParams): {
   readonly workspaceRoot: string;
@@ -78,7 +11,7 @@ export function zInitialize(params: InitializeParams): {
   readonly settings: ZLsSettings;
   readonly serverCapabilities: ReturnType<typeof serverCapability>;
 } {
-  const settings = zSettingsFromInitializationOptions(params.initializationOptions);
+  const settings = readSettings(params.initializationOptions);
   const workspaceRoot = workspaceProjectRoot(params);
   const projectRoot = projectRootFromSettings(workspaceRoot, settings.zPath);
   const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [] });

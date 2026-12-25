@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
   CompletionResolveRequest,
+  ConfigurationRequest,
   DefinitionRequest,
   DidChangeConfigurationNotification,
   DidChangeWatchedFilesNotification,
@@ -14,6 +15,7 @@ import {
   HoverRequest,
   SignatureHelpRequest,
 } from 'vscode-languageserver/node';
+import { createIoState } from '../../src/util/ioState';
 import { createLspClient, createProjectDirectory, withRequestTimeout } from './client';
 
 describe('startServer', () => {
@@ -30,7 +32,7 @@ describe('startServer', () => {
         await client.initialize({
           projectRoot: first,
           supportsRefresh: false,
-          useWorkspace: false,
+          includeWorkspace: false,
         });
         await client.open(uri, 'z.');
 
@@ -46,6 +48,140 @@ describe('startServer', () => {
 
         expect(await client.items(uri)).toEqual([]);
       } finally {
+        await client.close();
+      }
+    }, 15000);
+
+    test('pull方式の設定変更では通知された値ではなく実際の設定を問い合わせる', async () => {
+      const first = createProjectDirectory();
+      const second = createProjectDirectory();
+      fs.writeFileSync(path.join(first, 'functions.zsh'), 'z.first() { : }\n');
+      fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
+      const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
+      const client = createLspClient();
+      const settings = createIoState({ zPath: first });
+
+      client.connection.onRequest(ConfigurationRequest.type, (params) => {
+        expect(params.items).toEqual([{ section: 'z-ls' }]);
+        return params.items.map(() => settings.read());
+      });
+
+      try {
+        await client.initialize({
+          projectRoot: first,
+          supportsRefresh: false,
+          supportsConfiguration: true,
+          includeWorkspace: false,
+        });
+        await client.open(uri, 'z.');
+        await expect.poll(() => client.registrations).toContain('workspace/didChangeConfiguration');
+        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.first']);
+
+        settings.replace({ zPath: second });
+        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+          settings: { 'z-ls': { zPath: first } },
+        });
+
+        await expect
+          .poll(async () => (await client.items(uri)).map((item) => item.label))
+          .toEqual(['z.second']);
+      } finally {
+        await client.close();
+      }
+    }, 15000);
+
+    test('workspaceの設定を問い合わせ、補完の表示設定だけを更新する', async () => {
+      const root = createProjectDirectory();
+      const fallback = createProjectDirectory();
+      fs.writeFileSync(path.join(root, 'functions.zsh'), 'z.open() { : }\nz._private() { : }\n');
+      fs.writeFileSync(path.join(fallback, 'functions.zsh'), 'z.elsewhere() { : }\n');
+      const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
+      const client = createLspClient();
+      const settings = createIoState({
+        zPath: fallback,
+        completion: { showPrivateFunctions: true },
+      });
+
+      client.connection.onRequest(ConfigurationRequest.type, (params) => {
+        expect(params.items).toEqual([{ section: 'z-ls', scopeUri: pathToFileURL(root).href }]);
+        return params.items.map(() => settings.read());
+      });
+
+      try {
+        await client.initialize({
+          projectRoot: root,
+          supportsRefresh: false,
+          supportsConfiguration: true,
+        });
+        await client.open(uri, 'z.');
+        await expect
+          .poll(async () => (await client.items(uri)).map((item) => item.label).toSorted())
+          .toEqual(['z._private', 'z.open']);
+
+        settings.replace({ zPath: fallback, completion: { showPrivateFunctions: false } });
+        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+          settings: null,
+        });
+
+        await expect
+          .poll(async () => (await client.items(uri)).map((item) => item.label))
+          .toEqual(['z.open']);
+      } finally {
+        await client.close();
+      }
+    }, 15000);
+
+    test('遅れて返された以前の設定応答を最新の解析ルートに反映しない', async () => {
+      const first = createProjectDirectory();
+      const second = createProjectDirectory();
+      const latest = createProjectDirectory();
+      fs.writeFileSync(path.join(first, 'functions.zsh'), 'z.first() { : }\n');
+      fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
+      fs.writeFileSync(path.join(latest, 'functions.zsh'), 'z.latest() { : }\n');
+      const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
+      const client = createLspClient();
+      const late = Promise.withResolvers<unknown[]>();
+      const response = createIoState<() => unknown[] | Promise<unknown[]>>(() => [
+        { zPath: first },
+      ]);
+      const requests = createIoState(0);
+
+      client.connection.onRequest(ConfigurationRequest.type, () => {
+        requests.update((count) => count + 1);
+        return response.read()();
+      });
+
+      try {
+        await client.initialize({
+          projectRoot: first,
+          supportsRefresh: false,
+          supportsConfiguration: true,
+          includeWorkspace: false,
+        });
+        await client.open(uri, 'z.');
+        await expect.poll(() => requests.read()).toBeGreaterThan(0);
+        const before = requests.read();
+
+        response.replace(() => late.promise);
+        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+          settings: null,
+        });
+        await expect.poll(() => requests.read()).toBeGreaterThan(before);
+
+        response.replace(() => [{ zPath: latest }]);
+        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+          settings: null,
+        });
+        await expect
+          .poll(async () => (await client.items(uri)).map((item) => item.label))
+          .toEqual(['z.latest']);
+
+        late.resolve([{ zPath: second }]);
+        await new Promise<void>((resolve) => setImmediate(resolve));
+
+        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.latest']);
+      } finally {
+        late.resolve([{ zPath: second }]);
         await client.close();
       }
     }, 15000);
@@ -339,7 +475,7 @@ describe('startServer', () => {
         await client.initialize({
           projectRoot: root,
           supportsRefresh: false,
-          useWorkspace: true,
+          includeWorkspace: true,
         });
         await client.open(caller, 'gre');
         await client.items(caller, 3);
@@ -366,7 +502,7 @@ describe('startServer', () => {
         await client.initialize({
           projectRoot: root,
           supportsRefresh: true,
-          useWorkspace: true,
+          includeWorkspace: true,
         });
         await client.open(caller, 'gre');
         await client.items(caller, 3);
@@ -393,7 +529,7 @@ describe('startServer', () => {
         await client.initialize({
           projectRoot: root,
           supportsRefresh: true,
-          useWorkspace: false,
+          includeWorkspace: false,
         });
         await client.open(caller, 'gre');
         await client.items(caller, 3);

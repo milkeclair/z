@@ -20,6 +20,10 @@ type ClientSettings = {
   readonly showPrivateFunctions: boolean;
   readonly supportsRefresh: boolean;
   readonly supportsWatchRegistration: boolean;
+  readonly configuration: {
+    readonly pull: boolean;
+    readonly dynamicRegistration: boolean;
+  };
 };
 
 type FileWatching = {
@@ -59,6 +63,7 @@ export function createServerState(): ServerState {
       showPrivateFunctions: false,
       supportsRefresh: false,
       supportsWatchRegistration: false,
+      configuration: { pull: false, dynamicRegistration: false },
     },
     watching: { ready: false, stopRescan: undefined },
     scheduled: { pending: null, timer: undefined },
