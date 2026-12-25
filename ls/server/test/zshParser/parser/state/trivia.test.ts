@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { Lexer } from '../../../../src/zshParser/lexer';
-import { createParseState } from '../../../../src/zshParser/parser/state/create';
 import { advanceState, currentToken } from '../../../../src/zshParser/parser/state/cursor';
 import { skipTrivia } from '../../../../src/zshParser/parser/state/trivia';
+import { parseStateFixture } from '../../../support/parseStateFixture';
 
 describe('trivia', () => {
   describe('構文の境界まで字句を進める場合', () => {
     test('コメントと改行を越える範囲を読み取り方ごとに区別する', () => {
-      const state = createParseState(Lexer.tokenize(' \t# comment\n echo hi\n').tokens);
+      const state = parseStateFixture(' \t# comment\n echo hi\n');
 
       expect(currentToken(skipTrivia(state, 'inline')).kind).toBe('comment');
       expect(currentToken(skipTrivia(state)).kind).toBe('newline');
@@ -18,7 +17,7 @@ describe('trivia', () => {
     });
 
     test('字句位置以外の解析状態を維持し、進まない場合は元の参照を返す', () => {
-      const initial = createParseState(Lexer.tokenize('  echo value').tokens);
+      const initial = parseStateFixture('  echo value');
       const next = skipTrivia(initial);
 
       expect(next.source).toBe(initial.source);
@@ -28,7 +27,7 @@ describe('trivia', () => {
     });
 
     test('here-documentの本文と終了語をコメントを含める読み取り方だけが越える', () => {
-      const initial = createParseState(Lexer.tokenize('cat <<EOF\nbody\nEOF\necho after\n').tokens);
+      const initial = parseStateFixture('cat <<EOF\nbody\nEOF\necho after\n');
       const bodyIndex = initial.source.tokens.findIndex((token) => token.kind === 'hereDocBody');
       const cursor = advanceState(initial, bodyIndex);
 
