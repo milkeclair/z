@@ -32,36 +32,82 @@ const semantic = (items: ReturnType<typeof validateTextDocument>) =>
     ),
   );
 
+// workspace外の文書を開いたときも、project内の文書は既存snapshotから引き継ぐ。
+function openOutside({
+  project,
+  filename,
+  content,
+  previous,
+}: {
+  readonly project: ReturnType<typeof fixture.prepare>;
+  readonly filename: string;
+  readonly content: string;
+  readonly previous?: ReturnType<typeof refreshDiagnosticSnapshot>;
+}) {
+  const outside = TextDocument.create(
+    pathToFileURL(path.join(path.dirname(project.root), filename)).href,
+    'shellscript',
+    1,
+    content,
+  );
+  const snapshot = refreshFunctionSnapshot({
+    projectRoot: project.root,
+    documents: [project.textDocument, outside],
+    previous: project.snapshot,
+  });
+  const diagnostics = refreshDiagnosticSnapshot({
+    snapshot,
+    environment: fixture.environment(),
+    previous,
+  });
+
+  return { outside, diagnostics };
+}
+
 describe('refreshDiagnosticSnapshot', () => {
-  describe('制御コメントと診断キャッシュを利用する場合', () => {
-    test('制御コメントをhydrationから取得し、文字列やexampleのignoreを適用しない', () => {
-      const project2 = fixture.prepare('greet # zls: ignore\n');
+  describe('制御コメントを診断へ適用する場合', () => {
+    test('ignoreで呼び出し診断を除外する', () => {
+      const project = fixture.prepare('greet # zls: ignore\n');
 
-      const diagnostics2 = validateTextDocument(project2);
+      const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics2)).toEqual([]);
-      const project3 = fixture.prepare('greet # zls: ignore missing-positional-argument\n');
+      expect(semantic(diagnostics)).toEqual([]);
+    });
 
-      const diagnostics3 = validateTextDocument(project3);
+    test('指定された診断コードをignoreで除外する', () => {
+      const project = fixture.prepare('greet # zls: ignore missing-positional-argument\n');
 
-      expect(semantic(diagnostics3)).toEqual([]);
-      const project4 = fixture.prepare('greet "# zls: ignore"\n');
+      const diagnostics = validateTextDocument(project);
 
-      const diagnostics4 = validateTextDocument(project4);
+      expect(semantic(diagnostics)).toEqual([]);
+    });
 
-      expect(semantic(diagnostics4)).toHaveLength(1);
-      const project5 = fixture.prepare('greet # zls: ignored\n');
+    test('文字列内のignoreを制御コメントとして扱わない', () => {
+      const project = fixture.prepare('greet "# zls: ignore"\n');
 
-      const diagnostics5 = validateTextDocument(project5);
+      const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics5)).toHaveLength(1);
+      expect(semantic(diagnostics)).toHaveLength(1);
+    });
+
+    test('ignoredをignoreとして扱わない', () => {
+      const project = fixture.prepare('greet # zls: ignored\n');
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(semantic(diagnostics)).toHaveLength(1);
+    });
+
+    test('example内のignoreを含む文書に余計な診断を出さない', () => {
       const project = fixture.prepare('# example:\n#   zls: ignore\ngreet() { : }\n', {
         definitions: '',
       });
 
       expect(project.diagnostics.files.get(project.textDocument.uri)?.items).toEqual([]);
     });
+  });
 
+  describe('変更に応じて診断キャッシュを更新する場合', () => {
     test('変更のない解析結果を再利用し、呼び出し編集では他ファイルを再走査しない', () => {
       const environment = fixture.environment();
 
@@ -108,41 +154,6 @@ describe('refreshDiagnosticSnapshot', () => {
       });
 
       expect(diagnostics3).toEqual([]);
-    });
-
-    test('workspace外のaliasはその文書へ適用し、projectへ混ぜない', () => {
-      const environment = fixture.environment();
-
-      const project = fixture.prepare('fixture-outside-alias\n');
-      const outside = TextDocument.create(
-        pathToFileURL(path.join(path.dirname(project.root), 'outside.zsh')).href,
-        'shellscript',
-        1,
-        "alias fixture-outside-alias='print x'\nfixture-outside-alias\n",
-      );
-      const snapshot = refreshFunctionSnapshot({
-        projectRoot: project.root,
-        documents: [project.textDocument, outside],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
-        environment,
-        previous: project.diagnostics,
-      });
-
-      const diagnostics2 = validateTextDocument({ diagnostics: next, textDocument: outside });
-
-      expect(semantic(diagnostics2)).toEqual([]);
-      const diagnostics3 = validateTextDocument({
-        diagnostics: next,
-        textDocument: project.textDocument,
-      });
-
-      expect(semantic(diagnostics3)).toHaveLength(1);
-      expect(workspaceDiagnostics({ diagnostics: next }).items).not.toContainEqual(
-        expect.objectContaining({ uri: outside.uri }),
-      );
     });
 
     test('module読み込みの追加・削除で未編集の呼び出しも再評価する', () => {
@@ -199,62 +210,6 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(semantic(diagnostics4)).toEqual([]);
     });
 
-    test('workspace外のmodule読み込みはその文書だけへ適用する', () => {
-      const environment = fixture.environment();
-
-      const project = fixture.prepare('zpty\n', { definitions: '' });
-      const outside = TextDocument.create(
-        pathToFileURL(path.join(path.dirname(project.root), 'module-outside.zsh')).href,
-        'shellscript',
-        1,
-        'zmodload zsh/zpty\nzpty\n',
-      );
-      const snapshot = refreshFunctionSnapshot({
-        projectRoot: project.root,
-        documents: [project.textDocument, outside],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({ snapshot, environment });
-
-      const diagnostics2 = validateTextDocument({ diagnostics: next, textDocument: outside });
-
-      expect(semantic(diagnostics2)).toEqual([]);
-      const diagnostics3 = validateTextDocument({
-        diagnostics: next,
-        textDocument: project.textDocument,
-      });
-
-      expect(semantic(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
-    });
-
-    test('workspace外の関数はその文書の診断に使い、projectへ混ぜない', () => {
-      const environment = fixture.environment();
-
-      const project = fixture.prepare('fixture-outside-function\n');
-      const outside = TextDocument.create(
-        pathToFileURL(path.join(path.dirname(project.root), 'outside.zsh')).href,
-        'shellscript',
-        1,
-        '# $1: value\nfixture-outside-function() { print "$1" }\nfixture-outside-function\n',
-      );
-      const snapshot = refreshFunctionSnapshot({
-        projectRoot: project.root,
-        documents: [project.textDocument, outside],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({ snapshot, environment });
-
-      const diagnostics2 = validateTextDocument({ diagnostics: next, textDocument: outside });
-
-      expect(semantic(diagnostics2)).toMatchObject([{ code: 'missing-positional-argument' }]);
-      const diagnostics3 = validateTextDocument({
-        diagnostics: next,
-        textDocument: project.textDocument,
-      });
-
-      expect(semantic(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
-    });
-
     test('calleeのドキュメント変更で未編集の呼び出しを再評価する', () => {
       const environment = fixture.environment();
 
@@ -286,7 +241,60 @@ describe('refreshDiagnosticSnapshot', () => {
 
       expect(semantic(diagnostics2)).toHaveLength(1);
     });
+  });
 
+  describe('workspace外の文書に局所宣言を適用する場合', () => {
+    test('workspace外のaliasはその文書へ適用し、projectへ混ぜない', () => {
+      const project = fixture.prepare('fixture-outside-alias\n');
+      const { outside, diagnostics } = openOutside({
+        project,
+        filename: 'outside.zsh',
+        content: "alias fixture-outside-alias='print x'\nfixture-outside-alias\n",
+        previous: project.diagnostics,
+      });
+
+      expect(semantic(validateTextDocument({ diagnostics, textDocument: outside }))).toEqual([]);
+      expect(
+        semantic(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
+      ).toHaveLength(1);
+      expect(workspaceDiagnostics({ diagnostics }).items).not.toContainEqual(
+        expect.objectContaining({ uri: outside.uri }),
+      );
+    });
+
+    test('workspace外のmodule読み込みはその文書だけへ適用する', () => {
+      const project = fixture.prepare('zpty\n', { definitions: '' });
+      const { outside, diagnostics } = openOutside({
+        project,
+        filename: 'module-outside.zsh',
+        content: 'zmodload zsh/zpty\nzpty\n',
+      });
+
+      expect(semantic(validateTextDocument({ diagnostics, textDocument: outside }))).toEqual([]);
+      expect(
+        semantic(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
+      ).toMatchObject([{ code: 'undefined-command' }]);
+    });
+
+    test('workspace外の関数はその文書の診断に使い、projectへ混ぜない', () => {
+      const project = fixture.prepare('fixture-outside-function\n');
+      const { outside, diagnostics } = openOutside({
+        project,
+        filename: 'outside.zsh',
+        content:
+          '# $1: value\nfixture-outside-function() { print "$1" }\nfixture-outside-function\n',
+      });
+
+      expect(semantic(validateTextDocument({ diagnostics, textDocument: outside }))).toMatchObject([
+        { code: 'missing-positional-argument' },
+      ]);
+      expect(
+        semantic(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
+      ).toMatchObject([{ code: 'undefined-command' }]);
+    });
+  });
+
+  describe('workspaceの診断結果を返す場合', () => {
     test('workspaceレポートはopen versionと未保存ファイルを含み、削除済みの結果を空にする', () => {
       const project = fixture.prepare('greet one\n');
       const report = workspaceDiagnostics({
@@ -309,7 +317,9 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(reportsByUri.get('file:///removed.zsh')).toMatchObject([{ items: [] }]);
       expect(reportsByUri.get(project.textDocument.uri)).toHaveLength(1);
     });
+  });
 
+  describe('構文・書式の診断を返す場合', () => {
     test('CRLFの書式診断は改行を含まないLSP範囲を返す', () => {
       const project = fixture.prepare(' \r\nprint x\r\n');
 
@@ -321,25 +331,34 @@ describe('refreshDiagnosticSnapshot', () => {
       });
     });
 
-    test('構文・文書診断を分けて返し、書式診断をliteral内部へ適用しない', () => {
+    test('未完成の引用をlexerの診断として返す', () => {
       const project = fixture.prepare('print "unfinished\n');
 
       const diagnostics = validateTextDocument(project);
 
       expect(diagnostics).toContainEqual(expect.objectContaining({ source: 'z-ls/lexer' }));
-      const project2 = fixture.prepare('if true; then\n');
+    });
 
-      const diagnostics2 = validateTextDocument(project2);
+    test('未完成のifをparserの診断として返す', () => {
+      const project = fixture.prepare('if true; then\n');
 
-      expect(diagnostics2).toContainEqual(expect.objectContaining({ source: 'z-ls/parser' }));
-      const project3 = fixture.prepare('print "a\n  \nb"\n');
+      const diagnostics = validateTextDocument(project);
 
-      const diagnostics3 = validateTextDocument(project3);
+      expect(diagnostics).toContainEqual(expect.objectContaining({ source: 'z-ls/parser' }));
+    });
 
-      expect(diagnostics3).not.toContainEqual(expect.objectContaining({ code: 'empty-line' }));
-      const last = validateTextDocument(fixture.prepare('print x\nprint y')).find(
-        (item) => item.code === 'final-newline',
-      );
+    test('literal内の空行に書式診断を適用しない', () => {
+      const project = fixture.prepare('print "a\n  \nb"\n');
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(diagnostics).not.toContainEqual(expect.objectContaining({ code: 'empty-line' }));
+    });
+
+    test('末尾の改行がない場合は最終行の終端を報告する', () => {
+      const project = fixture.prepare('print x\nprint y');
+
+      const last = validateTextDocument(project).find((item) => item.code === 'final-newline');
 
       expect(last?.range.start).toEqual({ line: 1, character: 7 });
     });
