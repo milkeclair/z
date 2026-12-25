@@ -188,9 +188,9 @@ describe('refreshDiagnosticSnapshot', () => {
       });
 
       expect(semantic(diagnostics3)).toHaveLength(1);
-      expect(
-        workspaceDiagnostics({ diagnostics: next }).items.some((item) => item.uri === outside.uri),
-      ).toBe(false);
+      expect(workspaceDiagnostics({ diagnostics: next }).items).not.toContainEqual(
+        expect.objectContaining({ uri: outside.uri }),
+      );
     });
 
     test('module読み込みの追加・削除で未編集の呼び出しも再評価する', () => {
@@ -384,7 +384,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics3 = validateTextDocument(project3);
 
-      expect(diagnostics3.filter((item) => item.code === 'empty-line')).toEqual([]);
+      expect(diagnostics3).not.toContainEqual(expect.objectContaining({ code: 'empty-line' }));
       const last = validateTextDocument(createDiagnosticProject('print x\nprint y')).find(
         (item) => item.code === 'final-newline',
       );

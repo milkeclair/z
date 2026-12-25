@@ -440,9 +440,9 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => [item.label, item.textEdit])).toMatchObject([
-        ['hello world', { newText: "'hello world'" }],
-        ['if', { newText: "'if'" }],
+      expect(completion).toMatchObject([
+        { label: 'hello world', textEdit: { newText: "'hello world'" } },
+        { label: 'if', textEdit: { newText: "'if'" } },
       ]);
     });
 
@@ -455,10 +455,10 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => [item.label, item.textEdit?.newText])).toEqual([
-        ['hello?', "'hello?'"],
-        ['command', "'command'"],
-        ["a'b", quoted],
+      expect(completion).toMatchObject([
+        { label: 'hello?', textEdit: { newText: "'hello?'" } },
+        { label: 'command', textEdit: { newText: "'command'" } },
+        { label: "a'b", textEdit: { newText: quoted } },
       ]);
     });
 

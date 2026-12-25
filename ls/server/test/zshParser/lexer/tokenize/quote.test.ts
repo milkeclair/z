@@ -38,13 +38,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('引用符内の特殊記号はcommentやoperatorにしない', () => {
-      expect(
-        tokenSummaries('"a;b # c"').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-          quoteKind: token.quoteKind,
-        })),
-      ).toEqual([
+      expect(tokenSummaries('"a;b # c"')).toMatchObject([
         { kind: 'word', value: '"a;b # c"', quoteKind: 'double' },
         { kind: 'eof', value: '', quoteKind: 'none' },
       ]);
