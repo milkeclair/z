@@ -6,31 +6,27 @@ import type { ControlComment, HydrationOptions } from './directive';
 import type { FunctionDocumentation } from './documentation';
 import { hydrationPlan } from './hydrationPlan';
 
-type HydratedDocBlock = DocBlockNode & {
-  readonly hydration: FunctionDocumentation;
+type HydrationByKind = {
+  readonly functionDocumentation: FunctionDocumentation;
+  readonly controlComment: ControlComment;
 };
 
-type HydratedComment = CommentNode & {
-  readonly hydration: ControlComment;
+type HydrationKind = keyof HydrationByKind;
+type Hydrated<Node, Kind extends HydrationKind> = Node & {
+  readonly hydration: HydrationByKind[Kind];
 };
 
-function isHydratedDocBlock(node: DocBlockNode): node is HydratedDocBlock {
+/** ASTに付加された情報の種別を、元の構文の種別とは独立して判定する。 */
+function hasHydration<Node extends object, Kind extends HydrationKind>(
+  node: Node,
+  kind: Kind,
+): node is Hydrated<Node, Kind> {
   return (
     'hydration' in node &&
     typeof node.hydration === 'object' &&
     node.hydration !== null &&
     'kind' in node.hydration &&
-    node.hydration.kind === 'functionDocumentation'
-  );
-}
-
-function isHydratedComment(node: CommentNode): node is HydratedComment {
-  return (
-    'hydration' in node &&
-    typeof node.hydration === 'object' &&
-    node.hydration !== null &&
-    'kind' in node.hydration &&
-    node.hydration.kind === 'controlComment'
+    node.hydration.kind === kind
   );
 }
 
@@ -39,21 +35,21 @@ export function documentationOf(
 ): FunctionDocumentation | null {
   const block = node.kind === 'functionDefinition' ? node.leadingDoc : node;
 
-  return block && isHydratedDocBlock(block) ? block.hydration : null;
+  return block && hasHydration(block, 'functionDocumentation') ? block.hydration : null;
 }
 
 export function directivesOf(node: CommentNode): ControlComment['directives'] {
-  return isHydratedComment(node) ? node.hydration.directives : [];
+  return hasHydration(node, 'controlComment') ? node.hydration.directives : [];
 }
 
 function hydrateComment(node: CommentNode, control: ControlComment | undefined): CommentNode {
   if (control) {
-    const hydrated: HydratedComment = { ...node, hydration: control };
+    const hydrated: Hydrated<CommentNode, 'controlComment'> = { ...node, hydration: control };
 
     return hydrated;
   }
 
-  if (isHydratedComment(node)) {
+  if (hasHydration(node, 'controlComment')) {
     const { hydration: _hydration, ...syntax } = node;
 
     return syntax;
@@ -67,7 +63,10 @@ function hydrateDocumentation(
   documentation: FunctionDocumentation | undefined,
 ): DocBlockNode {
   if (documentation) {
-    const hydrated: HydratedDocBlock = { ...node, hydration: documentation };
+    const hydrated: Hydrated<DocBlockNode, 'functionDocumentation'> = {
+      ...node,
+      hydration: documentation,
+    };
 
     return hydrated;
   }
@@ -92,7 +91,7 @@ export function hydrateAst({
   if (
     plan.documentationByOffset.size === 0 &&
     plan.controlByOffset.size === 0 &&
-    !ast.comments.some(isHydratedComment)
+    !ast.comments.some((comment) => hasHydration(comment, 'controlComment'))
   ) {
     return ast;
   }
