@@ -2,10 +2,11 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
+import { bareWordText } from '../../boundary/bareWord';
 import type { ParseList } from '../../list/types';
 import { advanceState, currentToken } from '../../state/cursor';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
-import { endAt, isWord, takeKeyword } from './syntax';
+import { endAt, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
 
 export function readIfBody({
@@ -37,13 +38,14 @@ export function readIfBody({
     );
     const keyword = currentToken(body.nextState);
 
-    return isWord(keyword, 'elif')
+    return bareWordText(keyword) === 'elif'
       ? again({ current: advanceState(body.nextState), keyword, branches })
       : done({ current: body.nextState, keyword: progress.keyword, branches });
   });
-  const alternative = isWord(currentToken(parsed.current), 'else')
-    ? readList(advanceState(parsed.current), endAt('fi'))
-    : null;
+  const alternative =
+    bareWordText(currentToken(parsed.current)) === 'else'
+      ? readList(advanceState(parsed.current), endAt('fi'))
+      : null;
 
   return {
     node: {

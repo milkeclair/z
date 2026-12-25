@@ -1,6 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
+import { bareWordText } from '../../boundary/bareWord';
 import { currentToken } from '../../state/cursor';
 import type { ParseState } from '../../state/types';
 import { isAssignmentPrefix } from '../../word/assignmentPrefix';
@@ -18,7 +19,7 @@ export function isFunctionDefinitionStart(state: ParseState): boolean {
 }
 
 export function isFunctionKeyword(token: Token): boolean {
-  return token.kind === 'word' && token.quoteKind === 'none' && token.value === FunctionKeyword;
+  return bareWordText(token) === FunctionKeyword;
 }
 
 function shCompatibleHeaderEndIndex(tokens: readonly Token[], startIndex: number): number | null {

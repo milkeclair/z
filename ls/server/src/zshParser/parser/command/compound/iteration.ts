@@ -1,6 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { IterationHeader, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
+import { bareWordText } from '../../boundary/bareWord';
 import type { ReadWord } from '../../readers';
 import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
@@ -8,7 +9,7 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readArithmeticHeader } from './arithmeticHeader';
-import { endAt, isWord, isWordStart, takeKeyword } from './syntax';
+import { endAt, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
 type IterationHeaderResult = ReadTransition<{
@@ -39,10 +40,9 @@ function readVariables(variableStart: ParseState, readWord: ReadWord): Variables
   return loop<ParseState, VariablesRead>(variableStart, (cursor) => {
     const token = currentToken(cursor);
 
-    if (
-      token.kind !== 'word' ||
-      (variables.length > 0 && (isWord(token, 'in') || isWord(token, 'do')))
-    ) {
+    const keyword = bareWordText(token);
+
+    if (token.kind !== 'word' || (variables.length > 0 && (keyword === 'in' || keyword === 'do'))) {
       return done({ nextState: cursor, variables });
     }
 
@@ -101,7 +101,7 @@ function readVariableHeader({
       : variables.nextState;
   const token = currentToken(current);
 
-  if (!isWord(token, 'in') && !isOperator(token, 'leftParen') && syntax !== 'foreach') {
+  if (bareWordText(token) !== 'in' && !isOperator(token, 'leftParen') && syntax !== 'foreach') {
     return {
       nextState: current,
       header: { form: 'variables', variables: variables.variables, words: null },

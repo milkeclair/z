@@ -1,4 +1,5 @@
 import type { PipelineTimingNode } from '../../ast';
+import { bareWordText } from '../boundary/bareWord';
 import { advanceState, currentToken } from '../state/cursor';
 import { skipTrivia } from '../state/trivia';
 import type { ParseState, ReadTransition } from '../state/types';
@@ -13,7 +14,7 @@ export function readPipelineTiming(state: ParseState): PipelineTimingResult {
   const current = skipTrivia(state);
   const token = currentToken(current);
 
-  if (token.kind === 'word' && token.quoteKind === 'none' && token.value === Time) {
+  if (bareWordText(token) === Time) {
     return {
       timing: {
         kind: 'pipelineTiming',

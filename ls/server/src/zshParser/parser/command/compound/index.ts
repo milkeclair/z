@@ -4,6 +4,7 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
+import { bareWordText } from '../../boundary/bareWord';
 import type { CommandReaders, ReadWord, RedirectOwner } from '../../readers';
 import { readTrailingRedirects } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
@@ -11,10 +12,12 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { type CompoundRule, compoundRules } from './grammar';
-import { isWord, isWordStart, takeKeyword } from './syntax';
+import { isWordStart, takeKeyword } from './syntax';
 
 export function isCompoundStart(token: Token): boolean {
-  return token.kind === 'word' && token.quoteKind === 'none' && compoundRules.has(token.value);
+  const keyword = bareWordText(token);
+
+  return keyword !== null && compoundRules.has(keyword);
 }
 
 type CompoundInput = ReadInput<{
@@ -83,7 +86,7 @@ function readShortRepeatCount(
 
   const count = readWord(header);
 
-  return isWord(currentToken(skipCommandTerm(count.nextState)), 'do') ? null : count;
+  return bareWordText(currentToken(skipCommandTerm(count.nextState))) === 'do' ? null : count;
 }
 
 function listFromCommand(command: CommandNode): ListNode {

@@ -86,6 +86,18 @@ describe('Parser.parse', () => {
       ).toBe('foo');
     });
 
+    test('引用されたtimeはpipelineの計時指定として扱わない', () => {
+      const result = parse("'time' echo ok\n");
+      const sublist = sublistFromItem(result.ast.syntax.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(sublist.first.prefix).toBeNull();
+      expect(sublist.first.first).toMatchObject({
+        kind: 'simpleCommand',
+        syntax: { commandName: { value: "'time'" } },
+      });
+    });
+
     test('timeはpipeline全体のtimingとして保持する', () => {
       const result = parse('time ! echo ok | cat\n');
       const sublist = sublistFromItem(result.ast.syntax.body.items[0]);

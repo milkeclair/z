@@ -89,6 +89,16 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('引用されたfunctionは関数定義の開始として扱わない', () => {
+      const result = parse("'function' foo\n");
+
+      expect(result.diagnostics).toEqual([]);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'simpleCommand',
+        syntax: { commandName: { value: "'function'" } },
+      });
+    });
+
     test('functionキーワード形式では括弧がなくてもヘッダーを保持する', () => {
       const result = parse('function foo { : }\n');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
