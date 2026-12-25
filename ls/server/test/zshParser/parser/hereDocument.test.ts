@@ -5,6 +5,49 @@ import { Lexer } from '../../../src/zshParser/lexer';
 import { astContractViolations } from './contracts';
 import { parse, simpleCommandFromItem } from './helper';
 
+/** 同じヒアドキュメントを通常のコマンドとコマンド置換の両方で検証する。 */
+function expectHeredocContexts({
+  header,
+  input,
+  raw,
+}: {
+  readonly header: string;
+  readonly input: string;
+  readonly raw: string;
+}): void {
+  for (const nested of [false, true]) {
+    const command = `cat <<${header}\n${input}`;
+    const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
+    const lexed = Lexer.tokenize(source);
+    const parsed = parse(source);
+
+    expect(lexed.diagnostics).toEqual([]);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
+    expect(parsed.ast.body.items).toHaveLength(2);
+    const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
+
+    if (nested) {
+      expect(
+        commandNode.syntax.arguments[0].parts.find((part) => part.kind === 'commandSubstitution'),
+      ).toMatchObject({
+        kind: 'commandSubstitution',
+        body: {
+          items: [
+            {
+              sublist: {
+                first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
+              },
+            },
+          ],
+        },
+      });
+    } else {
+      expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
+    }
+  }
+}
+
 describe('Parser.parse', () => {
   describe('ヒアドキュメントを解析する場合', () => {
     test('終端語の前に空白とコメントだけがある場合を診断する', () => {
@@ -79,39 +122,7 @@ describe('Parser.parse', () => {
       const input = 'EO\\\nF\n';
       const raw = '';
 
-      for (const nested of [false, true]) {
-        const command = `cat <<${header}\n${input}`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
-        const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
-
-        if (nested) {
-          expect(
-            commandNode.syntax.arguments[0].parts.find(
-              (part) => part.kind === 'commandSubstitution',
-            ),
-          ).toMatchObject({
-            kind: 'commandSubstitution',
-            body: {
-              items: [
-                {
-                  sublist: {
-                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
-                  },
-                },
-              ],
-            },
-          });
-        } else {
-          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
-        }
-      }
+      expectHeredocContexts({ header, input, raw });
     });
 
     test('本文と継続で連結された終端語を閉じとして扱わない', () => {
@@ -119,39 +130,7 @@ describe('Parser.parse', () => {
       const input = 'x\\\nEOF\n) # literal\nEOF\n';
       const raw = 'x\\\nEOF\n) # literal\n';
 
-      for (const nested of [false, true]) {
-        const command = `cat <<${header}\n${input}`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
-        const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
-
-        if (nested) {
-          expect(
-            commandNode.syntax.arguments[0].parts.find(
-              (part) => part.kind === 'commandSubstitution',
-            ),
-          ).toMatchObject({
-            kind: 'commandSubstitution',
-            body: {
-              items: [
-                {
-                  sublist: {
-                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
-                  },
-                },
-              ],
-            },
-          });
-        } else {
-          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
-        }
-      }
+      expectHeredocContexts({ header, input, raw });
     });
 
     test('引用した終端語の本文では行継続を解除しない', () => {
@@ -159,39 +138,7 @@ describe('Parser.parse', () => {
       const input = 'x\\\nEOF\n';
       const raw = 'x\\\n';
 
-      for (const nested of [false, true]) {
-        const command = `cat <<${header}\n${input}`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
-        const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
-
-        if (nested) {
-          expect(
-            commandNode.syntax.arguments[0].parts.find(
-              (part) => part.kind === 'commandSubstitution',
-            ),
-          ).toMatchObject({
-            kind: 'commandSubstitution',
-            body: {
-              items: [
-                {
-                  sublist: {
-                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
-                  },
-                },
-              ],
-            },
-          });
-        } else {
-          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
-        }
-      }
+      expectHeredocContexts({ header, input, raw });
     });
 
     test('エスケープされたバックスラッシュを本文へ残す', () => {
@@ -199,39 +146,7 @@ describe('Parser.parse', () => {
       const input = '\\\\\nEOF\n';
       const raw = '\\\\\n';
 
-      for (const nested of [false, true]) {
-        const command = `cat <<${header}\n${input}`;
-        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
-        const lexed = Lexer.tokenize(source);
-        const parsed = parse(source);
-
-        expect(lexed.diagnostics).toEqual([]);
-        expect(parsed.diagnostics).toEqual([]);
-        expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
-        const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
-
-        if (nested) {
-          expect(
-            commandNode.syntax.arguments[0].parts.find(
-              (part) => part.kind === 'commandSubstitution',
-            ),
-          ).toMatchObject({
-            kind: 'commandSubstitution',
-            body: {
-              items: [
-                {
-                  sublist: {
-                    first: { first: { syntax: { redirects: [{ hereDocument: { raw } }] } } },
-                  },
-                },
-              ],
-            },
-          });
-        } else {
-          expect(commandNode.syntax.redirects[0].hereDocument?.raw).toBe(raw);
-        }
-      }
+      expectHeredocContexts({ header, input, raw });
     });
 
     test('終端語の変数名を展開せず保持する', () => {
@@ -774,9 +689,9 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(parsed.ast.comments).toMatchObject([{ text: '# trailing' }]);
-      expect(
-        simpleCommandFromItem(parsed.ast.body.items[1]).syntax.arguments.map((word) => word.raw),
-      ).toEqual(['ok']);
+      expect(simpleCommandFromItem(parsed.ast.body.items[1]).syntax.arguments).toMatchObject([
+        { raw: 'ok' },
+      ]);
     });
 
     test('関数定義の後の本文まで範囲と位置検索を保つ', () => {
@@ -918,7 +833,10 @@ describe('Parser.parse', () => {
       const redirects = simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects;
 
       expect(result.diagnostics).toEqual([]);
-      expect(redirects.map((node) => node.hereDocument?.raw)).toEqual(['one\n', '\ttwo\n']);
+      expect(redirects).toMatchObject([
+        { hereDocument: { raw: 'one\n' } },
+        { hereDocument: { raw: '\ttwo\n' } },
+      ]);
       expect(redirects[1].hereDocument?.header.stripTabs).toBe(true);
     });
 
