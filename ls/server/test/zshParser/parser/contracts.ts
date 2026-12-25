@@ -27,18 +27,22 @@ export function astContractViolations(
       return false;
     }
 
-    const upper = (low: number, high: number): number => {
-      if (low >= high) {
-        return low;
-      }
+    if (
+      !Number.isSafeInteger(position.line) ||
+      position.line < 0 ||
+      position.line >= lines.length
+    ) {
+      return false;
+    }
 
-      const middle = Math.floor((low + high) / 2);
+    const start = lines[position.line];
+    const end = lines[position.line + 1] ?? source.length + 1;
 
-      return lines[middle] <= position.offset ? upper(middle + 1, high) : upper(low, middle);
-    };
-    const line = upper(0, lines.length) - 1;
-
-    return position.line === line && position.character === position.offset - lines[line];
+    return (
+      start <= position.offset &&
+      position.offset < end &&
+      position.character === position.offset - start
+    );
   }
 
   function validRange(range: SourceRange): boolean {
@@ -138,7 +142,11 @@ export function astContractViolations(
 
   return foldAst(ast, {
     initial,
-    reduce: (previous, node) => ({ accumulator: previous.concat(nodeIssues(node)) }),
+    reduce: (previous, node) => {
+      const issues = nodeIssues(node);
+
+      return { accumulator: issues.length ? previous.concat(issues) : previous };
+    },
     includeRelated: true,
   });
 }

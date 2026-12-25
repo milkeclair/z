@@ -36,6 +36,24 @@ describe('astContractViolations', () => {
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
     });
 
+    test('原文内のoffsetが正しくても異なる行や文字位置を検出する', () => {
+      const source = 'echo value\r\n';
+      const parsed = Parser.parse(Lexer.tokenize(source).tokens);
+      const wrongLine = {
+        ...parsed.ast,
+        range: { ...parsed.ast.range, end: { ...parsed.ast.range.end, line: 0 } },
+      };
+      const wrongCharacter = {
+        ...parsed.ast,
+        range: { ...parsed.ast.range, end: { ...parsed.ast.range.end, character: 1 } },
+      };
+
+      expect(astContractViolations(wrongLine, parsed.tokens, source)).toContain('nodeRange:file');
+      expect(astContractViolations(wrongCharacter, parsed.tokens, source)).toContain(
+        'nodeRange:file',
+      );
+    });
+
     test('既知のunsupported構文のunknownも検出する', () => {
       const source = '}';
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);

@@ -1,4 +1,3 @@
-import { produce } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
 import type { AstNode } from '../ast';
@@ -54,40 +53,33 @@ export function foldAst<Accumulator>(
     return foldNodes({ root, operation, childCursor: syntaxChildCursor });
   }
 
-  // ASTをキーとして保持し、重複の判定でノード自体をdraftへ変換しない。
-  const result = produce(
-    { seen: new Map<AstNode, true>(), read: () => operation.initial },
-    (draft) => {
-      const value = foldNodes({
-        root,
-        operation,
-        childCursor: relatedChildCursor,
-        seen: draft.seen,
-      });
-      draft.read = () => value;
-    },
-  );
-
-  return result.read();
+  // 訪問済みの参照はこの走査だけで使う。ASTにも集約値にも公開しない。
+  // 所有辺以外の共有参照をたどる場合だけ、ノードの同一性を記録する。
+  return foldNodes({
+    root,
+    operation,
+    childCursor: relatedChildCursor,
+    visited: new Set<AstNode>(),
+  });
 }
 
 function foldNodes<Accumulator>({
   root,
   operation,
   childCursor,
-  seen,
+  visited,
 }: {
   readonly root: AstNode;
   readonly operation: FoldOperation<Accumulator>;
   readonly childCursor: (node: AstNode) => ChildCursor | null;
-  readonly seen?: Map<AstNode, true>;
+  readonly visited?: Set<AstNode>;
 }): Accumulator {
-  const progress: FoldProgress<Accumulator> = {
+  const initial: FoldProgress<Accumulator> = {
     accumulator: operation.initial,
     tasks: pushStack({ kind: 'node', node: root, depth: 0 }),
   };
 
-  return loop<FoldProgress<Accumulator>, Accumulator>(progress, (current) => {
+  return loop<FoldProgress<Accumulator>, Accumulator>(initial, (current) => {
     const stack = current.tasks;
 
     if (!stack) {
@@ -114,7 +106,7 @@ function foldNodes<Accumulator>({
         : again({ ...current, tasks: remaining });
     }
 
-    if (seen?.has(task.node)) {
+    if (visited?.has(task.node)) {
       return again({ ...current, tasks: remaining });
     }
 
@@ -124,7 +116,7 @@ function foldNodes<Accumulator>({
       return done(result.accumulator);
     }
 
-    seen?.set(task.node, true);
+    visited?.add(task.node);
 
     return again({
       accumulator: result.accumulator,
