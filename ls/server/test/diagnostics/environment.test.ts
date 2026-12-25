@@ -32,6 +32,20 @@ function createDiagnosticProject() {
   return { root, env: { ...process.env, ZDOTDIR: root } };
 }
 
+function processesTerminated(pids: readonly string[]): boolean {
+  return pids.every((pid) => {
+    try {
+      return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(' ')[2] === 'Z';
+    } catch {
+      return true;
+    }
+  });
+}
+
+function readPids(pidFile: string): readonly string[] {
+  return fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8').trim().split(' ') : [];
+}
+
 afterEach(() => {
   temporaryDirectories.cleanup();
 });
@@ -87,17 +101,7 @@ describe('readShellEnvironment', () => {
         reason: 'timeout',
       });
       const pids = fs.readFileSync(pidFile, 'utf8').trim().split(' ');
-      await expect
-        .poll(() =>
-          pids.every((pid) => {
-            try {
-              return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(' ')[2] === 'Z';
-            } catch {
-              return true;
-            }
-          }),
-        )
-        .toBe(true);
+      await expect.poll(processesTerminated.bind(null, pids)).toBe(true);
     }, 15000);
 
     test('呼び出し元Nodeの終了時にも検査用process groupを停止する', async () => {
@@ -116,34 +120,19 @@ describe('readShellEnvironment', () => {
         env: project.env,
         stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       });
-      const readPids = (): readonly string[] =>
-        fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8').trim().split(' ') : [];
-
       try {
-        await expect.poll(() => fs.existsSync(pidFile), { timeout: 3000 }).toBe(true);
-        const pids = readPids();
+        await expect.poll(fs.existsSync.bind(fs, pidFile), { timeout: 3000 }).toBe(true);
+        const pids = readPids(pidFile);
         child.send('exit');
 
         await expect.poll(() => child.exitCode, { timeout: 3000 }).toBe(0);
-        await expect
-          .poll(
-            () =>
-              pids.every((pid) => {
-                try {
-                  return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(' ')[2] === 'Z';
-                } catch {
-                  return true;
-                }
-              }),
-            { timeout: 1500 },
-          )
-          .toBe(true);
+        await expect.poll(processesTerminated.bind(null, pids), { timeout: 1500 }).toBe(true);
       } finally {
         if (child.exitCode === null) {
           child.kill('SIGKILL');
         }
 
-        const leader = readPids()[0];
+        const leader = readPids(pidFile)[0];
 
         if (leader) {
           try {
