@@ -1,4 +1,3 @@
-import { collectArray } from '../../../../util/collections';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type {
   CommandSubstitutionNode,
@@ -95,7 +94,7 @@ export function readWordNode(
   state: ParseState,
   parseSubstitution: ParseSubstitution,
 ): NodeResult<WordNode> {
-  const result = readWordTokens({ tokens: state.source.tokens, index: state.index, collected: [] });
+  const result = readWordTokens({ tokens: state.source.tokens, index: state.index });
   const syntax =
     result.tokens.length === 1
       ? createWordNode(result.tokens[0])
@@ -103,7 +102,7 @@ export function readWordNode(
   const parsed = syntax.parts.reduce<{
     readonly parts: Stack<WordPartNode> | null;
     readonly comments: CommentContext;
-    readonly diagnostics: readonly ParserDiagnostic[];
+    readonly diagnostics: Stack<readonly ParserDiagnostic[]> | null;
   }>(
     (previous, part) => {
       if (part.kind !== 'commandSubstitution' && part.kind !== 'processSubstitution') {
@@ -123,26 +122,28 @@ export function readWordNode(
       return {
         parts: pushStack({ ...part, body: body.body }, previous.parts),
         comments: body.comments,
-        diagnostics: previous.diagnostics.concat(body.diagnostics),
+        diagnostics: body.diagnostics.length
+          ? pushStack(body.diagnostics, previous.diagnostics)
+          : previous.diagnostics,
       };
     },
     {
       parts: null,
       comments: state.observations.comments,
-      diagnostics: collectArray<ParserDiagnostic>(),
+      diagnostics: null,
     },
   );
   const next = advanceState(state, result.nextIndex - state.index);
+  const diagnostics = Array.from(stackValues(parsed.diagnostics)).toReversed().flat();
 
   return {
     node: { ...syntax, parts: Array.from(stackValues(parsed.parts)).toReversed() },
     state: {
       ...next,
-      stopped:
-        next.stopped || parsed.diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
+      stopped: next.stopped || diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
       observations: {
         comments: parsed.comments,
-        diagnostics: [...next.observations.diagnostics, ...parsed.diagnostics],
+        diagnostics: [...next.observations.diagnostics, ...diagnostics],
       },
     },
   };

@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../util/stack';
 import type { StringLiteralNode, WordNode, WordPartNode } from '../../ast';
 import type { SourceRange } from '../../source/location';
 import { rangeWithinText } from '../../source/rangeWithinText';
@@ -15,11 +15,8 @@ export function createWordNodeFromWordSlice({
 }): WordNode {
   const parts = sliceWordParts({
     parts: word.parts,
-    index: 0,
-    rawOffset: 0,
     start,
     end,
-    collected: [],
   });
   const raw = parts.map(rawFromWordPart).join('');
 
@@ -34,26 +31,24 @@ export function createWordNodeFromWordSlice({
 
 function sliceWordParts({
   parts,
-  index,
-  rawOffset,
   start,
   end,
-  collected,
 }: {
   readonly parts: readonly WordPartNode[];
-  readonly index: number;
-  readonly rawOffset: number;
   readonly start: number;
   readonly end: number;
-  readonly collected: readonly WordPartNode[];
 }): readonly WordPartNode[] {
-  const initial = { index, offset: rawOffset, parts: collectArray(collected) };
+  const initial: {
+    readonly index: number;
+    readonly offset: number;
+    readonly parts: Stack<WordPartNode> | null;
+  } = { index: 0, offset: 0, parts: null };
 
   return loop<typeof initial, readonly WordPartNode[]>(initial, (current) => {
     const part = parts[current.index];
 
     if (!part || current.offset >= end) {
-      return done(current.parts);
+      return done(Array.from(stackValues(current.parts)).toReversed());
     }
 
     const length = rawFromWordPart(part).length;
@@ -66,7 +61,7 @@ function sliceWordParts({
     return again({
       index: current.index + 1,
       offset: current.offset + length,
-      parts: sliced ? appendItems(current.parts, sliced) : current.parts,
+      parts: sliced ? pushStack(sliced, current.parts) : current.parts,
     });
   });
 }

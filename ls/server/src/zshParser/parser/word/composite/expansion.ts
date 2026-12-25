@@ -3,42 +3,21 @@ import type { DelimiterKind } from '../../../../zshGrammar/delimiters';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { OperatorKind, Token } from '../../../lexer';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
-import type { ExpansionNodeKind } from '../expansionNode';
 
-type ExpansionAfterWord = {
-  readonly kind: ExpansionNodeKind;
-  readonly tokens: readonly Token[];
-  readonly endIndex: number;
-};
-
-function expansionForOperator(kind: OperatorKind): ExpansionNodeKind | null {
-  switch (kind) {
-    case 'leftBrace':
-      return 'parameterExpansion';
-    case 'leftParen':
-      return 'commandSubstitution';
-    case 'arithmeticStart':
-      return 'arithmeticExpansion';
-    default:
-      return null;
-  }
-}
-
-function delimiterForOperator(kind: OperatorKind): DelimiterKind {
+function delimiterForOperator(kind: OperatorKind): DelimiterKind | null {
   switch (kind) {
     case 'leftBrace':
       return 'brace';
     case 'arithmeticStart':
       return 'arithmetic';
-    default:
+    case 'leftParen':
       return 'paren';
+    default:
+      return null;
   }
 }
 
-export function readExpansionAfterWord(
-  tokens: readonly Token[],
-  index: number,
-): ExpansionAfterWord | null {
+export function expansionEndAfterWord(tokens: readonly Token[], index: number): number | null {
   const token = tokens[index];
   const next = tokens[index + 1];
 
@@ -51,48 +30,20 @@ export function readExpansionAfterWord(
     return null;
   }
 
-  const kind = expansionForOperator(next.operatorKind);
+  const kind = delimiterForOperator(next.operatorKind);
 
-  if (!kind) {
-    return null;
-  }
-
-  const endIndex = findDelimitedTokenEnd(
-    tokens,
-    index + 1,
-    delimiterForOperator(next.operatorKind),
-  );
-
-  return endIndex === null
-    ? null
-    : { kind, tokens: tokens.slice(index + 1, endIndex + 1), endIndex };
+  return kind ? findDelimitedTokenEnd({ tokens, index: index + 1, kind }) : null;
 }
 
-export function findNestedOperatorEnd({
+export function findDelimitedTokenEnd({
   tokens,
   index,
-  startOperatorKind,
-  lexicalKind,
+  kind,
 }: {
   readonly tokens: readonly Token[];
   readonly index: number;
-  readonly depth: number;
-  readonly lexicalKind?: DelimiterKind;
-  readonly startOperatorKind: OperatorKind;
-  readonly endOperatorKind: OperatorKind;
+  readonly kind: DelimiterKind;
 }): number | null {
-  return findDelimitedTokenEnd(
-    tokens,
-    index,
-    lexicalKind ?? delimiterForOperator(startOperatorKind),
-  );
-}
-
-function findDelimitedTokenEnd(
-  tokens: readonly Token[],
-  index: number,
-  kind: DelimiterKind,
-): number | null {
   const text = tokens
     .slice(index)
     .map((token) => token.value)
