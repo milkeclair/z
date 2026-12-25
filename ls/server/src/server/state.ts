@@ -1,9 +1,9 @@
 import type { Connection } from 'vscode-languageserver/node';
 import type { PendingAnalysis } from '../connection/analysis';
+import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
+import { createDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import type { ShellEnvironment } from '../diagnostics/environment';
 import { emptyShellEnvironment } from '../diagnostics/environment';
-import type { DiagnosticSnapshot } from '../diagnostics/snapshot';
-import { createDiagnosticSnapshot } from '../diagnostics/snapshot';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { createFunctionSnapshot } from '../refreshFunctions/main';
 import type { IoState } from '../util/ioState';

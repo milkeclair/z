@@ -7,8 +7,8 @@ import {
   zSettingsFromConfigurationNotification,
   zSignatureHelp,
 } from './connection/main';
-import { validateTextDocument } from './diagnostics/main';
-import { workspaceDiagnostics } from './diagnostics/workspace';
+import { validateTextDocument } from './diagnosticSnapshot/document';
+import { workspaceDiagnostics } from './diagnosticSnapshot/workspace';
 import { Document } from './document/main';
 import { extractZFunctions, getAllZFunctions } from './getFunctions/main';
 import { Func } from './getFunctions/type';

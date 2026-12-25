@@ -6,11 +6,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
+import type { DiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
+import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import * as calls from '../../src/diagnostics/calls';
 import type { ShellEnvironment } from '../../src/diagnostics/environment';
 import { emptyShellEnvironment, readShellEnvironment } from '../../src/diagnostics/environment';
-import type { DiagnosticSnapshot } from '../../src/diagnostics/snapshot';
-import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
 import type { FunctionSnapshot } from '../../src/refreshFunctions/main';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { createIoState } from '../../src/util/ioState';

@@ -1,4 +1,4 @@
-import { resolveFunction } from '../connection/ast/context';
+import { resolveFunction } from '../functionResolution/resolve';
 import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { functionCommand } from '../shellSemantics/functionCommand';
@@ -230,8 +230,8 @@ export function analyzeCalls(
     const target = functionCommand(command)
       ? (localDefinition(local, name, word.range.start.offset) ??
         inherited ??
-        resolveFunction(snapshot, name, {
-          file: origin?.file ?? file,
+        resolveFunction(snapshot.targets, name, {
+          sourceFile: (origin?.file ?? file).sourceFile,
           offset: origin?.offset ?? word.range.start.offset,
         })?.definition)
       : null;

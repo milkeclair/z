@@ -1,6 +1,6 @@
 import type { Connection } from 'vscode-languageserver/node';
 import { zSemanticTokens } from '../connection/semanticTokens';
-import type { DiagnosticSnapshot } from '../diagnostics/snapshot';
+import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import {
   validateTextDocument,
   workspaceDiagnostics,

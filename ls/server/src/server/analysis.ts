@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { analysisDelay, queueAnalysis } from '../connection/analysis';
-import { refreshDiagnosticSnapshot } from '../diagnostics/snapshot';
+import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { refreshFunctionSnapshot } from '../refreshFunctions/main';
 import type { ServerContext } from './state';
 

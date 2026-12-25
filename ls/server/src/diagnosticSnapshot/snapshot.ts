@@ -1,17 +1,17 @@
 import { pathToFileURL } from 'node:url';
+import type { ResolutionContext } from '../diagnostics/commandResolution';
+import { sameCallContracts } from '../diagnostics/contracts';
+import { collectIgnoreControls, ignored } from '../diagnostics/controls';
+import type { ShellEnvironment } from '../diagnostics/environment';
+import { emptyShellEnvironment } from '../diagnostics/environment';
+import type { Declarations, FileFacts } from '../diagnostics/facts';
+import { collectFileFacts } from '../diagnostics/facts';
+import type { Diagnostics } from '../diagnostics/type';
 import type { CodeProgram } from '../embeddedCode';
 import { analyzeEmbeddedCode } from '../embeddedCode';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import type { ZshFileHydration } from '../zshHydrator';
-import type { ResolutionContext } from './calls';
-import { sameCallContracts } from './contracts';
-import { collectIgnoreControls, ignored } from './controls';
-import type { ShellEnvironment } from './environment';
-import { emptyShellEnvironment } from './environment';
-import type { Declarations, FileFacts } from './facts';
-import { collectFileFacts } from './facts';
-import type { Diagnostics } from './type';
 
 export type FileDiagnostics = {
   readonly file: ZshFileHydration;

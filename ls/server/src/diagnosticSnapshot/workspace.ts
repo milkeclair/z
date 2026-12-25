@@ -1,7 +1,7 @@
+import type { WorkspaceDiagnosticsReport } from '../diagnostics/type';
 import { makeSet } from '../util/collections';
 import { DocumentDiagnosticReportKind } from '../vscode_type';
 import type { DiagnosticSnapshot } from './snapshot';
-import type { WorkspaceDiagnosticsReport } from './type';
 
 type ReportItem = WorkspaceDiagnosticsReport['items'][number];
 

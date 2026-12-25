@@ -1,89 +1,14 @@
-import { pathToFileURL } from 'node:url';
-import type { CodeProgram } from '../../embeddedCode';
+import { resolveFunction } from '../../functionResolution/resolve';
 import type { FuncArg } from '../../getFunctions/type';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { functionCommand } from '../../shellSemantics/functionCommand';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { namedKey } from '../../shellSemantics/namedKey';
-import { addValue, makeSet, takeWhile, unionValues } from '../../util/collections';
-import { again, done, loop } from '../../util/loop';
+import { addValue, makeSet, takeWhile } from '../../util/collections';
 import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
 import type { Cursor } from './cursor';
 import { callAt, inside } from './cursor';
-
-function closest(candidates: readonly FunctionTarget[], offset: number): FunctionTarget | null {
-  return (
-    candidates.findLast((target) => target.nameNode.range.start.offset <= offset) ??
-    candidates[0] ??
-    null
-  );
-}
-
-export function resolveFunction(
-  snapshot: FunctionSnapshot,
-  name: string,
-  cursor: Pick<Cursor, 'file' | 'offset' | 'program' | 'targets'>,
-): FunctionTarget | null {
-  type Search = {
-    readonly program: CodeProgram | undefined;
-    readonly offset: number;
-  };
-
-  return loop<Search, FunctionTarget | null>(
-    { program: cursor.program, offset: cursor.offset },
-    (current) => {
-      if (current.program) {
-        const local = closest(current.program.targets.get(name) ?? [], current.offset);
-
-        return local
-          ? done(local)
-          : again({
-              program: current.program.parent,
-              offset: current.program.word.range.start.offset,
-            });
-      }
-
-      const own = closest(cursor.targets?.get(name) ?? [], current.offset);
-
-      if (own) {
-        return done(own);
-      }
-
-      const candidates = snapshot.targets.get(name) ?? [];
-      const uri = fileUri(cursor.file.sourceFile);
-      const local = candidates.filter((candidate) => candidate.uri === uri);
-
-      return done(closest(local, current.offset) ?? candidates[0] ?? null);
-    },
-  );
-}
-
-/** 内側のローカルな名前を候補へ加え、公開索引は変更しない。 */
-export function candidateNames(snapshot: FunctionSnapshot, cursor: Cursor): ReadonlySet<string> {
-  type Names = {
-    readonly program: CodeProgram | undefined;
-    readonly names: ReadonlySet<string>;
-  };
-
-  const initial: Names = {
-    program: cursor.program,
-    names: unionValues(makeSet(snapshot.targets.keys()), cursor.targets?.keys() ?? []),
-  };
-
-  return loop<Names, ReadonlySet<string>>(initial, (current) =>
-    current.program
-      ? again({
-          program: current.program.parent,
-          names: unionValues(current.names, current.program.targets.keys()),
-        })
-      : done(new Set(current.names)),
-  );
-}
-
-function fileUri(sourceFile: string): string {
-  return pathToFileURL(sourceFile).href;
-}
 
 export function declarationAt(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarget | null {
   for (const node of cursor.path.toReversed()) {
@@ -143,7 +68,14 @@ export function calledFunction(snapshot: FunctionSnapshot, cursor: Cursor): Func
 
   const name = literalWord(command.syntax.commandName.word);
 
-  return name ? resolveFunction(snapshot, name, cursor) : null;
+  return name
+    ? resolveFunction(snapshot.targets, name, {
+        sourceFile: cursor.file.sourceFile,
+        offset: cursor.offset,
+        program: cursor.program,
+        targets: cursor.targets,
+      })
+    : null;
 }
 
 export function targetAtName(

@@ -1,13 +1,14 @@
 import type { Position } from 'vscode-languageserver/node';
 import { codeEdit } from '../embeddedCode/edit';
 import { textPosition } from '../embeddedSource/sourceMap';
+import { candidateNames } from '../functionResolution/names';
+import { resolveFunction } from '../functionResolution/resolve';
 import { protocolRange } from '../protocol/range';
 import { targetRange } from '../refreshFunctions/target';
 import { functionCommand } from '../shellSemantics/functionCommand';
 import { literalWord } from '../shellSemantics/literalWord';
 import { type CompletionItem, CompletionItemKind, type CompletionParams } from '../vscode_type';
 import type { SourceRange, Token } from '../zshParser/lexer';
-import { candidateNames, resolveFunction } from './ast/context';
 import type { Cursor } from './ast/cursor';
 import { callAt, cursorAt, inside } from './ast/cursor';
 import { commandInsertion } from './ast/word';
@@ -43,7 +44,9 @@ export function zCompletion({
 
   const { prefix, range } = completion;
 
-  return [...candidateNames(snapshot, cursor)].flatMap((name): CompletionItem[] => {
+  return [
+    ...candidateNames(snapshot.targets, { program: cursor.program, targets: cursor.targets }),
+  ].flatMap((name): CompletionItem[] => {
     if (
       !name.startsWith(prefix) ||
       (!showPrivateFunctions && name.split('.').some((segment) => segment.startsWith('_')))
@@ -51,7 +54,12 @@ export function zCompletion({
       return [];
     }
 
-    const target = resolveFunction(snapshot, name, cursor);
+    const target = resolveFunction(snapshot.targets, name, {
+      sourceFile: cursor.file.sourceFile,
+      offset: cursor.offset,
+      program: cursor.program,
+      targets: cursor.targets,
+    });
 
     if (!target) {
       return [];
