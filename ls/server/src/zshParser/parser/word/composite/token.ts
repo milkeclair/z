@@ -1,6 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
 import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
+import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
 import { expansionEndAfterWord, findDelimitedTokenEnd } from './expansion';
 
@@ -27,18 +28,19 @@ export function isProcessSubstitutionStart(tokens: readonly Token[], index: numb
 }
 
 /** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
-export function isParenthesizedWordStart(tokens: readonly Token[], index: number): boolean {
+export function isParenthesizedWordStart(source: TokenTextSource, index: number): boolean {
   return (
-    isOperator(tokens[index], 'leftParen') &&
+    isOperator(source.tokens[index], 'leftParen') &&
     findDelimitedTokenEnd({
-      tokens,
+      source,
       index,
       kind: 'paren',
     }) !== null
   );
 }
 
-function readWordSegment(tokens: readonly Token[], index: number): TokenSegment | null {
+function readWordSegment(source: TokenTextSource, index: number): TokenSegment | null {
+  const { tokens } = source;
   const token = tokens[index];
 
   if (!token) {
@@ -48,7 +50,7 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
   if (isProcessSubstitutionStart(tokens, index)) {
     const end =
       findDelimitedTokenEnd({
-        tokens,
+        source,
         index: index + 1,
         kind: 'paren',
       }) ?? Math.max(index + 1, tokens.length - 2);
@@ -58,7 +60,7 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
 
   if (isOperator(token, 'leftParen')) {
     const end = findDelimitedTokenEnd({
-      tokens,
+      source,
       index,
       kind: 'paren',
     });
@@ -70,7 +72,7 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
     return null;
   }
 
-  const expansionEnd = expansionEndAfterWord(tokens, index);
+  const expansionEnd = expansionEndAfterWord(source, index);
   const next = tokens[index + 1];
 
   if (expansionEnd !== null) {
@@ -84,7 +86,7 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
   ) {
     const brace = isOperator(next, 'leftBrace');
     const end = findDelimitedTokenEnd({
-      tokens,
+      source,
       index: index + 1,
       kind: brace ? 'brace' : token.value.endsWith('=') ? 'arrayParen' : 'patternParen',
     });
@@ -99,14 +101,15 @@ function readWordSegment(tokens: readonly Token[], index: number): TokenSegment 
 
 /** 隣接する単語区間の終端を特定し、最後に連続する字句列を一度だけ取得する。 */
 export function readWordTokens({
-  tokens,
+  source,
   index,
 }: {
-  readonly tokens: readonly Token[];
+  readonly source: TokenTextSource;
   readonly index: number;
 }): TokenReadResult {
+  const { tokens } = source;
   const nextIndex = loop<number, number>(index, (current) => {
-    const segment = readWordSegment(tokens, current);
+    const segment = readWordSegment(source, current);
 
     if (!segment) {
       return done(current);

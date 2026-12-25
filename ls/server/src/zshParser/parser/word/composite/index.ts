@@ -94,7 +94,7 @@ export function readWordNode(
   state: ParseState,
   parseSubstitution: ParseSubstitution,
 ): NodeResult<WordNode> {
-  const result = readWordTokens({ tokens: state.source.tokens, index: state.index });
+  const result = readWordTokens({ source: state.source, index: state.index });
   const syntax =
     result.tokens.length === 1
       ? createWordNode(result.tokens[0])

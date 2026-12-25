@@ -96,7 +96,7 @@ function readCommandPart(
     token.kind === 'word' ||
     isProcessSubstitutionStart(current.state.source.tokens, current.state.index) ||
     (current.collected.commandName !== null &&
-      isParenthesizedWordStart(current.state.source.tokens, current.state.index))
+      isParenthesizedWordStart(current.state.source, current.state.index))
   ) {
     return readCommandWord(current, token, readWord);
   }

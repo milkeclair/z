@@ -1,4 +1,5 @@
 import type { Token } from '../../lexer';
+import type { TokenTextIndex } from '../../source/tokenTextIndex';
 import type { CommentContext } from '../comment';
 import type { ParserDiagnostic } from '../diagnostic';
 import type { HereDocumentIndex } from './hereDocuments';
@@ -19,6 +20,7 @@ type ParseSource = {
   readonly sourceFile: string;
   readonly eof: Token;
   readonly hereDocuments: HereDocumentIndex;
+  readonly tokenText: TokenTextIndex;
 };
 
 type ParseObservations = {

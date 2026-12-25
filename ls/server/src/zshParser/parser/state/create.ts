@@ -1,6 +1,7 @@
 import type { Token } from '../../lexer';
 import type { SourcePosition } from '../../source/location';
 import { ZeroPosition } from '../../source/location';
+import { createTokenTextIndex } from '../../source/tokenTextIndex';
 import { createCommentContext } from '../comment';
 import { createHereDocumentIndex } from './hereDocuments';
 import { DefaultNestingLimit } from './nesting';
@@ -35,6 +36,7 @@ export function createParseState(
       sourceFile,
       eof,
       hereDocuments: createHereDocumentIndex(normalized),
+      tokenText: createTokenTextIndex(normalized),
     },
     index: 0,
     nesting,
