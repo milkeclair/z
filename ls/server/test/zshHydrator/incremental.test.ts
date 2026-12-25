@@ -8,6 +8,8 @@ import type { ZshHydrator } from '../../src/zshHydrator';
 import { EmptyZshHydrator, refreshZshHydrator } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
+import { denyStat } from './statFixture';
+
 const temporaryDirectories = createTemporaryDirectories();
 
 function createHydrationFixture() {
@@ -52,6 +54,10 @@ afterEach(() => {
   vi.restoreAllMocks();
   temporaryDirectories.cleanup();
 });
+
+function requestedPaths(calls: readonly (readonly unknown[])[]): readonly unknown[] {
+  return calls.map(([filename]) => filename);
+}
 
 describe('refreshZshHydrator', () => {
   describe('通知されたファイルだけを更新する場合', () => {
@@ -101,8 +107,8 @@ describe('refreshZshHydrator', () => {
         changedPaths: ['a.zsh', path.join(root, 'a.zsh')],
       });
 
-      expect(stat.mock.calls.map((args) => args[0])).toEqual([path.join(root, 'a.zsh')]);
-      expect(read.mock.calls.map((args) => args[0])).toEqual([path.join(root, 'a.zsh')]);
+      expect(requestedPaths(stat.mock.calls)).toEqual([path.join(root, 'a.zsh')]);
+      expect(requestedPaths(read.mock.calls)).toEqual([path.join(root, 'a.zsh')]);
       expect(directories).not.toHaveBeenCalled();
       expect(next.files.get('b.zsh')).toBe(previous.files.get('b.zsh'));
       expect(previous.files.get('a.zsh')?.definitions[0]?.syntax.header.names[0]?.raw).toBe(
@@ -311,7 +317,7 @@ describe('refreshZshHydrator', () => {
         ],
       });
 
-      expect(stat.mock.calls.map((args) => args[0])).toEqual([
+      expect(requestedPaths(stat.mock.calls)).toEqual([
         path.join(root, '.hidden.zsh'),
         path.join(root, '.config/helper.zsh'),
       ]);
@@ -350,17 +356,10 @@ describe('refreshZshHydrator', () => {
       write(root, 'file.zsh', 'helper() { : }\n');
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
       const denied = Object.assign(new Error('denied'), { code: 'EACCES' });
-      const original = fs.statSync;
-      vi.spyOn(fs, 'statSync').mockImplementation((...args) => {
-        if (args[0] === path.join(root, 'file.zsh')) {
-          throw denied;
-        }
+      denyStat(path.join(root, 'file.zsh'), denied);
 
-        return original(...args);
-      });
-
-      expect(() =>
-        refreshZshHydrator({
+      expect(
+        refreshZshHydrator.bind(null, {
           previous,
           projectRoot: root,
           documents: [],

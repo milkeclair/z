@@ -7,6 +7,8 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { directivesOf, documentationOf, refreshZshHydrator } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
+import { denyStat } from './statFixture';
+
 const temporaryDirectories = createTemporaryDirectories();
 
 function createHydrationFixture(): string {
@@ -45,6 +47,11 @@ function beforeFirstStat(file: string, mutation: () => void) {
   return mutate;
 }
 
+function replaceWithDirectory(file: string): void {
+  fs.unlinkSync(file);
+  fs.mkdirSync(file);
+}
+
 describe('refreshZshHydrator', () => {
   describe('ファイルの読み込みと再利用を行う場合', () => {
     test('stat後にディレクトリへ置き換わったファイルも除外する', () => {
@@ -52,10 +59,7 @@ describe('refreshZshHydrator', () => {
       const file = path.join(root, 'sample.zsh');
       fs.writeFileSync(file, 'helper() { : }\n');
       const originalRead = fs.readFileSync;
-      const replaceFile = vi.fn(() => {
-        fs.unlinkSync(file);
-        fs.mkdirSync(file);
-      });
+      const replaceFile = vi.fn(replaceWithDirectory.bind(null, file));
       vi.spyOn(fs, 'readFileSync').mockImplementation((...args) => {
         if (args[0] === file && replaceFile.mock.calls.length === 0) {
           replaceFile();
@@ -75,16 +79,9 @@ describe('refreshZshHydrator', () => {
       const file = path.join(root, 'sample.zsh');
       fs.writeFileSync(file, 'helper() { : }\n');
       const denied = Object.assign(new Error('permission denied'), { code: 'EACCES' });
-      const originalStat = fs.statSync;
-      vi.spyOn(fs, 'statSync').mockImplementation((...args) => {
-        if (args[0] === file) {
-          throw denied;
-        }
+      denyStat(file, denied);
 
-        return originalStat(...args);
-      });
-
-      expect(() => refreshZshHydrator({ projectRoot: root, documents: [] })).toThrow(denied);
+      expect(refreshZshHydrator.bind(null, { projectRoot: root, documents: [] })).toThrow(denied);
     });
 
     test('走査中に削除されたファイルを除外する', () => {
@@ -96,9 +93,7 @@ describe('refreshZshHydrator', () => {
       const removedFile = path.join(parent, 'b.zsh');
       fs.writeFileSync(firstFile, 'first() { : }\n');
       fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const removeFile = beforeFirstStat(firstFile, () => {
-        fs.unlinkSync(removedFile);
-      });
+      const removeFile = beforeFirstStat(firstFile, fs.unlinkSync.bind(fs, removedFile));
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
@@ -140,10 +135,7 @@ describe('refreshZshHydrator', () => {
       const removedFile = path.join(parent, 'b.zsh');
       fs.writeFileSync(firstFile, 'first() { : }\n');
       fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const removeFile = beforeFirstStat(firstFile, () => {
-        fs.unlinkSync(removedFile);
-        fs.mkdirSync(removedFile);
-      });
+      const removeFile = beforeFirstStat(firstFile, replaceWithDirectory.bind(null, removedFile));
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
