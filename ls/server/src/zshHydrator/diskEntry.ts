@@ -3,14 +3,7 @@ import path from 'node:path';
 import type { HydrationOptions } from './directive';
 import type { DiskFingerprint, ZshHydrationEntry } from './entry';
 import { hydrateZshFile } from './fileHydration';
-
-function unavailableFile(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    'code' in error &&
-    (error.code === 'ENOENT' || error.code === 'ENOTDIR' || error.code === 'EISDIR')
-  );
-}
+import { unavailableFile } from './unavailableFile';
 
 export function statRegularFile(filename: string): fs.Stats | null {
   try {

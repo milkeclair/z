@@ -320,6 +320,65 @@ describe('refreshZshHydrator', () => {
       parity(next, [opened, additional]);
     });
 
+    test('リンク先のディレクトリは差分通知からも重複して索引化しない', () => {
+      const root = createHydrationFixture();
+      const file = path.join('physical', 'helper.zsh');
+      const alias = path.join('linked', 'helper.zsh');
+      writeProjectFile({ root, file, content: 'helper() { : }\n' });
+      fs.symlinkSync(path.join(root, 'physical'), path.join(root, 'linked'), 'junction');
+      const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
+
+      const next = refreshZshHydrator({
+        previous,
+        projectRoot: root,
+        documents: [],
+        changedPaths: [alias],
+      });
+
+      expect([...next.files.keys()]).toEqual([file]);
+      expect([...next.diskPaths]).toEqual([file]);
+      expect(next).toBe(previous);
+      parity(next);
+    });
+
+    test('リンク先でも開いている文書は解析し、閉じた時はディスク索引に残さない', () => {
+      const root = createHydrationFixture();
+      const file = path.join('physical', 'helper.zsh');
+      const alias = path.join('linked', 'helper.zsh');
+      writeProjectFile({ root, file, content: 'helper() { : }\n' });
+      fs.symlinkSync(path.join(root, 'physical'), path.join(root, 'linked'), 'junction');
+
+      const document = createShellDocument({
+        root,
+        file: alias,
+        version: 1,
+        content: 'edited() { : }\n',
+      });
+      const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
+
+      const opened = refreshZshHydrator({
+        previous,
+        projectRoot: root,
+        documents: [document],
+        changedPaths: [alias],
+      });
+
+      expect(opened.files.get(alias)?.fingerprint.kind).toBe('document');
+      expect(opened.diskPaths.has(alias)).toBe(false);
+      parity(opened, [document]);
+
+      const closed = refreshZshHydrator({
+        previous: opened,
+        projectRoot: root,
+        documents: [],
+        changedPaths: [],
+      });
+
+      expect([...closed.files.keys()]).toEqual([file]);
+      expect([...closed.diskPaths]).toEqual([file]);
+      parity(closed);
+    });
+
     test('拡張子と除外ディレクトリの大文字小文字を全走査と差分照合で同じように扱う', () => {
       const root = createHydrationFixture();
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });

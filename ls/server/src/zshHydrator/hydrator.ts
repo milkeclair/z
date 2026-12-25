@@ -7,6 +7,7 @@ import { DiskScope } from './diskScope';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrationEntry } from './entry';
 import { type DocumentInput, projectDocumentInputs, relativeProjectPath } from './inputs';
+import { hasPhysicalParents } from './physicalParents';
 import { scanProject } from './scanProject';
 
 export type ZshHydrator = {
@@ -84,8 +85,11 @@ function reconcileDiskPath({
   readonly filename: string;
   readonly document: DocumentInput | undefined;
 }): void {
+  const eligible =
+    DiskScope.includes(filename) && hasPhysicalParents(previous.projectRoot, filename);
+
   if (document) {
-    if (DiskScope.includes(filename) && statRegularFile(document.absolutePath)) {
+    if (eligible && statRegularFile(document.absolutePath)) {
       draft.diskPaths.add(filename);
     } else {
       draft.diskPaths.delete(filename);
@@ -94,7 +98,7 @@ function reconcileDiskPath({
     return;
   }
 
-  const entry = DiskScope.includes(filename)
+  const entry = eligible
     ? hydrateDiskFile({
         cached: previous.files.get(filename),
         projectRoot: previous.projectRoot,
