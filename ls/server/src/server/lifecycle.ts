@@ -2,7 +2,7 @@ import type { InitializeParams } from 'vscode-languageserver/node';
 import { DidChangeWatchedFilesNotification } from 'vscode-languageserver/node';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../diagnostics/environment';
-import { flushAnalysis, refreshAll, scheduleAnalysis, scheduleUriChanges } from './analysis';
+import { refreshAll, requestAnalysis } from './analysis';
 import { configurationLifecycle } from './configuration';
 import { zInitialize } from './initialize';
 import { startPeriodicRescan } from './periodicRescan';
@@ -111,11 +111,6 @@ function stopServer(context: ServerContext) {
   clearTimeout(current.scheduled.refreshTimer);
 }
 
-function synchronizeDocument(context: ServerContext, uri: string): void {
-  scheduleUriChanges(context, [uri]);
-  flushAnalysis(context);
-}
-
 export function registerServerLifecycle(context: ServerContext): void {
   const { connection, documents } = context;
   const configuration = configurationLifecycle(context);
@@ -129,14 +124,16 @@ export function registerServerLifecycle(context: ServerContext): void {
   connection.onShutdown(() => stopServer(context));
 
   connection.onDidChangeWatchedFiles((params) =>
-    scheduleUriChanges(
-      context,
-      params.changes.map((change) => change.uri),
-    ),
+    requestAnalysis(context, {
+      uris: params.changes.map((change) => change.uri),
+      timing: 'debounced',
+    }),
   );
-  documents.onDidChangeContent(() =>
-    scheduleAnalysis(context, { kind: 'incremental', changedPaths: [] }),
+  documents.onDidChangeContent(() => requestAnalysis(context, { uris: [], timing: 'debounced' }));
+  documents.onDidSave((event) =>
+    requestAnalysis(context, { uris: [event.document.uri], timing: 'immediate' }),
   );
-  documents.onDidSave((event) => synchronizeDocument(context, event.document.uri));
-  documents.onDidClose((event) => synchronizeDocument(context, event.document.uri));
+  documents.onDidClose((event) =>
+    requestAnalysis(context, { uris: [event.document.uri], timing: 'immediate' }),
+  );
 }

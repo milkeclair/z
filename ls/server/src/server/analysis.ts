@@ -17,10 +17,6 @@ function localFilePaths(uris: readonly string[]): readonly string[] {
   });
 }
 
-export function scheduleUriChanges(context: ServerContext, uris: readonly string[]): void {
-  scheduleAnalysis(context, { kind: 'incremental', changedPaths: localFilePaths(uris) });
-}
-
 type RefreshRequest = {
   readonly root: string;
   readonly scope: AnalysisScope;
@@ -94,7 +90,12 @@ export function flushAnalysis(context: ServerContext): void {
   });
 }
 
-export function scheduleAnalysis(context: ServerContext, scope: AnalysisScope): void {
+type ChangeRequest = {
+  readonly uris: readonly string[];
+  readonly timing: 'debounced' | 'immediate';
+};
+
+export function requestAnalysis(context: ServerContext, change: ChangeRequest): void {
   const { sessionState, connection } = context;
 
   const current = sessionState.read();
@@ -103,23 +104,33 @@ export function scheduleAnalysis(context: ServerContext, scope: AnalysisScope): 
     return;
   }
 
-  const now = performance.now();
+  const scope: AnalysisScope = { kind: 'incremental', changedPaths: localFilePaths(change.uris) };
   const { pending: pendingAnalysis, delayMs } = planAnalysis(current.scheduled.pending, {
     scope: currentScope(scope, current.watching.ready),
-    now,
+    now: performance.now(),
   });
   clearTimeout(current.scheduled.analysisTimer);
-  const timer = setTimeout(() => {
-    try {
-      flushAnalysis(context);
-    } catch (error: unknown) {
-      connection.console.error(`Analysis refresh failed: ${String(error)}`);
-    }
-  }, delayMs);
+  const timer =
+    change.timing === 'debounced'
+      ? setTimeout(() => {
+          try {
+            flushAnalysis(context);
+          } catch (error: unknown) {
+            connection.console.error(`Analysis refresh failed: ${String(error)}`);
+          }
+        }, delayMs)
+      : undefined;
   sessionState.replace({
     ...current,
     scheduled: { ...current.scheduled, pending: pendingAnalysis, analysisTimer: timer },
   });
+
+  if (change.timing === 'immediate') {
+    refreshAnalysis(context, {
+      root: current.analysis.snapshot.hydrator.projectRoot,
+      scope: pendingAnalysis.scope,
+    });
+  }
 }
 
 export function refreshAll(
