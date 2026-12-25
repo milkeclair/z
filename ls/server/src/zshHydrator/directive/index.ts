@@ -5,7 +5,7 @@ import { pushStack, type Stack, stackValues } from '../../util/stack';
 import { textWhileEnd } from '../../util/textWhileEnd';
 import type { CommentNode } from '../../zshParser/ast';
 import type { SourceRange } from '../../zshParser/source/location';
-import { createTextRangeIndex, type TextRangeIndex } from '../../zshParser/source/textRangeIndex';
+import { indexTextRanges, type TextRangeIndex } from '../../zshParser/source/textRangeIndex';
 import { commentPayload } from '../comment';
 
 type DirectiveArgument = {
@@ -106,7 +106,7 @@ export function parseDirective(
     return null;
   }
 
-  const rangeAt = createTextRangeIndex(comment.range.start, comment.text);
+  const rangeAt = indexTextRanges(comment.range.start, comment.text);
   const command = readDirectiveWord(comment.text, payload.start + namespace.length + 1);
 
   return {

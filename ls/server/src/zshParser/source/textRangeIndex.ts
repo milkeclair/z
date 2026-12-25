@@ -1,14 +1,12 @@
 import { lowerBound } from '../../util/search';
+import { lineBreaks } from './lineBreaks';
 import type { SourcePosition, SourceRange } from './location';
 
 export type TextRangeIndex = (startOffset: number, endOffset: number) => SourceRange;
 
 /** 同じ原文から複数の範囲を取得する際、行頭を一度だけ求める。 */
-export function createTextRangeIndex(start: SourcePosition, text: string): TextRangeIndex {
-  const lineStarts = [
-    0,
-    ...Array.from(text.matchAll(/\r\n|\r|\n/g), (match) => match.index + match[0].length),
-  ];
+export function indexTextRanges(start: SourcePosition, text: string): TextRangeIndex {
+  const lineStarts = [0, ...lineBreaks(text)];
 
   function positionAt(offset: number): SourcePosition {
     const line = lowerBound(lineStarts.length, (index) => lineStarts[index] <= offset) - 1;

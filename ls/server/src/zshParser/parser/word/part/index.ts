@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../../../util/loop';
 import { pushStack, stackValues } from '../../../../util/stack';
 import type { StringLiteralNode, WordPartNode } from '../../../ast';
-import { createTextRangeIndex } from '../../../source/textRangeIndex';
+import { indexTextRanges } from '../../../source/textRangeIndex';
 import { readExpansion } from './expansion';
 import type {
   ActiveQuote,
@@ -16,7 +16,7 @@ export function createWordParts(input: WordPartInput): readonly WordPartNode[] {
     ...input,
     source: {
       text: input.source.text,
-      rangeAt: createTextRangeIndex(input.source.range.start, input.source.text),
+      rangeAt: indexTextRanges(input.source.range.start, input.source.text),
     },
   };
   const initial: WordPartProgress = {

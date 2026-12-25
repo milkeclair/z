@@ -7,7 +7,7 @@ import type {
   WordPartNode,
 } from '../../ast';
 import { Lexer } from '../../lexer';
-import { createTextRangeIndex } from '../../source/textRangeIndex';
+import { indexTextRanges } from '../../source/textRangeIndex';
 import { type CommentContext, mergeComments } from '../comment';
 import { appendDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import type { ParseSubstitution } from '../readers';
@@ -41,7 +41,7 @@ function readSubstitutionBody(
   const content = raw.slice(prefix, closed ? -1 : undefined);
 
   const lexed = Lexer.tokenize(content, { sourceFile });
-  const rangeAt = createTextRangeIndex(range.start, raw);
+  const rangeAt = indexTextRanges(range.start, raw);
   const tokens = lexed.tokens.map((token) => {
     const translatedRange = rangeAt(
       token.range.start.offset + prefix,
