@@ -4,7 +4,7 @@ import { globSync } from 'glob';
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../src/zshParser/lexer';
 import { Parser } from '../../../src/zshParser/parser';
-import { astContractViolations } from './contracts';
+import { astContractViolations } from './contractViolations';
 
 const repoRoot = resolve(__dirname, '../../../../..');
 const files = globSync('**/*.zsh', {
@@ -30,11 +30,13 @@ describe('Parser.parse', () => {
         return [
           ...lexed.diagnostics.map((diagnostic) => ({ file, phase: 'lexer', diagnostic })),
           ...parsed.diagnostics.map((diagnostic) => ({ file, phase: 'parser', diagnostic })),
-          ...astContractViolations(parsed.ast, parsed.tokens, input).map((diagnostic) => ({
-            file,
-            phase: 'contract',
-            diagnostic,
-          })),
+          ...astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source: input }).map(
+            (diagnostic) => ({
+              file,
+              phase: 'contract',
+              diagnostic,
+            }),
+          ),
         ];
       });
 

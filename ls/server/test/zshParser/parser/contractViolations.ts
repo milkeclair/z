@@ -7,7 +7,7 @@ import type {
 } from '../../../src/zshParser/ast';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import type { Token } from '../../../src/zshParser/lexer';
-import type { SourcePosition, SourceRange } from '../../../src/zshParser/source/location';
+import { sourceRangeValidator } from './sourceRangeValidator';
 
 // 共通の検証では原文の範囲と、保持した文字列だけを参照する。
 type BasicNode = Pick<AstNode, 'kind' | 'range'> & {
@@ -31,51 +31,48 @@ function nodeRaw(node: AstNode): string | undefined {
   return undefined;
 }
 
-export function astContractViolations(
-  ast: FileNode,
-  tokens: readonly Token[],
-  source: string,
-): readonly string[] {
-  const lines = [
-    0,
-    ...source.matchAll(/\r\n|[\r\n]/g).map((newline) => newline.index + newline[0].length),
-  ];
+function checkWord(node: WordNode, issues: string[]): void {
+  const text = node.parts
+    .map((part) => {
+      if (part.kind === 'stringLiteral') {
+        return part.value;
+      }
 
-  function validPosition(position: SourcePosition): boolean {
-    if (
-      !Number.isSafeInteger(position.offset) ||
-      position.offset < 0 ||
-      position.offset > source.length
-    ) {
-      return false;
-    }
+      if (part.kind === 'variableReference') {
+        return part.sigil + part.name.value;
+      }
 
-    if (
-      !Number.isSafeInteger(position.line) ||
-      position.line < 0 ||
-      position.line >= lines.length
-    ) {
-      return false;
-    }
+      return part.raw;
+    })
+    .join('');
 
-    const start = lines[position.line];
-    const end = lines[position.line + 1] ?? source.length + 1;
-
-    return (
-      start <= position.offset &&
-      position.offset < end &&
-      position.character === position.offset - start
-    );
+  if (text !== node.raw) {
+    issues.push('wordParts');
   }
 
-  function validRange(range: SourceRange): boolean {
-    return (
-      validPosition(range.start) &&
-      validPosition(range.end) &&
-      range.start.offset <= range.end.offset
-    );
-  }
+  const end = node.parts.reduce((offset, part) => {
+    if (part.range.start.offset !== offset) {
+      issues.push('wordPartCoverage');
+    }
 
+    return part.range.end.offset;
+  }, node.range.start.offset);
+
+  if (end !== node.range.end.offset) {
+    issues.push('wordPartCoverage');
+  }
+}
+
+export function astContractViolations({
+  ast,
+  tokens,
+  source,
+}: {
+  ast: FileNode;
+  tokens: readonly Token[];
+  source: string;
+}): readonly string[] {
+  const validRange = sourceRangeValidator(source);
   // 有効なファイルでは違反配列をノードごとに生成しない。違反があった場合だけ記録する。
   const issues: string[] = [];
   const coverage = tokens.reduce((offset, token) => {
@@ -131,34 +128,6 @@ export function astContractViolations(
     }
   }
 
-  function checkWord(node: WordNode): void {
-    const text = node.parts
-      .map((part) =>
-        part.kind === 'stringLiteral'
-          ? part.value
-          : part.kind === 'variableReference'
-            ? part.sigil + part.name.value
-            : part.raw,
-      )
-      .join('');
-
-    if (text !== node.raw) {
-      issues.push('wordParts');
-    }
-
-    const end = node.parts.reduce((offset, part) => {
-      if (part.range.start.offset !== offset) {
-        issues.push('wordPartCoverage');
-      }
-
-      return part.range.end.offset;
-    }, node.range.start.offset);
-
-    if (end !== node.range.end.offset) {
-      issues.push('wordPartCoverage');
-    }
-  }
-
   function checkReferences(node: ReferenceNode): void {
     if (node.kind === 'functionDefinition' && node.leadingDoc) {
       for (const comment of node.leadingDoc.comments) {
@@ -183,7 +152,7 @@ export function astContractViolations(
       checkBasic(node, nodeRaw(node));
 
       if (node.kind === 'word') {
-        checkWord(node);
+        checkWord(node, issues);
       }
 
       if (node.kind === 'functionDefinition' || node.kind === 'simpleCommand') {

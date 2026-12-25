@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../../src/zshParser/lexer';
 import { Parser } from '../../../src/zshParser/parser';
-import { astContractViolations } from './contracts';
+import { astContractViolations } from './contractViolations';
 
 describe('Parser.parse', () => {
   describe('括弧付きのglob引数を解析する場合', () => {
@@ -14,7 +14,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments).toMatchObject(expected);
-      expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
+      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
     });
 
     test('閉じ括弧に続くコロンも同じ単語へ含める', () => {
@@ -25,7 +25,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments).toMatchObject(expected);
-      expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
+      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
     });
 
     test('globの修飾子を一つの引数へ含める', () => {
@@ -36,7 +36,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments).toMatchObject(expected);
-      expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
+      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
     });
 
     test('コマンド位置の括弧はsubshellとして残す', () => {
