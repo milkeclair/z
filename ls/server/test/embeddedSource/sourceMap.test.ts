@@ -128,22 +128,37 @@ describe('codeRanges', () => {
 
 describe('codeOffset', () => {
   describe('空の引用とエスケープ中の位置を区別する場合', () => {
-    test('空の値・未完引用符とescape途中のカーソルを区別する', () => {
-      for (const raw of ["code=''", "code='"]) {
-        const content = `run ${raw}`;
-        const file = hydrateFixture({ file: 'x', content });
-        const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, 'editing'));
-        const point = content.indexOf("'") + 1;
+    test('空の引用の内側を位置0へ対応付ける', () => {
+      const content = "run code=''";
+      const file = hydrateFixture({ file: 'x', content });
+      const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, 'editing'));
+      const point = content.indexOf("'") + 1;
 
-        expect(codeOffset(source, point)).toBe(0);
-        expect(
-          codeRange(source, {
-            start: { offset: 0, line: 0, character: 0 },
-            end: { offset: 0, line: 0, character: 0 },
-          }).start.offset,
-        ).toBe(point);
-      }
+      expect(codeOffset(source, point)).toBe(0);
+      expect(
+        codeRange(source, {
+          start: { offset: 0, line: 0, character: 0 },
+          end: { offset: 0, line: 0, character: 0 },
+        }).start.offset,
+      ).toBe(point);
+    });
 
+    test('未完成の引用の内側も位置0へ対応付ける', () => {
+      const content = "run code='";
+      const file = hydrateFixture({ file: 'x', content });
+      const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, 'editing'));
+      const point = content.indexOf("'") + 1;
+
+      expect(codeOffset(source, point)).toBe(0);
+      expect(
+        codeRange(source, {
+          start: { offset: 0, line: 0, character: 0 },
+          end: { offset: 0, line: 0, character: 0 },
+        }).start.offset,
+      ).toBe(point);
+    });
+
+    test('escapeの途中に対応するコード位置を作らない', () => {
       const content = "run code=$'\\x67reet'";
       const file = hydrateFixture({ file: 'x', content });
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
