@@ -8,8 +8,9 @@ import { namedKey } from '../../shellSemantics/namedKey';
 import { takeWhile } from '../../util/collections';
 import type { FunctionParameter } from '../../zshHydrator';
 import type { FunctionDefinitionNode, WordNode } from '../../zshParser/ast';
+import { callAt } from './callAt';
 import type { Cursor } from './cursor';
-import { callAt, inside } from './cursor';
+import { containsCursor } from './cursorRange';
 
 function declarationAt(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarget | null {
   for (const node of cursor.path.toReversed()) {
@@ -17,7 +18,7 @@ function declarationAt(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarg
       continue;
     }
 
-    const word = node.syntax.header.names.find((name) => inside(name.range, cursor.offset));
+    const word = node.syntax.header.names.find((name) => containsCursor(name.range, cursor.offset));
 
     if (!word) {
       return null;
@@ -61,7 +62,7 @@ export function ownerFunction(snapshot: FunctionSnapshot, cursor: Cursor): Funct
 }
 
 export function calledFunction(snapshot: FunctionSnapshot, cursor: Cursor): FunctionTarget | null {
-  const command = callAt(cursor);
+  const command = callAt(cursor.path);
 
   if (!command?.syntax.commandName || !functionCommand(command)) {
     return null;
@@ -92,10 +93,10 @@ export function targetAtName(
     return { target: declared, word: declared.nameNode };
   }
 
-  const command = callAt(cursor);
+  const command = callAt(cursor.path);
   const word = command?.syntax.commandName?.word;
 
-  if (!word || !inside(word.range, cursor.offset)) {
+  if (!word || !containsCursor(word.range, cursor.offset)) {
     return null;
   }
 
@@ -105,7 +106,11 @@ export function targetAtName(
 }
 
 export function argumentAt(cursor: Cursor): WordNode | null {
-  return callAt(cursor)?.syntax.arguments.find((word) => inside(word.range, cursor.offset)) ?? null;
+  return (
+    callAt(cursor.path)?.syntax.arguments.find((word) =>
+      containsCursor(word.range, cursor.offset),
+    ) ?? null
+  );
 }
 
 export function activeArgument(
@@ -115,7 +120,7 @@ export function activeArgument(
   readonly argument: FunctionParameter;
   readonly index: number;
 } | null {
-  const command = callAt(cursor);
+  const command = callAt(cursor.path);
 
   if (
     !command?.syntax.commandName ||
@@ -124,7 +129,9 @@ export function activeArgument(
     return null;
   }
 
-  const current = command.syntax.arguments.find((word) => inside(word.range, cursor.offset));
+  const current = command.syntax.arguments.find((word) =>
+    containsCursor(word.range, cursor.offset),
+  );
   const args = target.info.args;
   const key = current
     ? (namedKey(current) ?? (current.quoteKind === 'none' ? literalWord(current) : null))

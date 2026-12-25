@@ -14,8 +14,10 @@ import { functionCommand } from '../shellSemantics/functionCommand';
 import { literalWord } from '../shellSemantics/literalWord';
 import type { Token } from '../zshParser/lexer';
 import type { SourceRange } from '../zshParser/source/location';
+import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
-import { callAt, cursorAt, inside } from './ast/cursor';
+import { cursorAt } from './ast/cursor';
+import { containsCursor } from './ast/cursorRange';
 import { commandInsertion } from './ast/word';
 import type { CompletionReference, LanguageFeatureRequest } from './type';
 
@@ -35,7 +37,12 @@ export function zCompletion({
   }
 
   const requestOffset = document.offsetAt(params.position);
-  const cursor = cursorAt(snapshot, document, requestOffset, programs);
+  const cursor = cursorAt({
+    documents: snapshot.documents,
+    document,
+    offset: requestOffset,
+    programs,
+  });
 
   if (!cursor) {
     return [];
@@ -208,10 +215,10 @@ function completionAtCursor(
   readonly prefix: string;
   readonly range: SourceRange;
 } | null {
-  const call = callAt(cursor);
+  const call = callAt(cursor.path);
   const word = call?.syntax.commandName?.word;
 
-  if (word && inside(word.range, cursor.offset)) {
+  if (word && containsCursor(word.range, cursor.offset)) {
     if (!functionCommand(call) || word.range.start.line !== word.range.end.line) {
       return null;
     }

@@ -17,7 +17,12 @@ export function zHover({
     return null;
   }
 
-  const cursor = cursorAt(snapshot, document, document.offsetAt(params.position), programs);
+  const cursor = cursorAt({
+    documents: snapshot.documents,
+    document,
+    offset: document.offsetAt(params.position),
+    programs,
+  });
 
   if (!cursor) {
     return null;

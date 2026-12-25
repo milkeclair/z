@@ -7,7 +7,7 @@ import type { FunctionParameter } from '../../zshHydrator';
 import type { AstNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/astTraversal/fold';
 import type { Cursor } from './cursor';
-import { inside } from './cursor';
+import { containsCursor } from './cursorRange';
 
 function parameterName(raw: string): string | null {
   if (!raw.startsWith('$')) {
@@ -193,7 +193,7 @@ export function parameterArgument(
   cursor: Cursor,
 ): FunctionParameter | null {
   for (const node of cursor.path.toReversed()) {
-    if (!inside(node.range, cursor.offset)) {
+    if (!containsCursor(node.range, cursor.offset)) {
       continue;
     }
 

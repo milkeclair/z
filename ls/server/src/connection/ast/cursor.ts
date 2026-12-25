@@ -1,24 +1,15 @@
-import type { TextDocument } from 'vscode-languageserver-textdocument';
-import { sameDocumentRevision } from '../../documentRevision';
-import type { CodeProgram } from '../../embeddedCode/program';
-import { codeOffset } from '../../embeddedSource/sourceMap';
-import type { FunctionSnapshot } from '../../refreshFunctions/main';
-import type { FunctionTargets } from '../../refreshFunctions/target';
 import { again, done, loop } from '../../util/loop';
 import { lowerBound } from '../../util/search';
 import type { ZshFileHydration } from '../../zshHydrator';
-import type { AstNode, SimpleCommandNode } from '../../zshParser/ast';
+import type { AstNode } from '../../zshParser/ast';
 import { locate } from '../../zshParser/astTraversal/query';
 import type { Token } from '../../zshParser/lexer';
-import type { SourceRange } from '../../zshParser/source/location';
+import type { CursorRequest, CursorSource } from './cursorSource';
+import { sourceAt } from './cursorSource';
 
-export type Cursor = {
-  readonly file: ZshFileHydration;
-  readonly offset: number;
+export type Cursor = Omit<CursorSource, 'content'> & {
   readonly path: readonly AstNode[];
   readonly token: Token | null;
-  readonly program?: CodeProgram;
-  readonly targets?: FunctionTargets;
 };
 
 type TokenSelection = {
@@ -26,11 +17,13 @@ type TokenSelection = {
   readonly token: Token | null;
 };
 
-function previousSyntaxToken(
-  file: ZshFileHydration,
-  content: string,
-  offset: number,
-): TokenSelection {
+type TokenInput = {
+  readonly tokens: readonly Token[];
+  readonly content: string;
+  readonly offset: number;
+};
+
+function previousSyntaxToken({ tokens, content, offset }: TokenInput): TokenSelection {
   const selected = loop(Math.max(0, offset - 1), (index) =>
     index > 0 && (content[index] === ' ' || content[index] === '\t' || content[index] === '\r')
       ? again(index - 1)
@@ -38,7 +31,7 @@ function previousSyntaxToken(
   );
 
   return loop<TokenSelection, TokenSelection>(
-    { selected, token: tokenAtOffset(file.analysis.tokens, selected) },
+    { selected, token: tokenAtOffset(tokens, selected) },
     (current) => {
       const token = current.token;
 
@@ -52,64 +45,33 @@ function previousSyntaxToken(
 
       const selected = token.range.start.offset - 1;
 
-      return again({ selected, token: tokenAtOffset(file.analysis.tokens, selected) });
+      return again({ selected, token: tokenAtOffset(tokens, selected) });
     },
   );
 }
 
-export function cursorAt(
-  snapshot: FunctionSnapshot,
-  document: TextDocument,
-  inputOffset: number,
-  programs: readonly CodeProgram[] = [],
-): Cursor | null {
-  const cached = snapshot.documents.get(document.uri);
+type SyntaxInput = TokenInput & { readonly query: ZshFileHydration['query'] };
 
-  if (
-    !cached ||
-    !sameDocumentRevision(cached.revision, {
-      version: document.version,
-      content: document.getText(),
-    })
-  ) {
-    return null;
-  }
-
-  const scoped = programs.reduce<{
-    readonly program: CodeProgram | undefined;
-    readonly offset: number;
-  }>(
-    (previous, candidate) => {
-      if (
-        candidate.document.root !== cached.file ||
-        (previous.program && candidate.depth <= previous.program.depth)
-      ) {
-        return previous;
-      }
-
-      const mapped = codeOffset(candidate.embedding.positions.root, inputOffset);
-
-      return mapped === null ? previous : { program: candidate, offset: mapped };
-    },
-    { program: undefined, offset: inputOffset },
-  );
-  const { program, offset } = scoped;
-  const file = program?.document.parsed ?? cached.file;
-  const content = program?.embedding.decoded.literal.text ?? cached.revision.content;
-  const direct = locate(file.query, offset);
+function syntaxAt({
+  query,
+  tokens,
+  content,
+  offset,
+}: SyntaxInput): Pick<Cursor, 'path' | 'token'> | null {
+  const direct = locate(query, offset);
 
   if (direct?.kind === 'comment') {
     return null;
   }
 
-  const token = tokenAtOffset(file.analysis.tokens, offset);
-  const previous =
+  const token = tokenAtOffset(tokens, offset);
+  const usePrevious =
     token?.kind !== 'word' ||
     offset >= token.range.end.offset ||
     (direct?.kind === 'syntax' &&
       (direct.node.kind === 'commandSubstitution' || direct.node.kind === 'processSubstitution'));
-  const chosen = previous
-    ? previousSyntaxToken(file, content, offset)
+  const chosen = usePrevious
+    ? previousSyntaxToken({ tokens, content, offset })
     : { selected: offset, token };
 
   if (
@@ -120,7 +82,7 @@ export function cursorAt(
     return null;
   }
 
-  const location = chosen.selected === offset ? direct : locate(file.query, chosen.selected);
+  const location = chosen.selected === offset ? direct : locate(query, chosen.selected);
 
   if (location?.kind === 'comment') {
     return null;
@@ -132,37 +94,25 @@ export function cursorAt(
     return null;
   }
 
-  return {
-    file,
-    offset,
-    path,
-    token: chosen.token,
-    ...(program ? { program } : {}),
-    ...(cached.kind === 'local' ? { targets: cached.targets } : {}),
-  };
+  return { path, token: chosen.token };
 }
 
-export function callAt(cursor: Cursor): SimpleCommandNode | null {
-  for (const node of cursor.path.toReversed()) {
-    if (
-      node.kind === 'redirect' ||
-      node.kind === 'commandSubstitution' ||
-      node.kind === 'processSubstitution' ||
-      node.kind === 'subshellCommand'
-    ) {
-      return null;
-    }
+export function cursorAt(request: CursorRequest): Cursor | null {
+  const source = sourceAt(request);
 
-    if (node.kind === 'simpleCommand') {
-      return node;
-    }
+  if (!source) {
+    return null;
   }
 
-  return null;
-}
+  const { content, ...context } = source;
+  const syntax = syntaxAt({
+    query: context.file.query,
+    tokens: context.file.analysis.tokens,
+    content,
+    offset: context.offset,
+  });
 
-export function inside(range: SourceRange, offset: number): boolean {
-  return range.start.offset <= offset && offset <= range.end.offset;
+  return syntax ? { ...context, ...syntax } : null;
 }
 
 function tokenAtOffset(tokens: readonly Token[], offset: number): Token | null {
