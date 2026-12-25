@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { AstNode, CommandNode, FileNode, GroupCommandNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { foldAst } from '../../../src/zshParser/astTraversal/fold';
+import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
 import { parse } from '../parser/helper';
@@ -43,6 +43,10 @@ function wrapGroup(command: CommandNode): GroupCommandNode {
   };
 }
 
+function collectNode(nodes: readonly AstNode[], { node }: NodeVisit) {
+  return { accumulator: [...nodes, node] };
+}
+
 describe('AST traversal', () => {
   describe('構文木を探索する場合', () => {
     test('heredocのrangeが重なる後続コマンドを検索する', () => {
@@ -70,15 +74,15 @@ describe('AST traversal', () => {
       const file = parse('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
       const syntax = foldAst<readonly AstNode[]>(file, {
         initial: [],
-        reduce: (nodes, { node }) => ({ accumulator: [...nodes, node] }),
+        reduce: collectNode,
       });
       const related = foldAst<readonly AstNode[]>(file, {
         initial: [],
-        reduce: (nodes, { node }) => ({ accumulator: [...nodes, node] }),
+        reduce: collectNode,
         includeRelated: true,
       });
 
-      expect(syntax.filter((node) => node.kind === 'comment')).toEqual([]);
+      expect(syntax).not.toContainEqual(expect.objectContaining({ kind: 'comment' }));
       expect(
         related.filter((node) => node.kind === 'word' && node.raw === 'config.zsh'),
       ).toHaveLength(1);
@@ -134,8 +138,8 @@ describe('AST traversal', () => {
         },
       });
 
-      expect(observed.mock.calls.map(([value]) => value)).toEqual(['print', 'outer']);
-      const visitor = vi.fn<() => 'stop'>(() => 'stop');
+      expect(observed.mock.calls).toEqual([['print'], ['outer']]);
+      const visitor = vi.fn<() => 'stop'>().mockReturnValue('stop');
       foldAst(file, {
         initial: undefined,
         reduce: (accumulator) => ({ accumulator, control: visitor() }),

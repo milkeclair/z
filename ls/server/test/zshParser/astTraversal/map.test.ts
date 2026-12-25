@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { FileNode, WordNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { foldAst } from '../../../src/zshParser/astTraversal/fold';
+import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { commandFromItem, parse } from '../parser/helper';
 
@@ -11,6 +11,20 @@ function identity<Node>(node: Node): Node {
 
 function markTransformed<Node extends object>(node: Node): Node & { transformed: true } {
   return { ...node, transformed: true };
+}
+
+function wordWithRaw(words: readonly WordNode[], raw: string): WordNode | undefined {
+  return words.find((word) => word.raw === raw);
+}
+
+function relatedCount(marker?: 'transformed') {
+  return {
+    initial: 0,
+    reduce: (count: number, { node }: NodeVisit) => ({
+      accumulator: count + (marker === undefined || marker in node ? 1 : 0),
+    }),
+    includeRelated: true,
+  };
 }
 
 describe('mapAst', () => {
@@ -49,7 +63,7 @@ describe('mapAst', () => {
 
     test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
       const original = parse('source config.zsh').ast;
-      const shared = findAll(original, 'word').find((word) => word.raw === 'config.zsh');
+      const shared = wordWithRaw(findAll(original, 'word'), 'config.zsh');
       const visits: WordNode[] = [];
       const nested: FileNode[] = [];
       const result = mapAst(original, {
@@ -69,10 +83,7 @@ describe('mapAst', () => {
 
       expect(visits).toEqual([shared]);
       expect(nested[0]).toBe(original);
-      expect(findAll(result, 'word').find((word) => word.raw === 'config.zsh')).toHaveProperty(
-        'changed',
-        true,
-      );
+      expect(wordWithRaw(findAll(result, 'word'), 'config.zsh')).toHaveProperty('changed', true);
       expect(shared).not.toHaveProperty('changed');
     });
 
@@ -103,16 +114,8 @@ describe('mapAst', () => {
       const transformed = mapAst(result.ast, {
         transform: markTransformed,
       });
-      const count = foldAst(result.ast, {
-        initial: 0,
-        reduce: (total) => ({ accumulator: total + 1 }),
-        includeRelated: true,
-      });
-      const changed = foldAst(transformed, {
-        initial: 0,
-        reduce: (total, { node }) => ({ accumulator: total + ('transformed' in node ? 1 : 0) }),
-        includeRelated: true,
-      });
+      const count = foldAst(result.ast, relatedCount());
+      const changed = foldAst(transformed, relatedCount('transformed'));
 
       expect(changed).toBe(count);
       expect(findAll(transformed, 'functionDefinition')[0].leadingDoc?.comments[0]).toBe(
@@ -131,13 +134,10 @@ describe('mapAst', () => {
       });
 
       expect(findAll(mapped, 'functionDefinition')[0]).toBe(definition);
-      expect(findAll(mapped, 'word').find((word) => word.raw === 'inner')).toBe(
-        findAll(original, 'word').find((word) => word.raw === 'inner'),
+      expect(wordWithRaw(findAll(mapped, 'word'), 'inner')).toBe(
+        wordWithRaw(findAll(original, 'word'), 'inner'),
       );
-      expect(findAll(mapped, 'word').find((word) => word.raw === 'outer')).toHaveProperty(
-        'transformed',
-        true,
-      );
+      expect(wordWithRaw(findAll(mapped, 'word'), 'outer')).toHaveProperty('transformed', true);
     });
 
     test('変換でノード種別を変更できない', () => {
