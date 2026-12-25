@@ -94,10 +94,10 @@ function readSubstitutionBody(
 }
 
 export function readWordNode(
-  state: ParseState,
+  wordStart: ParseState,
   parseSubstitution: ParseSubstitution,
 ): NodeResult<WordNode> {
-  const result = readWordTokens({ source: state.source, index: state.index });
+  const result = readWordTokens({ source: wordStart.source, index: wordStart.index });
   const syntax =
     result.tokens.length === 1
       ? createWordNode(result.tokens[0])
@@ -109,14 +109,18 @@ export function readWordNode(
   }>(
     (previous, part) => {
       if (part.kind !== 'commandSubstitution' && part.kind !== 'processSubstitution') {
-        return { ...previous, parts: pushStack(part, previous.parts) };
+        return {
+          parts: pushStack(part, previous.parts),
+          comments: previous.comments,
+          diagnostics: previous.diagnostics,
+        };
       }
 
       const body = readSubstitutionBody(
         part,
         {
-          sourceFile: state.source.sourceFile,
-          nesting: state.nesting,
+          sourceFile: wordStart.source.sourceFile,
+          nesting: wordStart.nesting,
           comments: previous.comments,
         },
         parseSubstitution,
@@ -132,11 +136,11 @@ export function readWordNode(
     },
     {
       parts: null,
-      comments: state.observations.comments,
+      comments: wordStart.observations.comments,
       diagnostics: null,
     },
   );
-  const next = advanceState(state, result.nextIndex - state.index);
+  const next = advanceState(wordStart, result.nextIndex - wordStart.index);
   const diagnostics = Array.from(stackValues(parsed.diagnostics)).toReversed().flat();
 
   return {
