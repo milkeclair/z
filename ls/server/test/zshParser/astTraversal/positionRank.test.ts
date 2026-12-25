@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { PositionRanking } from '../../../src/zshParser/astTraversal/positionRank';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
+import { parseSource } from '../../support/parseSource';
 
 describe('PositionRanking', () => {
   describe('構文が明示的に所有する位置を扱う場合', () => {
     test('グループの括弧そのものはグループ構文が所有する', () => {
-      const { ast } = Parser.parse(Lexer.tokenize('{ print value; }').tokens);
+      const { ast } = parseSource('{ print value; }');
       const group = findAll(ast, 'groupCommand')[0];
       const opening = group.outerSyntax.braces.open;
 
@@ -21,7 +20,7 @@ describe('PositionRanking', () => {
     });
 
     test('親と同じ物理範囲を共有する子の順位には親の所有を引き継ぐ', () => {
-      const { ast } = Parser.parse(Lexer.tokenize('print value').tokens);
+      const { ast } = parseSource('print value');
       const parent = {
         depth: 1,
         score: { owned: true, start: ast.range.start.offset, end: ast.range.end.offset },

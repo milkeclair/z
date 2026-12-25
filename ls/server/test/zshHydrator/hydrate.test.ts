@@ -3,14 +3,13 @@ import * as directive from '../../src/zshHydrator/directive';
 import { directivesOf, documentationOf, hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import * as mapping from '../../src/zshParser/astTraversal/map';
-import { Lexer } from '../../src/zshParser/lexer';
-import { Parser } from '../../src/zshParser/parser';
+import { parseSource } from '../support/parseSource';
 
 describe('hydrateAst', () => {
   describe('付加する情報がない場合', () => {
     test('AST全体の変換を省き、元の参照を返す', () => {
       const source = 'print ok # 通常のコメント\n';
-      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast } = parseSource(source);
       const mapAst = vi.spyOn(mapping, 'mapAst');
 
       try {
@@ -27,7 +26,7 @@ describe('hydrateAst', () => {
   describe('関数ドキュメントがなく制御コメントだけがある場合', () => {
     test('指定した名前空間の制御コメントを付加する', () => {
       const source = 'print ok # custom: ignore rule\n';
-      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast } = parseSource(source);
 
       const hydrated = hydrateAst({ ast, source, options: { directiveNamespaces: ['custom'] } });
 
@@ -39,7 +38,7 @@ describe('hydrateAst', () => {
 
     test('制御コメントの識別とASTへの付加で同じコメントを解析し直さない', () => {
       const source = 'print ok # zls: ignore rule\n';
-      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast } = parseSource(source);
       const parseDirective = vi.spyOn(directive, 'parseDirective');
 
       try {
@@ -56,7 +55,7 @@ describe('hydrateAst', () => {
 
     test('名前空間の設定変更で古い制御情報を取り除く', () => {
       const source = 'print ok # zls: ignore rule\n';
-      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast } = parseSource(source);
       const hydrated = hydrateAst({ ast, source });
 
       const updated = hydrateAst({
@@ -82,7 +81,7 @@ describe('hydrateAst', () => {
         'print after # zls: ignore after',
         '',
       ].join('\n');
-      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast } = parseSource(source);
 
       const hydrated = hydrateAst({ ast, source });
       const definition = findAll(hydrated, 'functionDefinition')[0];
@@ -112,7 +111,7 @@ describe('hydrateAst', () => {
 
     test('閉じ括弧のない関数本体でも文書を付加する', () => {
       const source = 'if true; then\n  # inner function\n  inner() {\n';
-      const { ast, diagnostics } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast, diagnostics } = parseSource(source);
 
       const hydrated = hydrateAst({ ast, source });
       const definition = findAll(hydrated, 'functionDefinition')[0];

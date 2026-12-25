@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { commentEvent } from '../../../src/zshHydrator/documentation/commentEvent';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
+import { parseSource } from '../../support/parseSource';
 
 function comment(source: string) {
-  return Parser.parse(Lexer.tokenize(`${source}\n`).tokens).ast.comments[0];
+  return parseSource(`${source}\n`).ast.comments[0];
 }
 
 describe('commentEvent', () => {

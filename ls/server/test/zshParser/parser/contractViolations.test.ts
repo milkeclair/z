@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
+import { parseSource } from '../../support/parseSource';
 import { astContractViolations } from './contractViolations';
 
-function parseSource(source: string) {
-  const { ast, tokens } = Parser.parse(Lexer.tokenize(source).tokens);
+function parseFixture(source: string) {
+  const { ast, tokens } = parseSource(source);
 
   return { ast, tokens, source };
 }
@@ -14,7 +13,7 @@ describe('astContractViolations', () => {
   describe('構文木の契約を検証する場合', () => {
     test('既知のraw破損とword parts欠落を検出する', () => {
       const source = 'echo value';
-      const parsed = parseSource(source);
+      const parsed = parseFixture(source);
       const rawBroken = mapAst(parsed.ast, {
         transform: { word: (node) => ({ ...node, raw: `${node.raw}broken` }) },
       });
@@ -29,7 +28,7 @@ describe('astContractViolations', () => {
 
     test('既知の座標・token欠落を検出する', () => {
       const source = 'echo value\r\n';
-      const parsed = parseSource(source);
+      const parsed = parseFixture(source);
       const broken = {
         ...parsed.ast,
         range: { ...parsed.ast.range, end: { offset: source.length + 1, line: 1, character: 0 } },
@@ -44,7 +43,7 @@ describe('astContractViolations', () => {
 
     test('原文内のoffsetが正しくても異なる行や文字位置を検出する', () => {
       const source = 'echo value\r\n';
-      const parsed = parseSource(source);
+      const parsed = parseFixture(source);
       const wrongLine = {
         ...parsed.ast,
         range: { ...parsed.ast.range, end: { ...parsed.ast.range.end, line: 0 } },
@@ -60,7 +59,7 @@ describe('astContractViolations', () => {
 
     test('既知のunsupported構文のunknownも検出する', () => {
       const source = '}';
-      const parsed = parseSource(source);
+      const parsed = parseFixture(source);
 
       expect(astContractViolations(parsed)).toContain('unknown');
     });

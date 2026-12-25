@@ -1,10 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { childCursor } from '../../../src/zshParser/astTraversal/childCursor';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
+import { parseSource } from '../../support/parseSource';
 
 function nodes() {
-  return Parser.parse(Lexer.tokenize('print a; print b; print c').tokens).ast.syntax.body.items;
+  return parseSource('print a; print b; print c').ast.syntax.body.items;
 }
 
 describe('childCursor', () => {

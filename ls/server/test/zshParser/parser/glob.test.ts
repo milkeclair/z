@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
+import { parseSource } from '../../support/parseSource';
 import { astContractViolations } from './contractViolations';
 
 describe('Parser.parse', () => {
@@ -10,7 +9,7 @@ describe('Parser.parse', () => {
       const source = 'print (foo|bar)';
       const expected = [{ raw: '(foo|bar)' }];
 
-      const parsed = Parser.parse(Lexer.tokenize(source).tokens);
+      const parsed = parseSource(source);
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments).toMatchObject(expected);
@@ -21,7 +20,7 @@ describe('Parser.parse', () => {
       const source = 'print (or any of the parent directories): .git';
       const expected = [{ raw: '(or any of the parent directories):' }, { raw: '.git' }];
 
-      const parsed = Parser.parse(Lexer.tokenize(source).tokens);
+      const parsed = parseSource(source);
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments).toMatchObject(expected);
@@ -32,7 +31,7 @@ describe('Parser.parse', () => {
       const source = 'print *(.)';
       const expected = [{ raw: '*(.)' }];
 
-      const parsed = Parser.parse(Lexer.tokenize(source).tokens);
+      const parsed = parseSource(source);
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')[0].syntax.arguments).toMatchObject(expected);
@@ -41,7 +40,7 @@ describe('Parser.parse', () => {
 
     test('コマンド位置の括弧はsubshellとして残す', () => {
       const source = 'print x; (print y)';
-      const parsed = Parser.parse(Lexer.tokenize(source).tokens);
+      const parsed = parseSource(source);
 
       expect(parsed.diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'simpleCommand')).toMatchObject([
@@ -51,7 +50,7 @@ describe('Parser.parse', () => {
     });
 
     test('閉じていない括弧は構文診断を維持する', () => {
-      const parsed = Parser.parse(Lexer.tokenize('print (foo').tokens);
+      const parsed = parseSource('print (foo');
 
       expect(parsed.diagnostics.length).toBeGreaterThan(0);
     });

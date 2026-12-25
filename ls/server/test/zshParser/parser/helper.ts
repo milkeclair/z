@@ -4,20 +4,14 @@ import type {
   SimpleCommandNode,
   SublistNode,
 } from '../../../src/zshParser/ast';
-import { Lexer } from '../../../src/zshParser/lexer';
-import { Parser } from '../../../src/zshParser/parser';
 import type { SourceRange } from '../../../src/zshParser/source/location';
 import type { Token } from '../../../src/zshParser/token';
+import { parseSource } from '../../support/parseSource';
 
 export const TestSourceFile = 'test.zsh';
 
 export function parse(input: string) {
-  const tokenized = Lexer.tokenize(input, { sourceFile: TestSourceFile });
-
-  return Parser.parse(tokenized.tokens, {
-    sourceFile: TestSourceFile,
-    path: TestSourceFile,
-  });
+  return parseSource(input, TestSourceFile);
 }
 
 export function commandFromItem(item: ListItemNode | undefined): CommandNode {

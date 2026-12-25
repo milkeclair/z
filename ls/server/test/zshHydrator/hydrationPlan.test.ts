@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { hydrationPlan } from '../../src/zshHydrator/hydrationPlan';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
-import { Lexer } from '../../src/zshParser/lexer';
-import { Parser } from '../../src/zshParser/parser';
+import { parseSource } from '../support/parseSource';
 import { commentContaining } from './commentFixture';
 
 describe('hydrationPlan', () => {
@@ -20,7 +19,7 @@ describe('hydrationPlan', () => {
         'undocumented() { : }',
         '',
       ].join('\n');
-      const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
+      const { ast } = parseSource(source);
       const definitions = findAll(ast, 'functionDefinition');
       const plan = hydrationPlan({
         comments: ast.comments,
