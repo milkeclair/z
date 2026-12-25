@@ -1,11 +1,47 @@
 import { describe, expect, test, vi } from 'vitest';
-import { numberRange } from '../../../src/util/numberRange';
 import type { AstNode, CommandNode, FileNode, GroupCommandNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
 import { parse } from '../parser/helper';
+
+/** コマンドを一段の group・list・listItem・sublist・pipeline で包む。 */
+function wrapGroup(command: CommandNode): GroupCommandNode {
+  const range = command.range;
+
+  return {
+    kind: 'groupCommand',
+    range,
+    braces: { open: range, close: range },
+    always: null,
+    postBodyRedirects: [],
+    body: {
+      kind: 'list',
+      range,
+      items: [
+        {
+          kind: 'listItem',
+          range,
+          terminator: null,
+          sublist: {
+            kind: 'sublist',
+            range,
+            rest: [],
+            first: {
+              kind: 'pipeline',
+              range,
+              timing: null,
+              modifier: null,
+              rest: [],
+              first: command,
+            },
+          },
+        },
+      ],
+    },
+  };
+}
 
 describe('AST traversal', () => {
   describe('構文木を探索する場合', () => {
@@ -117,42 +153,11 @@ describe('AST traversal', () => {
       }
 
       const initialCommand: CommandNode = first.sublist.first.first;
-      const range = initialCommand.range;
-      const command = numberRange({ start: 0, end: 10000 }).reduce<CommandNode>((previous) => {
-        const group: GroupCommandNode = {
-          kind: 'groupCommand',
-          range,
-          braces: { open: range, close: range },
-          always: null,
-          postBodyRedirects: [],
-          body: {
-            kind: 'list',
-            range,
-            items: [
-              {
-                kind: 'listItem',
-                range,
-                terminator: null,
-                sublist: {
-                  kind: 'sublist',
-                  range,
-                  rest: [],
-                  first: {
-                    kind: 'pipeline',
-                    range,
-                    timing: null,
-                    modifier: null,
-                    rest: [],
-                    first: previous,
-                  },
-                },
-              },
-            ],
-          },
-        };
-
-        return group;
-      }, initialCommand);
+      const nestingDepth = 10000;
+      const command = Array.from({ length: nestingDepth }).reduce<CommandNode>(
+        wrapGroup,
+        initialCommand,
+      );
       const file: FileNode = {
         ...sample,
         body: {
@@ -166,15 +171,17 @@ describe('AST traversal', () => {
         },
       };
 
-      expect(findAll(file, 'groupCommand')).toHaveLength(10000);
-      expect(mapAst(file, { transform: (node) => node })).toBe(file);
+      expect(findAll(file, 'groupCommand')).toHaveLength(nestingDepth);
+      expect(mapAst(file, { transform: {} })).toBe(file);
       const location = locate(createQueryContext(file), 1);
 
       if (location?.kind !== 'syntax') {
         throw new Error('syntax location required');
       }
 
-      expect(location.path.length).toBeGreaterThan(50000);
+      const nodesPerGroup = 5;
+
+      expect(location.path.length).toBeGreaterThan(nestingDepth * nodesPerGroup);
     });
   });
 });
