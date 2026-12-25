@@ -203,7 +203,7 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         syntax: {
-          body: { kind: 'subshellCommand', postBodyRedirects: [] },
+          body: { kind: 'subshellCommand', outerSyntax: { postBodyRedirects: [] } },
           postBodyRedirects: [{ operator: '>', target: { raw: 'out' } }],
         },
       });
@@ -216,8 +216,8 @@ describe('Parser.parse', () => {
         syntax: {
           body: {
             kind: 'groupCommand',
-            postBodyRedirects: [],
-            always: { body: { kind: 'groupCommand', postBodyRedirects: [] } },
+            outerSyntax: { postBodyRedirects: [] },
+            always: { body: { kind: 'groupCommand', outerSyntax: { postBodyRedirects: [] } } },
           },
           postBodyRedirects: [{ operator: '>', target: { raw: 'out' } }],
         },

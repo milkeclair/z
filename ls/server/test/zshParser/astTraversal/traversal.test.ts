@@ -13,9 +13,8 @@ function wrapGroup(command: CommandNode): GroupCommandNode {
   return {
     kind: 'groupCommand',
     range,
-    braces: { open: range, close: range },
+    outerSyntax: { braces: { open: range, close: range }, postBodyRedirects: [] },
     always: null,
-    postBodyRedirects: [],
     body: {
       kind: 'list',
       range,

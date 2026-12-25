@@ -3,13 +3,13 @@ import type {
   CaseArmNode,
   CaseCommandNode,
   CommandNode,
-  CompoundCommandNode,
   ForCommandNode,
   ForeachCommandNode,
   FunctionDefinitionNode,
   GroupCommandNode,
   IfBranchNode,
   IfCommandNode,
+  RedirectNode,
   SelectCommandNode,
   SimpleCommandNode,
   SimpleCommandSemantic,
@@ -92,14 +92,14 @@ function rebuildGroupCommand(node: GroupCommandNode, mapChild: ChildMapper): Gro
     ...node,
     body: mapChild.node(node.body),
     always: mapChild.optional(node.always),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   };
 }
 
-function rebuildOuterSyntax(
-  syntax: CompoundCommandNode['outerSyntax'],
+function rebuildOuterSyntax<Syntax extends { readonly postBodyRedirects: readonly RedirectNode[] }>(
+  syntax: Syntax,
   mapChild: ChildMapper,
-): CompoundCommandNode['outerSyntax'] {
+): Syntax {
   return { ...syntax, postBodyRedirects: mapChild.list(syntax.postBodyRedirects) };
 }
 
@@ -165,7 +165,7 @@ export const commandRebuilders: Pick<NodeRebuilders, CommandTreeNode['kind']> = 
   subshellCommand: (node, mapChild) => ({
     ...node,
     body: mapChild.node(node.body),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   }),
   alwaysClause: (node, mapChild) => ({ ...node, body: mapChild.node(node.body) }),
   ifCommand: rebuildIfCommand,
@@ -193,7 +193,7 @@ export const commandRebuilders: Pick<NodeRebuilders, CommandTreeNode['kind']> = 
   }),
   opaqueCommand: (node, mapChild) => ({
     ...node,
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   }),
   unknown: (node) => node,
 };

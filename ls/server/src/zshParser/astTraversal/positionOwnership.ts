@@ -117,8 +117,8 @@ const ownedScores: OwnershipScorers = {
   assign: noOwnedRange,
   variableValue: noOwnedRange,
   functionDefinition: (node, offset) => delimiterScore(node.syntax.header.parentheses, offset),
-  groupCommand: (node, offset) => delimiterScore(node.braces, offset),
-  subshellCommand: (node, offset) => delimiterScore(node.parentheses, offset),
+  groupCommand: (node, offset) => delimiterScore(node.outerSyntax.braces, offset),
+  subshellCommand: (node, offset) => delimiterScore(node.outerSyntax.parentheses, offset),
   alwaysClause: (node, offset) => mark(node.keyword, offset),
   ifBranch: keywordScore,
   ifCommand: compoundScore,
@@ -132,8 +132,8 @@ const ownedScores: OwnershipScorers = {
   caseArm: (node, offset) => mark(node.terminator?.range ?? null, offset),
   opaqueCommand: (node, offset) =>
     ownedSpan({
-      start: node.delimiters.open.start.offset,
-      end: node.delimiters.close?.end.offset ?? node.range.end.offset,
+      start: node.outerSyntax.delimiters.open.start.offset,
+      end: node.outerSyntax.delimiters.close?.end.offset ?? node.range.end.offset,
       offset,
     }),
   redirect: redirectScore,

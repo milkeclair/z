@@ -40,9 +40,11 @@ export function parseSubshellCommand({
           rangeFromTokens(tokens, openParen.range),
           postBodyRedirects.redirects,
         ),
-        parentheses: { open: openParen.range, close: closeToken.range },
+        outerSyntax: {
+          parentheses: { open: openParen.range, close: closeToken.range },
+          postBodyRedirects: postBodyRedirects.redirects,
+        },
         body: body.node,
-        postBodyRedirects: postBodyRedirects.redirects,
       },
       nextState: postBodyRedirects.nextState,
     };
@@ -59,9 +61,11 @@ export function parseSubshellCommand({
       node: {
         kind: 'subshellCommand',
         range: rangeFromTokens(tokens, openParen.range),
-        parentheses: { open: openParen.range, close: null },
+        outerSyntax: {
+          parentheses: { open: openParen.range, close: null },
+          postBodyRedirects: [],
+        },
         body: body.node,
-        postBodyRedirects: [],
       },
       nextState: diagnosed,
     };

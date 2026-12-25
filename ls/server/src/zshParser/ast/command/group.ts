@@ -6,10 +6,12 @@ import type { RedirectNode } from '../redirect';
 import type { ListNode } from '../sequence/list';
 
 export type GroupCommandNode = BaseNode<'groupCommand'> & {
-  readonly braces: DelimiterRanges;
+  readonly outerSyntax: {
+    readonly braces: DelimiterRanges;
+    readonly postBodyRedirects: readonly RedirectNode[];
+  };
   readonly body: ListNode;
   readonly always: AlwaysClauseNode | null;
-  readonly postBodyRedirects: readonly RedirectNode[];
 };
 
 export type AlwaysClauseNode = BaseNode<'alwaysClause'> & {

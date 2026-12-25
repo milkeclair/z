@@ -54,14 +54,16 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'groupCommand',
-        postBodyRedirects: [
-          {
-            operator: '>',
-            target: {
-              raw: 'out',
+        outerSyntax: {
+          postBodyRedirects: [
+            {
+              operator: '>',
+              target: {
+                raw: 'out',
+              },
             },
-          },
-        ],
+          ],
+        },
       });
     });
 
@@ -73,14 +75,16 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'subshellCommand',
-        postBodyRedirects: [
-          {
-            operator: '<',
-            target: {
-              raw: 'in',
+        outerSyntax: {
+          postBodyRedirects: [
+            {
+              operator: '<',
+              target: {
+                raw: 'in',
+              },
             },
-          },
-        ],
+          ],
+        },
       });
     });
 
@@ -92,20 +96,22 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'subshellCommand',
-        postBodyRedirects: [
-          {
-            operator: '>',
-            target: {
-              raw: '/dev/null',
+        outerSyntax: {
+          postBodyRedirects: [
+            {
+              operator: '>',
+              target: {
+                raw: '/dev/null',
+              },
             },
-          },
-          {
-            operator: '2>&',
-            target: {
-              raw: '1',
+            {
+              operator: '2>&',
+              target: {
+                raw: '1',
+              },
             },
-          },
-        ],
+          ],
+        },
       });
     });
 
@@ -151,7 +157,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toMatchObject([{ kind: 'unknownCommand' }]);
       expect(command).toMatchObject({
         kind: 'groupCommand',
-        braces: { close: { start: { offset: 9 } } },
+        outerSyntax: { braces: { close: { start: { offset: 9 } } } },
       });
     });
   });

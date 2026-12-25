@@ -9,7 +9,7 @@ describe('PositionRanking', () => {
     test('グループの括弧そのものはグループ構文が所有する', () => {
       const { ast } = Parser.parse(Lexer.tokenize('{ print value; }').tokens);
       const group = findAll(ast, 'groupCommand')[0];
-      const opening = group.braces.open;
+      const opening = group.outerSyntax.braces.open;
 
       expect(PositionRanking.rank({ node: group, offset: opening.start.offset })).toEqual({
         depth: 0,

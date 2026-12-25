@@ -11,7 +11,9 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
-        raw: source,
+        outerSyntax: {
+          raw: source,
+        },
       });
     });
 
@@ -24,7 +26,9 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
-        raw: source,
+        outerSyntax: {
+          raw: source,
+        },
       });
     });
 
@@ -36,8 +40,10 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
-        raw: '[[ -n $value ]]',
-        delimiters: { close: { start: { offset: 13 } } },
+        outerSyntax: {
+          raw: '[[ -n $value ]]',
+          delimiters: { close: { start: { offset: 13 } } },
+        },
       });
     });
 
@@ -49,8 +55,10 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'arithmetic',
-        raw: '(( count++ ))',
-        delimiters: { close: { start: { offset: 11 } } },
+        outerSyntax: {
+          raw: '(( count++ ))',
+          delimiters: { close: { start: { offset: 11 } } },
+        },
       });
     });
 
@@ -63,8 +71,10 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
-        raw: '[[ -n $value &&\n  -n $other ]]',
-        delimiters: { close: { start: { offset: 28 } } },
+        outerSyntax: {
+          raw: '[[ -n $value &&\n  -n $other ]]',
+          delimiters: { close: { start: { offset: 28 } } },
+        },
       });
     });
 
@@ -77,8 +87,10 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'arithmetic',
-        raw: '(( 1 +\n  2 ))',
-        delimiters: { close: { start: { offset: 11 } } },
+        outerSyntax: {
+          raw: '(( 1 +\n  2 ))',
+          delimiters: { close: { start: { offset: 11 } } },
+        },
       });
     });
 
@@ -90,7 +102,9 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
-        delimiters: { close: null },
+        outerSyntax: {
+          delimiters: { close: null },
+        },
       });
     });
   });

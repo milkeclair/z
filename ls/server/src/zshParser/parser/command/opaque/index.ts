@@ -59,15 +59,17 @@ export function parseOpaqueCommandIfStart({
       kind: 'opaqueCommand',
       syntax: condition ? 'condition' : 'arithmetic',
       range,
-      raw:
-        range.end.offset === headerRange.end.offset
-          ? tokens.map((token) => token.value).join('')
-          : textForRange(startState.source.tokens, range),
-      delimiters: {
-        open: open.range,
-        close: endIndex === null ? null : startState.source.tokens[endIndex].range,
+      outerSyntax: {
+        raw:
+          range.end.offset === headerRange.end.offset
+            ? tokens.map((token) => token.value).join('')
+            : textForRange(startState.source.tokens, range),
+        delimiters: {
+          open: open.range,
+          close: endIndex === null ? null : startState.source.tokens[endIndex].range,
+        },
+        postBodyRedirects: post.redirects,
       },
-      postBodyRedirects: post.redirects,
     },
     nextState: post.nextState,
   };

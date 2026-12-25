@@ -46,10 +46,12 @@ export function parseGroupCommand({
           ...postBodyRedirects.redirects,
           ...(always.node ? [always.node] : []),
         ]),
-        braces: { open: openBrace.range, close: closeToken.range },
+        outerSyntax: {
+          braces: { open: openBrace.range, close: closeToken.range },
+          postBodyRedirects: postBodyRedirects.redirects,
+        },
         body: body.node,
         always: always.node,
-        postBodyRedirects: postBodyRedirects.redirects,
       },
       nextState: postBodyRedirects.nextState,
     };
@@ -66,10 +68,12 @@ export function parseGroupCommand({
       node: {
         kind: 'groupCommand',
         range: rangeFromTokens(tokens, openBrace.range),
-        braces: { open: openBrace.range, close: null },
+        outerSyntax: {
+          braces: { open: openBrace.range, close: null },
+          postBodyRedirects: [],
+        },
         body: body.node,
         always: null,
-        postBodyRedirects: [],
       },
       nextState: diagnosed,
     };
