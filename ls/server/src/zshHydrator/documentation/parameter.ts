@@ -4,7 +4,7 @@ import { readVariableName } from '../../zshGrammar/variableName';
 import type { CommentNode } from '../../zshParser/ast';
 import { rangeWithinText } from '../../zshParser/source/rangeWithinText';
 import { commentPayload } from '../comment';
-import { parseCodeParameterType } from './parameterType';
+import { parseCodeType } from './parameterType';
 import type { ParameterDoc } from './types';
 
 function parameterMarkerEnd(text: string, first: string): number | null {
@@ -56,7 +56,7 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
   const name = text.slice(1, markerEnd);
   const optional = text[markerEnd] === '?';
   const beforeType = horizontalWhitespaceEnd(text, markerEnd + (optional ? 1 : 0));
-  const annotation = text[beforeType] === '[' ? parseCodeParameterType(text, beforeType) : null;
+  const annotation = text[beforeType] === '[' ? parseCodeType(text, beforeType) : null;
   const cursor = annotation ? horizontalWhitespaceEnd(text, annotation.end) : beforeType;
 
   if (text[cursor] !== ':') {

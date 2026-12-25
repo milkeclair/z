@@ -16,7 +16,7 @@ type ChoiceProgress = {
 const CodePrefix = '[code';
 
 /** code型と許可値を読み、閉じ角括弧の次の位置を返す。 */
-export function parseCodeParameterType(text: string, start: number): CodeTypeAnnotation | null {
+export function parseCodeType(text: string, start: number): CodeTypeAnnotation | null {
   if (!text.startsWith(CodePrefix, start)) {
     return null;
   }
