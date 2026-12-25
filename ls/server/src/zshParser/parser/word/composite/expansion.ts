@@ -17,7 +17,7 @@ function delimiterForOperator(kind: OperatorKind): DelimiterKind | null {
   }
 }
 
-export function expansionEndAfterWord(source: TokenTextSource, index: number): number | null {
+export function followingExpansionEnd(source: TokenTextSource, index: number): number | null {
   const { tokens } = source;
   const token = tokens[index];
   const next = tokens[index + 1];

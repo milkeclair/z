@@ -22,7 +22,7 @@ function tokenEnds(tokens: readonly Token[]): readonly number[] {
 }
 
 /** 物理座標ではなく、字句を連結した論理文字列のUTF-16境界を索引化する。 */
-export function createTokenTextIndex(tokens: readonly Token[]): TokenTextIndex {
+export function indexTokenText(tokens: readonly Token[]): TokenTextIndex {
   return {
     text: tokens.map((token) => token.value).join(''),
     ends: tokenEnds(tokens),

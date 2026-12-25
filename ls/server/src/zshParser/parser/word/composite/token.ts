@@ -5,7 +5,7 @@ import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
 import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
-import { expansionEndAfterWord } from './expansion';
+import { followingExpansionEnd } from './expansion';
 
 type TokenReadResult = {
   readonly tokens: readonly Token[];
@@ -77,7 +77,7 @@ function readWordTail({
   readonly index: number;
   readonly token: Extract<Token, { readonly kind: 'word' }>;
 }): TokenSegment {
-  const expansionEnd = expansionEndAfterWord(source, index);
+  const expansionEnd = followingExpansionEnd(source, index);
   const next = source.tokens[index + 1];
 
   if (expansionEnd !== null) {

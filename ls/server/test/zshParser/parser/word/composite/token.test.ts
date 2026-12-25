@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../../src/zshParser/lexer';
 import { readWordTokens } from '../../../../../src/zshParser/parser/word/composite/token';
-import { createTokenTextIndex } from '../../../../../src/zshParser/source/tokenTextIndex';
+import { indexTokenText } from '../../../../../src/zshParser/source/tokenTextIndex';
 
 describe('readWordTokens', () => {
   describe('隣接する複合単語を読む場合', () => {
@@ -9,7 +9,7 @@ describe('readWordTokens', () => {
       const raw = 'start$(print x)${y}<(print z)end';
       const { tokens } = Lexer.tokenize(`${raw} tail`);
       const result = readWordTokens({
-        source: { tokens, tokenText: createTokenTextIndex(tokens) },
+        source: { tokens, tokenText: indexTokenText(tokens) },
         index: 0,
       });
 
@@ -22,7 +22,7 @@ describe('readWordTokens', () => {
     test('閉じ括弧がなければ直前の単語で区切る', () => {
       const { tokens } = Lexer.tokenize('foo(\nprint next');
       const result = readWordTokens({
-        source: { tokens, tokenText: createTokenTextIndex(tokens) },
+        source: { tokens, tokenText: indexTokenText(tokens) },
         index: 0,
       });
 

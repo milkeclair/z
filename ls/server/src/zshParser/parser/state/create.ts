@@ -1,7 +1,7 @@
 import type { Token } from '../../lexer';
 import type { SourcePosition } from '../../source/location';
 import { ZeroPosition } from '../../source/location';
-import { createTokenTextIndex } from '../../source/tokenTextIndex';
+import { indexTokenText } from '../../source/tokenTextIndex';
 import { createCommentContext } from '../comment';
 import { indexHereDocuments } from './hereDocuments';
 import type { ParseState, ParseStateOptions } from './types';
@@ -37,7 +37,7 @@ export function createParseState(
       sourceFile,
       eof,
       hereDocuments: indexHereDocuments(normalized),
-      tokenText: createTokenTextIndex(normalized),
+      tokenText: indexTokenText(normalized),
     },
     index: 0,
     nesting,
