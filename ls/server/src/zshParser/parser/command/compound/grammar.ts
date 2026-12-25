@@ -1,7 +1,7 @@
 import type { Token } from '../../../lexer';
 import type { NodeResult, ReadInput } from '../../state/types';
 import { readCaseBody } from './case';
-import { readConditionalLoopBody, readIfBody } from './conditional';
+import { readConditionalLoop, readIfBody } from './conditional';
 import { type IterationGrammar, readIterationBody } from './iteration';
 import type { CompoundContents, CompoundReaders } from './types';
 
@@ -28,7 +28,7 @@ export const compoundRules: ReadonlyMap<string, CompoundRule> = new Map<string, 
     {
       close: 'done',
       read: ({ startState, readList }) =>
-        readConditionalLoopBody({ startState, readList, kind: 'whileCommand' }),
+        readConditionalLoop({ startState, readList, kind: 'whileCommand' }),
     },
   ],
   [
@@ -36,7 +36,7 @@ export const compoundRules: ReadonlyMap<string, CompoundRule> = new Map<string, 
     {
       close: 'done',
       read: ({ startState, readList }) =>
-        readConditionalLoopBody({ startState, readList, kind: 'untilCommand' }),
+        readConditionalLoop({ startState, readList, kind: 'untilCommand' }),
     },
   ],
   ['case', { close: 'esac', read: readCaseBody }],

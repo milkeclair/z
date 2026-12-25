@@ -1,7 +1,7 @@
 import { hasThreeClauses } from '../../../../zshGrammar/arithmeticFor';
 import type { ArithmeticExpansionNode, IterationHeader } from '../../../ast';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
-import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
+import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
@@ -31,7 +31,7 @@ export function readArithmeticHeader(headerStart: ParseState): ArithmeticHeaderR
     ...diagnosed,
     index:
       closingIndex === null
-        ? findLineBoundaryIndex(headerStart.source.tokens, headerStart.index + 1)
+        ? nextLineBoundary(headerStart.source.tokens, headerStart.index + 1)
         : closingIndex + 1,
   };
   const tokens = tokenSlice(headerEnd, { start: openingIndex });

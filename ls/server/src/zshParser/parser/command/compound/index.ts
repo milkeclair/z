@@ -1,7 +1,7 @@
 import type { CommandNode, CompoundCommandNode, ListNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
-import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
+import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import { bareWordText } from '../../boundary/bareWord';
@@ -46,7 +46,7 @@ export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundC
     return result;
   }
 
-  const boundary = findLineBoundaryIndex(startState.source.tokens, startState.index);
+  const boundary = nextLineBoundary(startState.source.tokens, startState.index);
 
   if (startState.source.tokens[boundary]?.kind === 'eof') {
     return result;

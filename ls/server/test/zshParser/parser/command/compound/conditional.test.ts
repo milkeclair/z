@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../../src/zshParser/lexer';
 import {
-  readConditionalLoopBody,
+  readConditionalLoop,
   readIfBody,
 } from '../../../../../src/zshParser/parser/command/compound/conditional';
 import { parseList } from '../../../../../src/zshParser/parser/list';
@@ -44,11 +44,11 @@ describe('readIfBody', () => {
   });
 });
 
-describe('readConditionalLoopBody', () => {
+describe('readConditionalLoop', () => {
   describe('条件付きループのリストを読む場合', () => {
     test('条件と本体を別々に読んで終了語を外側に残す', () => {
       const initial = createParseState(Lexer.tokenize('while first; do second; done').tokens);
-      const result = readConditionalLoopBody({
+      const result = readConditionalLoop({
         startState: advanceState(initial),
         readList,
         kind: 'whileCommand',

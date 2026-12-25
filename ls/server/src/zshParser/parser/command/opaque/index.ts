@@ -1,7 +1,7 @@
 import type { OpaqueCommandNode } from '../../../ast';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import { enclosingRange } from '../../../source/enclosingRange';
-import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
+import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
@@ -42,7 +42,7 @@ export function parseOpaqueCommand({
               : 'Missing closing )) for arithmetic command',
             tokens: [open],
           }),
-          index: findLineBoundaryIndex(startState.source.tokens, startState.index + 1),
+          index: nextLineBoundary(startState.source.tokens, startState.index + 1),
         }
       : advanceState(startState, endIndex - startState.index + 1);
   const post =

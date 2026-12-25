@@ -57,7 +57,7 @@ export function readIfBody({
   };
 }
 
-export function readConditionalLoopBody({
+export function readConditionalLoop({
   startState,
   readList,
   kind,
