@@ -34,6 +34,28 @@
         },
         "server/src/zshParser/parser/command": {
           "why": "コマンドの種類ごとの解析器を集約し、構文に適した解析へ委譲するため。"
+        },
+        "server/src/zshGrammar": {
+          "why": "Lexer・Parser・文書コメント・埋込みコードの復号で同じ字句規則を用い、区切りや変数名の判定をAST生成とLSP応答から独立させるため。字句領域の走査は内部の個別readerへ委譲し、呼び出し側は既存の区切り・終端語・算術節の判定だけを利用する。",
+          "entry": [
+            "delimitedEnd",
+            "hereDocDelimiter",
+            "hereDocHeader",
+            "unquoteWord",
+            "hasThreeClauses"
+          ]
+        },
+        "server/src/zshParser/source": {
+          "why": "字句解析・構文解析・文書の付加情報・LSPの各処理で原文のUTF-16座標と終端を排他的に扱う区間規則を共有し、構文の種類から独立して位置を変換するため。"
+        },
+        "server/src/zshParser/token": {
+          "why": "Lexerが生成しParserが消費するトークンの種類と付随情報を同じ判別可能なモデルで表し、字句の走査状態をParserに依存させないため。"
+        },
+        "server/src/protocol": {
+          "why": "内部の原文座標や分類種別をLSPの表現へ変換する箇所を統一し、Lexer・Parserの構文モデルをLSPの型や表示形式から独立させるため。"
+        },
+        "server/src/shellSemantics": {
+          "why": "構文を失わず保持したASTから静的な単語値・コマンド種別・引数名を解釈する処理を共通化し、診断・関数解決・編集時の機能で意味判定が分岐しないようにするため。"
         }
       }
     }
