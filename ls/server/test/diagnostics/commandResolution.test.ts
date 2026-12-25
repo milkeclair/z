@@ -31,7 +31,7 @@ const semantic = (items: ReturnType<typeof validateTextDocument>) =>
   );
 
 describe('validateTextDocument', () => {
-  describe('コマンド名を解決する場合', () => {
+  describe('シェル環境のbuiltinや外部コマンドを解決する場合', () => {
     test('シェルのbuiltinを解決する', () => {
       const source = 'print x\n';
 
@@ -44,16 +44,6 @@ describe('validateTextDocument', () => {
 
     test('外部コマンドを解決する', () => {
       const source = 'env\n';
-
-      const project = fixture.prepare(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('通常のaliasを解決する', () => {
-      const source = 'fixture-shell-alias\n';
 
       const project = fixture.prepare(source);
 
@@ -81,6 +71,18 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
+
+  describe('aliasやプロジェクト内の宣言を解決する場合', () => {
+    test('通常のaliasを解決する', () => {
+      const source = 'fixture-shell-alias\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(semantic(diagnostics)).toEqual([]);
+    });
 
     test('suffix aliasを解決する', () => {
       const source = 'file.fixture_suffix\n';
@@ -92,6 +94,23 @@ describe('validateTextDocument', () => {
       expect(semantic(diagnostics)).toEqual([]);
     });
 
+    test('projectのalias・global/suffix alias・autoload宣言を解決する', () => {
+      for (const source of [
+        "alias fixture-local='print x'\nfixture-local\n",
+        "alias -g FIXTURE_LOCAL='one two'\ngreet FIXTURE_LOCAL\n",
+        'alias -s fixture_local=print\nfile.fixture_local\n',
+        'autoload -Uz fixture-local-autoload\nfixture-local-autoload\n',
+      ]) {
+        const project = fixture.prepare(source);
+
+        const diagnostics = validateTextDocument(project);
+
+        expect(semantic(diagnostics)).toEqual([]);
+      }
+    });
+  });
+
+  describe('commandとbuiltinによって解決経路が変わる場合', () => {
     test('builtin修飾子の後のコマンドを解決する', () => {
       const source = 'builtin print x\n';
 
@@ -118,31 +137,26 @@ describe('validateTextDocument', () => {
       expect(semantic(validateTextDocument(project))).toEqual([]);
     });
 
-    test('一般名とz名の未定義コマンドを同じルールで診断する', () => {
-      for (const command of ['fixture-missing-command', 'z.fixture.missing']) {
-        const project = fixture.prepare(`${command}\n`);
+    test('引用されたalias名と明示modifierを区別する', () => {
+      const project = fixture.prepare("'fixture-shell-alias'\n");
 
-        const diagnostics = validateTextDocument(project);
+      const diagnostics = validateTextDocument(project);
 
-        expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
-      }
+      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      const project2 = fixture.prepare('builtin greet\n');
+
+      const diagnostics2 = validateTextDocument(project2);
+
+      expect(semantic(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
+      const project3 = fixture.prepare('command greet\n');
+
+      const diagnostics3 = validateTextDocument(project3);
+
+      expect(semantic(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
     });
+  });
 
-    test('projectのalias・global/suffix alias・autoload宣言を解決する', () => {
-      for (const source of [
-        "alias fixture-local='print x'\nfixture-local\n",
-        "alias -g FIXTURE_LOCAL='one two'\ngreet FIXTURE_LOCAL\n",
-        'alias -s fixture_local=print\nfile.fixture_local\n',
-        'autoload -Uz fixture-local-autoload\nfixture-local-autoload\n',
-      ]) {
-        const project = fixture.prepare(source);
-
-        const diagnostics = validateTextDocument(project);
-
-        expect(semantic(diagnostics)).toEqual([]);
-      }
-    });
-
+  describe('読み込んだシステムmoduleのbuiltinを解決する場合', () => {
     test('zsh/zptyのzptyを解決する', () => {
       const module = 'zsh/zpty';
       const command = 'zpty';
@@ -186,7 +200,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
 
+  describe('読み込んだネットワークや日時moduleのbuiltinを解決する場合', () => {
     test('zsh/net/tcpのztcpを解決する', () => {
       const module = 'zsh/net/tcp';
       const command = 'ztcp';
@@ -208,7 +224,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toEqual([]);
     });
+  });
 
+  describe('moduleが読み込まれていない場合', () => {
     test('読み込み宣言のないmodule builtinは未定義として残す', () => {
       const project = fixture.prepare('zpty\nzselect\nsysread\nzsystem\n');
 
@@ -256,7 +274,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
+  });
 
+  describe('featureの照会だけでは組み込まれない場合', () => {
     test('feature一覧を読み込み宣言にしない', () => {
       const option = '-Fl';
 
@@ -286,7 +306,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
+  });
 
+  describe('moduleの具体的な名前と修飾子を解決する場合', () => {
     test('静的なmodule名とbuiltinのautoload・feature指定を解決する', () => {
       for (const source of [
         'builtin zmodload -is -- "zsh/zpty"\nzpty\n',
@@ -347,25 +369,9 @@ describe('validateTextDocument', () => {
 
       expect(semantic(diagnostics3)).toEqual([]);
     });
+  });
 
-    test('引用されたalias名と明示modifierを区別する', () => {
-      const project = fixture.prepare("'fixture-shell-alias'\n");
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
-      const project2 = fixture.prepare('builtin greet\n');
-
-      const diagnostics2 = validateTextDocument(project2);
-
-      expect(semantic(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
-      const project3 = fixture.prepare('command greet\n');
-
-      const diagnostics3 = validateTextDocument(project3);
-
-      expect(semantic(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
-    });
-
+  describe('実行ファイルのパスと実行権限を確認する場合', () => {
     test('絶対パス・workspaceからの相対パスは実行権限も確認する', () => {
       const environment = fixture.environment();
 
@@ -418,6 +424,18 @@ describe('validateTextDocument', () => {
         const diagnostics = validateTextDocument(project);
 
         expect(semantic(diagnostics)).toEqual([]);
+      }
+    });
+  });
+
+  describe('コマンドが存在しないか環境取得できない場合', () => {
+    test('一般名とz名の未定義コマンドを同じルールで診断する', () => {
+      for (const command of ['fixture-missing-command', 'z.fixture.missing']) {
+        const project = fixture.prepare(`${command}\n`);
+
+        const diagnostics = validateTextDocument(project);
+
+        expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
       }
     });
 
