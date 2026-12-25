@@ -13,14 +13,13 @@ import * as facts from '../../src/diagnostics/facts';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
 
 const environmentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-shell-'));
 
-const environmentReference = createIoState<ShellEnvironment>(emptyShellEnvironment());
+const shellFixture: { environment: ShellEnvironment } = { environment: emptyShellEnvironment() };
 
 beforeAll(async () => {
   fs.writeFileSync(
@@ -33,11 +32,11 @@ beforeAll(async () => {
       'autoload -Uz fixture-shell-autoload',
     ].join('\n'),
   );
-  environmentReference.replace(
-    await readShellEnvironment({ env: { ...process.env, ZDOTDIR: environmentRoot } }),
-  );
+  shellFixture.environment = await readShellEnvironment({
+    env: { ...process.env, ZDOTDIR: environmentRoot },
+  });
 
-  expect(environmentReference.read().kind).toBe('available');
+  expect(shellFixture.environment.kind).toBe('available');
 });
 
 afterAll(() => fs.rmSync(environmentRoot, { recursive: true, force: true }));
@@ -52,7 +51,7 @@ const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
 function createDiagnosticProject(
   content: string,
   definitions = definition,
-  shell = environmentReference.read(),
+  shell = shellFixture.environment,
 ) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-'));
   temporaryDirectories.track(root);
@@ -112,7 +111,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('変更のない解析結果を再利用し、呼び出し編集では他ファイルを再走査しない', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('greet one two\n');
       const spy = vi.spyOn(facts, 'collectFileFacts');
@@ -160,7 +159,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('workspace外のaliasはその文書へ適用し、projectへ混ぜない', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('fixture-outside-alias\n');
       const outside = TextDocument.create(
@@ -195,7 +194,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('module読み込みの追加・削除で未編集の呼び出しも再評価する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('zpty\n', 'zmodload zsh/zpty\n');
 
@@ -249,7 +248,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('workspace外のmodule読み込みはその文書だけへ適用する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('zpty\n', '');
       const outside = TextDocument.create(
@@ -277,7 +276,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('workspace外の関数はその文書の診断に使い、projectへ混ぜない', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('fixture-outside-function\n');
       const outside = TextDocument.create(
@@ -305,7 +304,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('calleeのドキュメント変更で未編集の呼び出しを再評価する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('greet one two\n');
       const changed = TextDocument.create(

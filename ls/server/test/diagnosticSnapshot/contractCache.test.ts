@@ -14,22 +14,21 @@ import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import type { FunctionSnapshot } from '../../src/refreshFunctions/main';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
 
 const shellRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-contract-shell-'));
 
-const environmentReference = createIoState<ShellEnvironment>(emptyShellEnvironment());
+const shellFixture: { environment: ShellEnvironment } = { environment: emptyShellEnvironment() };
 
 beforeAll(async () => {
   fs.writeFileSync(path.join(shellRoot, '.zshrc'), '');
-  environmentReference.replace(
-    await readShellEnvironment({ env: { ...process.env, ZDOTDIR: shellRoot } }),
-  );
+  shellFixture.environment = await readShellEnvironment({
+    env: { ...process.env, ZDOTDIR: shellRoot },
+  });
 
-  expect(environmentReference.read().kind).toBe('available');
+  expect(shellFixture.environment.kind).toBe('available');
 });
 
 afterAll(() => fs.rmSync(shellRoot, { recursive: true, force: true }));
@@ -57,7 +56,7 @@ function createDiagnosticProject(definitions = original, caller = 'greet one\n')
   const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
   const diagnostics = refreshDiagnosticSnapshot({
     snapshot,
-    environment: environmentReference.read(),
+    environment: shellFixture.environment,
   });
 
   return { root, filename, uri, document, snapshot, diagnostics };
@@ -85,7 +84,7 @@ function refreshDefinition(
     snapshot,
     diagnostics: refreshDiagnosticSnapshot({
       snapshot,
-      environment: environmentReference.read(),
+      environment: shellFixture.environment,
       previous: previous.diagnostics,
     }),
   };
@@ -94,7 +93,7 @@ function refreshDefinition(
 function parity(state: DiagnosticState): void {
   const fresh = refreshDiagnosticSnapshot({
     snapshot: state.snapshot,
-    environment: environmentReference.read(),
+    environment: shellFixture.environment,
   });
 
   expect([...state.diagnostics.files.keys()]).toEqual([...fresh.files.keys()]);
@@ -333,7 +332,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('定義ファイルの移動でグローバル候補が変わる場合を検出する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('# $1: first\ngreet() { print "$1" }\n');
       fs.writeFileSync(
@@ -370,7 +369,7 @@ describe('refreshDiagnosticSnapshot', () => {
     });
 
     test('引数仕様が同じでも候補URIの変更では再診断する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject();
       fs.renameSync(project.filename, path.join(project.root, 'moved.zsh'));

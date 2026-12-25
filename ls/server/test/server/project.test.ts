@@ -15,7 +15,6 @@ import {
   HoverRequest,
   SignatureHelpRequest,
 } from 'vscode-languageserver/node';
-import { createIoState } from '../../src/util/ioState';
 import { createLspClient, createProjectDirectory, withRequestTimeout } from './client';
 
 describe('startServer', () => {
@@ -59,11 +58,11 @@ describe('startServer', () => {
       fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
-      const settings = createIoState({ zPath: first });
+      const fixture = { settings: { zPath: first } };
 
       client.connection.onRequest(ConfigurationRequest.type, (params) => {
         expect(params.items).toEqual([{ section: 'z-ls' }]);
-        return params.items.map(() => settings.read());
+        return params.items.map(() => fixture.settings);
       });
 
       try {
@@ -77,7 +76,7 @@ describe('startServer', () => {
         await expect.poll(() => client.registrations).toContain('workspace/didChangeConfiguration');
         expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
 
-        settings.replace({ zPath: second });
+        fixture.settings = { zPath: second };
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: first } },
         });
@@ -95,14 +94,13 @@ describe('startServer', () => {
       fs.writeFileSync(path.join(fallback, 'functions.zsh'), 'z.elsewhere() { : }\n');
       const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
       const client = createLspClient();
-      const settings = createIoState({
-        zPath: fallback,
-        completion: { showPrivateFunctions: true },
-      });
+      const fixture = {
+        settings: { zPath: fallback, completion: { showPrivateFunctions: true } },
+      };
 
       client.connection.onRequest(ConfigurationRequest.type, (params) => {
         expect(params.items).toEqual([{ section: 'z-ls', scopeUri: pathToFileURL(root).href }]);
-        return params.items.map(() => settings.read());
+        return params.items.map(() => fixture.settings);
       });
 
       try {
@@ -116,7 +114,7 @@ describe('startServer', () => {
           .poll(async () => (await client.items(uri)).map((item) => item.label).toSorted())
           .toEqual(['z._private', 'z.open']);
 
-        settings.replace({ zPath: fallback, completion: { showPrivateFunctions: false } });
+        fixture.settings = { zPath: fallback, completion: { showPrivateFunctions: false } };
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });
@@ -137,14 +135,17 @@ describe('startServer', () => {
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
       const late = Promise.withResolvers<unknown[]>();
-      const response = createIoState<() => unknown[] | Promise<unknown[]>>(() => [
-        { zPath: first },
-      ]);
-      const requests = createIoState(0);
+      const fixture: {
+        respond: () => unknown[] | Promise<unknown[]>;
+        requestCount: number;
+      } = {
+        respond: () => [{ zPath: first }],
+        requestCount: 0,
+      };
 
       client.connection.onRequest(ConfigurationRequest.type, () => {
-        requests.update((count) => count + 1);
-        return response.read()();
+        fixture.requestCount += 1;
+        return fixture.respond();
       });
 
       try {
@@ -155,16 +156,16 @@ describe('startServer', () => {
           includeWorkspace: false,
         });
         await client.open(uri, 'z.');
-        await expect.poll(() => requests.read()).toBeGreaterThan(0);
-        const before = requests.read();
+        await expect.poll(() => fixture.requestCount).toBeGreaterThan(0);
+        const before = fixture.requestCount;
 
-        response.replace(() => late.promise);
+        fixture.respond = () => late.promise;
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });
-        await expect.poll(() => requests.read()).toBeGreaterThan(before);
+        await expect.poll(() => fixture.requestCount).toBeGreaterThan(before);
 
-        response.replace(() => [{ zPath: latest }]);
+        fixture.respond = () => [{ zPath: latest }];
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });

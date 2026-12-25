@@ -10,14 +10,13 @@ import { readShellEnvironment } from '../../src/diagnostics/environment';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
 
 const environmentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-shell-'));
 
-const environmentReference = createIoState<ShellEnvironment>(emptyShellEnvironment());
+const shellFixture: { environment: ShellEnvironment } = { environment: emptyShellEnvironment() };
 
 beforeAll(async () => {
   fs.writeFileSync(
@@ -30,11 +29,11 @@ beforeAll(async () => {
       'autoload -Uz fixture-shell-autoload',
     ].join('\n'),
   );
-  environmentReference.replace(
-    await readShellEnvironment({ env: { ...process.env, ZDOTDIR: environmentRoot } }),
-  );
+  shellFixture.environment = await readShellEnvironment({
+    env: { ...process.env, ZDOTDIR: environmentRoot },
+  });
 
-  expect(environmentReference.read().kind).toBe('available');
+  expect(shellFixture.environment.kind).toBe('available');
 });
 
 afterAll(() => fs.rmSync(environmentRoot, { recursive: true, force: true }));
@@ -49,7 +48,7 @@ const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
 function createDiagnosticProject(
   content: string,
   definitions = definition,
-  shell = environmentReference.read(),
+  shell = shellFixture.environment,
 ) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-'));
   temporaryDirectories.track(root);
@@ -369,7 +368,7 @@ describe('validateTextDocument', () => {
     });
 
     test('module builtinでもbuiltinとcommandの解決規則を維持する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const declaration = 'zmodload zsh/zpty\n';
 
@@ -417,7 +416,7 @@ describe('validateTextDocument', () => {
     });
 
     test('絶対パス・workspaceからの相対パスは実行権限も確認する', () => {
-      const environment = environmentReference.read();
+      const environment = shellFixture.environment;
 
       const project = createDiagnosticProject('./tool\n');
       fs.writeFileSync(path.join(project.root, 'tool'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
