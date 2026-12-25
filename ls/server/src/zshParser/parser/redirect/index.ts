@@ -1,5 +1,6 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../util/stack';
+import { readDecimal } from '../../../zshGrammar/decimal';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
@@ -146,7 +147,7 @@ function isFdRedirectStart(state: ParseState): boolean {
 
   return (
     token.kind === 'word' &&
-    isDigits(token.value) &&
+    readDecimal(token.value) === token.value.length &&
     isOperator(next, 'redirect') &&
     areAdjacentTokens(token, next)
   );
@@ -161,14 +162,6 @@ function redirectOperatorRange(fd: Token | null, operator: Token): SourceRange {
       end: operator.range.end,
     };
   }
-}
-
-function isDigits(value: string): boolean {
-  return value.length > 0 && [...value].every(isAsciiDigit);
-}
-
-function isAsciiDigit(char: string): boolean {
-  return char >= '0' && char <= '9';
 }
 
 function readHereDocumentDelimiter(state: ParseState): NodeResult<WordNode> {

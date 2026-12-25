@@ -26,7 +26,7 @@ for・select・foreachの`header`は変数と列挙値を持つ形式と、算�
 
 - `lexer`: カーソルとトークン列の生成。
 - `token`: LexerとParserが共有する語・演算子・ヒアドキュメントのトークン表現。
-- `../zshGrammar`: Lexer、Parser、文字列内のコード解析で共通に使うZshの区切り・エスケープ・ヒアドキュメントの文法。
+- `../zshGrammar`: Lexer、Parser、文字列内のコード解析で共通に使うZshの区切り・エスケープ・ヒアドキュメント・変数名・10進数字の文法。変数名と数字の字句判定は文書コメントや診断でも共用します。変数名の開始文字と後続文字を区別し、添字や数値の意味は利用する側が判断します。
 - `parser/list`・`listItem`・`sublist`・`pipeline`: コマンド列の各段階。
 - `parser/command`: 単純コマンド、関数定義、複合コマンド、詳細を保持しない式。
 - `parser/word`: 単語の断片、引用、展開。

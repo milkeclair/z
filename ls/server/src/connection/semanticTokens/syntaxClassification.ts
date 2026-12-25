@@ -1,3 +1,4 @@
+import { readDecimal } from '../../zshGrammar/decimal';
 import type { AstNode } from '../../zshParser/ast';
 import { priorities } from './priorities';
 import type { Classified } from './types';
@@ -5,7 +6,7 @@ import type { Classified } from './types';
 /** ASTの意味に従って論理範囲を分類する。物理位置や描画制限には依存しない。 */
 export function classifySyntax(node: AstNode): readonly Classified[] {
   if (node.kind === 'word') {
-    const number = node.raw.length > 0 && [...node.raw].every((char) => char >= '0' && char <= '9');
+    const number = readDecimal(node.raw) === node.raw.length;
 
     if (node.quoteKind !== 'none') {
       return [{ range: node.range, type: 'string', priority: priorities.word }];

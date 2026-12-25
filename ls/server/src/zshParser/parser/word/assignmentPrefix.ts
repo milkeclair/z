@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../../util/loop';
+import { readVariableName } from '../../../zshGrammar/variableName';
 import type { AssignNode } from '../../ast';
-import { isVariableName } from './variableName';
 
 const Equals = '=';
 const PlusEquals = '+=';
@@ -56,7 +56,7 @@ function readAssignmentTarget({
   const target = value.slice(0, operator.index);
   const subscriptOpenIndex = target.indexOf(LeftBracket);
 
-  if (isVariableName(target)) {
+  if (readVariableName(target) === target.length) {
     return {
       operator: operator.operator,
       nameStart: 0,
@@ -68,7 +68,7 @@ function readAssignmentTarget({
     };
   } else if (subscriptOpenIndex <= 0 || !target.endsWith(RightBracket)) {
     return null;
-  } else if (!isVariableName(target.slice(0, subscriptOpenIndex))) {
+  } else if (readVariableName(target) !== subscriptOpenIndex) {
     return null;
   } else {
     return {

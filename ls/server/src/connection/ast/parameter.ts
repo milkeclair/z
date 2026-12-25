@@ -1,6 +1,8 @@
 import type { FunctionTarget } from '../../refreshFunctions/target';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { appendItems, collectArray } from '../../util/collections';
+import { readDecimal } from '../../zshGrammar/decimal';
+import { readVariableName } from '../../zshGrammar/variableName';
 import type { FunctionParameter } from '../../zshHydrator';
 import type { AstNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
 import { foldAst } from '../../zshParser/astTraversal/fold';
@@ -14,44 +16,28 @@ function parameterName(raw: string): string | null {
 
   const name = raw[1] === '{' && raw.endsWith('}') ? raw.slice(2, -1) : raw.slice(1);
 
-  if (
-    name === '@' ||
-    name === '*' ||
-    (name.length > 0 && [...name].every((char) => char >= '0' && char <= '9'))
-  ) {
+  if (name === '@' || name === '*' || readDecimal(name) === name.length) {
     return name;
   }
 
   const bracket = name.indexOf('[');
 
-  if (
-    bracket > 0 &&
-    name.endsWith(']') &&
-    Array.from(name.slice(0, bracket)).every(
-      (char, index) =>
-        char === '_' ||
-        (char >= 'a' && char <= 'z') ||
-        (char >= 'A' && char <= 'Z') ||
-        (index > 0 && char >= '0' && char <= '9'),
-    )
-  ) {
+  if (bracket > 0 && name.endsWith(']') && readVariableName(name) === bracket) {
     const key = name.slice(bracket + 1, -1);
 
-    if (
-      key.length &&
-      [...key].every(
-        (char) =>
-          char === '_' ||
-          (char >= 'a' && char <= 'z') ||
-          (char >= 'A' && char <= 'Z') ||
-          (char >= '0' && char <= '9'),
-      )
-    ) {
+    if (isSubscriptKey(key)) {
       return key;
     }
   }
 
   return null;
+}
+
+/** hoverでは数字から始まる配列添字も引数へ対応付ける。 */
+function isSubscriptKey(key: string): boolean {
+  const digitsEnd = readDecimal(key);
+
+  return digitsEnd === key.length || readVariableName(key, digitsEnd ?? 0) === key.length;
 }
 
 function argumentByName(target: FunctionTarget, name: string | null): FunctionParameter | null {
@@ -219,17 +205,8 @@ export function parameterArgument(
       }
 
       const name = node.raw[1] === '{' && node.raw.endsWith('}') ? node.raw.slice(2, -1) : '';
-      const identifier =
-        name.length > 0 &&
-        [...name].every(
-          (char, index) =>
-            char === '_' ||
-            (char >= 'a' && char <= 'z') ||
-            (char >= 'A' && char <= 'Z') ||
-            (index > 0 && char >= '0' && char <= '9'),
-        );
 
-      return identifier ? aliasArgument(target, cursor, name) : null;
+      return readVariableName(name) === name.length ? aliasArgument(target, cursor, name) : null;
     }
 
     if (node.kind === 'variableReference') {

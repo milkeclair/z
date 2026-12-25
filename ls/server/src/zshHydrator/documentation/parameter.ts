@@ -1,30 +1,18 @@
-import { horizontalWhitespaceEnd, textWhileEnd } from '../../util/text';
+import { horizontalWhitespaceEnd } from '../../util/text';
+import { readDecimal } from '../../zshGrammar/decimal';
+import { readVariableName } from '../../zshGrammar/variableName';
 import type { CommentNode } from '../../zshParser/ast';
 import { rangeWithinText } from '../../zshParser/source/rangeWithinText';
 import { commentPayload } from '../comment';
 import { parseCodeParameterType } from './parameterType';
 import type { ParameterDoc } from './types';
 
-function isDigit(char: string): boolean {
-  return char >= '0' && char <= '9';
-}
-
-function isNameStart(char: string): boolean {
-  return char === '_' || (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z');
-}
-
 function parameterMarkerEnd(text: string, first: string): number | null {
-  if (isDigit(first)) {
-    return textWhileEnd(text, 1, isDigit);
-  }
-
   if (first === '@' || first === '*') {
     return 2;
   }
 
-  return isNameStart(first)
-    ? textWhileEnd(text, 2, (char) => isNameStart(char) || isDigit(char))
-    : null;
+  return readDecimal(text, 1) ?? readVariableName(text, 1);
 }
 
 export function parseParameter(comment: CommentNode): ParameterDoc | null {
@@ -63,7 +51,7 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
     code: annotation?.literalValues ?? null,
   };
 
-  if (isDigit(first)) {
+  if (readDecimal(name) === name.length) {
     const position = Number(name);
 
     if (!Number.isSafeInteger(position) || position < 1) {

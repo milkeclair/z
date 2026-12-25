@@ -1,9 +1,10 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { protocolRange } from '../protocol/range';
-import { identifier } from '../shellSemantics/identifier';
 import { literalWord } from '../shellSemantics/literalWord';
 import { simpleParameter } from '../shellSemantics/simpleParameter';
 import { addValue } from '../util/collections';
+import { readDecimal } from '../zshGrammar/decimal';
+import { readVariableName } from '../zshGrammar/variableName';
 import { documentationOf } from '../zshHydrator';
 import type { AstNode, FunctionDefinitionNode, WordNode } from '../zshParser/ast';
 import type { Diagnostics } from './type';
@@ -25,7 +26,7 @@ function use(usage: ArgumentUsage, name: string): ArgumentUsage {
     return { ...usage, all: true };
   }
 
-  return [...name].every((char) => char >= '0' && char <= '9')
+  return (readDecimal(name) ?? 0) === name.length
     ? { ...usage, positions: addValue(usage.positions, Number(name)) }
     : { ...usage, names: addValue(usage.names, name) };
 }
@@ -37,7 +38,7 @@ function wordArgumentUsage(word: WordNode, usage: ArgumentUsage): ArgumentUsage 
       const rest = word.raw.slice(part.range.end.offset - word.range.start.offset);
       const close = rest.indexOf(']');
 
-      return rest.startsWith('[') && close > 1 && identifier(rest.slice(1, close))
+      return rest.startsWith('[') && close > 1 && readVariableName(rest, 1) === close
         ? use(current, rest.slice(1, close))
         : current;
     }

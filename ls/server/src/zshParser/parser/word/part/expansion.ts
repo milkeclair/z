@@ -1,8 +1,9 @@
-import { again, done, loop } from '../../../../util/loop';
+import { readDecimal } from '../../../../zshGrammar/decimal';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
+import { readVariableName } from '../../../../zshGrammar/variableName';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
 import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
-import { createVariableNameNode, isNameStart, readNameEnd } from '../variableName';
+import { createVariableNameNode } from '../variableName';
 import type { ActiveQuote, ExpansionReadResult, IndexedWordSource } from './types';
 
 type ExpansionInput = {
@@ -130,10 +131,11 @@ function readVariableReference(
   const { text, rangeAt } = source;
   const nameStart = index + 1;
 
-  if (!isNameStart(text[nameStart] ?? '')) {
+  const nameEnd = readVariableName(text, nameStart);
+
+  if (nameEnd === null) {
     return null;
   } else {
-    const nameEnd = readNameEnd({ value: text, index: nameStart + 1, max: text.length });
     const name = createVariableNameNode({
       value: text.slice(nameStart, nameEnd),
       range: rangeAt(nameStart, nameEnd),
@@ -177,36 +179,16 @@ function specialParameterEnd(text: string, start: number): number | null {
 
   if (start >= text.length) {
     return null;
-  } else if (isAsciiDigit(char)) {
-    return readDigitsEnd(text, start + 1);
   } else if (char === '#') {
     return hashParameterEnd(text, start);
   } else if (SpecialParameterChars.has(char)) {
     return start + 1;
   } else {
-    return null;
+    return readDecimal(text, start);
   }
 }
 
 function hashParameterEnd(text: string, start: number): number {
   const afterHash = start + 1;
-  const next = text[afterHash] ?? '';
-
-  if (isNameStart(next)) {
-    return readNameEnd({ value: text, index: afterHash + 1, max: text.length });
-  } else if (isAsciiDigit(next)) {
-    return readDigitsEnd(text, afterHash + 1);
-  } else {
-    return afterHash;
-  }
-}
-
-function readDigitsEnd(text: string, index: number): number {
-  return loop(index, (cursor) =>
-    cursor < text.length && isAsciiDigit(text[cursor] ?? '') ? again(cursor + 1) : done(cursor),
-  );
-}
-
-function isAsciiDigit(char: string): boolean {
-  return char >= '0' && char <= '9';
+  return readVariableName(text, afterHash) ?? readDecimal(text, afterHash) ?? afterHash;
 }

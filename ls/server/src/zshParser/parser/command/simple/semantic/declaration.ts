@@ -1,3 +1,4 @@
+import { readVariableName } from '../../../../../zshGrammar/variableName';
 import type {
   AssignNode,
   DeclarationKind,
@@ -11,7 +12,7 @@ import type {
 } from '../../../../ast';
 import { rangeWithinText } from '../../../../source/rangeWithinText';
 import { createOptionNodeFromWord } from '../../../option';
-import { createVariableNameNode, isVariableName } from '../../../word';
+import { createVariableNameNode } from '../../../word';
 import { createAssignNodeFromWord } from '../assign';
 
 const Empty = '';
@@ -65,7 +66,7 @@ function hasPrecommandModifier(
 function declarationArgument(word: WordNode): OptionNode | AssignNode | VariableNameNode | null {
   if (word.raw.startsWith(Dash) && word.raw !== Dash) {
     return createOptionNodeFromWord(word, null);
-  } else if (isVariableName(word.raw)) {
+  } else if (readVariableName(word.raw) === word.raw.length) {
     return createVariableNameNode({
       value: word.raw,
       range: rangeWithinText(

@@ -1,4 +1,5 @@
-import { identifier } from './identifier';
+import { readDecimal } from '../zshGrammar/decimal';
+import { readVariableName } from '../zshGrammar/variableName';
 
 export function simpleParameter(raw: string): string | null {
   const name = raw[1] === '{' && raw.endsWith('}') ? raw.slice(2, -1) : raw.slice(1);
@@ -10,8 +11,8 @@ export function simpleParameter(raw: string): string | null {
   if (
     name === '@' ||
     name === '*' ||
-    identifier(name) ||
-    (name.length > 0 && [...name].every((char) => char >= '0' && char <= '9'))
+    readVariableName(name) === name.length ||
+    readDecimal(name) === name.length
   ) {
     return name;
   }
@@ -20,8 +21,8 @@ export function simpleParameter(raw: string): string | null {
 
   return bracket > 0 &&
     name.endsWith(']') &&
-    identifier(name.slice(0, bracket)) &&
-    identifier(name.slice(bracket + 1, -1))
+    readVariableName(name) === bracket &&
+    readVariableName(name, bracket + 1) === name.length - 1
     ? name.slice(bracket + 1, -1)
     : null;
 }
