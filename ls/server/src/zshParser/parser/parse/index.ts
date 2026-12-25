@@ -20,7 +20,7 @@ export function parse(tokens: readonly Token[], options: ParseOptions = {}): Par
 }
 
 function parseWithContext(tokens: readonly Token[], options: ParseStateOptions): ParseResult {
-  const state = createParseState(tokens, options);
+  const rootState = createParseState(tokens, options);
   const readCommand: ReadCommand = (commandState) =>
     parseCommand({ startState: commandState, context, redirectOwner: 'command' });
   const context: CommandReaders = {
@@ -30,7 +30,7 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
       parseCommand({ startState: nestedState, redirectOwner, context }),
     readWord: (wordState) => readWordNode(wordState, parseWithContext),
   };
-  const bodyResult = context.parseNestedList(state, isFileEnd);
+  const bodyResult = context.parseNestedList(rootState, isFileEnd);
   const eof: EofNode = { kind: 'eof', range: bodyResult.nextState.source.eof.range };
 
   const allTokens = bodyResult.nextState.source.tokens;
@@ -40,7 +40,7 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
     ast: {
       kind: 'file',
       range: fileRange,
-      path: options.path ?? state.source.sourceFile,
+      path: options.path ?? rootState.source.sourceFile,
       syntax: { body: bodyResult.node, eof },
       comments: bodyResult.nextState.observations.comments.comments,
     },

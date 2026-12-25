@@ -11,8 +11,8 @@ import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../st
 import { endAt, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
-function readSubject(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
-  const current = skipTrivia(state);
+function readSubject(subjectStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
+  const current = skipTrivia(subjectStart);
 
   return isWordStart(current)
     ? readWord(current)
@@ -29,9 +29,9 @@ function readSubject(state: ParseState, readWord: ReadWord): NodeResult<WordNode
 
 type PatternsRead = ReadTransition<{ readonly patterns: readonly WordNode[] }>;
 
-function readPatterns(state: ParseState, readWord: ReadWord): PatternsRead {
+function readPatterns(patternStart: ParseState, readWord: ReadWord): PatternsRead {
   const initial: { readonly current: ParseState; readonly patterns: Stack<WordNode> | null } = {
-    current: state,
+    current: patternStart,
     patterns: null,
   };
 

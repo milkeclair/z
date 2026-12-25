@@ -95,33 +95,33 @@ function readAssignmentTarget({
 function findAssignmentOperator(value: string): AssignmentOperator | null {
   const initial = { index: 0, bracketDepth: 0, parenDepth: 0, braceDepth: 0 };
 
-  return loop<typeof initial, AssignmentOperator | null>(initial, (state) => {
-    if (state.index >= value.length) {
+  return loop<typeof initial, AssignmentOperator | null>(initial, (scan) => {
+    if (scan.index >= value.length) {
       return done(null);
     }
 
-    const char = value[state.index];
+    const char = value[scan.index];
     const canReadOperator =
-      state.bracketDepth === 0 && state.parenDepth === 0 && state.braceDepth === 0;
+      scan.bracketDepth === 0 && scan.parenDepth === 0 && scan.braceDepth === 0;
 
-    if (canReadOperator && value.startsWith(PlusEquals, state.index)) {
-      return done({ index: state.index, operator: PlusEquals });
+    if (canReadOperator && value.startsWith(PlusEquals, scan.index)) {
+      return done({ index: scan.index, operator: PlusEquals });
     }
 
     if (canReadOperator && char === Equals) {
-      return done({ index: state.index, operator: Equals });
+      return done({ index: scan.index, operator: Equals });
     }
 
     return again({
-      index: state.index + 1,
+      index: scan.index + 1,
       bracketDepth: nextDepth({
-        depth: state.bracketDepth,
+        depth: scan.bracketDepth,
         char,
         open: LeftBracket,
         close: RightBracket,
       }),
-      parenDepth: nextDepth({ depth: state.parenDepth, char, open: LeftParen, close: RightParen }),
-      braceDepth: nextDepth({ depth: state.braceDepth, char, open: LeftBrace, close: RightBrace }),
+      parenDepth: nextDepth({ depth: scan.parenDepth, char, open: LeftParen, close: RightParen }),
+      braceDepth: nextDepth({ depth: scan.braceDepth, char, open: LeftBrace, close: RightBrace }),
     });
   });
 }

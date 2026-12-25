@@ -4,7 +4,7 @@ import { type HereDocDelimiter, hereDocEnd } from '../hereDocument';
 import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
 import { replace } from './progress';
 
-function pendingHereDocEnd({
+function pendingBodiesEnd({
   text,
   start,
   requests,
@@ -19,16 +19,16 @@ function pendingHereDocEnd({
       readonly offset: number;
     },
     number | null
-  >({ index: 0, offset: start }, (state) => {
-    const request = requests[state.index];
+  >({ index: 0, offset: start }, (bodyCursor) => {
+    const request = requests[bodyCursor.index];
 
     if (!request) {
-      return done(state.offset);
+      return done(bodyCursor.offset);
     }
 
-    const ending = hereDocEnd({ text, start: state.offset, rules: request });
+    const ending = hereDocEnd({ text, start: bodyCursor.offset, rules: request });
 
-    return ending ? again({ index: state.index + 1, offset: ending.end }) : done(null);
+    return ending ? again({ index: bodyCursor.index + 1, offset: ending.end }) : done(null);
   });
 }
 
@@ -65,7 +65,7 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
   }
 
   if (char === '\n' && frame.shell.hereDocs) {
-    const ending = pendingHereDocEnd({
+    const ending = pendingBodiesEnd({
       text,
       start: index + 1,
       requests: [...stackValues(frame.shell.hereDocs)].toReversed(),

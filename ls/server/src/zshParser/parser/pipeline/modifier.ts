@@ -10,8 +10,8 @@ type PipelineModifierResult = ReadTransition<{
   readonly modifier: PipelineModifierNode | null;
 }>;
 
-export function readPipelineModifier(state: ParseState): PipelineModifierResult {
-  const current = skipTrivia(state);
+export function readPipelineModifier(startState: ParseState): PipelineModifierResult {
+  const current = skipTrivia(startState);
   const token = currentToken(current);
   const type = pipelineModifierType(token);
 
@@ -27,13 +27,13 @@ export function readPipelineModifier(state: ParseState): PipelineModifierResult 
         range: token.range,
         type,
       },
-      nextState: skipExtraPipelineModifiers(advanceState(current)),
+      nextState: skipAdditionalModifiers(advanceState(current)),
     };
   }
 }
 
-function skipExtraPipelineModifiers(state: ParseState): ParseState {
-  return loop(skipTrivia(state), (current) => {
+function skipAdditionalModifiers(modifierEnd: ParseState): ParseState {
+  return loop(skipTrivia(modifierEnd), (current) => {
     const token = currentToken(current);
 
     return pipelineModifierType(token)

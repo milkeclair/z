@@ -10,8 +10,8 @@ type PipelineTimingResult = ReadTransition<{
   readonly timing: PipelineTimingNode | null;
 }>;
 
-export function readPipelineTiming(state: ParseState): PipelineTimingResult {
-  const current = skipTrivia(state);
+export function readPipelineTiming(startState: ParseState): PipelineTimingResult {
+  const current = skipTrivia(startState);
   const token = currentToken(current);
 
   if (bareWordText(token) === Time) {
