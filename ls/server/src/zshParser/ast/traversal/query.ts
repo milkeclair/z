@@ -161,7 +161,11 @@ function positionScore(node: AstNode, offset: number): PositionScore {
     case 'variableValue':
       return fallback;
     case 'functionDefinition':
-      return mark(node.openParen, offset) ?? mark(node.closeParen, offset) ?? fallback;
+      return (
+        mark(node.syntax.header.parentheses?.open ?? null, offset) ??
+        mark(node.syntax.header.parentheses?.close ?? null, offset) ??
+        fallback
+      );
     case 'groupCommand':
       return mark(node.openBrace, offset) ?? mark(node.closeBrace, offset) ?? fallback;
     case 'subshellCommand':

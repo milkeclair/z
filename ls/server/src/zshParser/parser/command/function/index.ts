@@ -28,9 +28,9 @@ export function parseFunctionDefinition({
 }): NodeResult<FunctionDefinitionNode> {
   const startState = skipTrivia(state);
   const startIndex = startState.index;
-  const header = readFunctionHeader(startState);
+  const headerResult = readFunctionHeader(startState);
   const body = readFunctionBody({
-    state: skipCommandTerm(header.state),
+    state: skipCommandTerm(headerResult.state),
     parseBodyCommand,
   });
   const postBodyRedirects = readPostCommandRedirects(body.state);
@@ -51,13 +51,11 @@ export function parseFunctionDefinition({
     node: {
       kind: 'functionDefinition',
       range: functionRange,
-      form: header.form,
-      options: header.options,
-      names: header.names,
-      openParen: header.openParen,
-      closeParen: header.closeParen,
-      body: body.node,
-      postBodyRedirects: postBodyRedirects.redirects,
+      syntax: {
+        header: headerResult.header,
+        body: body.node,
+        postBodyRedirects: postBodyRedirects.redirects,
+      },
       leadingDoc,
     },
     state: postBodyRedirects.state,

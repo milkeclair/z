@@ -49,7 +49,7 @@ export function createZshFileHydration({
     tokens: parsed.tokens,
     query: createQueryContext(ast, definitions),
     functions: definitions.flatMap((definition) =>
-      definition.names.map((word) => ({ name: word.raw, definition })),
+      definition.syntax.header.names.map((word) => ({ name: word.raw, definition })),
     ),
     lexerDiagnostics: lexed.diagnostics,
     parserDiagnostics: parsed.diagnostics,

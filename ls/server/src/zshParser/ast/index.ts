@@ -15,8 +15,9 @@ export type {
 } from './command/compound';
 export type {
   FunctionBodyNode,
-  FunctionDefinitionForm,
   FunctionDefinitionNode,
+  FunctionHeader,
+  FunctionParentheses,
 } from './command/function';
 export type { AlwaysClauseNode, GroupCommandNode } from './command/group';
 export type { OpaqueCommandNode, OpaqueCommandSyntax } from './command/opaque';

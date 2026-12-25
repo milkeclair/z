@@ -189,15 +189,27 @@ function rebuildSimpleCommand(node: SimpleCommandNode, mapped: NodeMap): AstNode
 }
 
 function rebuildFunctionDefinition(node: FunctionDefinitionNode, mapped: NodeMap): AstNode {
+  const { header, body, postBodyRedirects } = node.syntax;
+  const names = header.names.map((word) => getMappedNode(mapped, word, 'word'));
+  const mappedHeader =
+    header.form === 'functionKeyword'
+      ? {
+          ...header,
+          names,
+          options: header.options.map((option) => getMappedNode(mapped, option, 'option')),
+        }
+      : { ...header, names };
+
   return {
     ...node,
-    options: node.options.map((option) => getMappedNode(mapped, option, 'option')),
-    names: node.names.map((word) => getMappedNode(mapped, word, 'word')),
-    body: getMappedNode(mapped, node.body, node.body.kind),
+    syntax: {
+      header: mappedHeader,
+      body: getMappedNode(mapped, body, body.kind),
+      postBodyRedirects: postBodyRedirects.map((redirect) =>
+        getMappedNode(mapped, redirect, 'redirect'),
+      ),
+    },
     leadingDoc: node.leadingDoc ? getMappedNode(mapped, node.leadingDoc, 'docBlock') : null,
-    postBodyRedirects: node.postBodyRedirects.map((redirect) =>
-      getMappedNode(mapped, redirect, 'redirect'),
-    ),
   };
 }
 

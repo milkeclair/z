@@ -14,7 +14,7 @@ const lexed = Lexer.tokenize(source, { sourceFile: 'example.zsh' });
 const parsed = Parser.parse(lexed.tokens, { path: 'example.zsh' });
 
 const functions = findAll(parsed.ast, 'functionDefinition');
-const names = functions.flatMap((node) => node.names.map((name) => name.raw));
+const names = functions.flatMap((node) => node.syntax.header.names.map((name) => name.raw));
 // names: ['helper']
 
 const query = createQueryContext(parsed.ast);
@@ -29,7 +29,7 @@ LexerとParserの診断は別々に返します。未完成の入力に対して
 
 ソース範囲の終端はその位置を含まず、オフセットと列はUTF-16単位です。トークンは解析結果のトークン表に保持し、ParserモジュールのtokenAtOffsetまたはtokensInRangeで取得します。元の文字列と単語のpartsは、ソースの記述を保ちます。
 
-単純コマンドは引数とリダイレクトを保持します。sourceや宣言の分類は追加のsemantic情報であり、そこから構文ノードへの参照を共有する場合があります。
+単純コマンドは`syntax`に修飾子、代入、名前、引数、リダイレクトを保持します。関数定義では`syntax.header`が宣言の形式・名前・括弧を持ち、`syntax.body`が本体を保持します。sourceや宣言の分類は追加のsemantic情報であり、そこから構文ノードへの参照を共有する場合があります。
 
 ## 探索と変換
 

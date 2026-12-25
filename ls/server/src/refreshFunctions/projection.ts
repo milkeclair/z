@@ -64,7 +64,7 @@ export function projectFileFunctions(entry: ZshFileHydration): FunctionProjectio
       });
     const view = legacyDocumentation(documentation);
 
-    return definition.names.map((word) => {
+    return definition.syntax.header.names.map((word) => {
       const info = {
         name: word.raw,
         file: entry.file,

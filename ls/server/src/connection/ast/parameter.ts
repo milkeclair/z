@@ -148,7 +148,7 @@ function aliasArgument(target: FunctionTarget, cursor: Cursor, name: string): Fu
   };
 
   return foldAst<AliasState>(
-    target.definition.body,
+    target.definition.syntax.body,
     { result: null, ancestors: collectArray() },
     (previous, node, depth) => {
       const ancestors = appendItems(previous.ancestors.slice(0, depth), node);

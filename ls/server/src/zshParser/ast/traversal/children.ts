@@ -65,10 +65,12 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
       );
     case 'functionDefinition':
       return many(
-        fromArray(node.options),
-        fromArray(node.names),
-        one(node.body),
-        fromArray(node.postBodyRedirects),
+        node.syntax.header.form === 'functionKeyword'
+          ? fromArray(node.syntax.header.options)
+          : null,
+        fromArray(node.syntax.header.names),
+        one(node.syntax.body),
+        fromArray(node.syntax.postBodyRedirects),
       );
     case 'groupCommand':
       return many(one(node.body), one(node.always), fromArray(node.postBodyRedirects));

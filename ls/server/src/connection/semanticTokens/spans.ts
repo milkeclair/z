@@ -91,7 +91,7 @@ function classify(
   }
 
   if (node.kind === 'functionDefinition') {
-    return node.names.reduce(
+    return node.syntax.header.names.reduce(
       (current, name) => add(current, name.range, 'function', 30, program, maxSpans),
       state,
     );

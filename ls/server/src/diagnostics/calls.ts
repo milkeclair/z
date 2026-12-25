@@ -149,7 +149,7 @@ function localDefinitions(
 
   const grouped = [...makeSet(file.functions.map((entry) => entry.definition))].reduce(
     (groups, definition) =>
-      definition.names.reduce((previous, word) => {
+      definition.syntax.header.names.reduce((previous, word) => {
         const name = literalWord(word);
 
         return name

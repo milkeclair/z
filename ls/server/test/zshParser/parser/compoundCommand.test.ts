@@ -176,11 +176,9 @@ describe('Parser.parse', () => {
       expect(command.branches[1].body.items).toHaveLength(1);
       expect(command.elseBody?.items).toHaveLength(1);
       expect(command.postBodyRedirects[0].target?.raw).toBe('out');
-      expect(findAll(result.ast, 'functionDefinition').map((node) => node.names[0].raw)).toEqual([
-        'first',
-        'second',
-        'third',
-      ]);
+      expect(
+        findAll(result.ast, 'functionDefinition').map((node) => node.syntax.header.names[0].raw),
+      ).toEqual(['first', 'second', 'third']);
     });
 
     test('通常forの本体を構造として保持する', () => {
@@ -427,11 +425,15 @@ describe('Parser.parse', () => {
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'functionDefinition',
-        names: [
-          {
-            raw: 'foo',
+        syntax: {
+          header: {
+            names: [
+              {
+                raw: 'foo',
+              },
+            ],
           },
-        ],
+        },
       });
     });
 

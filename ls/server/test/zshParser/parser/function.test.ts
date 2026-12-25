@@ -8,50 +8,57 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        form: 'shCompatible',
-        names: [
-          {
-            raw: 'foo',
-          },
-        ],
-        openParen: {
-          start: {
-            offset: 3,
-          },
-          end: {
-            offset: 4,
-          },
-        },
-        closeParen: {
-          start: {
-            offset: 4,
-          },
-          end: {
-            offset: 5,
-          },
-        },
-        body: {
-          kind: 'groupCommand',
-          body: {
-            items: [
+        syntax: {
+          header: {
+            form: 'shCompatible',
+            names: [
               {
-                sublist: {
-                  first: {
+                raw: 'foo',
+              },
+            ],
+            parentheses: {
+              open: {
+                start: {
+                  offset: 3,
+                },
+                end: {
+                  offset: 4,
+                },
+              },
+              close: {
+                start: {
+                  offset: 4,
+                },
+                end: {
+                  offset: 5,
+                },
+              },
+            },
+          },
+          body: {
+            kind: 'groupCommand',
+            body: {
+              items: [
+                {
+                  sublist: {
                     first: {
-                      kind: 'simpleCommand',
-                      syntax: {
-                        commandName: {
-                          value: 'echo',
+                      first: {
+                        kind: 'simpleCommand',
+                        syntax: {
+                          commandName: {
+                            value: 'echo',
+                          },
                         },
                       },
                     },
                   },
                 },
-              },
-            ],
+              ],
+            },
           },
         },
       });
+      expect(command).not.toHaveProperty('syntax.header.options');
     });
 
     test('function形式はoptionと複数nameを保持する', () => {
@@ -61,21 +68,57 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        form: 'functionKeyword',
-        options: [
-          {
-            name: '-T',
+        syntax: {
+          header: {
+            form: 'functionKeyword',
+            options: [
+              {
+                name: '-T',
+              },
+            ],
+            names: [
+              {
+                raw: 'foo',
+              },
+              {
+                raw: 'bar',
+              },
+            ],
           },
-        ],
-        names: [
-          {
-            raw: 'foo',
-          },
-          {
-            raw: 'bar',
-          },
-        ],
+        },
       });
+    });
+
+    test('functionキーワード形式では括弧がなくてもヘッダーを保持する', () => {
+      const result = parse('function foo { : }\n');
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      expect(command).toMatchObject({
+        kind: 'functionDefinition',
+        syntax: {
+          header: {
+            form: 'functionKeyword',
+            names: [{ raw: 'foo' }],
+            options: [],
+            parentheses: null,
+          },
+        },
+      });
+      expect(result.diagnostics).toEqual([]);
+    });
+
+    test('閉じ括弧が欠けている場合は開き括弧の位置と診断を保持する', () => {
+      const result = parse('function foo ( { : }\n');
+      const command = commandFromItem(result.ast.body.items[0]);
+      const opening = 13;
+
+      expect(command).toMatchObject({
+        kind: 'functionDefinition',
+        syntax: { header: { parentheses: { open: { start: { offset: opening } }, close: null } } },
+      });
+      expect(result.diagnostics).toEqual(
+        expect.arrayContaining([expect.objectContaining({ kind: 'missingClosingParen' })]),
+      );
     });
 
     test('関数定義のbodyはcommandも持てる', () => {
@@ -83,11 +126,13 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        body: {
-          kind: 'simpleCommand',
-          syntax: {
-            commandName: {
-              value: 'echo',
+        syntax: {
+          body: {
+            kind: 'simpleCommand',
+            syntax: {
+              commandName: {
+                value: 'echo',
+              },
             },
           },
         },
@@ -101,33 +146,35 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        body: {
-          kind: 'groupCommand',
+        syntax: {
           body: {
-            items: [
-              {
-                sublist: {
-                  first: {
+            kind: 'groupCommand',
+            body: {
+              items: [
+                {
+                  sublist: {
                     first: {
-                      kind: 'simpleCommand',
-                      syntax: {
-                        prefixAssignments: [
-                          {
-                            name: { value: 'values' },
-                            value: {
+                      first: {
+                        kind: 'simpleCommand',
+                        syntax: {
+                          prefixAssignments: [
+                            {
+                              name: { value: 'values' },
                               value: {
-                                raw: '()',
+                                value: {
+                                  raw: '()',
+                                },
                               },
                             },
-                          },
-                        ],
-                        commandName: null,
+                          ],
+                          commandName: null,
+                        },
                       },
                     },
                   },
                 },
-              },
-            ],
+              ],
+            },
           },
         },
       });
@@ -138,14 +185,16 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        postBodyRedirects: [
-          {
-            operator: '>',
-            target: {
-              raw: 'out',
+        syntax: {
+          postBodyRedirects: [
+            {
+              operator: '>',
+              target: {
+                raw: 'out',
+              },
             },
-          },
-        ],
+          ],
+        },
       });
     });
 
@@ -155,7 +204,9 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        postBodyRedirects: [],
+        syntax: {
+          postBodyRedirects: [],
+        },
       });
       expect(result.ast.body.items).toHaveLength(2);
     });
@@ -212,9 +263,11 @@ describe('Parser.parse', () => {
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
-        body: {
-          kind: 'unknown',
-          reason: 'missingFunctionBody',
+        syntax: {
+          body: {
+            kind: 'unknown',
+            reason: 'missingFunctionBody',
+          },
         },
       });
       expect(result.diagnostics).toMatchObject([
