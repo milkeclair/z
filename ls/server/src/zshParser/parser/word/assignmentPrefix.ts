@@ -1,6 +1,7 @@
 import { again, done, loop } from '../../../util/loop';
 import { readVariableName } from '../../../zshGrammar/variableName';
 import type { AssignNode } from '../../ast';
+import type { TextExtent } from '../../source/location';
 
 const Equals = '=';
 const PlusEquals = '+=';
@@ -14,12 +15,11 @@ const RightBrace = '}';
 
 type AssignmentSyntax = {
   readonly operator: AssignNode['operator'];
-  readonly nameStart: number;
-  readonly nameEnd: number;
-  readonly subscriptStart: number | null;
-  readonly subscriptEnd: number | null;
-  readonly valueStart: number;
-  readonly valueEnd: number;
+  readonly target: {
+    readonly name: TextExtent;
+    readonly subscript: TextExtent | null;
+  };
+  readonly value: TextExtent;
 };
 
 type AssignmentOperator = {
@@ -34,7 +34,7 @@ export function isAssignmentPrefix(value: string): boolean {
 
   const syntax = readAssignmentSyntax(value);
 
-  return syntax !== null && syntax.valueStart === value.length;
+  return syntax !== null && syntax.value.start === value.length;
 }
 
 export function readAssignmentSyntax(value: string): AssignmentSyntax | null {
@@ -67,12 +67,11 @@ function readAssignmentTarget({
   if (readVariableName(target) === target.length) {
     return {
       operator: operator.operator,
-      nameStart: 0,
-      nameEnd: operator.index,
-      subscriptStart: null,
-      subscriptEnd: null,
-      valueStart: operator.index + operator.operator.length,
-      valueEnd: value.length,
+      target: {
+        name: { start: 0, end: operator.index },
+        subscript: null,
+      },
+      value: { start: operator.index + operator.operator.length, end: value.length },
     };
   } else if (subscriptOpenIndex <= 0 || !target.endsWith(RightBracket)) {
     return null;
@@ -81,12 +80,14 @@ function readAssignmentTarget({
   } else {
     return {
       operator: operator.operator,
-      nameStart: 0,
-      nameEnd: subscriptOpenIndex,
-      subscriptStart: subscriptOpenIndex + LeftBracket.length,
-      subscriptEnd: operator.index - RightBracket.length,
-      valueStart: operator.index + operator.operator.length,
-      valueEnd: value.length,
+      target: {
+        name: { start: 0, end: subscriptOpenIndex },
+        subscript: {
+          start: subscriptOpenIndex + LeftBracket.length,
+          end: operator.index - RightBracket.length,
+        },
+      },
+      value: { start: operator.index + operator.operator.length, end: value.length },
     };
   }
 }

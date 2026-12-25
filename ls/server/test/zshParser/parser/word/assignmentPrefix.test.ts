@@ -24,17 +24,27 @@ describe('readAssignmentSyntax', () => {
       expect(readAssignmentSyntax('command')).toBeNull();
     });
 
+    test('単純な代入の対象には添字の範囲を持たない', () => {
+      const source = 'name+=value';
+
+      expect(readAssignmentSyntax(source)).toEqual({
+        operator: '+=',
+        target: { name: { start: 0, end: 'name'.length }, subscript: null },
+        value: { start: 'name+='.length, end: source.length },
+      });
+    });
+
     test('添字の等号は代入演算子として扱わない', () => {
       expect(readAssignmentSyntax('name[1=2]')).toBeNull();
       const source = 'name[1=2]=value';
 
       expect(readAssignmentSyntax(source)).toMatchObject({
         operator: '=',
-        nameEnd: 'name'.length,
-        subscriptStart: 'name['.length,
-        subscriptEnd: 'name[1=2'.length,
-        valueStart: 'name[1=2]='.length,
-        valueEnd: source.length,
+        target: {
+          name: { start: 0, end: 'name'.length },
+          subscript: { start: 'name['.length, end: 'name[1=2'.length },
+        },
+        value: { start: 'name[1=2]='.length, end: source.length },
       });
     });
   });

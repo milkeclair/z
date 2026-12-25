@@ -1,14 +1,9 @@
-import type { SourceRange } from './location';
+import type { SourceRange, TextExtent } from './location';
 import { createTextRangeIndex } from './textRangeIndex';
 
 type SourceText = {
   readonly range: SourceRange;
   readonly text: string;
-};
-
-type TextExtent = {
-  readonly start: number;
-  readonly end: number;
 };
 
 /** 一度だけ部分範囲を求める場合も、繰り返し取得する場合と同じ座標規則を使う。 */

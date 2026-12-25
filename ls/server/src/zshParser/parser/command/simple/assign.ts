@@ -11,22 +11,13 @@ export function createAssignNodeFromWord(word: WordNode): AssignNode | null {
     return null;
   } else {
     const name = createVariableNameNode({
-      value: word.raw.slice(parts.nameStart, parts.nameEnd),
-      range: rangeWithinText(
-        { range: word.range, text: word.raw },
-        { start: parts.nameStart, end: parts.nameEnd },
-      ),
+      value: word.raw.slice(parts.target.name.start, parts.target.name.end),
+      range: rangeWithinText({ range: word.range, text: word.raw }, parts.target.name),
     });
-    const subscript = createSubscriptWordNode({
-      word,
-      start: parts.subscriptStart,
-      end: parts.subscriptEnd,
-    });
-    const value = createVariableValueNode({
-      word,
-      start: parts.valueStart,
-      end: parts.valueEnd,
-    });
+    const subscript = parts.target.subscript
+      ? createWordNodeFromWordSlice({ word, ...parts.target.subscript })
+      : null;
+    const value = createVariableValueNode({ word, ...parts.value });
 
     return {
       kind: 'assign',
@@ -35,26 +26,6 @@ export function createAssignNodeFromWord(word: WordNode): AssignNode | null {
       operator: parts.operator,
       value,
     };
-  }
-}
-
-function createSubscriptWordNode({
-  word,
-  start,
-  end,
-}: {
-  readonly word: WordNode;
-  readonly start: number | null;
-  readonly end: number | null;
-}): WordNode | null {
-  if (start === null || end === null) {
-    return null;
-  } else {
-    return createWordNodeFromWordSlice({
-      word,
-      start,
-      end,
-    });
   }
 }
 
