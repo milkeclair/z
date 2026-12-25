@@ -31,7 +31,7 @@ export function uncertainWord(word: WordNode, context: ResolutionContext): boole
   if (literal !== null) {
     if (
       word.quoteKind === 'none' &&
-      (context.globalAliases.has(literal) ||
+      (context.declarations.globalAliases.has(literal) ||
         (environment.kind === 'available' && environment.symbols.globalAliases.has(literal)))
     ) {
       return true;
@@ -245,7 +245,7 @@ export function analyzeCalls(
       return { diagnostics, targets: setEntry(previous.targets, command, target) };
     }
 
-    if (context.autoloads.has(name) && functionCommand(command)) {
+    if (context.declarations.autoloads.has(name) && functionCommand(command)) {
       return previous;
     }
 

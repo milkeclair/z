@@ -10,6 +10,7 @@ import {
   unionValues,
 } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import { DiagnosticSeverity } from '../vscode_type';
 import type { AnalysisDiagnostics, HydratedAnalysis } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator';
@@ -20,31 +21,16 @@ import type {
   WordNode,
 } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
+import { type Declarations, emptyDeclarations } from './declarations';
 import { formatDiagnostics } from './format';
 import { moduleBuiltins } from './modules';
 import { syntaxDiagnostics } from './syntax';
 import type { Diagnostics } from './type';
 
-export type Declarations = {
-  readonly aliases: ReadonlySet<string>;
-  readonly globalAliases: ReadonlySet<string>;
-  readonly suffixAliases: ReadonlySet<string>;
-  readonly autoloads: ReadonlySet<string>;
-  readonly builtins: ReadonlySet<string>;
-};
-
 export type FileFacts = {
   readonly calls: readonly SimpleCommandNode[];
   readonly base: readonly Diagnostics[];
   readonly declarations: Declarations;
-};
-
-type DeclarationSets = {
-  readonly aliases: ReadonlySet<string>;
-  readonly globalAliases: ReadonlySet<string>;
-  readonly suffixAliases: ReadonlySet<string>;
-  readonly autoloads: ReadonlySet<string>;
-  readonly builtins: ReadonlySet<string>;
 };
 
 type Usage = {
@@ -62,10 +48,10 @@ type Scope = {
 };
 
 type FactsProgress = {
-  readonly calls: ReadonlyArray<SimpleCommandNode>;
+  readonly calls: Stack<SimpleCommandNode> | null;
   readonly usages: ReadonlyMap<FunctionDefinitionNode, Usage>;
   readonly active: ReadonlyArray<Scope>;
-  readonly declarations: DeclarationSets;
+  readonly declarations: Declarations;
 };
 
 function identifier(name: string): boolean {
@@ -139,7 +125,7 @@ function wordUsage(word: WordNode, usage: Usage): Usage {
   }, usage);
 }
 
-function collectDeclarations(command: SimpleCommandNode, sets: DeclarationSets): DeclarationSets {
+function collectDeclarations(command: SimpleCommandNode, sets: Declarations): Declarations {
   const name = command.syntax.commandName && literalWord(command.syntax.commandName.word);
 
   if (name === 'autoload') {
@@ -166,7 +152,7 @@ function collectDeclarations(command: SimpleCommandNode, sets: DeclarationSets):
 
   return command.syntax.arguments.reduce<{
     readonly target: Target;
-    readonly sets: DeclarationSets;
+    readonly sets: Declarations;
   }>(
     (previous, word) => {
       const value = literalWord(word);
@@ -307,7 +293,7 @@ function collectNodeFacts(
     node.kind === 'simpleCommand'
       ? {
           ...scoped,
-          calls: node.syntax.commandName ? appendItems(scoped.calls, node) : scoped.calls,
+          calls: node.syntax.commandName ? pushStack(node, scoped.calls) : scoped.calls,
           declarations: collectDeclarations(node, scoped.declarations),
         }
       : scoped;
@@ -325,16 +311,10 @@ function collectNodeFacts(
 
 export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   const initial: FactsProgress = {
-    calls: collectArray(),
+    calls: null,
     usages: makeMap(),
     active: collectArray(),
-    declarations: {
-      aliases: makeSet(),
-      globalAliases: makeSet(),
-      suffixAliases: makeSet(),
-      autoloads: makeSet(),
-      builtins: makeSet(),
-    },
+    declarations: emptyDeclarations(),
   };
 
   const facts = foldAst(analysis.ast, initial, (previous, node, depth) => ({
@@ -347,17 +327,9 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
     ...syntaxDiagnostics(analysis.diagnostics),
   ];
 
-  const sets = facts.declarations;
-
   return {
-    calls: facts.calls,
+    calls: Array.from(stackValues(facts.calls)).toReversed(),
     base,
-    declarations: {
-      aliases: new Set(sets.aliases),
-      globalAliases: new Set(sets.globalAliases),
-      suffixAliases: new Set(sets.suffixAliases),
-      autoloads: new Set(sets.autoloads),
-      builtins: new Set(sets.builtins),
-    },
+    declarations: facts.declarations,
   };
 }

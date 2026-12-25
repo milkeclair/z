@@ -2,7 +2,13 @@ import { pathToFileURL } from 'node:url';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
 import { sameCallContracts } from '../diagnostics/contracts';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
-import type { Declarations, FileFacts } from '../diagnostics/facts';
+import {
+  type Declarations,
+  emptyDeclarations,
+  mergeDeclarations,
+  sameDeclarations,
+} from '../diagnostics/declarations';
+import type { FileFacts } from '../diagnostics/facts';
 import { collectFileFacts } from '../diagnostics/facts';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
@@ -37,18 +43,10 @@ export function createDiagnosticSnapshot(): DiagnosticSnapshot {
     context: {
       environment: emptyShellEnvironment(),
       projectRoot: '',
-      aliases: new Set(),
-      globalAliases: new Set(),
-      suffixAliases: new Set(),
-      autoloads: new Set(),
-      builtins: new Set(),
+      declarations: emptyDeclarations(),
     },
     files: new Map(),
   };
-}
-
-function sameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
-  return left.size === right.size && [...left].every((value) => right.has(value));
 }
 
 function resolutionContext(
@@ -68,16 +66,12 @@ function resolutionContext(
   if (
     environment === previous.environment &&
     projectRoot === previous.projectRoot &&
-    sameSet(declarations.aliases, previous.aliases) &&
-    sameSet(declarations.globalAliases, previous.globalAliases) &&
-    sameSet(declarations.suffixAliases, previous.suffixAliases) &&
-    sameSet(declarations.autoloads, previous.autoloads) &&
-    sameSet(declarations.builtins, previous.builtins)
+    sameDeclarations(declarations, previous.declarations)
   ) {
     return previous;
   }
 
-  return { ...declarations, environment, projectRoot };
+  return { declarations, environment, projectRoot };
 }
 
 function suppressed(
@@ -133,11 +127,7 @@ function diagnoseFile(
     ? context
     : {
         ...context,
-        aliases: new Set([...context.aliases, ...local.aliases]),
-        globalAliases: new Set([...context.globalAliases, ...local.globalAliases]),
-        suffixAliases: new Set([...context.suffixAliases, ...local.suffixAliases]),
-        autoloads: new Set([...context.autoloads, ...local.autoloads]),
-        builtins: new Set([...context.builtins, ...local.builtins]),
+        declarations: mergeDeclarations(context.declarations, local.declarations),
       };
   const embedded = analyzeEmbeddedCode(snapshot, input.file, facts.calls, effective);
 

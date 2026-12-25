@@ -1,0 +1,59 @@
+import { describe, expect, test } from 'vitest';
+import {
+  emptyDeclarations,
+  mergeDeclarations,
+  sameDeclarations,
+} from '../../src/diagnostics/declarations';
+
+describe('emptyDeclarations', () => {
+  describe('空の宣言を生成する場合', () => {
+    test('各記号表が空である', () => {
+      const declarations = emptyDeclarations();
+
+      expect(Object.values(declarations).every((symbols) => symbols.size === 0)).toBe(true);
+    });
+  });
+});
+
+describe('mergeDeclarations', () => {
+  describe('親とローカルの宣言を結合する場合', () => {
+    test('ローカルに追加された名前を親と分けて保持する', () => {
+      const parent = { ...emptyDeclarations(), aliases: new Set(['first']) };
+      const local = { ...emptyDeclarations(), aliases: new Set(['second']) };
+
+      const merged = mergeDeclarations(parent, local);
+
+      expect([...merged.aliases]).toEqual(['first', 'second']);
+      expect([...parent.aliases]).toEqual(['first']);
+      expect([...local.aliases]).toEqual(['second']);
+      expect(merged.builtins).toBe(parent.builtins);
+    });
+
+    test('ローカルが親の部分集合なら既存の記号表を共有する', () => {
+      const parent = { ...emptyDeclarations(), aliases: new Set(['first', 'second']) };
+      const local = { ...emptyDeclarations(), aliases: new Set(['second']) };
+
+      const merged = mergeDeclarations(parent, local);
+
+      expect(merged.aliases).toBe(parent.aliases);
+    });
+  });
+});
+
+describe('sameDeclarations', () => {
+  describe('宣言の同値性を判断する場合', () => {
+    test('順序の異なる同じ名前の集合は同値とする', () => {
+      const first = { ...emptyDeclarations(), autoloads: new Set(['a', 'b']) };
+      const second = { ...emptyDeclarations(), autoloads: new Set(['b', 'a']) };
+
+      expect(sameDeclarations(first, second)).toBe(true);
+    });
+
+    test('異なる種類の名前が一致しても同値としない', () => {
+      const first = { ...emptyDeclarations(), aliases: new Set(['a']) };
+      const second = { ...emptyDeclarations(), globalAliases: new Set(['a']) };
+
+      expect(sameDeclarations(first, second)).toBe(false);
+    });
+  });
+});

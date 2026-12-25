@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SimpleCommandNode, WordNode } from '../zshParser/ast';
-import type { Declarations } from './facts';
+import type { Declarations } from './declarations';
 import type { ShellEnvironment } from './shellEnvironment';
 
-export type ResolutionContext = Declarations & {
+export type ResolutionContext = {
+  readonly declarations: Declarations;
   readonly environment: ShellEnvironment;
   readonly projectRoot: string;
 };
@@ -22,9 +23,9 @@ export function isAliasReference(
   const suffix = name.slice(name.lastIndexOf('.') + 1);
 
   return (
-    context.aliases.has(name) ||
-    context.globalAliases.has(name) ||
-    (name.includes('.') && context.suffixAliases.has(suffix)) ||
+    context.declarations.aliases.has(name) ||
+    context.declarations.globalAliases.has(name) ||
+    (name.includes('.') && context.declarations.suffixAliases.has(suffix)) ||
     (environment.kind === 'available' &&
       (environment.symbols.aliases.has(name) ||
         environment.symbols.globalAliases.has(name) ||
@@ -74,7 +75,8 @@ export function isKnownShellCommand(
   const builtin = command.syntax.precommandModifiers.some(
     (modifier) => modifier.type === 'builtin',
   );
-  const knownBuiltin = environment.symbols.builtins.has(name) || context.builtins.has(name);
+  const knownBuiltin =
+    environment.symbols.builtins.has(name) || context.declarations.builtins.has(name);
 
   if (builtin) {
     return knownBuiltin;
@@ -104,6 +106,7 @@ export function isKnownShellCommand(
   return (
     environment.symbols.commands.has(name) ||
     ((!commandOnly || environment.commandBuiltins) && knownBuiltin) ||
-    (!commandOnly && (environment.symbols.functions.has(name) || context.autoloads.has(name)))
+    (!commandOnly &&
+      (environment.symbols.functions.has(name) || context.declarations.autoloads.has(name)))
   );
 }

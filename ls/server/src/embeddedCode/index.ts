@@ -3,7 +3,7 @@ import { analyzeCalls } from '../diagnostics/calls';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
 import type { IgnoreControls } from '../diagnostics/controls';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
-import type { Declarations } from '../diagnostics/facts';
+import { type Declarations, mergeDeclarations } from '../diagnostics/declarations';
 import { collectFileFacts } from '../diagnostics/facts';
 import { syntaxDiagnostics } from '../diagnostics/syntax';
 import type { Diagnostics } from '../diagnostics/type';
@@ -101,21 +101,7 @@ function inheritedContext(
 ): ResolutionContext {
   return {
     ...parent,
-    aliases: declarations.aliases.size
-      ? new Set([...parent.aliases, ...declarations.aliases])
-      : parent.aliases,
-    globalAliases: declarations.globalAliases.size
-      ? new Set([...parent.globalAliases, ...declarations.globalAliases])
-      : parent.globalAliases,
-    suffixAliases: declarations.suffixAliases.size
-      ? new Set([...parent.suffixAliases, ...declarations.suffixAliases])
-      : parent.suffixAliases,
-    autoloads: declarations.autoloads.size
-      ? new Set([...parent.autoloads, ...declarations.autoloads])
-      : parent.autoloads,
-    builtins: declarations.builtins.size
-      ? new Set([...parent.builtins, ...declarations.builtins])
-      : parent.builtins,
+    declarations: mergeDeclarations(parent.declarations, declarations),
   };
 }
 
