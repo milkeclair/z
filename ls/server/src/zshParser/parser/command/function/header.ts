@@ -18,17 +18,17 @@ type ParenthesesResult = ReadTransition<{
   readonly parentheses: DelimiterRanges | null;
 }>;
 
-export function readFunctionHeader(state: ParseState): HeaderResult {
-  if (isFunctionKeyword(currentToken(state))) {
-    return readFunctionKeywordHeader(state);
+export function readFunctionHeader(headerStart: ParseState): HeaderResult {
+  if (isFunctionKeyword(currentToken(headerStart))) {
+    return readFunctionKeywordHeader(headerStart);
   } else {
-    return readShCompatibleHeader(state);
+    return readShCompatibleHeader(headerStart);
   }
 }
 
-function readFunctionKeywordHeader(state: ParseState): HeaderResult {
+function readFunctionKeywordHeader(keywordStart: ParseState): HeaderResult {
   const options = readHeaderNodes({
-    startState: advanceState(state),
+    startState: advanceState(keywordStart),
     accepts: isFunctionOption,
     convert: (token) => createOptionNodeFromToken(token, null),
   });
@@ -85,8 +85,8 @@ function readHeaderNodes<Node>({
   });
 }
 
-function readOptionalParens(state: ParseState): ParenthesesResult {
-  const current = skipTrivia(state);
+function readOptionalParens(headerEnd: ParseState): ParenthesesResult {
+  const current = skipTrivia(headerEnd);
   const openParen = currentToken(current);
 
   if (!isOperator(openParen, 'leftParen')) {
@@ -99,8 +99,8 @@ function readOptionalParens(state: ParseState): ParenthesesResult {
   }
 }
 
-function readCloseParen(state: ParseState, openParen: Token): ParenthesesResult {
-  const closeState = skipTrivia(advanceState(state));
+function readCloseParen(openState: ParseState, openParen: Token): ParenthesesResult {
+  const closeState = skipTrivia(advanceState(openState));
   const closeParen = currentToken(closeState);
 
   if (isOperator(closeParen, 'rightParen')) {
@@ -123,9 +123,9 @@ function readCloseParen(state: ParseState, openParen: Token): ParenthesesResult 
   }
 }
 
-function readShCompatibleHeader(state: ParseState): HeaderResult {
+function readShCompatibleHeader(nameStart: ParseState): HeaderResult {
   const names = readHeaderNodes({
-    startState: state,
+    startState: nameStart,
     accepts: isHeaderName,
     convert: createWordNode,
   });
