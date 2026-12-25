@@ -30,6 +30,21 @@ function document(root: string, name: string, version: number, content: string) 
   );
 }
 
+/** 指定ファイルのstat直前に、一度だけ走査中のファイル状態を変更する。 */
+function beforeFirstStat(file: string, mutation: () => void) {
+  const originalStat = fs.statSync;
+  const mutate = vi.fn(mutation);
+  vi.spyOn(fs, 'statSync').mockImplementation((...args) => {
+    if (args[0] === file && mutate.mock.calls.length === 0) {
+      mutate();
+    }
+
+    return originalStat(...args);
+  });
+
+  return mutate;
+}
+
 describe('refreshZshHydrator', () => {
   describe('ファイルの読み込みと再利用を行う場合', () => {
     test('stat後にディレクトリへ置き換わったファイルも除外する', () => {
@@ -81,16 +96,8 @@ describe('refreshZshHydrator', () => {
       const removedFile = path.join(parent, 'b.zsh');
       fs.writeFileSync(firstFile, 'first() { : }\n');
       fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const originalStat = fs.statSync;
-      const removeFile = vi.fn(() => {
+      const removeFile = beforeFirstStat(firstFile, () => {
         fs.unlinkSync(removedFile);
-      });
-      vi.spyOn(fs, 'statSync').mockImplementation((...args) => {
-        if (args[0] === firstFile && removeFile.mock.calls.length === 0) {
-          removeFile();
-        }
-
-        return originalStat(...args);
       });
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
@@ -111,18 +118,10 @@ describe('refreshZshHydrator', () => {
       const removedFile = path.join(parent, 'b.zsh');
       fs.writeFileSync(firstFile, 'first() { : }\n');
       fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const originalStat = fs.statSync;
-      const removeFile = vi.fn(() => {
+      const removeFile = beforeFirstStat(firstFile, () => {
         fs.unlinkSync(removedFile);
         fs.rmdirSync(parent);
         fs.writeFileSync(parent, 'replaced');
-      });
-      vi.spyOn(fs, 'statSync').mockImplementation((...args) => {
-        if (args[0] === firstFile && removeFile.mock.calls.length === 0) {
-          removeFile();
-        }
-
-        return originalStat(...args);
       });
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
@@ -141,17 +140,9 @@ describe('refreshZshHydrator', () => {
       const removedFile = path.join(parent, 'b.zsh');
       fs.writeFileSync(firstFile, 'first() { : }\n');
       fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const originalStat = fs.statSync;
-      const removeFile = vi.fn(() => {
+      const removeFile = beforeFirstStat(firstFile, () => {
         fs.unlinkSync(removedFile);
         fs.mkdirSync(removedFile);
-      });
-      vi.spyOn(fs, 'statSync').mockImplementation((...args) => {
-        if (args[0] === firstFile && removeFile.mock.calls.length === 0) {
-          removeFile();
-        }
-
-        return originalStat(...args);
       });
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
