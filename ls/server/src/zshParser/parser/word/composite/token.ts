@@ -50,31 +50,53 @@ function readWordSegment(source: TokenTextSource, index: number): TokenSegment |
     return null;
   }
 
+  return readWordTail({ source, index, token });
+}
+
+function wordSuffixKind(
+  value: string,
+  next: Token,
+): 'brace' | 'arrayParen' | 'patternParen' | null {
+  if (isOperator(next, 'leftBrace')) {
+    return 'brace';
+  }
+
+  if (isOperator(next, 'leftParen')) {
+    return value.endsWith('=') ? 'arrayParen' : 'patternParen';
+  }
+
+  return null;
+}
+
+function readWordTail({
+  source,
+  index,
+  token,
+}: {
+  readonly source: TokenTextSource;
+  readonly index: number;
+  readonly token: Extract<Token, { readonly kind: 'word' }>;
+}): TokenSegment {
   const expansionEnd = expansionEndAfterWord(source, index);
-  const next = tokens[index + 1];
+  const next = source.tokens[index + 1];
 
   if (expansionEnd !== null) {
     return { nextIndex: expansionEnd + 1 };
   }
 
-  if (
-    next &&
-    areAdjacentTokens(token, next) &&
-    (isOperator(next, 'leftParen') || isOperator(next, 'leftBrace'))
-  ) {
-    const brace = isOperator(next, 'leftBrace');
-    const end = findDelimitedTokenEnd({
-      source,
-      index: index + 1,
-      kind: brace ? 'brace' : token.value.endsWith('=') ? 'arrayParen' : 'patternParen',
-    });
+  if (!next || !areAdjacentTokens(token, next)) {
+    return { nextIndex: index + 1 };
+  }
+
+  const kind = wordSuffixKind(token.value, next);
+
+  if (kind) {
+    const end = findDelimitedTokenEnd({ source, index: index + 1, kind });
 
     return end === null ? { nextIndex: index + 1, finished: true } : { nextIndex: end + 1 };
   }
 
-  return isOperator(next, 'conditionEnd') && areAdjacentTokens(token, next)
-    ? { nextIndex: index + 2 }
-    : { nextIndex: index + 1 };
+  return { nextIndex: isOperator(next, 'conditionEnd') ? index + 2 : index + 1 };
 }
 
 /** 隣接する単語区間の終端を特定し、最後に連続する字句列を一度だけ取得する。 */
