@@ -102,8 +102,8 @@ describe('createZshFileHydration', () => {
       const documentation = documentationOf(result.definitions[0]);
 
       expect(documentation?.parameters).toEqual([]);
-      expect(documentation?.reply).toBeNull();
-      expect(documentation?.examples[0].text).toContain('REPLY: example output');
+      expect(documentation?.sections.reply).toBeNull();
+      expect(documentation?.sections.examples[0].text).toContain('REPLY: example output');
       expect(result.analysis.ast.comments.flatMap(directivesOf)).toEqual([]);
     });
 
@@ -174,9 +174,9 @@ describe('createZshFileHydration', () => {
           },
         },
       ]);
-      expect(documentation?.reply?.text).toBe('result');
-      expect(documentation?.returns?.text).toBe('0|1');
-      expect(documentation?.examples[0].text).toContain('$2: example only');
+      expect(documentation?.sections.reply?.text).toBe('result');
+      expect(documentation?.sections.returns?.text).toBe('0|1');
+      expect(documentation?.sections.examples[0].text).toContain('$2: example only');
       const comments = result.analysis.ast.comments;
       const example = commentContaining(comments, 'ignore example');
       const real = commentContaining(comments, 'ignore real');

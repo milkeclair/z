@@ -176,7 +176,7 @@ describe('parseFunctionDocumentation', () => {
       const result = hydrate('# example:\n#   $code [code]: example only');
 
       expect(result.documentation?.parameters).toEqual([]);
-      expect(result.documentation?.examples[0].text).toContain('[code]');
+      expect(result.documentation?.sections.examples[0].text).toContain('[code]');
     });
   });
 });

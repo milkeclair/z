@@ -48,10 +48,7 @@ export function projectFileFunctions(
 
 /** 位置引数は番号順、同じ番号・残り・名前付き引数は従来の文書の逆順で表示する。 */
 function displayFunction(
-  documentation: Pick<
-    FunctionDocumentation,
-    'parameters' | 'description' | 'reply' | 'returns' | 'examples'
-  > | null,
+  documentation: Pick<FunctionDocumentation, 'parameters' | 'sections'> | null,
 ): FunctionInfo {
   const positional: Extract<FunctionParameter, { readonly kind: 'positional' }>[] = [];
   const rest: FunctionParameter[] = [];
@@ -77,24 +74,21 @@ function displayFunction(
       ...rest,
       ...named,
     ],
-    documentation: displayDocumentation(documentation),
+    documentation: displayDocumentation(documentation?.sections),
   };
 }
 
 function displayDocumentation(
-  documentation: Pick<
-    FunctionDocumentation,
-    'description' | 'reply' | 'returns' | 'examples'
-  > | null,
+  sections: FunctionDocumentation['sections'] | undefined,
 ): FunctionDocumentationView {
   return {
     description:
-      documentation?.description
+      sections?.description
         .map((line) => line.text)
         .join('\n')
         .trim() ?? '',
-    reply: documentation?.reply?.text ?? '',
-    return: documentation?.returns?.text ?? '',
-    example: documentation?.examples.map((example) => example.text).join('\n\n') ?? '',
+    reply: sections?.reply?.text ?? '',
+    return: sections?.returns?.text ?? '',
+    example: sections?.examples.map((example) => example.text).join('\n\n') ?? '',
   };
 }

@@ -22,8 +22,10 @@ describe('parseFunctionDocumentation', () => {
         '# example:\n#\n#   print first\n#\n#   print second\n#\n# return: status\nf() { : }\n';
       const { block, result } = document(source);
 
-      expect(result.documentation.examples[0].text).toBe('  print first\n\n  print second');
-      expect(result.documentation.returns?.text).toBe('status');
+      expect(result.documentation.sections.examples[0].text).toBe(
+        '  print first\n\n  print second',
+      );
+      expect(result.documentation.sections.returns?.text).toBe('status');
       expect([...result.exampleComments]).toEqual(
         block.comments.slice(0, 6).map((comment) => comment.range.start.offset),
       );
@@ -34,7 +36,7 @@ describe('parseFunctionDocumentation', () => {
         '# first\n# second\n# $one: one\n# $two: two\n# REPLY: old\n# REPLY: new\n# return: old\n# return: new\nf() { : }\n';
       const { result } = document(source);
 
-      expect(result.documentation.description).toMatchObject([
+      expect(result.documentation.sections.description).toMatchObject([
         { text: 'first' },
         { text: 'second' },
       ]);
@@ -42,8 +44,8 @@ describe('parseFunctionDocumentation', () => {
         { parameter: { description: 'one' } },
         { parameter: { description: 'two' } },
       ]);
-      expect(result.documentation.reply?.text).toBe('new');
-      expect(result.documentation.returns?.text).toBe('new');
+      expect(result.documentation.sections.reply?.text).toBe('new');
+      expect(result.documentation.sections.returns?.text).toBe('new');
     });
   });
 });

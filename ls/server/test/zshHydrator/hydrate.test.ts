@@ -90,7 +90,9 @@ describe('hydrateAst', () => {
         (command) => command.semantic.role === 'source',
       );
 
-      expect(documentationOf(definition)?.description).toMatchObject([{ text: 'inner function' }]);
+      expect(documentationOf(definition)?.sections.description).toMatchObject([
+        { text: 'inner function' },
+      ]);
       expect(definition.leadingDoc?.comments[1]).toBe(hydrated.comments[1]);
       expect(directivesOf(hydrated.comments[1])).toMatchObject([
         { command: 'ignore', arguments: [{ value: 'rule' }] },
@@ -116,7 +118,9 @@ describe('hydrateAst', () => {
       const definition = findAll(hydrated, 'functionDefinition')[0];
 
       expect(diagnostics.length).toBeGreaterThan(0);
-      expect(documentationOf(definition)?.description).toMatchObject([{ text: 'inner function' }]);
+      expect(documentationOf(definition)?.sections.description).toMatchObject([
+        { text: 'inner function' },
+      ]);
       expect(definition.leadingDoc?.comments[0]).toBe(hydrated.comments[0]);
     });
   });
