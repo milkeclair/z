@@ -28,6 +28,16 @@ function variableReferenceNames(parts: readonly WordPartNode[]): readonly string
 
 describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
+    test('Parserの単語解析で置換の本体を構築する', () => {
+      const result = parse('print =(print first)=(print second)');
+      const substitutions = findAll(result.ast, 'processSubstitution');
+
+      expect(result.diagnostics).toEqual([]);
+      expect(substitutions).toHaveLength(2);
+      expect(substitutions[0].body?.items).toHaveLength(1);
+      expect(substitutions[1].body?.items).toHaveLength(1);
+    });
+
     test('引用なしの単語は引用方法noneで表現する', () => {
       const command = simpleCommandFromItem(parse('echo plain').ast.syntax.body.items[0]);
       const word = command.syntax.arguments[0];

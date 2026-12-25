@@ -1,9 +1,9 @@
-import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
-import type { WordNode } from '../../../ast';
-import type { QuoteKind, Token } from '../../../lexer';
-import { rangeFromTokens } from '../../../source/rangeFromTokens';
-import { mergeQuoteKinds } from '../../../token/quoteKind';
-import { createWordParts } from '../part';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
+import type { WordNode } from '../../ast';
+import type { QuoteKind, Token } from '../../lexer';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { mergeQuoteKinds } from '../../token/quoteKind';
+import { createWordParts } from './part';
 
 type WordHints = {
   readonly quoteKind: QuoteKind;

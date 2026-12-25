@@ -30,8 +30,11 @@
           "why": "字句スコープの入れ子・直前トークン・ヒアドキュメントの待機状態を一緒に管理し、原文を読む個別readerと、読取り結果に応じた状態遷移を分離するため。"
         },
         "server/src/zshParser/parser/word": {
-          "kind": "group",
-          "why": "単独の字句と連続する字句の読取、名前や部分構文の構築は別の操作である。連続する字句と内部の構文を組み立てる主操作をindexに置き、他の独立した構文操作を同じWordNodeの領域に配置する。"
+          "entry": ["readWordNode"],
+          "why": "現在の解析位置から連続する単語字句を読み、置換の本体を解析状態へ関連付ける。単語の代入や部分範囲を取り出す操作を共用し、字句から部分ノードを作る処理はwordSyntaxに委譲するため。"
+        },
+        "server/src/zshParser/parser/wordSyntax": {
+          "why": "字句から引用・展開を含むWordNodeを構築する部分は解析状態や置換本体の再帰的読取りに依存しない。通常の単語Readerと関数名のReaderが同じ構文ノード生成を共用するため。"
         },
         "server/src/zshHydrator": {
           "kind": "unit",
@@ -126,9 +129,6 @@
         },
         "server/src/zshParser/parser/state": {
           "why": "入力トークン・現在位置・入れ子の上限・観測したコメントと診断を同じ解析状態で扱い、個別の構文Readerに状態の構築や共通遷移を重複させないため。"
-        },
-        "server/src/zshParser/parser/word/part": {
-          "why": "単語の引用・展開・置換等の部分ノードを構築し、単語全体の構文境界やコマンド種別から個々の部分構文の解釈を独立させるため。"
         },
         "server/src/zshParser/parser/redirect": {
           "why": "リダイレクトの演算子・対象語・ヒアドキュメントとの対応を一つの構文規則にし、単純コマンド・複合コマンド・関数本体の後置リダイレクトに共用するため。"

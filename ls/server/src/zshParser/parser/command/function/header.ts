@@ -7,7 +7,7 @@ import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { ParseState, ReadTransition } from '../../state/types';
-import { createWordNode } from '../../word/single';
+import { createWordNode } from '../../wordSyntax';
 import { isFunctionKeyword } from './detect';
 
 type HeaderResult = ReadTransition<{
