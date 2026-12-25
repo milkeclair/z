@@ -1,3 +1,4 @@
+import { sameDocumentRevision } from '../../documentRevision';
 import type { CodeProgram } from '../../embeddedCode';
 import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';
@@ -64,7 +65,13 @@ export function cursorAt(
 ): Cursor | null {
   const cached = snapshot.documents.get(document.uri);
 
-  if (!cached || cached.version !== document.version || cached.content !== document.getText()) {
+  if (
+    !cached ||
+    !sameDocumentRevision(cached.revision, {
+      version: document.version,
+      content: document.getText(),
+    })
+  ) {
     return null;
   }
 
@@ -88,7 +95,7 @@ export function cursorAt(
   );
   const { program, offset } = scoped;
   const file = program?.document.parsed ?? cached.file;
-  const content = program?.embedding.decoded.literal.text ?? cached.content;
+  const content = program?.embedding.decoded.literal.text ?? cached.revision.content;
   const direct = locate(file.query, offset);
 
   if (direct?.kind === 'comment') {
@@ -131,7 +138,7 @@ export function cursorAt(
     path,
     token: chosen.token,
     ...(program ? { program } : {}),
-    ...(cached.targets ? { targets: cached.targets } : {}),
+    ...(cached.kind === 'local' ? { targets: cached.targets } : {}),
   };
 }
 

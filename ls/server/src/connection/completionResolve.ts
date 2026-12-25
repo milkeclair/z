@@ -41,9 +41,10 @@ export function zCompletionResolve(
   }
 
   const { name, uri, offset, local } = reference;
+  const document = local ? snapshot.documents.get(uri) : undefined;
   const candidates = local
     ? [
-        ...(snapshot.documents.get(uri)?.targets?.get(name) ?? []),
+        ...(document?.kind === 'local' ? (document.targets.get(name) ?? []) : []),
         ...programsFor(uri).flatMap((program) => program.scope.targets.get(name) ?? []),
       ].filter((target) => target.location.uri === uri)
     : snapshot.targets.get(name)?.filter((target) => target.location.uri === uri);

@@ -194,6 +194,11 @@ describe('refreshFunctionSnapshot', () => {
       const file = first.hydrator.files.get('definitions.zsh');
 
       expect(first.documents.get(definition.uri)?.file).toBe(file);
+      expect(first.documents.get(definition.uri)?.kind).toBe('project');
+      expect(file?.fingerprint.kind).toBe('document');
+      if (file?.fingerprint.kind === 'document') {
+        expect(first.documents.get(definition.uri)?.revision).toBe(file.fingerprint.revision);
+      }
       expect(first.targets.get('helper')?.[0].definition).toBe(file?.definitions[0]);
       const spy = vi.spyOn(Lexer, 'tokenize');
       const next = refreshFunctionSnapshot({
@@ -214,6 +219,7 @@ describe('refreshFunctionSnapshot', () => {
 
       expect(first.targets.size).toBe(0);
       expect(first.hydrator.files.size).toBe(0);
+      expect(first.documents.get(external.uri)?.kind).toBe('local');
       expect(
         first.documents.get(external.uri)?.file.definitions[0].syntax.header.names[0].raw,
       ).toBe('external');

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { type DocumentRevision, sameDocumentRevision } from '../documentRevision';
 import type { TextDocument } from '../vscode_type';
 import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
@@ -7,11 +8,16 @@ import { projectFileFunctions } from './projection';
 import type { FunctionTargets } from './target';
 
 type DocumentSnapshot = {
-  readonly version: number;
-  readonly content: string;
+  readonly revision: DocumentRevision;
   readonly file: ZshFileHydration;
-  readonly targets?: FunctionTargets;
-};
+} & (
+  | { readonly kind: 'project' }
+  | {
+      readonly kind: 'local';
+      readonly targets: FunctionTargets;
+      readonly options: ZshHydrator['options'];
+    }
+);
 
 export type DocumentSnapshots = ReadonlyMap<string, DocumentSnapshot>;
 
@@ -34,34 +40,55 @@ function snapshotForDocument(
     return [];
   }
 
-  const content = document.getText();
+  const revision: DocumentRevision = { version: document.version, content: document.getText() };
   const cached = previous.get(document.uri);
   const relative = hydrator.projectRoot ? path.relative(hydrator.projectRoot, sourceFile) : '';
-  const projectFile = hydrator.files.get(relative);
-  const local = projectFile === undefined;
+  const entry = hydrator.files.get(relative);
+  const project =
+    entry?.fingerprint.kind === 'document' &&
+    sameDocumentRevision(entry.fingerprint.revision, revision)
+      ? { file: entry, revision: entry.fingerprint.revision }
+      : undefined;
 
   if (
     cached &&
-    cached.version === document.version &&
-    cached.content === content &&
-    (!projectFile || projectFile === cached.file) &&
-    (cached.targets !== undefined) === local
+    sameDocumentRevision(cached.revision, revision) &&
+    (project
+      ? cached.kind === 'project' && cached.file === project.file
+      : cached.kind === 'local' && cached.options === hydrator.options)
   ) {
     return [[document.uri, cached]];
   }
 
-  const file =
-    projectFile ??
-    createZshFileHydration({ sourceFile, file: sourceFile, content, options: hydrator.options });
+  if (project) {
+    return [
+      [
+        document.uri,
+        {
+          kind: 'project',
+          revision: project.revision,
+          file: project.file,
+        },
+      ],
+    ];
+  }
+
+  const file = createZshFileHydration({
+    sourceFile,
+    file: sourceFile,
+    content: revision.content,
+    options: hydrator.options,
+  });
 
   return [
     [
       document.uri,
       {
-        version: document.version,
-        content,
+        kind: 'local',
+        revision,
         file,
-        ...(local ? { targets: projectFileFunctions(file) } : {}),
+        targets: projectFileFunctions(file),
+        options: hydrator.options,
       },
     ],
   ];

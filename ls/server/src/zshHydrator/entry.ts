@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { type DocumentRevision, sameDocumentRevision } from '../documentRevision';
 import { createZshFileHydration, type ZshFileHydration } from './fileHydration';
 import type { ZshHydrator } from './hydrator';
 import type { DocumentInput } from './inputs';
@@ -13,9 +14,7 @@ type DiskFingerprint = {
 
 type DocumentFingerprint = {
   readonly kind: 'document';
-  readonly content: string;
-  readonly version: number;
-  readonly length: number;
+  readonly revision: DocumentRevision;
 };
 
 type Fingerprint = DiskFingerprint | DocumentFingerprint;
@@ -101,9 +100,7 @@ export function hydrateOpenDocument({
   const content = input.document.getText();
   const fingerprint: DocumentFingerprint = {
     kind: 'document',
-    content,
-    version: input.document.version,
-    length: content.length,
+    revision: { content, version: input.document.version },
   };
   const cached = previous.files.get(input.relativePath);
 
@@ -130,11 +127,7 @@ function sameFingerprint(left: Fingerprint, right: Fingerprint): boolean {
       left.mtimeMs === right.mtimeMs && left.ctimeMs === right.ctimeMs && left.size === right.size
     );
   } else if (left.kind === 'document' && right.kind === 'document') {
-    return (
-      left.version === right.version &&
-      left.length === right.length &&
-      left.content === right.content
-    );
+    return sameDocumentRevision(left.revision, right.revision);
   } else {
     return false;
   }

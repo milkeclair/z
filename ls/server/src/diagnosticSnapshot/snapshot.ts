@@ -108,7 +108,11 @@ function diagnosticInputs(snapshot: FunctionSnapshot): ReadonlyMap<string, Diagn
     ...projectInputs,
     ...[...snapshot.documents].map(([uri, document]): readonly [string, DiagnosticInput] => [
       uri,
-      { file: document.file, version: document.version, project: projectInputs.has(uri) },
+      {
+        file: document.file,
+        version: document.revision.version,
+        project: document.kind === 'project',
+      },
     ]),
   ]);
 

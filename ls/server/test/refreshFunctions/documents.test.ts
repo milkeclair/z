@@ -1,0 +1,76 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { afterEach, describe, expect, test } from 'vitest';
+import { TextDocument } from 'vscode-languageserver-textdocument';
+import { documentSnapshots } from '../../src/refreshFunctions/documents';
+import { directivesOf, EmptyZshHydrator, refreshZshHydrator } from '../../src/zshHydrator';
+import { createTemporaryDirectories } from '../support/tempDirectories';
+
+const temporaryDirectories = createTemporaryDirectories();
+
+afterEach(() => temporaryDirectories.cleanup());
+
+describe('documentSnapshots', () => {
+  describe('開いている文書の解析を再利用する場合', () => {
+    test('現在版の解析が存在しない文書で古いディスクの解析を使わない', () => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-document-revision-'));
+      temporaryDirectories.track(projectRoot);
+      const file = path.join(projectRoot, 'sample.zsh');
+      fs.writeFileSync(file, 'disk() { : }');
+      const document = TextDocument.create(
+        pathToFileURL(file).href,
+        'shellscript',
+        1,
+        'buffer() { : }',
+      );
+      const hydrator = refreshZshHydrator({
+        previous: EmptyZshHydrator,
+        projectRoot,
+        documents: [],
+      });
+
+      const snapshots = documentSnapshots([document], hydrator, new Map());
+      const snapshot = snapshots.get(document.uri);
+
+      expect(snapshot?.kind).toBe('local');
+      expect(snapshot?.file).not.toBe(hydrator.files.get('sample.zsh'));
+      expect(snapshot?.file.definitions[0].syntax.header.names[0].raw).toBe('buffer');
+    });
+    test('プロジェクト外文書の解釈設定が変わった場合は再解析する', () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-document-options-'));
+      temporaryDirectories.track(root);
+      const projectRoot = path.join(root, 'project');
+      fs.mkdirSync(projectRoot);
+      const document = TextDocument.create(
+        pathToFileURL(path.join(root, 'outside.zsh')).href,
+        'shellscript',
+        1,
+        '# custom: ignore\nprint done',
+      );
+      const hydrator = refreshZshHydrator({
+        previous: EmptyZshHydrator,
+        projectRoot,
+        documents: [],
+      });
+      const previous = documentSnapshots([document], hydrator, new Map());
+      const configured = refreshZshHydrator({
+        previous: hydrator,
+        projectRoot,
+        documents: [],
+        options: { directiveNamespaces: ['custom'] },
+      });
+
+      const next = documentSnapshots([document], configured, previous);
+
+      expect(next.get(document.uri)).not.toBe(previous.get(document.uri));
+      expect(previous.get(document.uri)?.file.analysis.ast.comments.flatMap(directivesOf)).toEqual(
+        [],
+      );
+      expect(next.get(document.uri)?.file.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(
+        1,
+      );
+    });
+  });
+});
