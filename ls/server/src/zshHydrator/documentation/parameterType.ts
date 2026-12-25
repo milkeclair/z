@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../util/stack';
 import { horizontalWhitespaceEnd } from '../../util/text';
 import { parseLiteralChoice } from './literalChoice';
 
@@ -10,28 +10,33 @@ type CodeTypeAnnotation = {
 
 type ChoiceProgress = {
   readonly offset: number;
-  readonly values: ReadonlyArray<string>;
+  readonly values: Stack<string> | null;
 };
+
+const CodePrefix = '[code';
 
 /** code型と許可値を読み、閉じ角括弧の次の位置を返す。 */
 export function parseCodeParameterType(text: string, start: number): CodeTypeAnnotation | null {
-  if (!text.startsWith('[code', start)) {
+  if (!text.startsWith(CodePrefix, start)) {
     return null;
   }
 
   return loop<ChoiceProgress, CodeTypeAnnotation | null>(
-    { offset: start + 5, values: collectArray() },
+    { offset: start + CodePrefix.length, values: null },
     ({ offset, values }) => {
       const next = horizontalWhitespaceEnd(text, offset);
 
       switch (text[next]) {
         case ']':
-          return done({ end: next + 1, literalValues: values });
+          return done({
+            end: next + 1,
+            literalValues: Array.from(stackValues(values)).toReversed(),
+          });
         case '|': {
           const choice = parseLiteralChoice(text, horizontalWhitespaceEnd(text, next + 1));
 
           return choice
-            ? again({ offset: choice.end, values: appendItems(values, choice.value) })
+            ? again({ offset: choice.end, values: pushStack(choice.value, values) })
             : done(null);
         }
         default:

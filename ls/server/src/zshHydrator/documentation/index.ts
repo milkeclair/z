@@ -1,7 +1,7 @@
 import { pushStack, type Stack, stackValues } from '../../util/stack';
 import type { CommentNode, DocBlockNode } from '../../zshParser/ast';
-import type { HydrationOptions } from '../directive';
-import { commentPayload, parseDirective } from '../directive';
+import { commentPayload } from '../comment';
+import { findDirectiveNamespace, type HydrationOptions } from '../directive';
 import { parseParameter } from './parameter';
 import type {
   DocDescription,
@@ -147,7 +147,7 @@ function readComment(
     };
   }
 
-  if (parseDirective(comment, options)) {
+  if (findDirectiveNamespace(payload, options)) {
     return state;
   }
 

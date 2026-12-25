@@ -28,6 +28,14 @@ describe('parseCodeParameterType', () => {
       ]);
     });
 
+    test('許可値が重複しても入力順を保つ', () => {
+      expect(parseCodeParameterType("[code | 'a' | 'a' | 'b']", 0)?.literalValues).toEqual([
+        'a',
+        'a',
+        'b',
+      ]);
+    });
+
     test('未対応の型を拒否する', () => {
       const text = '[unknown]';
 
