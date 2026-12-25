@@ -6,7 +6,6 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zSemanticTokens } from '../../src/connection/semanticTokens';
 import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
-import { numberRange } from '../../src/util/numberRange';
 import { analyzeFixture } from '../support/analyzeFixture';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -48,7 +47,11 @@ function tokens(content: string) {
     readonly end: number;
   };
 
-  return numberRange({ start: 0, end: result.data.length, step: SEMANTIC_TOKEN_WIDTH }).reduce<{
+  // LSPの符号化結果を独立して読む。途中で切れたトークンを許容しない。
+  expect(result.data.length % SEMANTIC_TOKEN_WIDTH).toBe(0);
+  const starts = result.data.keys().filter((offset) => offset % SEMANTIC_TOKEN_WIDTH === 0);
+
+  return starts.reduce<{
     readonly line: number;
     readonly character: number;
     readonly tokens: readonly Decoded[];
