@@ -1,23 +1,11 @@
 import fs from 'node:fs';
 import { globSync } from 'glob';
 import { DiskScope } from './diskScope';
-import { unavailableFile } from './unavailableFile';
-
-function searchRoot(projectRoot: string): string | null {
-  try {
-    return fs.realpathSync.native(projectRoot);
-  } catch (error) {
-    if (unavailableFile(error)) {
-      return null;
-    }
-
-    throw error;
-  }
-}
+import { whenAvailable } from './whenAvailable';
 
 /** 選択されたルートはたどるが、その配下のディレクトリリンクは探索しない。 */
 export function discoverDiskFiles(projectRoot: string): readonly string[] {
-  const cwd = searchRoot(projectRoot);
+  const cwd = whenAvailable(() => fs.realpathSync.native(projectRoot));
 
   if (cwd === null) {
     return [];

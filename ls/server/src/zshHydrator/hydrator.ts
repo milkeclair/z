@@ -2,13 +2,14 @@ import { castDraft, type Draft } from 'immer';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { produce } from '../util/produce';
 import type { HydrationOptions } from './directive';
-import { hydrateDiskFile, statRegularFile } from './diskEntry';
+import { hydrateDiskFile } from './diskEntry';
 import { DiskScope } from './diskScope';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrationEntry } from './entry';
 import { type DocumentInput, projectDocumentInputs, relativeProjectPath } from './inputs';
 import { hasPhysicalParents } from './physicalParents';
 import { scanProject } from './scanProject';
+import { statRegularFile } from './statRegularFile';
 
 export type ZshHydrator = {
   readonly projectRoot: string;

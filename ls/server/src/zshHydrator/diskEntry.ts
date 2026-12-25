@@ -3,34 +3,8 @@ import path from 'node:path';
 import type { HydrationOptions } from './directive';
 import type { DiskFingerprint, ZshHydrationEntry } from './entry';
 import { hydrateZshFile } from './fileHydration';
-import { unavailableFile } from './unavailableFile';
-
-export function statRegularFile(filename: string): fs.Stats | null {
-  try {
-    const stat = fs.statSync(filename);
-
-    return stat.isFile() ? stat : null;
-  } catch (error) {
-    if (unavailableFile(error)) {
-      return null;
-    }
-
-    throw error;
-  }
-}
-
-/** stat後にファイルが消失・別種類へ変わった場合は対象外とし、それ以外のI/Oエラーは伝える。 */
-function readDiskSource(filename: string): string | null {
-  try {
-    return fs.readFileSync(filename, 'utf-8');
-  } catch (error) {
-    if (unavailableFile(error)) {
-      return null;
-    }
-
-    throw error;
-  }
-}
+import { statRegularFile } from './statRegularFile';
+import { whenAvailable } from './whenAvailable';
 
 export function hydrateDiskFile({
   cached,
@@ -66,7 +40,7 @@ export function hydrateDiskFile({
     return cached;
   }
 
-  const content = readDiskSource(absolutePath);
+  const content = whenAvailable(() => fs.readFileSync(absolutePath, 'utf-8'));
 
   if (content === null) {
     return null;
