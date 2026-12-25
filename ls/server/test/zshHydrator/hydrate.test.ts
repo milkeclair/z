@@ -14,7 +14,7 @@ describe('hydrateAst', () => {
       const mapAst = vi.spyOn(mapping, 'mapAst');
 
       try {
-        const hydrated = hydrateAst(ast, source);
+        const hydrated = hydrateAst({ ast, source });
 
         expect(hydrated).toBe(ast);
         expect(mapAst).not.toHaveBeenCalled();
@@ -29,7 +29,7 @@ describe('hydrateAst', () => {
       const source = 'print ok # custom: ignore rule\n';
       const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
 
-      const hydrated = hydrateAst(ast, source, { directiveNamespaces: ['custom'] });
+      const hydrated = hydrateAst({ ast, source, options: { directiveNamespaces: ['custom'] } });
 
       expect(directivesOf(hydrated.comments[0])).toMatchObject([
         { namespace: 'custom', command: 'ignore', arguments: [{ value: 'rule' }] },
@@ -43,7 +43,7 @@ describe('hydrateAst', () => {
       const parseDirective = vi.spyOn(directive, 'parseDirective');
 
       try {
-        const hydrated = hydrateAst(ast, source);
+        const hydrated = hydrateAst({ ast, source });
 
         expect(directivesOf(hydrated.comments[0])).toMatchObject([
           { command: 'ignore', arguments: [{ value: 'rule' }] },
@@ -57,9 +57,13 @@ describe('hydrateAst', () => {
     test('名前空間の設定変更で古い制御情報を取り除く', () => {
       const source = 'print ok # zls: ignore rule\n';
       const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
-      const hydrated = hydrateAst(ast, source);
+      const hydrated = hydrateAst({ ast, source });
 
-      const updated = hydrateAst(hydrated, source, { directiveNamespaces: ['custom'] });
+      const updated = hydrateAst({
+        ast: hydrated,
+        source,
+        options: { directiveNamespaces: ['custom'] },
+      });
 
       expect(directivesOf(updated.comments[0])).toEqual([]);
       expect(directivesOf(hydrated.comments[0])).toHaveLength(1);
@@ -80,7 +84,7 @@ describe('hydrateAst', () => {
       ].join('\n');
       const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
 
-      const hydrated = hydrateAst(ast, source);
+      const hydrated = hydrateAst({ ast, source });
       const definition = findAll(hydrated, 'functionDefinition')[0];
       const sourceCommand = findAll(hydrated, 'simpleCommand').find(
         (command) => command.semantic.role === 'source',
@@ -107,7 +111,7 @@ describe('hydrateAst', () => {
       const source = 'if true; then\n  # inner function\n  inner() {\n';
       const { ast, diagnostics } = Parser.parse(Lexer.tokenize(source).tokens);
 
-      const hydrated = hydrateAst(ast, source);
+      const hydrated = hydrateAst({ ast, source });
       const definition = findAll(hydrated, 'functionDefinition')[0];
 
       expect(diagnostics.length).toBeGreaterThan(0);

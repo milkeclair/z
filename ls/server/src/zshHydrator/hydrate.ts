@@ -3,8 +3,8 @@ import type { CommentNode, DocBlockNode, FileNode, FunctionDefinitionNode } from
 import { findAll } from '../zshParser/astTraversal/findAll';
 import { mapAst } from '../zshParser/astTraversal/map';
 import type { ControlComment, HydrationOptions } from './directive';
-import { parseDirective } from './directive';
-import { type FunctionDocumentation, parseFunctionDocumentation } from './documentation';
+import type { FunctionDocumentation } from './documentation';
+import { hydrationPlan } from './hydrationPlan';
 
 type HydratedDocBlock = DocBlockNode & {
   readonly hydration: FunctionDocumentation;
@@ -46,62 +46,6 @@ export function directivesOf(node: CommentNode): ControlComment['directives'] {
   return isHydratedComment(node) ? node.hydration.directives : [];
 }
 
-type HydrationPlan = {
-  readonly documentationByOffset: ReadonlyMap<number, FunctionDocumentation>;
-  readonly controlByOffset: ReadonlyMap<number, ControlComment>;
-  readonly functionOffsets: readonly number[];
-};
-
-function planControlComments({
-  comments,
-  exampleComments,
-  options,
-}: {
-  readonly comments: readonly CommentNode[];
-  readonly exampleComments: ReadonlySet<number>;
-  readonly options: HydrationOptions;
-}): ReadonlyMap<number, ControlComment> {
-  const entries = comments.flatMap((comment): readonly (readonly [number, ControlComment])[] => {
-    const offset = comment.range.start.offset;
-    const directive = exampleComments.has(offset) ? null : parseDirective(comment, options);
-
-    return directive ? [[offset, { kind: 'controlComment', directives: [directive] }]] : [];
-  });
-
-  return new Map(entries);
-}
-
-function planHydration({
-  ast,
-  source,
-  options,
-  definitions,
-}: {
-  readonly ast: FileNode;
-  readonly source: string;
-  readonly options: HydrationOptions;
-  readonly definitions: readonly FunctionDefinitionNode[];
-}): HydrationPlan {
-  const documentedFunctions = definitions.flatMap((definition) =>
-    definition.leadingDoc ? [{ definition, leadingDoc: definition.leadingDoc }] : [],
-  );
-  const parsed = documentedFunctions.map(({ leadingDoc }) => ({
-    offset: leadingDoc.range.start.offset,
-    ...parseFunctionDocumentation(leadingDoc, source, options),
-  }));
-  const exampleComments = new Set(parsed.flatMap(({ exampleComments }) => [...exampleComments]));
-
-  return {
-    documentationByOffset: new Map(
-      parsed.map(({ offset, documentation }) => [offset, documentation]),
-    ),
-    controlByOffset: planControlComments({ comments: ast.comments, exampleComments, options }),
-    functionOffsets: documentedFunctions
-      .map(({ definition }) => definition.range.start.offset)
-      .toSorted((left, right) => left - right),
-  };
-}
-
 function hydrateComment(node: CommentNode, control: ControlComment | undefined): CommentNode {
   if (control) {
     const hydrated: HydratedComment = { ...node, hydration: control };
@@ -132,13 +76,18 @@ function hydrateDocumentation(
 }
 
 /** 付加情報を先に確定し、コメントの参照を共有しながら単一のASTへ適用する。 */
-export function hydrateAst(
-  ast: FileNode,
-  source: string,
-  options: HydrationOptions = {},
+export function hydrateAst({
+  ast,
+  source,
+  options = {},
   definitions = findAll(ast, 'functionDefinition'),
-): FileNode {
-  const plan = planHydration({ ast, source, options, definitions });
+}: {
+  readonly ast: FileNode;
+  readonly source: string;
+  readonly options?: HydrationOptions;
+  readonly definitions?: readonly FunctionDefinitionNode[];
+}): FileNode {
+  const plan = hydrationPlan({ comments: ast.comments, source, options, definitions });
 
   if (
     plan.documentationByOffset.size === 0 &&

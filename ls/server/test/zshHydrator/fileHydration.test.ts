@@ -187,12 +187,14 @@ describe('createZshFileHydration', () => {
     test('再ハイドレーションで付加情報を重複させず入力ASTを変更しない', () => {
       const source = '# $1: value\nhelper() { : } # zls: ignore\n';
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
-      const again = hydrateAst(result.analysis.ast, source);
+      const again = hydrateAst({ ast: result.analysis.ast, source });
 
       expect(documentationOf(findAll(again, 'functionDefinition')[0])?.parameters).toHaveLength(1);
       expect(again).toEqual(result.analysis.ast);
-      const configured = hydrateAst(result.analysis.ast, source, {
-        directiveNamespaces: ['custom'],
+      const configured = hydrateAst({
+        ast: result.analysis.ast,
+        source,
+        options: { directiveNamespaces: ['custom'] },
       });
 
       expect(configured.comments.flatMap(directivesOf)).toEqual([]);

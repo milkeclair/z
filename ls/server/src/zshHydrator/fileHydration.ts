@@ -44,7 +44,12 @@ export function createZshFileHydration({
   const lexed = Lexer.tokenize(content, { sourceFile });
   const parsed = Parser.parse(lexed.tokens, { sourceFile, path: sourceFile });
   const parsedDefinitions = findAll(parsed.ast, 'functionDefinition');
-  const ast = hydrateAst(parsed.ast, content, options, parsedDefinitions);
+  const ast = hydrateAst({
+    ast: parsed.ast,
+    source: content,
+    options,
+    definitions: parsedDefinitions,
+  });
   const definitions = ast === parsed.ast ? parsedDefinitions : findAll(ast, 'functionDefinition');
 
   return {

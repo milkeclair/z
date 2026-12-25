@@ -60,4 +60,6 @@ LSP接続は更新結果から、ドキュメントと制御コメントの情�
 - `hydrator.ts`: 全走査と差分更新の選択、ファイル順とsnapshot再利用。
 - `inputs.ts`: 開いた文書の選択とプロジェクト内のパス判定。
 - `diskEntry.ts`と`documentEntry.ts`: ディスク・バッファそれぞれの読込とfingerprint照合。ファイル単位の処理は対象のキャッシュと設定だけを受け取ります。
+- `hydrationPlan.ts`: 関数文書と使用例を解釈し、適用対象になる制御コメントと位置索引を一回ずつ集約する。
+- `hydrate.ts`: 位置索引を用いてASTへ情報を適用し、関連ノードの参照を維持する。
 - `documentation`と`directive`: ドキュメントと制御コメントの解釈。
