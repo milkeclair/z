@@ -12,18 +12,18 @@ import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import { cursorAt } from './ast/cursor';
 import { lookupLocation } from './ast/lookupLocation';
-import { argumentDisplay } from './functionDoc';
+import { parameterLabel } from './parameterLabel';
 import type { LanguageFeatureRequest } from './type';
 
 function signatureToken(arg: FunctionParameter): string {
-  const token = argumentDisplay(arg);
+  const token = parameterLabel(arg, 'call');
 
   return arg.optional ? `[${token}]` : token;
 }
 
 function parameterInformation(arg: FunctionParameter): ParameterInformation {
   return {
-    label: argumentDisplay(arg),
+    label: parameterLabel(arg, 'call'),
     documentation: markdownContent(arg.description),
   };
 }

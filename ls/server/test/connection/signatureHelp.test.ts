@@ -10,6 +10,46 @@ afterEach(() => {
 });
 
 describe('zSignatureHelp', () => {
+  describe('引数の型を呼び出し形式で表示する場合', () => {
+    test('型がない名前付き引数は名前と等号を表示する', () => {
+      const { request } = fixture.prepare(
+        'helper behavior=¦',
+        '# $behavior?: option\nhelper() { : }\n',
+      );
+
+      const signature = zSignatureHelp(request);
+
+      expect(signature).toMatchObject({
+        signatures: [{ label: 'helper [behavior=]', parameters: [{ label: 'behavior=' }] }],
+      });
+    });
+
+    test('名前付き引数の等号の後へcode型を表示する', () => {
+      const { request } = fixture.prepare(
+        'helper behavior=¦',
+        '# $behavior? [code]: option\nhelper() { : }\n',
+      );
+
+      const signature = zSignatureHelp(request);
+
+      expect(signature).toMatchObject({
+        signatures: [
+          { label: 'helper [behavior= [code]]', parameters: [{ label: 'behavior= [code]' }] },
+        ],
+      });
+    });
+
+    test('位置番号の後へcode型を表示する', () => {
+      const { request } = fixture.prepare('helper ¦', '# $1 [code]: command\nhelper() { : }\n');
+
+      const signature = zSignatureHelp(request);
+
+      expect(signature).toMatchObject({
+        signatures: [{ label: 'helper $1 [code]', parameters: [{ label: '$1 [code]' }] }],
+      });
+    });
+  });
+
   describe('位置引数を選ぶ場合', () => {
     test('最初の位置引数を入力中は第1引数を選ぶ', () => {
       const source = 'greet ¦';

@@ -1,13 +1,20 @@
 import { calledFunction } from '../functionResolution/calledFunction';
 import { markdownContent } from '../protocol/markdown';
 import type { FunctionTargets } from '../refreshFunctions/target';
+import type { FunctionParameter } from '../zshHydrator';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
 import { ownerFunction } from './ast/functionContext';
 import { lookupLocation } from './ast/lookupLocation';
 import { parameterArgument } from './ast/parameter';
-import { argumentMarkdown } from './functionDoc';
+import { parameterLabel } from './parameterLabel';
+
+function argumentMarkdown(name: string, argument: FunctionParameter): string {
+  const header = `\`${name} ${parameterLabel(argument, 'call')}\``;
+
+  return argument.description ? `${header}\n\n${argument.description}` : header;
+}
 
 export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) {
   const command = callAt(cursor.syntax.path);

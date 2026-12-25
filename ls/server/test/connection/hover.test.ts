@@ -325,6 +325,17 @@ describe('zHover', () => {
       expect(signature2).toBeNull();
     });
 
+    test('残りの引数自身の説明とコード型を表示する', () => {
+      const { request } = fixture.prepare(
+        'helper val¦ue',
+        '# $@? [code]: 続きのコマンド\nhelper() { : }\n',
+      );
+
+      const hover = zHover(request);
+
+      expect(hover).toMatchObject({ contents: { value: '`helper $@ [code]`\n\n続きのコマンド' } });
+    });
+
     test('呼び出し引数の説明を返す', () => {
       const { request } = fixture.prepare('greet "hello ¦world"');
 
