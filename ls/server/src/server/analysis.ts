@@ -4,7 +4,7 @@ import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { refreshFunctionSnapshot } from '../refreshFunctions/main';
 import { scheduleDiagnosticsRefresh } from './diagnosticRefresh';
 import type { AnalysisScope } from './pendingAnalysis';
-import { analysisDelay, queueAnalysis } from './pendingAnalysis';
+import { planAnalysis } from './pendingAnalysis';
 import type { ServerContext } from './state';
 
 function localFilePaths(uris: readonly string[]): readonly string[] {
@@ -104,21 +104,18 @@ export function scheduleAnalysis(context: ServerContext, scope: AnalysisScope): 
   }
 
   const now = performance.now();
-  const pendingAnalysis = queueAnalysis(current.scheduled.pending, {
+  const { pending: pendingAnalysis, delayMs } = planAnalysis(current.scheduled.pending, {
     scope: currentScope(scope, current.watching.ready),
     now,
   });
   clearTimeout(current.scheduled.analysisTimer);
-  const timer = setTimeout(
-    () => {
-      try {
-        flushAnalysis(context);
-      } catch (error: unknown) {
-        connection.console.error(`Analysis refresh failed: ${String(error)}`);
-      }
-    },
-    analysisDelay(pendingAnalysis, now),
-  );
+  const timer = setTimeout(() => {
+    try {
+      flushAnalysis(context);
+    } catch (error: unknown) {
+      connection.console.error(`Analysis refresh failed: ${String(error)}`);
+    }
+  }, delayMs);
   sessionState.replace({
     ...current,
     scheduled: { ...current.scheduled, pending: pendingAnalysis, analysisTimer: timer },

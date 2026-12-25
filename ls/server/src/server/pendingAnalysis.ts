@@ -23,19 +23,18 @@ function mergeScopes(previous: AnalysisScope | undefined, requested: AnalysisSco
   };
 }
 
-export function queueAnalysis(
-  previous: PendingAnalysis | null,
-  request: AnalysisRequest,
-): PendingAnalysis {
-  return {
-    since: previous?.since ?? request.now,
-    scope: mergeScopes(previous?.scope, request.scope),
-  };
-}
-
 const quietPeriodMs = 50;
 const maxWaitMs = 200;
 
-export function analysisDelay(pending: PendingAnalysis, now: number): number {
-  return Math.max(0, Math.min(quietPeriodMs, pending.since + maxWaitMs - now));
+export function planAnalysis(
+  previous: PendingAnalysis | null,
+  request: AnalysisRequest,
+): { readonly pending: PendingAnalysis; readonly delayMs: number } {
+  const pending: PendingAnalysis = {
+    since: previous?.since ?? request.now,
+    scope: mergeScopes(previous?.scope, request.scope),
+  };
+  const delayMs = Math.max(0, Math.min(quietPeriodMs, pending.since + maxWaitMs - request.now));
+
+  return { pending, delayMs };
 }
