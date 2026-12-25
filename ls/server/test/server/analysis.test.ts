@@ -23,6 +23,13 @@ import {
   withRequestTimeout,
 } from './client';
 
+import { CompletionFixture } from './completionFixture';
+import { DiagnosticFixture } from './diagnosticFixture';
+
+function matchingRecords(records: readonly string[], text: string): readonly string[] {
+  return records.filter((record) => record.includes(text));
+}
+
 describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('編集の解析をまとめる場合', () => {
     test('連続編集を最新内容の一回の解析へまとめ、補完要求では待機せず反映する', async () => {
@@ -50,7 +57,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         expect(await client.items(caller, 6)).toMatchObject([{ label: 'greet_final' }]);
         const additions = parsed().slice(before.length);
 
-        expect(additions.filter((record) => record.includes('greet_final'))).toHaveLength(1);
+        expect(matchingRecords(additions, 'greet_final')).toHaveLength(1);
         expect(additions).toEqual([expect.stringContaining('Version 101')]);
       } finally {
         await client.close();
@@ -78,12 +85,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         }
 
         await expect
-          .poll(
-            () =>
-              parsed()
-                .slice(before.length)
-                .filter((record) => record.includes('quiet_latest')).length,
-          )
+          .poll(() => matchingRecords(parsed().slice(before.length), 'quiet_latest').length)
           .toBe(1);
 
         expect(parsed()).toContainEqual(expect.stringContaining('Version 101'));
@@ -105,7 +107,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await client.initialize({ projectRoot: root, supportsRefresh: true });
         await client.open(uri, initial);
         await client.open(caller, 'gre');
-        const completion = (await client.items(caller, 3)).find((item) => item.label === 'greet');
+        const completion = CompletionFixture.atLabel(await client.items(caller, 3), 'greet');
 
         if (!completion) {
           throw new Error('greet completion required');
@@ -162,7 +164,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 
-        expect(workspace.items.find((item) => item.uri === uri)).toMatchObject({
+        expect(DiagnosticFixture.reportAt(workspace.items, uri)).toMatchObject({
           version: 7,
           items: [{ code: 'empty-line' }, { code: 'undefined-command' }],
         });

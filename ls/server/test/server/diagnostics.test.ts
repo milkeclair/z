@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
   DidChangeWatchedFilesNotification,
-  DocumentDiagnosticRequest,
   FileChangeType,
   HoverRequest,
   SignatureHelpRequest,
@@ -16,6 +15,8 @@ import {
   LspTestTimeout,
   withRequestTimeout,
 } from './client';
+
+import { DiagnosticFixture } from './diagnosticFixture';
 
 describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('診断を取得する場合', () => {
@@ -34,12 +35,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       const client = createLspClient();
       const source =
         'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]" first\n';
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
+      const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
@@ -99,12 +95,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       );
       fs.writeFileSync(definition, '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n');
       const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
+      const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
@@ -140,15 +131,15 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 
-        expect(workspace.items.find((item) => item.uri === removedUri)).toMatchObject({
+        expect(DiagnosticFixture.reportAt(workspace.items, removedUri)).toMatchObject({
           version: null,
           items: [{ code: 'undefined-command' }],
         });
-        expect(workspace.items.find((item) => item.uri === caller)).toMatchObject({
+        expect(DiagnosticFixture.reportAt(workspace.items, caller)).toMatchObject({
           version: 3,
           items: [],
         });
-        const previous = workspace.items.find((item) => item.uri === removedUri);
+        const previous = DiagnosticFixture.reportAt(workspace.items, removedUri);
 
         if (!previous?.resultId) {
           throw new Error('workspace resultId required');
@@ -164,7 +155,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           }),
         );
 
-        expect(deleted.items.find((item) => item.uri === removedUri)).toMatchObject({
+        expect(DiagnosticFixture.reportAt(deleted.items, removedUri)).toMatchObject({
           version: null,
           items: [],
         });
@@ -181,12 +172,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       fs.writeFileSync(declaration, 'zmodload zsh/zpty\n');
       const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
+      const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
@@ -204,7 +190,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 
-        expect(workspace.items.find((item) => item.uri === caller)).toMatchObject({
+        expect(DiagnosticFixture.reportAt(workspace.items, caller)).toMatchObject({
           version: 1,
           items: [],
         });

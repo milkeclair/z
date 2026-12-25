@@ -23,6 +23,8 @@ import {
   withRequestTimeout,
 } from './client';
 
+import { CompletionFixture } from './completionFixture';
+
 type ConfigurationResponse = unknown[] | Promise<unknown[]>;
 
 /** 設定要求が来た時点の応答と、要求回数をテストから制御する。 */
@@ -232,7 +234,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
 
         expect(items).toContainEqual(expect.objectContaining({ label: 'z.live' }));
         expect(items).not.toContainEqual(expect.objectContaining({ label: 'z.disk' }));
-        const live = items.find((item) => item.label === 'z.live');
+        const live = CompletionFixture.atLabel(items, 'z.live');
 
         if (!live) {
           throw new Error('live completion required');

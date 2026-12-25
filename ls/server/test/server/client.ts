@@ -18,6 +18,8 @@ import {
 } from 'vscode-languageserver/node';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
+import { CompletionFixture } from './completionFixture';
+
 type LspClientOptions = {
   env?: NodeJS.ProcessEnv;
   rejectWatchRegistration?: boolean;
@@ -165,7 +167,7 @@ export function createLspClient({
         }),
       );
 
-      return Array.isArray(result) ? result : (result?.items ?? []);
+      return CompletionFixture.items(result);
     },
     async close() {
       try {

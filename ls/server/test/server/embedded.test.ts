@@ -6,7 +6,6 @@ import {
   CompletionRequest,
   CompletionResolveRequest,
   DefinitionRequest,
-  DocumentDiagnosticRequest,
   HoverRequest,
   SemanticTokensRequest,
   SignatureHelpRequest,
@@ -17,6 +16,9 @@ import {
   LspTestTimeout,
   withRequestTimeout,
 } from './client';
+
+import { CompletionFixture } from './completionFixture';
+import { DiagnosticFixture } from './diagnosticFixture';
 
 describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('コード引数の編集支援を要求する場合', () => {
@@ -31,12 +33,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         '# $code? [code | \'call_original\']: commands\nrun_code() { print "$code" }\n',
       );
       const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
+      const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
@@ -91,7 +88,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         const initialContent = "run_code code='gr'\n";
         await client.open(uri, initialContent);
         const items = await client.items(uri, initialContent.indexOf('gr') + 2);
-        const item = items.find((item) => item.label === 'greet');
+        const item = CompletionFixture.atLabel(items, 'greet');
 
         expect(item).toMatchObject({
           textEdit: {
@@ -172,9 +169,7 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
             position: innerPosition,
           }),
         );
-        const localItem = (Array.isArray(localItems) ? localItems : (localItems?.items ?? [])).find(
-          (item) => item.label === 'inner',
-        );
+        const localItem = CompletionFixture.atLabel(localItems, 'inner');
 
         if (!localItem) {
           throw new Error('inner completion required');
@@ -203,9 +198,9 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           }),
         );
 
-        expect(
-          (Array.isArray(outside) ? outside : (outside?.items ?? [])).map((item) => item.label),
-        ).not.toContain('inner');
+        expect(CompletionFixture.items(outside)).not.toContainEqual(
+          expect.objectContaining({ label: 'inner' }),
+        );
       } finally {
         await client.close();
       }
