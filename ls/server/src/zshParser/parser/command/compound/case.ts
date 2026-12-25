@@ -2,11 +2,11 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
-import type { CommandReaders, ReadWord } from '../../readers';
+import type { ReadWord } from '../../readers';
 import type { NodeResult, ParseState, ReadTransition } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
 import { endAt, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
-import type { CompoundContents } from './types';
+import type { CompoundContents, CompoundReaders } from './types';
 
 function readSubject(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
   const current = skipTrivia(state);
@@ -51,11 +51,15 @@ function readPatterns(state: ParseState, readWord: ReadWord): PatternsRead {
   });
 }
 
-function readCaseArm(state: ParseState, context: CommandReaders): NodeResult<CaseArmNode> {
-  const open = currentToken(state);
+function readCaseArm({
+  startState,
+  readList,
+  readWord,
+}: CompoundReaders & { readonly startState: ParseState }): NodeResult<CaseArmNode> {
+  const open = currentToken(startState);
   const patterns = readPatterns(
-    isOperator(open, 'leftParen') ? advanceState(state) : state,
-    context.readWord,
+    isOperator(open, 'leftParen') ? advanceState(startState) : startState,
+    readWord,
   );
   const diagnosed =
     patterns.patterns.length === 0
@@ -69,7 +73,7 @@ function readCaseArm(state: ParseState, context: CommandReaders): NodeResult<Cas
   const current = isOperator(currentToken(diagnosed), 'rightParen')
     ? advanceState(diagnosed)
     : diagnosed;
-  const body = context.parseNestedList(
+  const body = readList(
     current,
     (token) =>
       endAt('esac')(token) ||
@@ -96,11 +100,12 @@ function readCaseArm(state: ParseState, context: CommandReaders): NodeResult<Cas
   };
 }
 
-export function readCaseBody(
-  state: ParseState,
-  context: CommandReaders,
-): NodeResult<CompoundContents> {
-  const subject = readSubject(state, context.readWord);
+export function readCaseBody({
+  startState,
+  readList,
+  readWord,
+}: CompoundReaders & { readonly startState: ParseState }): NodeResult<CompoundContents> {
+  const subject = readSubject(startState, readWord);
   const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.nextState), 'in').nextState);
   const initial: { readonly current: ParseState; readonly arms: Stack<CaseArmNode> | null } = {
     current: afterIn,
@@ -111,7 +116,7 @@ export function readCaseBody(
       return done(progress);
     }
 
-    const arm = readCaseArm(progress.current, context);
+    const arm = readCaseArm({ startState: progress.current, readList, readWord });
     const arms = pushStack(arm.node, progress.arms);
 
     return arm.node.terminator

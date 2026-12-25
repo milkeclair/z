@@ -8,6 +8,8 @@ import type {
   UntilCommandNode,
   WhileCommandNode,
 } from '../../../ast';
+import type { ParseList } from '../../list/types';
+import type { ReadWord } from '../../readers';
 
 export type CompoundContents =
   | Pick<IfCommandNode, 'kind' | 'branches' | 'elseBody'>
@@ -15,3 +17,9 @@ export type CompoundContents =
   | Pick<ForCommandNode | SelectCommandNode | ForeachCommandNode, 'kind' | 'header' | 'body'>
   | Pick<RepeatCommandNode, 'kind' | 'count' | 'body'>
   | Pick<CaseCommandNode, 'kind' | 'subject' | 'arms'>;
+
+/** 複合コマンドの本体が利用する構文読取操作。 */
+export type CompoundReaders = {
+  readonly readList: ParseList;
+  readonly readWord: ReadWord;
+};

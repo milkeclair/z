@@ -6,7 +6,7 @@ import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
-import type { CommandReaders, ReadWord } from '../../readers';
+import type { ReadWord } from '../../readers';
 import type { NodeResult, ParseState, ReadTransition } from '../../state';
 import {
   addDiagnostic,
@@ -18,7 +18,7 @@ import {
 } from '../../state';
 
 import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
-import type { CompoundContents } from './types';
+import type { CompoundContents, CompoundReaders } from './types';
 
 type IterationHeaderResult = ReadTransition<{
   readonly header: IterationHeader;
@@ -144,12 +144,16 @@ function readValues(state: ParseState, readWord: ReadWord): ValuesRead {
   });
 }
 
-function readVariableHeader(
-  state: ParseState,
-  syntax: string,
-  readWord: ReadWord,
-): IterationHeaderResult {
-  const variables = readVariables(state, readWord);
+function readVariableHeader({
+  startState,
+  syntax,
+  readWord,
+}: {
+  readonly startState: ParseState;
+  readonly syntax: 'for' | 'select' | 'foreach';
+  readonly readWord: ReadWord;
+}): IterationHeaderResult {
+  const variables = readVariables(startState, readWord);
   const current =
     variables.variables.length === 0
       ? addDiagnostic({
@@ -180,18 +184,28 @@ function readVariableHeader(
   };
 }
 
-export function readIterationBody(
-  state: ParseState,
-  context: CommandReaders,
-  syntax: 'for' | 'select' | 'foreach' | 'repeat',
-  closeWord: string,
-): NodeResult<CompoundContents> {
-  const current = skipTrivia(state);
+export type IterationGrammar =
+  | { readonly syntax: 'for'; readonly kind: 'forCommand'; readonly close: 'done' }
+  | { readonly syntax: 'select'; readonly kind: 'selectCommand'; readonly close: 'done' }
+  | { readonly syntax: 'foreach'; readonly kind: 'foreachCommand'; readonly close: 'end' }
+  | { readonly syntax: 'repeat'; readonly kind: 'repeatCommand'; readonly close: 'done' };
+
+export function readIterationBody({
+  startState,
+  readList,
+  readWord,
+  grammar,
+}: CompoundReaders & {
+  readonly startState: ParseState;
+  readonly grammar: IterationGrammar;
+}): NodeResult<CompoundContents> {
+  const current = skipTrivia(startState);
+  const { syntax, kind, close } = grammar;
 
   if (syntax === 'repeat') {
-    const count = readRepeatHeader(current, context.readWord);
+    const count = readRepeatHeader(current, readWord);
     const ready = takeKeyword(skipCommandTerm(count.nextState), 'do').nextState;
-    const body = context.parseNestedList(ready, endAt(closeWord));
+    const body = readList(ready, endAt(close));
 
     return {
       node: { kind: 'repeatCommand', count: count.node, body: body.node },
@@ -201,12 +215,10 @@ export function readIterationBody(
 
   const iteration = isOperator(currentToken(current), 'arithmeticStart')
     ? readArithmeticHeader(current)
-    : readVariableHeader(current, syntax, context.readWord);
+    : readVariableHeader({ startState: current, syntax, readWord });
   const terms = skipCommandTerm(iteration.nextState);
   const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').nextState;
-  const body = context.parseNestedList(ready, endAt(closeWord));
-  const kind =
-    syntax === 'for' ? 'forCommand' : syntax === 'select' ? 'selectCommand' : 'foreachCommand';
+  const body = readList(ready, endAt(close));
 
   return {
     node: { kind, header: iteration.header, body: body.node },

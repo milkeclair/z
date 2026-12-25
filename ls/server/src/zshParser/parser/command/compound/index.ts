@@ -4,7 +4,7 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { textForRange } from '../../../source/textForRange';
-import type { CommandReaders, RedirectOwner } from '../../readers';
+import type { CommandReaders, ReadWord, RedirectOwner } from '../../readers';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
@@ -31,7 +31,7 @@ export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundC
     throw new Error('Expected compound command keyword');
   }
 
-  const count = syntax === 'repeat' ? readShortRepeatCount(state, context) : null;
+  const count = syntax === 'repeat' ? readShortRepeatCount(state, context.readWord) : null;
 
   if (count) {
     return parseShortRepeat(input, count);
@@ -65,16 +65,16 @@ export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundC
 
 /** repeatの回数の直後にdoがなければ、単一コマンド形式として読んだ回数を再利用する。 */
 function readShortRepeatCount(
-  state: ParseState,
-  context: CommandReaders,
+  startState: ParseState,
+  readWord: ReadWord,
 ): NodeResult<WordNode> | null {
-  const header = skipTrivia(advanceState(state));
+  const header = skipTrivia(advanceState(startState));
 
   if (!isWordStart(header)) {
     return null;
   }
 
-  const count = context.readWord(header);
+  const count = readWord(header);
 
   return isWord(currentToken(skipCommandTerm(count.nextState)), 'do') ? null : count;
 }
@@ -146,7 +146,12 @@ function parseCompoundWithin(
   rule: CompoundRule,
 ): NodeResult<CompoundCommandNode> {
   const open = currentToken(state);
-  const contents = rule.read(advanceState(state), context, open);
+  const contents = rule.read({
+    startState: advanceState(state),
+    opening: open,
+    readList: context.parseNestedList,
+    readWord: context.readWord,
+  });
   const close = takeKeyword(contents.nextState, rule.close);
   const post = readPostCommandRedirects({
     state: close.nextState,
