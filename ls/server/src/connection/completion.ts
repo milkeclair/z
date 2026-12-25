@@ -13,7 +13,7 @@ import type { SourceRange } from '../zshParser/source/location';
 import type { Cursor } from './ast/cursor';
 import { callAt, cursorAt, inside } from './ast/cursor';
 import { commandInsertion } from './ast/word';
-import type { LanguageFeatureRequest } from './type';
+import type { CompletionReference, LanguageFeatureRequest } from './type';
 
 export function zCompletion({
   params,
@@ -89,7 +89,7 @@ export function zCompletion({
           ...(target.location.source || cursor.targets?.get(name)?.includes(target)
             ? { local: true }
             : {}),
-        },
+        } satisfies CompletionReference,
         textEdit: { range: protocolRange(edit.range), newText: edit.newText },
       },
     ];

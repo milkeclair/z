@@ -14,7 +14,7 @@ function encodeSpan(
   content: string,
   span: Span,
   initial: Encoded,
-  data: number[],
+  encodedTokens: number[],
 ): Encoded {
   return loop<
     {
@@ -37,7 +37,7 @@ function encodeSpan(
         : done(end),
     );
     if (end > offset) {
-      data.push(
+      encodedTokens.push(
         start.line - encoded.lastLine,
         start.line === encoded.lastLine ? start.character - encoded.lastCharacter : start.character,
         end - offset,
@@ -48,7 +48,7 @@ function encodeSpan(
     const result =
       end > offset ? { lastLine: start.line, lastCharacter: start.character } : encoded;
 
-    return data.length >= MAX_HIGHLIGHT_SPANS * 5 || next <= offset || next >= span.end
+    return encodedTokens.length >= MAX_HIGHLIGHT_SPANS * 5 || next <= offset || next >= span.end
       ? done(result)
       : again({ offset: next, encoded: result });
   });
@@ -56,19 +56,19 @@ function encodeSpan(
 
 export function encodeSpans(document: TextDocument, spans: readonly Span[]): readonly number[] {
   const content = document.getText();
-  return produce<readonly number[]>([], (data) => {
+  return produce<readonly number[]>([], (encodedTokens) => {
     const initial = { index: 0, encoded: { lastLine: 0, lastCharacter: 0 } };
 
     loop<typeof initial, void>(initial, (state) => {
       const span = spans[state.index];
 
-      if (!span || data.length >= MAX_HIGHLIGHT_SPANS * 5) {
+      if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * 5) {
         return done(undefined);
       }
 
       return again({
         index: state.index + 1,
-        encoded: encodeSpan(document, content, span, state.encoded, data),
+        encoded: encodeSpan(document, content, span, state.encoded, encodedTokens),
       });
     });
   });

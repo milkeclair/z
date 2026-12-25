@@ -479,6 +479,20 @@ describe('zCompletion', () => {
         data: { uri: 1 },
       });
     });
+
+    test('不正な参照先は文書の埋め込み解析を検索せず入力を返す', () => {
+      const request = createLanguageFeatureRequest('gr¦');
+      const item = {
+        label: 'greet',
+        data: { uri: request.definitionUri, name: 'greet', offset: -1, local: true },
+      };
+      const programsFor = vi.fn(() => []);
+
+      const resolved = zCompletionResolve(item, request.snapshot, programsFor);
+
+      expect(resolved).toBe(item);
+      expect(programsFor).not.toHaveBeenCalled();
+    });
   });
 
   describe('キャッシュ済みの解析結果を利用する場合', () => {

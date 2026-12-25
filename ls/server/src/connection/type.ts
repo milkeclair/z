@@ -15,3 +15,10 @@ export type HoverContent = {
     value: string;
   };
 };
+
+export type CompletionReference = {
+  readonly uri: string;
+  readonly name: string;
+  readonly offset: number;
+  readonly local?: true;
+};

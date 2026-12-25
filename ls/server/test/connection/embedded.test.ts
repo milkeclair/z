@@ -64,7 +64,8 @@ function createLanguageFeatureRequest(
   );
   const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
   const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
-  const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
+  const programsFor = (uri: string) => diagnostics.files.get(uri)?.codePrograms ?? [];
+  const programs = programsFor(document.uri);
 
   const documents = { get: (uri: string) => (uri === document.uri ? document : undefined) };
   const params = { textDocument: { uri: document.uri }, position: document.positionAt(offset) };
@@ -73,6 +74,7 @@ function createLanguageFeatureRequest(
     document,
     snapshot,
     programs,
+    programsFor,
     definitionUri,
     params,
     documents,
@@ -99,7 +101,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -122,7 +124,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -145,7 +147,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -168,7 +170,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -191,7 +193,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -214,7 +216,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -237,7 +239,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -260,7 +262,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -283,7 +285,7 @@ describe('zCompletion', () => {
 
       expect(request.document.getText().slice(start, end)).toBe('gr');
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toMatchObject({
         value: expect.stringContaining('Greeting'),
       });
@@ -456,7 +458,7 @@ describe('zCompletion', () => {
       }
 
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, request.snapshot, request.programsFor).documentation,
       ).toBeDefined();
     });
 

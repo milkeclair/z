@@ -77,8 +77,8 @@ export function createLspClient({
     readonly registrations: readonly string[];
     readonly refreshRequests: readonly string[];
   }>({ stderr: '', registrations: [], refreshRequests: [] });
-  child.stderr.on('data', (data: Buffer) => {
-    trace.update((previous) => ({ ...previous, stderr: previous.stderr + data.toString() }));
+  child.stderr.on('data', (chunk: Buffer) => {
+    trace.update((previous) => ({ ...previous, stderr: previous.stderr + chunk.toString() }));
   });
   const exited = new Promise<number | null>((resolve) => {
     child.once('exit', (code) => resolve(code));

@@ -42,13 +42,11 @@ function registerCompletion({ connection, documents, currentState }: LanguageFea
 
   connection.onCompletionResolve((result) => {
     const { snapshot, diagnosticSnapshot } = currentState();
-    const data: unknown = result.data;
-    const uri =
-      typeof data === 'object' && data !== null && 'uri' in data && typeof data.uri === 'string'
-        ? data.uri
-        : '';
-
-    return zCompletionResolve(result, snapshot, diagnosticSnapshot.files.get(uri)?.codePrograms);
+    return zCompletionResolve(
+      result,
+      snapshot,
+      (uri) => diagnosticSnapshot.files.get(uri)?.codePrograms ?? [],
+    );
   });
 }
 
