@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import type { ParserContext, ReadWord } from '../../context';
@@ -31,7 +31,10 @@ function readPatterns(
   readonly patterns: readonly WordNode[];
   readonly state: ParseState;
 } {
-  const initial = { current: state, patterns: collectArray<WordNode>() };
+  const initial: { readonly current: ParseState; readonly patterns: Stack<WordNode> | null } = {
+    current: state,
+    patterns: null,
+  };
 
   return loop<
     typeof initial,
@@ -43,14 +46,17 @@ function readPatterns(
     const token = currentToken(progress.current);
 
     if (token.kind === 'eof' || isOperator(token, 'rightParen')) {
-      return done({ patterns: progress.patterns, state: progress.current });
+      return done({
+        patterns: Array.from(stackValues(progress.patterns)).toReversed(),
+        state: progress.current,
+      });
     }
 
     const word = isWordStart(progress.current) ? readWord(progress.current) : null;
 
     return again({
       current: skipTrivia(word?.state ?? advanceState(progress.current)),
-      patterns: word ? appendItems(progress.patterns, word.node) : progress.patterns,
+      patterns: word ? pushStack(word.node, progress.patterns) : progress.patterns,
     });
   });
 }
@@ -106,14 +112,17 @@ export function readCaseBody(
 ): NodeResult<CompoundContents> {
   const subject = readSubject(state, context.readWord);
   const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.state), 'in').state);
-  const initial = { current: afterIn, arms: collectArray<CaseArmNode>() };
+  const initial: { readonly current: ParseState; readonly arms: Stack<CaseArmNode> | null } = {
+    current: afterIn,
+    arms: null,
+  };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
     if (endAt('esac')(currentToken(progress.current))) {
       return done(progress);
     }
 
     const arm = readCaseArm(progress.current, context);
-    const arms = appendItems(progress.arms, arm.node);
+    const arms = pushStack(arm.node, progress.arms);
 
     return arm.node.terminator
       ? again({ current: skipCommandTerm(advanceState(arm.state)), arms })
@@ -121,7 +130,11 @@ export function readCaseBody(
   });
 
   return {
-    node: { kind: 'caseCommand', subject: subject.node, arms: parsed.arms },
+    node: {
+      kind: 'caseCommand',
+      subject: subject.node,
+      arms: Array.from(stackValues(parsed.arms)).toReversed(),
+    },
     state: parsed.current,
   };
 }

@@ -14,6 +14,43 @@ describe('Parser.parse', () => {
       });
     });
 
+    test('複数の反復変数と列挙値を原文順に保持する', () => {
+      const result = parse('for first second in alpha beta gamma; do :; done');
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+
+      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
+        throw new Error('variable for required');
+      }
+
+      expect(command.header.variables.map((word) => word.raw)).toEqual(['first', 'second']);
+      expect(command.header.words?.map((word) => word.raw)).toEqual(['alpha', 'beta', 'gamma']);
+    });
+
+    test('複数のelif条件を出現順に保持する', () => {
+      const result = parse(
+        'if print first; then :; elif print second; then :; elif print third; then :; fi',
+      );
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+
+      if (command.kind !== 'ifCommand') {
+        throw new Error('if command required');
+      }
+
+      const conditions = command.branches.map(
+        (branch) => findAll(branch.condition, 'simpleCommand')[0],
+      );
+
+      expect(conditions.map((condition) => condition.syntax.arguments[0].raw)).toEqual([
+        'first',
+        'second',
+        'third',
+      ]);
+    });
+
     test('二段の算術括弧をforヘッダの終端と区別する', () => {
       const expression = '((1)+2)';
 

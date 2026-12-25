@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ParserContext } from '../../context';
@@ -13,19 +13,26 @@ export function readIfBody(
   context: ParserContext,
   open: Token,
 ): NodeResult<CompoundContents> {
-  const initial = { current: state, keyword: open, branches: collectArray<IfBranchNode>() };
+  const initial: {
+    readonly current: ParseState;
+    readonly keyword: Token;
+    readonly branches: Stack<IfBranchNode> | null;
+  } = { current: state, keyword: open, branches: null };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
     const condition = context.parseNestedList(progress.current, endAt('then', 'fi'));
     const then = takeKeyword(condition.state, 'then');
     const body = context.parseNestedList(then.state, endAt('elif', 'else', 'fi'));
-    const branches = appendItems<IfBranchNode>(progress.branches, {
-      kind: 'ifBranch',
-      range: { start: progress.keyword.range.start, end: body.node.range.end },
-      keyword: progress.keyword.range,
-      condition: condition.node,
-      thenKeyword: then.token?.range ?? null,
-      body: body.node,
-    });
+    const branches = pushStack<IfBranchNode>(
+      {
+        kind: 'ifBranch',
+        range: { start: progress.keyword.range.start, end: body.node.range.end },
+        keyword: progress.keyword.range,
+        condition: condition.node,
+        thenKeyword: then.token?.range ?? null,
+        body: body.node,
+      },
+      progress.branches,
+    );
     const keyword = currentToken(body.state);
 
     return isWord(keyword, 'elif')
@@ -39,7 +46,7 @@ export function readIfBody(
   return {
     node: {
       kind: 'ifCommand',
-      branches: parsed.branches,
+      branches: Array.from(stackValues(parsed.branches)).toReversed(),
       elseBody: alternative?.node ?? null,
     },
     state: alternative?.state ?? parsed.current,

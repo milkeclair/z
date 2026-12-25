@@ -1,5 +1,5 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
@@ -88,7 +88,10 @@ function readVariables(
   readonly state: ParseState;
   readonly variables: readonly WordNode[];
 } {
-  const initial = { current: state, names: collectArray<WordNode>() };
+  const initial: { readonly current: ParseState; readonly names: Stack<WordNode> | null } = {
+    current: state,
+    names: null,
+  };
 
   return loop<
     typeof initial,
@@ -101,16 +104,19 @@ function readVariables(
 
     if (
       token.kind !== 'word' ||
-      (!(progress.names.length === 0) && (isWord(token, 'in') || isWord(token, 'do')))
+      (progress.names !== null && (isWord(token, 'in') || isWord(token, 'do')))
     ) {
-      return done({ state: progress.current, variables: progress.names });
+      return done({
+        state: progress.current,
+        variables: Array.from(stackValues(progress.names)).toReversed(),
+      });
     }
 
     const word = readWord(progress.current);
 
     return again({
       current: skipInlineTrivia(word.state),
-      names: appendItems(progress.names, word.node),
+      names: pushStack(word.node, progress.names),
     });
   });
 }
@@ -122,7 +128,10 @@ function readValues(
   readonly state: ParseState;
   readonly words: readonly WordNode[];
 } {
-  const initial = { current: state, words: collectArray<WordNode>() };
+  const initial: { readonly current: ParseState; readonly words: Stack<WordNode> | null } = {
+    current: state,
+    words: null,
+  };
 
   return loop<
     typeof initial,
@@ -139,14 +148,17 @@ function readValues(
       isOperator(token, 'semicolon') ||
       isOperator(token, 'rightParen')
     ) {
-      return done({ state: progress.current, words: progress.words });
+      return done({
+        state: progress.current,
+        words: Array.from(stackValues(progress.words)).toReversed(),
+      });
     }
 
     const word = isWordStart(progress.current) ? readWord(progress.current) : null;
 
     return again({
       current: word ? skipInlineTrivia(word.state) : advanceState(progress.current),
-      words: word ? appendItems(progress.words, word.node) : progress.words,
+      words: word ? pushStack(word.node, progress.words) : progress.words,
     });
   });
 }
