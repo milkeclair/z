@@ -447,9 +447,13 @@ describe('validateTextDocument', () => {
   describe('多数の呼び出しを解析する場合', () => {
     test('1000件の診断と参照先を出現順に保持する', () => {
       const count = 1000;
+      const name = 'helper';
+      const definition = `# $1: value\n${name}() { : }\n`;
+      const firstCallLine = definition.split('\n').length - 1;
+
       const file = hydrateFixture({
         file: 'sample.zsh',
-        content: `# $1: value\nhelper() { : }\n${'helper\n'.repeat(count)}`,
+        content: `${definition}${`${name}\n`.repeat(count)}`,
       });
       const commands = collectFileFacts(file.analysis).calls;
       const result = analyzeCalls({
@@ -467,13 +471,20 @@ describe('validateTextDocument', () => {
 
       expect(result.targets.size).toBe(count);
       expect([...result.targets.keys()]).toEqual(commands.slice(1));
-      expect(
-        [...result.targets.values()].every((target) => target === file.indexes.definitions[0]),
-      ).toBe(true);
+
+      for (const target of result.targets.values()) {
+        expect(target).toBe(file.indexes.definitions[0]);
+      }
+
       expect(result.diagnostics).toHaveLength(count);
-      expect(result.diagnostics.map((diagnostic) => diagnostic.range.start.line)).toEqual(
-        commands.slice(1).map((command) => command.range.start.line),
-      );
+
+      for (const [ordinal, diagnostic] of result.diagnostics.entries()) {
+        const line = firstCallLine + ordinal;
+        expect(diagnostic).toMatchObject({
+          code: 'missing-positional-argument',
+          range: { start: { line, character: 0 }, end: { line, character: name.length } },
+        });
+      }
     });
   });
 });
