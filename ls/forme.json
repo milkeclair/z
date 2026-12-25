@@ -83,6 +83,60 @@
         },
         "server/src/zshParser/astTraversal": {
           "why": "ASTの所有辺と関連参照の探索・位置検索・共有参照を維持する変換を提供し、構文ノードの定義・構文解析・個々のLSP機能から共通に利用するため。"
+        },
+        "server/src/util": {
+          "why": "Zshの構文やLSPの型に依存しない反復・検索・連結列・文字処理・入出力境界の参照操作を共用する。個別の解析規則と状態管理は呼び出す側が所有するため。"
+        },
+        "server/src/zshParser/lexer/scan": {
+          "why": "走査を終了する条件と一回の状態遷移を分離し、文字位置の移動・単語・字句領域の読取りで同じ停止契約を利用するため。"
+        },
+        "server/src/zshParser/lexer/cursor": {
+          "why": "原文のUTF-16位置・改行規則・現在文字・文字列の読取りを統一し、個々のトークン構築に位置計算を含めないため。"
+        },
+        "server/src/zshParser/lexer/diagnostic": {
+          "why": "未終端の引用とヒアドキュメントの字句診断を原文範囲付きで表し、トークンや読み取り中の状態とは別に保持するため。"
+        },
+        "server/src/zshParser/lexer/tokenize/reader/quote": {
+          "why": "引用された字句の開始種別・対応する終了位置・未終了の状態を読み、単語全体を構成する処理と引用境界の探索を分離するため。"
+        },
+        "server/src/embeddedSource": {
+          "why": "静的リテラルの復号、元のUTF-16位置との対応、入れ子の座標の合成、引用を維持する編集をまとめ、埋め込み解析とLSPの応答処理から独立させるため。"
+        },
+        "server/src/zshHydrator/comment": {
+          "why": "文書コメントと制御コメントで共通するコメント記号・先頭空白・原文の文字位置の扱いを統一するため。"
+        },
+        "server/src/zshHydrator/directive": {
+          "why": "登録された制御コメントの名前空間を識別し、名前・コマンド・引数・原文範囲を生成する処理を通常の関数文書の解析から分離するため。"
+        },
+        "server/src/zshParser/parser/diagnostic": {
+          "why": "構文解析中に発生する診断の種類・範囲と診断ログを保持し、解析状態とは独立して確定時に発生順に戻すため。"
+        },
+        "server/src/zshParser/parser/comment": {
+          "why": "トークン上のコメントを原文オフセットで共有する索引に構築し、関数文書への関連付けとファイル全体のコメント一覧が同じノードを参照するため。"
+        },
+        "server/src/zshParser/parser/state": {
+          "why": "入力トークン・現在位置・入れ子の上限・観測したコメントと診断を同じ解析状態で扱い、個別の構文Readerに状態の構築や共通遷移を重複させないため。"
+        },
+        "server/src/zshParser/parser/word/part": {
+          "why": "単語の引用・展開・置換等の部分ノードを構築し、単語全体の構文境界やコマンド種別から個々の部分構文の解釈を独立させるため。"
+        },
+        "server/src/zshParser/parser/redirect": {
+          "why": "リダイレクトの演算子・対象語・ヒアドキュメントとの対応を一つの構文規則にし、単純コマンド・複合コマンド・関数本体の後置リダイレクトに共用するため。"
+        },
+        "server/src/zshParser/parser/option": {
+          "why": "コマンド修飾子・関数宣言・変数宣言から共通するオプションの名前・値・原文範囲をOptionNodeとして構築するため。"
+        },
+        "server/src/zshParser/parser/pipeline": {
+          "why": "パイプで接続するコマンド列、時間計測・修飾子および演算子を、上位の論理演算や実行区切りと独立した構文単位として解析するため。"
+        },
+        "server/src/zshParser/parser/sublist": {
+          "why": "論理演算子でつながるパイプラインの順序と演算子を保持し、実行区切りの処理は上位リストへ委ねるため。"
+        },
+        "server/src/zshParser/parser/listItem": {
+          "why": "一つの論理コマンド列と、それに後続する改行・セミコロン・バックグラウンド実行等の終端を関連付けるため。"
+        },
+        "server/src/zshParser/parser/list": {
+          "why": "実行区切りで並ぶリスト項目を、現在の入れ子構文が定める終端まで解析し、未完の構文と解析済みの項目を保持するため。"
         }
       }
     }

@@ -1,5 +1,4 @@
 import { again, done, loop } from '../../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import { hasThreeClauses } from '../../../../zshGrammar/arithmeticFor';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
@@ -78,43 +77,32 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
 type VariablesRead = ReadTransition<{ readonly variables: readonly WordNode[] }>;
 
 function readVariables(state: ParseState, readWord: ReadWord): VariablesRead {
-  const initial: { readonly current: ParseState; readonly names: Stack<WordNode> | null } = {
-    current: state,
-    names: null,
-  };
+  const variables: WordNode[] = [];
 
-  return loop<typeof initial, VariablesRead>(initial, (progress) => {
-    const token = currentToken(progress.current);
+  return loop<ParseState, VariablesRead>(state, (cursor) => {
+    const token = currentToken(cursor);
 
     if (
       token.kind !== 'word' ||
-      (progress.names !== null && (isWord(token, 'in') || isWord(token, 'do')))
+      (variables.length > 0 && (isWord(token, 'in') || isWord(token, 'do')))
     ) {
-      return done({
-        nextState: progress.current,
-        variables: Array.from(stackValues(progress.names)).toReversed(),
-      });
+      return done({ nextState: cursor, variables });
     }
 
-    const word = readWord(progress.current);
+    const word = readWord(cursor);
+    variables.push(word.node);
 
-    return again({
-      current: skipTrivia(word.nextState, 'inline'),
-      names: pushStack(word.node, progress.names),
-    });
+    return again(skipTrivia(word.nextState, 'inline'));
   });
 }
 
 type ValuesRead = ReadTransition<{ readonly words: readonly WordNode[] }>;
 
 function readValues(state: ParseState, readWord: ReadWord): ValuesRead {
-  const initial: { readonly current: ParseState; readonly words: Stack<WordNode> | null } = {
-    current: state,
-    words: null,
-  };
+  const words: WordNode[] = [];
 
-  return loop<typeof initial, ValuesRead>(initial, (progress) => {
-    const token = currentToken(progress.current);
+  return loop<ParseState, ValuesRead>(state, (cursor) => {
+    const token = currentToken(cursor);
 
     if (
       token.kind === 'eof' ||
@@ -122,18 +110,17 @@ function readValues(state: ParseState, readWord: ReadWord): ValuesRead {
       isOperator(token, 'semicolon') ||
       isOperator(token, 'rightParen')
     ) {
-      return done({
-        nextState: progress.current,
-        words: Array.from(stackValues(progress.words)).toReversed(),
-      });
+      return done({ nextState: cursor, words });
     }
 
-    const word = isWordStart(progress.current) ? readWord(progress.current) : null;
+    if (!isWordStart(cursor)) {
+      return again(advanceState(cursor));
+    }
 
-    return again({
-      current: word ? skipTrivia(word.nextState, 'inline') : advanceState(progress.current),
-      words: word ? pushStack(word.node, progress.words) : progress.words,
-    });
+    const word = readWord(cursor);
+    words.push(word.node);
+
+    return again(skipTrivia(word.nextState, 'inline'));
   });
 }
 

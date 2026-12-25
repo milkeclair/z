@@ -1,5 +1,4 @@
 import { again, done, loop } from '../../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { DelimiterRanges, FunctionHeader } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
@@ -26,16 +25,23 @@ export function readFunctionHeader(state: ParseState): HeaderResult {
 }
 
 function readFunctionKeywordHeader(state: ParseState): HeaderResult {
-  const afterKeyword = skipTrivia(advanceState(state));
-  const options = readHeaderTokens(afterKeyword, isFunctionOption);
-  const names = readHeaderTokens(options.nextState, isHeaderName);
+  const options = readHeaderNodes({
+    startState: advanceState(state),
+    accepts: isFunctionOption,
+    convert: (token) => createOptionNodeFromToken(token, null),
+  });
+  const names = readHeaderNodes({
+    startState: options.nextState,
+    accepts: isHeaderName,
+    convert: createWordNode,
+  });
   const parens = readOptionalParens(names.nextState);
 
   return {
     header: {
       form: 'functionKeyword',
-      options: options.tokens.map((token) => createOptionNodeFromToken(token, null)),
-      names: names.tokens.map(createWordNode),
+      options: options.nodes,
+      names: names.nodes,
       parentheses: parens.parentheses,
     },
     nextState: parens.nextState,
@@ -50,26 +56,30 @@ function isHeaderName(token: Token): boolean {
   return token.kind === 'word' && !isFunctionKeyword(token);
 }
 
-type HeaderTokensResult = ReadTransition<{ readonly tokens: readonly Token[] }>;
+type HeaderNodesResult<Node> = ReadTransition<{ readonly nodes: readonly Node[] }>;
 
-function readHeaderTokens(
-  state: ParseState,
-  accepts: (token: Token) => boolean,
-): HeaderTokensResult {
-  const initial = { current: skipTrivia(state), tokens: null as Stack<Token> | null };
+/** ヘッダーの要素を出現順に直接構築し、途中のトークン配列を作らない。 */
+function readHeaderNodes<Node>({
+  startState,
+  accepts,
+  convert,
+}: {
+  readonly startState: ParseState;
+  readonly accepts: (token: Token) => boolean;
+  readonly convert: (token: Token) => Node;
+}): HeaderNodesResult<Node> {
+  const nodes: Node[] = [];
 
-  return loop<typeof initial, HeaderTokensResult>(initial, (progress) => {
-    const token = currentToken(progress.current);
+  return loop<ParseState, HeaderNodesResult<Node>>(skipTrivia(startState), (cursor) => {
+    const token = currentToken(cursor);
 
-    return accepts(token)
-      ? again({
-          current: skipTrivia(advanceState(progress.current)),
-          tokens: pushStack(token, progress.tokens),
-        })
-      : done({
-          tokens: Array.from(stackValues(progress.tokens)).toReversed(),
-          nextState: progress.current,
-        });
+    if (!accepts(token)) {
+      return done({ nodes, nextState: cursor });
+    }
+
+    nodes.push(convert(token));
+
+    return again(skipTrivia(advanceState(cursor)));
   });
 }
 
@@ -112,13 +122,17 @@ function readCloseParen(state: ParseState, openParen: Token): ParenthesesResult 
 }
 
 function readShCompatibleHeader(state: ParseState): HeaderResult {
-  const names = readHeaderTokens(state, isHeaderName);
+  const names = readHeaderNodes({
+    startState: state,
+    accepts: isHeaderName,
+    convert: createWordNode,
+  });
   const parens = readOptionalParens(names.nextState);
 
   return {
     header: {
       form: 'shCompatible',
-      names: names.tokens.map(createWordNode),
+      names: names.nodes,
       parentheses: parens.parentheses,
     },
     nextState: parens.nextState,

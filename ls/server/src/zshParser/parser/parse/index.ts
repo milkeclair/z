@@ -1,9 +1,8 @@
-import type { FileNode } from '../../ast';
+import type { EofNode, FileNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parseCommand } from '../command';
 import { collectDiagnostics, type ParserDiagnostic } from '../diagnostic';
-import { createEofNode } from '../eof';
 import { parseList } from '../list';
 import type { CommandReaders, ReadCommand } from '../readers';
 import type { ParseOptions } from '../state';
@@ -33,7 +32,7 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
     readWord: (wordState) => readWordNode(wordState, parseWithContext),
   };
   const bodyResult = context.parseNestedList(state, isFileEnd);
-  const eof = createEofNode(bodyResult.nextState.source.eof);
+  const eof: EofNode = { kind: 'eof', range: bodyResult.nextState.source.eof.range };
   const allTokens = bodyResult.nextState.source.tokens;
   const fileRange = rangeFromTokens(allTokens, eof.range);
 
