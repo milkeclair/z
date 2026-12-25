@@ -7,7 +7,7 @@ describe('Parser.parse', () => {
     test('二段の算術括弧をforヘッダの終端と区別する', () => {
       const expression = '((1)+2)';
 
-      const source = 'for ((i=' + expression + '; i<4; i++)); do :; done';
+      const source = `for ((i=${expression}; i<4; i++)); do :; done`;
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
@@ -17,13 +17,13 @@ describe('Parser.parse', () => {
         throw new Error('for required');
       }
 
-      expect(command.arithmetic?.raw).toBe('((i=' + expression + '; i<4; i++))');
+      expect(command.arithmetic?.raw).toBe(`((i=${expression}; i<4; i++))`);
     });
 
     test('三段の算術括弧をforヘッダの終端と区別する', () => {
       const expression = '(((1)+2))';
 
-      const source = 'for ((i=' + expression + '; i<4; i++)); do :; done';
+      const source = `for ((i=${expression}; i<4; i++)); do :; done`;
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
@@ -33,7 +33,7 @@ describe('Parser.parse', () => {
         throw new Error('for required');
       }
 
-      expect(command.arithmetic?.raw).toBe('((i=' + expression + '; i<4; i++))');
+      expect(command.arithmetic?.raw).toBe(`((i=${expression}; i<4; i++))`);
     });
 
     test('repeatの回数不足を診断する', () => {
@@ -431,7 +431,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: syntax + 'Command',
+        kind: `${syntax}Command`,
         raw: `${source} >output`,
         close: { start: { offset: source.length - end.length } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
@@ -453,7 +453,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: syntax + 'Command',
+        kind: `${syntax}Command`,
         raw: `${source} >output`,
         close: { start: { offset: source.length - end.length } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
@@ -475,7 +475,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: syntax + 'Command',
+        kind: `${syntax}Command`,
         raw: `${source} >output`,
         close: { start: { offset: source.length - end.length } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
@@ -497,7 +497,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: syntax + 'Command',
+        kind: `${syntax}Command`,
         raw: `${source} >output`,
         close: { start: { offset: source.length - end.length } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
@@ -517,7 +517,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: source.split(' ')[0] + 'Command',
+        kind: `${source.split(' ')[0]}Command`,
         raw: source,
       });
     });
@@ -530,7 +530,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: source.split(' ')[0] + 'Command',
+        kind: `${source.split(' ')[0]}Command`,
         raw: source,
       });
     });
@@ -543,7 +543,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: source.split(' ')[0] + 'Command',
+        kind: `${source.split(' ')[0]}Command`,
         raw: source,
       });
     });
@@ -556,7 +556,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
-        kind: source.split(' ')[0] + 'Command',
+        kind: `${source.split(' ')[0]}Command`,
         raw: source,
       });
     });

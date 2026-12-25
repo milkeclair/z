@@ -99,7 +99,7 @@ function argumentDiagnostics(
             'Missing required argument(s): ' +
             missing
               .map((parameter) =>
-                parameter.kind === 'positionalParameterDoc' ? '$' + parameter.position : '',
+                parameter.kind === 'positionalParameterDoc' ? `$${parameter.position}` : '',
               )
               .join(', '),
         },
@@ -113,7 +113,7 @@ function argumentDiagnostics(
             code: 'missing-named-argument',
             range,
             source: 'z-ls',
-            message: 'Missing required named argument: ' + parameter.name,
+            message: `Missing required named argument: ${parameter.name}`,
           },
         ]
       : [],
@@ -265,7 +265,7 @@ export function analyzeCalls(
             code: 'undefined-command',
             range: protocolRange(mapRange(word.range)),
             source: 'z-ls',
-            message: name + ' is not defined in the project or shell environment.',
+            message: `${name} is not defined in the project or shell environment.`,
           }),
         }
       : previous;

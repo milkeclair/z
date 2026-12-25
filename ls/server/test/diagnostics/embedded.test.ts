@@ -214,7 +214,7 @@ describe('analyzeEmbeddedCode', () => {
     });
 
     test('ANSI escapeのコマンド位置を元のescape範囲へ戻す', () => {
-      const source = String.raw`run_code code=$'print ok\n\x6dissing-command'` + '\n';
+      const source = `${String.raw`run_code code=$'print ok\n\x6dissing-command'`}\n`;
       const item = calls(validateTextDocument(createDiagnosticProject(source)))[0];
 
       expect(item?.code).toBe('undefined-command');
@@ -282,8 +282,7 @@ describe('analyzeEmbeddedCode', () => {
     });
 
     test('内側のignoreを仮想行へ適用し、外側へ漏らさない', () => {
-      const source =
-        String.raw`run_code code=$'missing-one # zls: ignore\nmissing-two'` + '\nmissing-three\n';
+      const source = `${String.raw`run_code code=$'missing-one # zls: ignore\nmissing-two'`}\nmissing-three\n`;
       const items = calls(validateTextDocument(createDiagnosticProject(source)));
 
       expect(items.map((item) => item.message.split(' ')[0])).toEqual([
@@ -377,7 +376,7 @@ describe('analyzeEmbeddedCode', () => {
 
     test('外部文書のreceiverと内側の関数スコープを解決する', () => {
       const project = createDiagnosticProject('');
-      const text = definitions + "run_code code='missing-command'\n";
+      const text = `${definitions}run_code code='missing-command'\n`;
       const document = TextDocument.create(
         pathToFileURL(path.join(path.dirname(project.root), 'outside-code.zsh')).href,
         'shellscript',
@@ -519,7 +518,7 @@ describe('analyzeEmbeddedCode', () => {
         project.textDocument.uri,
         'shellscript',
         2,
-        "run_code code='print changed > " + marker + "'\n",
+        `run_code code='print changed > ${marker}'\n`,
       );
       const snapshot = refreshFunctionSnapshot({
         projectRoot: project.root,

@@ -399,7 +399,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
     test('alias/autoloadコンテキストの変化を再診断へ反映する', () => {
       const project = createDiagnosticProject();
-      const alias = refreshDefinition(project, "alias greet='print value'\n" + original);
+      const alias = refreshDefinition(project, `alias greet='print value'\n${original}`);
 
       expect(alias.diagnostics.context).not.toBe(project.diagnostics.context);
       expect(alias.diagnostics.files.get(project.document.uri)).not.toBe(

@@ -166,7 +166,7 @@ describe('validateTextDocument', () => {
     });
 
     test('行継続でつながる引数を同じ呼び出しで数える', () => {
-      const source = 'greet one ' + String.fromCharCode(92) + '\n two\n';
+      const source = `greet one ${String.fromCharCode(92)}\n two\n`;
 
       const project = createDiagnosticProject(source);
 
@@ -300,7 +300,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -312,7 +312,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -324,7 +324,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -336,7 +336,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -348,7 +348,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -360,7 +360,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -372,7 +372,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -384,7 +384,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -396,7 +396,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -410,7 +410,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -424,7 +424,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 
@@ -438,7 +438,7 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = createDiagnosticProject(`greet ${argument}\n`, doc);
 
       const diagnostics = validateTextDocument(project);
 

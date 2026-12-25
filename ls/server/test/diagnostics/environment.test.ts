@@ -18,11 +18,11 @@ function createDiagnosticProject() {
   });
   fs.writeFileSync(
     path.join(root, 'functions', 'fixture-autoload'),
-    'print loaded > ' + JSON.stringify(path.join(root, 'autoload-executed')) + '\n',
+    `print loaded > ${JSON.stringify(path.join(root, 'autoload-executed'))}\n`,
   );
   const rc = [
-    'path=(' + JSON.stringify(path.join(root, 'bin')) + ' $path)',
-    'fpath=(' + JSON.stringify(path.join(root, 'functions')) + ' $fpath)',
+    `path=(${JSON.stringify(path.join(root, 'bin'))} $path)`,
+    `fpath=(${JSON.stringify(path.join(root, 'functions'))} $fpath)`,
     "alias fixture-alias='print alias'",
     'fixture-function() { : }',
     'autoload -Uz fixture-autoload',
@@ -79,7 +79,7 @@ describe('readShellEnvironment', () => {
       const pidFile = path.join(project.root, 'pids');
       fs.writeFileSync(
         path.join(project.root, '.zshrc'),
-        'sleep 10 &\nprint -r -- "$$ $!" > ' + JSON.stringify(pidFile) + '\nwait\n',
+        `sleep 10 &\nprint -r -- "$$ $!" > ${JSON.stringify(pidFile)}\nwait\n`,
       );
 
       expect(await readShellEnvironment({ env: project.env, timeout: 3000 })).toEqual({
@@ -91,7 +91,7 @@ describe('readShellEnvironment', () => {
         .poll(() =>
           pids.every((pid) => {
             try {
-              return fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(' ')[2] === 'Z';
+              return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(' ')[2] === 'Z';
             } catch {
               return true;
             }
@@ -105,7 +105,7 @@ describe('readShellEnvironment', () => {
       const pidFile = path.join(project.root, 'pids');
       fs.writeFileSync(
         path.join(project.root, '.zshrc'),
-        ['sleep 10 &', 'print -r -- "$$ $!" > ' + JSON.stringify(pidFile), 'wait'].join('\n'),
+        ['sleep 10 &', `print -r -- "$$ $!" > ${JSON.stringify(pidFile)}`, 'wait'].join('\n'),
       );
       const modulePath = path.resolve(__dirname, '../../dist/diagnostics/environment.js');
       const source =
@@ -130,7 +130,7 @@ describe('readShellEnvironment', () => {
             () =>
               pids.every((pid) => {
                 try {
-                  return fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(' ')[2] === 'Z';
+                  return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(' ')[2] === 'Z';
                 } catch {
                   return true;
                 }

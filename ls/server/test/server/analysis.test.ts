@@ -40,7 +40,7 @@ describe('startServer', () => {
         const before = parsed();
 
         for (const version of numberRange(2, 101 + 1)) {
-          await client.edit(uri, '# Version ' + version + '\ngreet_final() { : }\n', version);
+          await client.edit(uri, `# Version ${version}\ngreet_final() { : }\n`, version);
         }
 
         expect((await client.items(caller, 6)).map((item) => item.label)).toEqual(['greet_final']);
@@ -67,7 +67,7 @@ describe('startServer', () => {
         const before = parsed();
 
         for (const version of numberRange(2, 101 + 1)) {
-          await client.edit(uri, '# Version ' + version + '\nquiet_latest() { : }\n', version);
+          await client.edit(uri, `# Version ${version}\nquiet_latest() { : }\n`, version);
         }
 
         await expect
@@ -112,14 +112,14 @@ describe('startServer', () => {
             client.connection.sendRequest(CompletionResolveRequest.type, completion),
           ),
         ).toMatchObject({ documentation: { value: expect.stringContaining('Later docs') } });
-        await client.edit(uri, '\n' + later, 3);
+        await client.edit(uri, `\n${later}`, 3);
         await client.edit(caller, 'greet one\n', 2);
         const params = { textDocument: { uri: caller }, position: { line: 0, character: 2 } };
 
         expect(
           await withRequestTimeout(client.connection.sendRequest(DefinitionRequest.type, params)),
         ).toMatchObject({ uri, range: { start: { line: 3 } } });
-        const fresh = '\n' + later.replace('Later', 'Fresh');
+        const fresh = `\n${later.replace('Later', 'Fresh')}`;
         await client.edit(uri, fresh, 4);
 
         expect(
@@ -150,7 +150,7 @@ describe('startServer', () => {
             }),
           ),
         ).toMatchObject({ signatures: [{ parameters: [{ documentation: { value: 'newest' } }] }] });
-        await client.edit(uri, newest + 'fixture_debounce_never_defined\n', 7);
+        await client.edit(uri, `${newest}fixture_debounce_never_defined\n`, 7);
         const workspace = await withRequestTimeout(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );

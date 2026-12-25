@@ -9,7 +9,7 @@ describe('Parser.parse', () => {
     test('終端語の前に空白とコメントだけがある場合を診断する', () => {
       const header = ' # note';
 
-      const parsed = parse('cat <<' + header + '\nprint after\n');
+      const parsed = parse(`cat <<${header}\nprint after\n`);
 
       expect(parsed.diagnostics.some((item) => item.kind === 'unexpectedToken')).toBe(true);
       expect(parsed.ast.comments).toHaveLength(1);
@@ -20,7 +20,7 @@ describe('Parser.parse', () => {
     test('空白のないハッシュを終端語として保持する', () => {
       const header = '#EOF';
 
-      const parsed = parse('cat <<' + header + '\nprint after\n');
+      const parsed = parse(`cat <<${header}\nprint after\n`);
 
       expect(parsed.diagnostics.some((item) => item.kind === 'unexpectedToken')).toBe(true);
       expect(parsed.ast.comments).toHaveLength(1);
@@ -31,7 +31,7 @@ describe('Parser.parse', () => {
     test('行継続の後にコメントだけがある場合を診断する', () => {
       const header = '\\\n # note';
 
-      const parsed = parse('cat <<' + header + '\nprint after\n');
+      const parsed = parse(`cat <<${header}\nprint after\n`);
 
       expect(parsed.diagnostics.some((item) => item.kind === 'unexpectedToken')).toBe(true);
       expect(parsed.ast.comments).toHaveLength(1);
@@ -60,8 +60,8 @@ describe('Parser.parse', () => {
     });
 
     test('深い未完成の終端語でもヒアドキュメント検出を再帰させない', () => {
-      const delimiter = '$(cat <<'.repeat(2000) + 'EOF' + ')'.repeat(2000);
-      const source = 'cat <<' + delimiter + '\n';
+      const delimiter = `${'$(cat <<'.repeat(2000)}EOF${')'.repeat(2000)}`;
+      const source = `cat <<${delimiter}\n`;
       const lexed = Lexer.tokenize(source);
 
       expect(lexed.tokens.map((token) => token.value).join('')).toBe(source);
@@ -74,8 +74,8 @@ describe('Parser.parse', () => {
       const raw = '';
 
       for (const nested of [false, true]) {
-        const command = 'cat <<' + header + '\n' + input;
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n${input}`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -112,8 +112,8 @@ describe('Parser.parse', () => {
       const raw = 'x\\\nEOF\n) # literal\n';
 
       for (const nested of [false, true]) {
-        const command = 'cat <<' + header + '\n' + input;
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n${input}`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -150,8 +150,8 @@ describe('Parser.parse', () => {
       const raw = 'x\\\n';
 
       for (const nested of [false, true]) {
-        const command = 'cat <<' + header + '\n' + input;
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n${input}`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -188,8 +188,8 @@ describe('Parser.parse', () => {
       const raw = '\\\\\n';
 
       for (const nested of [false, true]) {
-        const command = 'cat <<' + header + '\n' + input;
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n${input}`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -225,8 +225,8 @@ describe('Parser.parse', () => {
       const delimiter = '$' + '{x}';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -248,8 +248,8 @@ describe('Parser.parse', () => {
       const delimiter = '$' + '{x:-E}';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -271,8 +271,8 @@ describe('Parser.parse', () => {
       const delimiter = '$(print x)';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -294,8 +294,8 @@ describe('Parser.parse', () => {
       const delimiter = '$(print "x")';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -313,12 +313,12 @@ describe('Parser.parse', () => {
     });
 
     test('終端語のバッククォートを実行せず保持する', () => {
-      const header = String.fromCharCode(96) + 'EOF' + String.fromCharCode(96);
-      const delimiter = String.fromCharCode(96) + 'EOF' + String.fromCharCode(96);
+      const header = `${String.fromCharCode(96)}EOF${String.fromCharCode(96)}`;
+      const delimiter = `${String.fromCharCode(96)}EOF${String.fromCharCode(96)}`;
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -340,8 +340,8 @@ describe('Parser.parse', () => {
       const delimiter = 'é';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -363,8 +363,8 @@ describe('Parser.parse', () => {
       const delimiter = '\ufeffEOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -386,8 +386,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -409,8 +409,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -432,8 +432,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -455,8 +455,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -478,8 +478,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -501,8 +501,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EqF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -524,8 +524,8 @@ describe('Parser.parse', () => {
       const delimiter = 'E\tF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -547,8 +547,8 @@ describe('Parser.parse', () => {
       const delimiter = 'E\\OF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -570,8 +570,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -593,8 +593,8 @@ describe('Parser.parse', () => {
       const delimiter = 'EOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -616,8 +616,8 @@ describe('Parser.parse', () => {
       const delimiter = '\tEOF';
 
       for (const nested of header.startsWith('$(') ? [false] : [false, true]) {
-        const command = 'cat <<' + header + '\n) # literal\n' + delimiter + '\n';
-        const source = (nested ? 'print "$(' + command + ')"\n' : command) + 'print after\n';
+        const command = `cat <<${header}\n) # literal\n${delimiter}\n`;
+        const source = `${nested ? `print "$(${command})"\n` : command}print after\n`;
         const lexed = Lexer.tokenize(source);
         const parsed = parse(source);
 
@@ -652,7 +652,7 @@ describe('Parser.parse', () => {
     test('always節の後の本文まで親の範囲に含める', () => {
       const header = '{ : } always { : }';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -666,7 +666,7 @@ describe('Parser.parse', () => {
     test('関数本体コマンドの後の本文まで親の範囲に含める', () => {
       const header = 'helper() cat';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -730,7 +730,7 @@ describe('Parser.parse', () => {
     test('関数定義の後の本文まで範囲と位置検索を保つ', () => {
       const header = 'helper() { : }';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -744,7 +744,7 @@ describe('Parser.parse', () => {
     test('グループの後の本文まで範囲と位置検索を保つ', () => {
       const header = '{ : }';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -758,7 +758,7 @@ describe('Parser.parse', () => {
     test('サブシェルの後の本文まで範囲と位置検索を保つ', () => {
       const header = '( : )';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -772,7 +772,7 @@ describe('Parser.parse', () => {
     test('ifの後の本文まで範囲と位置検索を保つ', () => {
       const header = 'if true; then :; fi';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -786,7 +786,7 @@ describe('Parser.parse', () => {
     test('条件式の後の本文まで範囲と位置検索を保つ', () => {
       const header = '[[ -n x ]]';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
@@ -800,7 +800,7 @@ describe('Parser.parse', () => {
     test('repeatの後の本文まで範囲と位置検索を保つ', () => {
       const header = 'repeat 2 print x';
 
-      const source = header + ' <<EOF\nbody\nEOF\n';
+      const source = `${header} <<EOF\nbody\nEOF\n`;
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);

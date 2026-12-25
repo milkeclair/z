@@ -73,7 +73,7 @@ function readHereDocument(
       diagnostics: [
         {
           kind: 'unclosedHereDocument',
-          message: 'Missing here-document delimiter ' + request.delimiter,
+          message: `Missing here-document delimiter ${request.delimiter}`,
           sourceFile,
           range: { start, end: position(body.cursor) },
         },

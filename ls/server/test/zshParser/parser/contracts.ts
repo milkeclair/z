@@ -78,10 +78,10 @@ export function astContractViolations(
 
   function nodeIssues(node: AstNode): readonly string[] {
     const basic = [
-      ...(!validRange(node.range) ? ['nodeRange:' + node.kind] : []),
+      ...(!validRange(node.range) ? [`nodeRange:${node.kind}`] : []),
       ...(node.kind === 'unknown' ? ['unknown'] : []),
       ...('raw' in node && node.raw !== source.slice(node.range.start.offset, node.range.end.offset)
-        ? ['rawRange:' + node.kind]
+        ? [`rawRange:${node.kind}`]
         : []),
       ...(node.kind === 'stringLiteral' &&
       node.value !== source.slice(node.range.start.offset, node.range.end.offset)

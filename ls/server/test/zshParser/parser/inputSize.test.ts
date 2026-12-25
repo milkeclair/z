@@ -4,15 +4,15 @@ import { parse, simpleCommandFromItem } from './helper';
 describe('Parser.parse', () => {
   describe('長い入力を解析する場合', () => {
     test('置換の処理上限が外側へ伝わり、後続をUnknownとして保持する', () => {
-      const expression = 'echo $('.repeat(100) + 'true' + ')'.repeat(100);
-      const result = parse(expression + '\necho after\n' + expression);
+      const expression = `${'echo $('.repeat(100)}true${')'.repeat(100)}`;
+      const result = parse(`${expression}\necho after\n${expression}`);
 
       expect(result.diagnostics.map((item) => item.kind)).toEqual(['nestingLimitExceeded']);
       expect(result.ast.body.items.at(-1)?.sublist.kind).toBe('unknown');
     });
 
     test('alwaysの連鎖にも入れ子上限を適用する', () => {
-      const source = '{ : }' + ' always { : }'.repeat(5000);
+      const source = `{ : }${' always { : }'.repeat(5000)}`;
       const result = parse(source);
 
       expect(result.diagnostics.map((item) => item.kind)).toEqual(['nestingLimitExceeded']);
@@ -20,21 +20,21 @@ describe('Parser.parse', () => {
     });
 
     test('既定の入れ子上限より下では全体を解析し、上限で一件の診断へ切り替える', () => {
-      expect(parse('{ '.repeat(63) + 'true' + '; }'.repeat(63)).diagnostics).toEqual([]);
+      expect(parse(`${'{ '.repeat(63)}true${'; }'.repeat(63)}`).diagnostics).toEqual([]);
       expect(
-        parse('{ '.repeat(64) + 'true' + '; }'.repeat(64)).diagnostics.map((item) => item.kind),
+        parse(`${'{ '.repeat(64)}true${'; }'.repeat(64)}`).diagnostics.map((item) => item.kind),
       ).toEqual(['nestingLimitExceeded']);
     });
 
     test('1万引数のcommandを解析する', () => {
-      const result = parse('echo ' + Array.from({ length: 10000 }, () => 'arg').join(' '));
+      const result = parse(`echo ${Array.from({ length: 10000 }, () => 'arg').join(' ')}`);
 
       expect(result.diagnostics).toEqual([]);
       expect(simpleCommandFromItem(result.ast.body.items[0]).arguments).toHaveLength(10000);
     });
 
     test('過度な文法の入れ子を処理上限診断と部分ASTへ変換する', () => {
-      const source = '{ '.repeat(1000) + 'echo ok' + '; }'.repeat(1000);
+      const source = `${'{ '.repeat(1000)}echo ok${'; }'.repeat(1000)}`;
       const result = parse(source);
 
       expect(result.diagnostics.map((item) => item.kind)).toEqual(['nestingLimitExceeded']);
@@ -53,7 +53,7 @@ describe('Parser.parse', () => {
     test('コメント付き1000関数を再走査の再帰なしで解析する', () => {
       const source = Array.from(
         { length: 1000 },
-        (_, index) => '# docs\nf' + index + '() { print ok }\n',
+        (_, index) => `# docs\nf${index}() { print ok }\n`,
       ).join('');
       const result = parse(source);
 

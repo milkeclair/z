@@ -20,10 +20,10 @@ export function argumentToken(arg: FuncArg): string {
   }
 
   if (arg.name === '@' || arg.name === '*') {
-    return '$' + arg.name;
+    return `$${arg.name}`;
   }
 
-  return '$' + arg.position.toString();
+  return `$${arg.position.toString()}`;
 }
 
 /** コード型と許可値を、関数コメントと同じ形式で表示する。 */
@@ -33,17 +33,17 @@ export function argumentType(arg: FuncArg): string {
   }
 
   const values = (arg.literalValues ?? []).map(
-    (value) => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'",
+    (value) => `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`,
   );
 
-  return '[' + ['code', ...values].join(' | ') + ']';
+  return `[${['code', ...values].join(' | ')}]`;
 }
 
 /** 呼び出し用の引数表記へ、型アノテーションを付ける。 */
 export function argumentDisplay(arg: FuncArg): string {
   const annotation = argumentType(arg);
 
-  return argumentToken(arg) + (annotation ? ' ' + annotation : '');
+  return argumentToken(arg) + (annotation ? ` ${annotation}` : '');
 }
 
 export function argumentDescription(doc: Result | null, arg: FuncArg): string {

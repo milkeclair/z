@@ -40,7 +40,7 @@ export function takeKeyword(
     state: addDiagnostic({
       state: current,
       kind: 'missingCompoundEnd',
-      message: 'Expected ' + value,
+      message: `Expected ${value}`,
       tokens: [token],
     }),
   };

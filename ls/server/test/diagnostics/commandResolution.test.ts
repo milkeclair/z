@@ -163,7 +163,7 @@ describe('validateTextDocument', () => {
 
     test('一般名とz名の未定義コマンドを同じルールで診断する', () => {
       for (const command of ['fixture-missing-command', 'z.fixture.missing']) {
-        const project = createDiagnosticProject(command + '\n');
+        const project = createDiagnosticProject(`${command}\n`);
 
         const diagnostics = validateTextDocument(project);
 
@@ -190,7 +190,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/zpty';
       const command = 'zpty';
 
-      const project = createDiagnosticProject('zmodload ' + module + '\n' + command + '\n');
+      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -201,7 +201,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/zselect';
       const command = 'zselect';
 
-      const project = createDiagnosticProject('zmodload ' + module + '\n' + command + '\n');
+      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -212,7 +212,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/system';
       const command = 'sysread';
 
-      const project = createDiagnosticProject('zmodload ' + module + '\n' + command + '\n');
+      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -223,7 +223,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/system';
       const command = 'zsystem';
 
-      const project = createDiagnosticProject('zmodload ' + module + '\n' + command + '\n');
+      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -234,7 +234,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/net/tcp';
       const command = 'ztcp';
 
-      const project = createDiagnosticProject('zmodload ' + module + '\n' + command + '\n');
+      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -245,7 +245,7 @@ describe('validateTextDocument', () => {
       const module = 'zsh/datetime';
       const command = 'strftime';
 
-      const project = createDiagnosticProject('zmodload ' + module + '\n' + command + '\n');
+      const project = createDiagnosticProject(`zmodload ${module}\n${command}\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -263,7 +263,7 @@ describe('validateTextDocument', () => {
     test('アンロード指定を読み込み宣言にしない', () => {
       const option = '-u';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -273,7 +273,7 @@ describe('validateTextDocument', () => {
     test('存在確認を読み込み宣言にしない', () => {
       const option = '-e';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -283,7 +283,7 @@ describe('validateTextDocument', () => {
     test('一覧表示を読み込み宣言にしない', () => {
       const option = '-L';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -293,7 +293,7 @@ describe('validateTextDocument', () => {
     test('依存関係の照会を読み込み宣言にしない', () => {
       const option = '-d';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -303,7 +303,7 @@ describe('validateTextDocument', () => {
     test('feature一覧を読み込み宣言にしない', () => {
       const option = '-Fl';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -313,7 +313,7 @@ describe('validateTextDocument', () => {
     test('featureの有効一覧を読み込み宣言にしない', () => {
       const option = '-FL';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -323,7 +323,7 @@ describe('validateTextDocument', () => {
     test('featureの存在確認を読み込み宣言にしない', () => {
       const option = '-Fe';
 
-      const project = createDiagnosticProject('zmodload ' + option + ' zsh/zpty\nzpty\n');
+      const project = createDiagnosticProject(`zmodload ${option} zsh/zpty\nzpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
@@ -366,12 +366,12 @@ describe('validateTextDocument', () => {
 
       const declaration = 'zmodload zsh/zpty\n';
 
-      const project = createDiagnosticProject(declaration + 'builtin zpty\n');
+      const project = createDiagnosticProject(`${declaration}builtin zpty\n`);
 
       const diagnostics = validateTextDocument(project);
 
       expect(semantic(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject(declaration + 'command zpty\n');
+      const project2 = createDiagnosticProject(`${declaration}command zpty\n`);
 
       const diagnostics2 = validateTextDocument(project2);
 
@@ -381,7 +381,7 @@ describe('validateTextDocument', () => {
         throw new Error('shell unavailable');
       }
 
-      const project3 = createDiagnosticProject(declaration + 'command zpty\n', '', {
+      const project3 = createDiagnosticProject(`${declaration}command zpty\n`, '', {
         ...environment,
         commandBuiltins: true,
       });
@@ -435,7 +435,7 @@ describe('validateTextDocument', () => {
         project.textDocument.uri,
         'shellscript',
         2,
-        path.join(project.root, 'tool') + '\n',
+        `${path.join(project.root, 'tool')}\n`,
       );
       const snapshot = refreshFunctionSnapshot({
         projectRoot: project.root,

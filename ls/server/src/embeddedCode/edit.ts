@@ -38,7 +38,7 @@ function quoteAt(raw: string, end: number): Quote {
 }
 
 function singleQuoted(text: string): string {
-  return "'" + text.replaceAll("'", "'\\''") + "'";
+  return `'${text.replaceAll("'", "'\\''")}'`;
 }
 
 /** シェルへ評価させる文字を増やさず、元の引用方式に合わせて挿入する。 */
@@ -49,7 +49,7 @@ function escaped(text: string, quote: Quote): string {
 
   if (quote === '"') {
     return [...text]
-      .map((char) => ('\\$"'.includes(char) || char.charCodeAt(0) === 96 ? '\\' + char : char))
+      .map((char) => ('\\$"'.includes(char) || char.charCodeAt(0) === 96 ? `\\${char}` : char))
       .join('');
   }
 

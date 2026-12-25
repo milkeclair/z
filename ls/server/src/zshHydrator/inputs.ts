@@ -1,5 +1,5 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { TextDocument, TextDocuments } from '../vscode_type';
 
 export type DocumentInput = {
@@ -13,7 +13,7 @@ export function relativeProjectPath(projectRoot: string, filename: string): stri
 
   return relative &&
     relative !== '..' &&
-    !relative.startsWith('..' + path.sep) &&
+    !relative.startsWith(`..${path.sep}`) &&
     !path.isAbsolute(relative) &&
     relative.endsWith('.zsh')
     ? relative

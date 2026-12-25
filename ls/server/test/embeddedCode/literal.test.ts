@@ -5,7 +5,7 @@ import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/ast';
 
 function word(argument: string, prefix = 'run ') {
-  const content = prefix + argument + '\n';
+  const content = `${prefix + argument}\n`;
   const file = createZshFileHydration({ sourceFile: 'literal.zsh', file: 'literal.zsh', content });
 
   return { content, word: findAll(file.ast, 'simpleCommand')[0].arguments[0] };

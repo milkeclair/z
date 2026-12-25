@@ -32,7 +32,7 @@ function scheduleDiagnosticsRefresh(context: ServerContext): void {
   const timer = setTimeout(() => {
     state.update((previous) => ({ ...previous, diagnosticsTimer: undefined }));
     void connection.languages.diagnostics.refresh().catch((error: unknown) => {
-      connection.console.warn('Diagnostic refresh failed: ' + String(error));
+      connection.console.warn(`Diagnostic refresh failed: ${String(error)}`);
     });
   }, 500);
   state.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
@@ -100,7 +100,7 @@ export function scheduleAnalysis(
       try {
         flushAnalysis(context);
       } catch (error: unknown) {
-        connection.console.error('Analysis refresh failed: ' + String(error));
+        connection.console.error(`Analysis refresh failed: ${String(error)}`);
       }
     },
     analysisDelay(pendingAnalysis, now),

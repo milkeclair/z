@@ -46,9 +46,9 @@ export function commandInsertion(name: string): string {
     return name;
   }
 
-  const escapedQuote = "'" + String.fromCharCode(92) + "''";
+  const escapedQuote = `'${String.fromCharCode(92)}''`;
 
-  return "'" + name.split("'").join(escapedQuote) + "'";
+  return `'${name.split("'").join(escapedQuote)}'`;
 }
 
 /** 展開を評価せずにシェルの引用を外し、単語の静的な接頭辞から名前付き引数のキーを読む。 */

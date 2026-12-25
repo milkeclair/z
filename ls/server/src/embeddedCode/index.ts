@@ -175,7 +175,7 @@ function expandArgument(
   const localSource = sourceMap ? createCodeSourceMap(argument.word, argument.source) : source;
   const child = createZshFileHydration({
     sourceFile: root.sourceFile,
-    file: current.file.file + '#code:' + argument.word.range.start.offset,
+    file: `${current.file.file}#code:${argument.word.range.start.offset}`,
     content: argument.source.text,
   });
   const program: CodeProgram = {

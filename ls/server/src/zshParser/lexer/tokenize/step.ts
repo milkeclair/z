@@ -48,7 +48,7 @@ export function readTokenizeStep(input: TokenizeStepInput): TokenizeState {
   const unclosed: readonly LexerDiagnostic[] = closesContext
     ? state.context.pendingHereDocs.map((request) => ({
         kind: 'unclosedHereDocument',
-        message: 'Missing here-document delimiter ' + request.delimiter,
+        message: `Missing here-document delimiter ${request.delimiter}`,
         sourceFile,
         range: { start: position(state.cursor), end: position(result.cursor) },
       }))

@@ -224,7 +224,7 @@ export function createPeriodicLspClient(root: string) {
       '  if (delay !== 60000) return original(callback, delay, ...args);',
       '  return original(() => {',
       '    try { callback(...args); }',
-      '    finally { fs.appendFileSync(' + JSON.stringify(filename) + ', "tick\\n"); }',
+      `    finally { fs.appendFileSync(${JSON.stringify(filename)}, "tick\\n"); }`,
       '  }, 100);',
       '};',
     ].join('\n'),

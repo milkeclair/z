@@ -21,7 +21,7 @@ async function initializeServer(context: ServerContext, params: InitializeParams
   const environment = await readShellEnvironment();
 
   if (environment.kind === 'unavailable') {
-    connection.console.warn('Shell environment unavailable: ' + environment.reason);
+    connection.console.warn(`Shell environment unavailable: ${environment.reason}`);
   }
 
   const current = state.read();
@@ -54,7 +54,7 @@ function startWatching(context: ServerContext) {
         refreshAll(context);
       }
     },
-    (error) => connection.console.error('Periodic rescan failed: ' + String(error)),
+    (error) => connection.console.error(`Periodic rescan failed: ${String(error)}`),
   );
   state.update((previous) => ({ ...previous, stopRescan }));
 
@@ -76,7 +76,7 @@ function startWatching(context: ServerContext) {
         }));
       })
       .catch((error: unknown) =>
-        connection.console.warn('File watcher registration failed: ' + String(error)),
+        connection.console.warn(`File watcher registration failed: ${String(error)}`),
       );
   }
 }

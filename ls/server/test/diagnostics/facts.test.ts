@@ -10,7 +10,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -23,7 +23,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -36,7 +36,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -49,7 +49,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -66,7 +66,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -83,7 +83,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -100,7 +100,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\n# $2: other\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -113,7 +113,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\n# $2: other\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -126,7 +126,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\n# $2: other\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -139,7 +139,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\n# $2: other\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -152,7 +152,7 @@ describe('collectFileFacts', () => {
       const file = createZshFileHydration({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
-        content: '# $1: value\n# $2: other\ngreet() { ' + body + ' }\n',
+        content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
       });
       const facts = collectFileFacts(file);
 
@@ -169,7 +169,7 @@ describe('collectFileFacts', () => {
         const file = createZshFileHydration({
           sourceFile: 'arguments.zsh',
           file: 'arguments.zsh',
-          content: '# $option: value\ngreet() { ' + body + ' }\n',
+          content: `# $option: value\ngreet() { ${body} }\n`,
         });
         const facts = collectFileFacts(file);
 

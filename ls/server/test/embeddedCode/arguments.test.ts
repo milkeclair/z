@@ -8,7 +8,7 @@ function createArgumentInput(documentation: string, call: string) {
   const file = createZshFileHydration({
     sourceFile: 'arguments.zsh',
     file: 'arguments.zsh',
-    content: documentation + '\nrun_code() { : }\n' + call + '\n',
+    content: `${documentation}\nrun_code() { : }\n${call}\n`,
   });
   const target = file.functions[0]?.definition;
   const command = findAll(file.ast, 'simpleCommand').find(

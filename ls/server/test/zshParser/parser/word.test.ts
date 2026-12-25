@@ -488,7 +488,7 @@ describe('Parser.parse', () => {
     });
 
     test('単引用部分の変数を除外して二重引用部分だけを読む', () => {
-      const word = String.raw`pre'$a'"$b"`;
+      const word = `pre'$a'"$b"`;
       const names = ['b'];
 
       const result = parse(`echo ${word}\n`);

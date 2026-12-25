@@ -87,7 +87,7 @@ describe('startServer', () => {
       fs.writeFileSync(
         path.join(root, '.zshrc'),
         [
-          'path=(' + JSON.stringify(path.join(root, 'bin')) + ' $path)',
+          `path=(${JSON.stringify(path.join(root, 'bin'))} $path)`,
           "alias fixture-protocol-alias='print value'",
           'autoload -Uz fixture-protocol-autoload',
         ].join('\n'),

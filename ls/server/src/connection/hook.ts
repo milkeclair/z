@@ -32,7 +32,7 @@ function formatArgument(
 ): string {
   const optional = arg.optional ? '?' : '';
   const type = argumentType(arg);
-  const annotation = type ? ' ' + type : '';
+  const annotation = type ? ` ${type}` : '';
   const argName = arg.isNamed
     ? arg.name
     : arg.name === '@' || arg.name === '*'
@@ -49,7 +49,7 @@ function commentToMarkDown(
   args: readonly FuncArg[] = [],
 ): string {
   const description = comment.description
-    ? [...comment.description.split('\n').map((line) => line + '  '), '']
+    ? [...comment.description.split('\n').map((line) => `${line}  `), '']
     : [];
   const parameters = args.length
     ? [

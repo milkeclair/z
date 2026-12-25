@@ -10,7 +10,7 @@ describe('astContractViolations', () => {
       const source = 'echo value';
       const parsed = Parser.parse(Lexer.tokenize(source).tokens);
       const rawBroken = mapAst(parsed.ast, (node) =>
-        node.kind === 'word' ? { ...node, raw: node.raw + 'broken' } : node,
+        node.kind === 'word' ? { ...node, raw: `${node.raw}broken` } : node,
       );
 
       expect(astContractViolations(rawBroken, parsed.tokens, source)).toContain('rawRange:word');

@@ -102,7 +102,7 @@ describe('zSignatureHelp', () => {
     });
 
     test('行継続した引数の後は第2引数を選ぶ', () => {
-      const source = 'greet a ' + String.fromCharCode(92) + '\n ¦';
+      const source = `greet a ${String.fromCharCode(92)}\n ¦`;
       const index = 1;
 
       const request = createLanguageFeatureRequest(source);
@@ -270,7 +270,7 @@ describe('zSignatureHelp', () => {
     });
 
     test('行継続した引数の後は第2引数を選ぶ', () => {
-      const source = 'greet a ' + String.fromCharCode(92) + '\n ¦';
+      const source = `greet a ${String.fromCharCode(92)}\n ¦`;
       const index = 1;
 
       const request = createLanguageFeatureRequest(source);

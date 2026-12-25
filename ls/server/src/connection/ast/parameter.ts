@@ -101,7 +101,7 @@ function initializer(word: WordNode): string | null {
 
   return expansion.kind === 'parameterExpansion'
     ? expansion.raw
-    : '$' + expansion.name.value + suffix;
+    : `$${expansion.name.value}${suffix}`;
 }
 
 function namedReply(command: SimpleCommandNode, cursor: Cursor): string | null {

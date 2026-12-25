@@ -45,7 +45,7 @@ export function zCompletionResolve(
 
   return {
     ...result,
-    detail: target.info.file + ':' + target.info.line,
+    detail: `${target.info.file}:${target.info.line}`,
     documentation: {
       kind: MarkupKind.Markdown,
       value: commentToMarkDown(target.info.documentation, target.name, target.info.args),

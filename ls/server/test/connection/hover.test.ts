@@ -425,7 +425,7 @@ describe('zHover', () => {
     test('直接の位置パラメータへ説明を返す', () => {
       const body = 'print "$¦1"';
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -437,7 +437,7 @@ describe('zHover', () => {
     test('ローカル変数の別名へ説明を返す', () => {
       const body = 'local value="$1"; print "$val¦ue"';
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -449,7 +449,7 @@ describe('zHover', () => {
     test('波括弧から初期化した別名へ説明を返す', () => {
       const body = `local value=\${1}; print "$val¦ue"`;
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -461,7 +461,7 @@ describe('zHover', () => {
     test('別名の波括弧参照へ説明を返す', () => {
       const body = `local value=$1; print "\${val¦ue}"`;
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -473,7 +473,7 @@ describe('zHover', () => {
     test('再代入された別名へ引数説明を引き継がない', () => {
       const body = 'local value=$1; value=literal; print "$val¦ue"';
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -483,7 +483,7 @@ describe('zHover', () => {
     test('別の分岐の代入を別名として扱わない', () => {
       const body = 'if true; then local value=$1; fi; print "$val¦ue"';
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -493,7 +493,7 @@ describe('zHover', () => {
     test('入れ子の関数の代入を別名として扱わない', () => {
       const body = 'nested() { local value=$1 }; print "$val¦ue"';
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -503,7 +503,7 @@ describe('zHover', () => {
     test('パラメータに接尾辞がある代入を別名として扱わない', () => {
       const body = 'local value=$1suffix; print "$val¦ue"';
 
-      const request = createLanguageFeatureRequest('# $1: local first\nowner() { ' + body + ' }\n');
+      const request = createLanguageFeatureRequest(`# $1: local first\nowner() { ${body} }\n`);
 
       const hover = zHover(request);
 
@@ -516,7 +516,7 @@ describe('zHover', () => {
         'z.arg.named option "$@" && local value=$REPLY; print "$val¦ue"',
       ]) {
         const request = createLanguageFeatureRequest(
-          '# $option: option docs\nowner() { ' + body + ' }\n',
+          `# $option: option docs\nowner() { ${body} }\n`,
         );
 
         const hover = zHover(request);

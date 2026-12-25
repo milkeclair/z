@@ -54,7 +54,7 @@ function createLanguageFeatureRequest(
   }
 
   const sourceFile = outside
-    ? path.join(path.dirname(root), path.basename(root) + '-outside.zsh')
+    ? path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`)
     : path.join(root, 'caller.zsh');
   const document = TextDocument.create(
     pathToFileURL(sourceFile).href,
@@ -343,7 +343,7 @@ describe('zCompletion', () => {
         uri: request.document.uri,
         range: { start: { line: 0, character: source.indexOf('inner') } },
       });
-      const request2 = createLanguageFeatureRequest(source.replace('in¦ner', 'inner') + '\nin¦ner');
+      const request2 = createLanguageFeatureRequest(`${source.replace('in¦ner', 'inner')}\nin¦ner`);
 
       const definition2 = zDefinition(request2);
 
@@ -467,11 +467,11 @@ describe('zCompletion', () => {
         'a\\b',
         '$value',
         '$(never-run)',
-        String.fromCharCode(96) + 'never-run' + String.fromCharCode(96),
+        `${String.fromCharCode(96)}never-run${String.fromCharCode(96)}`,
       ];
 
       for (const name of names) {
-        const extra = ['function ' + commandInsertion(name) + ' { : }\n'];
+        const extra = [`function ${commandInsertion(name)} { : }\n`];
         const request = createLanguageFeatureRequest(
           'run_code code="run_code code=\'¦\'"',
           false,
@@ -480,7 +480,7 @@ describe('zCompletion', () => {
         const item = zCompletion(request)?.find((item) => item.label === name);
 
         if (!item?.textEdit || !('range' in item.textEdit)) {
-          throw new Error('edit expected: ' + name);
+          throw new Error(`edit expected: ${name}`);
         }
 
         const initial = TextDocument.applyEdits(request.document, [item.textEdit]);
@@ -492,7 +492,7 @@ describe('zCompletion', () => {
           const decoded = decodeLiteral(argument);
 
           if (!decoded) {
-            throw new Error('outer expansion introduced: ' + name);
+            throw new Error(`outer expansion introduced: ${name}`);
           }
 
           return literalValue(decoded, 5).text;
@@ -510,7 +510,7 @@ describe('zCompletion', () => {
 
     test('物理的に複数行になる補完編集やカーソルを含まない範囲を返さない', () => {
       const request = createLanguageFeatureRequest(
-        'run_code code="gr' + String.fromCharCode(92) + '\nee¦t"',
+        `run_code code="gr${String.fromCharCode(92)}\nee¦t"`,
       );
 
       const completion = zCompletion(request);

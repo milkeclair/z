@@ -235,17 +235,17 @@ function unusedArguments(usage: Usage): readonly Diagnostics[] {
 
       const name =
         parameter.kind === 'positionalParameterDoc'
-          ? '$' + parameter.position
+          ? `$${parameter.position}`
           : parameter.kind === 'namedParameterDoc'
             ? parameter.name
-            : '$' + parameter.parameter;
+            : `$${parameter.parameter}`;
 
       return [
         {
           severity: DiagnosticSeverity.Warning,
           code: 'unused-argument',
           range: protocolRange(parameter.markerRange),
-          message: "Argument '" + name + "' is never used.",
+          message: `Argument '${name}' is never used.`,
           source: 'z-ls',
         },
       ];

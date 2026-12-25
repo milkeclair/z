@@ -42,7 +42,7 @@ function skipExtraPipelineModifiers(state: ParseState): ParseState {
               addDiagnostic({
                 state: current,
                 kind: 'unexpectedToken',
-                message: 'Multiple pipeline modifiers are not allowed: ' + token.value,
+                message: `Multiple pipeline modifiers are not allowed: ${token.value}`,
                 tokens: [token],
               }),
             ),

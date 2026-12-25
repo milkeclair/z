@@ -15,9 +15,9 @@ import { findAll } from '../../src/zshParser/ast';
 describe('createCodeSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {
     test('複数段の引用を平坦なmapへ合成する', () => {
-      const quote = (value: string) => "'" + value.split("'").join("'\\''") + "'";
-      const text = numberRange(0, 4).reduce((text) => 'run code=' + quote(text), 'missing-command');
-      const physical = 'print 😀;\r\n' + text + '\r\n';
+      const quote = (value: string) => `'${value.split("'").join("'\\''")}'`;
+      const text = numberRange(0, 4).reduce((text) => `run code=${quote(text)}`, 'missing-command');
+      const physical = `print 😀;\r\n${text}\r\n`;
 
       type Layer = {
         readonly file: ReturnType<typeof createZshFileHydration>;
@@ -113,7 +113,7 @@ describe('codeOffset', () => {
   describe('空の引用とエスケープ中の位置を区別する場合', () => {
     test('空の値・未完引用符とescape途中のカーソルを区別する', () => {
       for (const raw of ["code=''", "code='"]) {
-        const content = 'run ' + raw;
+        const content = `run ${raw}`;
         const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
         const word = findAll(file.ast, 'simpleCommand')[0].arguments[0];
         const decoded = decodeLiteral(word, true);

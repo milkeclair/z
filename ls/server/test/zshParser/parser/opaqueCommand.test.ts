@@ -5,7 +5,7 @@ describe('Parser.parse', () => {
   describe('条件式と算術式を解析する場合', () => {
     test('置換内部の]]で外側の条件を閉じない', () => {
       const source = '[[ $( [[ -n x ]] && print x ) == x ]]';
-      const result = parse(source + ' && print yes');
+      const result = parse(`${source} && print yes`);
 
       expect(result.diagnostics).toEqual([]);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
@@ -17,7 +17,7 @@ describe('Parser.parse', () => {
 
     test('POSIX文字クラスを新しい条件式として扱わない', () => {
       const source = '[[ $char == [[:space:]] ]]';
-      const result = parse(source + '; print done');
+      const result = parse(`${source}; print done`);
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.body.items).toHaveLength(2);

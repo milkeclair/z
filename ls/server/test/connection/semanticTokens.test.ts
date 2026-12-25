@@ -113,7 +113,7 @@ describe('zSemanticTokens', () => {
       const greet = result.find((token) => token.text === 'greet' && token.type === 'function');
 
       expect(greet).toMatchObject({ line: 1, start: source.split('\r\n')[1].indexOf('greet') });
-      expect(tokens(String.raw`run_code code=$'\x67reet value'` + '\n')).toEqual(
+      expect(tokens(`${String.raw`run_code code=$'\x67reet value'`}\n`)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ text: String.raw`\x67reet`, type: 'function' }),
         ]),
@@ -141,8 +141,8 @@ describe('zSemanticTokens', () => {
 
   describe('解析量の上限を守る場合', () => {
     test('深いコマンド置換でも色分けを有界に返す', () => {
-      const code = numberRange(0, 1000).reduce((code) => 'print "$(' + code + ')"', 'greet value');
-      const result = tokens("run_code code='" + code + "'\n");
+      const code = numberRange(0, 1000).reduce((code) => `print "$(${code})"`, 'greet value');
+      const result = tokens(`run_code code='${code}'\n`);
 
       expect(result.length).toBeGreaterThan(0);
       expect(result.length).toBeLessThan(code.length);
@@ -150,7 +150,7 @@ describe('zSemanticTokens', () => {
 
     test('大量の物理行にまたがる文字列でも出力token数を抑える', () => {
       const lines = 'a\n'.repeat(50000);
-      const { result } = rawTokens('run_code code=\'print "' + lines + '"\'\n');
+      const { result } = rawTokens(`run_code code='print "${lines}"'\n`);
 
       expect(result.data.length).toBeGreaterThan(0);
       expect(result.data.length).toBeLessThan(50000 * 5);

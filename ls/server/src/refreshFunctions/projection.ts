@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'url';
+import { pathToFileURL } from 'node:url';
 import type { Result } from '../document/type';
 import { NAMED_ARG_POSITION } from '../getFunctions/constant';
 import type { Func, FuncArg } from '../getFunctions/type';

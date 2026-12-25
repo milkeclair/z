@@ -162,7 +162,7 @@ function readVariableHeader(state: ParseState, syntax: string): LoopHeader {
       ? addDiagnostic({
           state: variables.state,
           kind: 'unexpectedToken',
-          message: 'Expected loop variable after ' + syntax,
+          message: `Expected loop variable after ${syntax}`,
           tokens: [currentToken(variables.state)],
         })
       : variables.state;

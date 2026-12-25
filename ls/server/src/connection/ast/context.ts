@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'url';
+import { pathToFileURL } from 'node:url';
 import type { CodeProgram } from '../../embeddedCode';
 import type { FuncArg } from '../../getFunctions/type';
 import type { FunctionSnapshot } from '../../refreshFunctions/main';

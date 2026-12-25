@@ -16,7 +16,7 @@ import type { LanguageFeatureRequest } from './type';
 function signatureToken(arg: FuncArg): string {
   const token = argumentDisplay(arg);
 
-  return arg.optional ? '[' + token + ']' : token;
+  return arg.optional ? `[${token}]` : token;
 }
 
 function parameterInformation(doc: Result, arg: FuncArg): ParameterInformation {

@@ -216,7 +216,7 @@ describe('projectFunctions', () => {
           projectRoot: root,
           previous,
           changedPaths: [],
-          documents: [document(root, 'a.zsh', version, '# edit ' + version + '\nhelper() { : }\n')],
+          documents: [document(root, 'a.zsh', version, `# edit ${version}\nhelper() { : }\n`)],
         });
 
         expect(next.fileProjections.size).toBe(1);

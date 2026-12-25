@@ -56,7 +56,7 @@ const TABLE_NAMES: Readonly<Record<string, keyof SymbolTables | undefined>> = {
 };
 
 export function parseShellEnvironment(output: string): ShellEnvironment {
-  const marker = '__ZLS_ENV_V1__' + String.fromCharCode(0);
+  const marker = `__ZLS_ENV_V1__${String.fromCharCode(0)}`;
   const start = output.indexOf(marker);
 
   if (start < 0) {

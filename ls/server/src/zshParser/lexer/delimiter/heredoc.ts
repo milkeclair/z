@@ -299,7 +299,7 @@ function logicalLine(text: string, start: number, request: HereDocRequest): Logi
         }
 
         if (next === '\\') {
-          return again({ ...current, index: index + 2, line: line + '\\\\' });
+          return again({ ...current, index: index + 2, line: `${line}\\\\` });
         }
       }
 

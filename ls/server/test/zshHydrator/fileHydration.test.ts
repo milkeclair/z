@@ -30,7 +30,7 @@ describe('createZshFileHydration', () => {
     test('ハッシュ直後がタブでも制御コメントを読む', () => {
       const comment = '#\tzls:\tignore\trule\tother';
 
-      const source = comment + '\nhelper() { : }\n';
+      const source = `${comment}\nhelper() { : }\n`;
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
       const directives = result.ast.comments.flatMap(directivesOf);
 
@@ -55,7 +55,7 @@ describe('createZshFileHydration', () => {
     test('namespace直後がタブでも制御コメントを読む', () => {
       const comment = '# zls:\tignore\trule\tother';
 
-      const source = comment + '\nhelper() { : }\n';
+      const source = `${comment}\nhelper() { : }\n`;
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
       const directives = result.ast.comments.flatMap(directivesOf);
 

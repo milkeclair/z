@@ -7,7 +7,7 @@ describe('Parser.parse', () => {
     test('空白の後のファイル置換を配列要素として保持する', () => {
       const gap = ' ';
 
-      const source = 'items=(' + gap + '=(cat <<EOF\n) literal\nEOF\n))\n';
+      const source = `items=(${gap}=(cat <<EOF\n) literal\nEOF\n))\n`;
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
@@ -18,7 +18,7 @@ describe('Parser.parse', () => {
     test('タブの後のファイル置換を配列要素として保持する', () => {
       const gap = '\t';
 
-      const source = 'items=(' + gap + '=(cat <<EOF\n) literal\nEOF\n))\n';
+      const source = `items=(${gap}=(cat <<EOF\n) literal\nEOF\n))\n`;
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
@@ -29,7 +29,7 @@ describe('Parser.parse', () => {
     test('改行の後のファイル置換を配列要素として保持する', () => {
       const gap = '\n';
 
-      const source = 'items=(' + gap + '=(cat <<EOF\n) literal\nEOF\n))\n';
+      const source = `items=(${gap}=(cat <<EOF\n) literal\nEOF\n))\n`;
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
@@ -100,7 +100,7 @@ describe('Parser.parse', () => {
       const raw = '<(print x)';
       const direction = 'input';
 
-      const result = parse('cat ' + raw);
+      const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
@@ -130,7 +130,7 @@ describe('Parser.parse', () => {
       const raw = '>(print x)';
       const direction = 'output';
 
-      const result = parse('cat ' + raw);
+      const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
@@ -160,7 +160,7 @@ describe('Parser.parse', () => {
       const raw = '=(print x)';
       const direction = 'file';
 
-      const result = parse('cat ' + raw);
+      const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
       const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];

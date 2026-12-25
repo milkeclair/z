@@ -69,7 +69,7 @@ function* unclosedHereDocuments(
     for (const request of context.pendingHereDocs) {
       yield {
         kind: 'unclosedHereDocument',
-        message: 'Missing here-document delimiter ' + request.delimiter,
+        message: `Missing here-document delimiter ${request.delimiter}`,
         sourceFile,
         range: { start: end, end },
       };

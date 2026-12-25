@@ -287,7 +287,7 @@ describe('refreshZshHydrator', () => {
         write(root, file, 'helper() { : }\n');
       }
 
-      const outside = path.join(path.dirname(root), path.basename(root) + '-outside.zsh');
+      const outside = path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`);
       const stat = vi.spyOn(fs, 'statSync');
       const next = refreshZshHydrator({
         previous,

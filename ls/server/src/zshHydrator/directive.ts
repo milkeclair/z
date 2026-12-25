@@ -45,7 +45,7 @@ export function parseDirective(
 ): Directive | null {
   const payload = commentPayload(comment);
   const namespace = (options.directiveNamespaces ?? ['zls']).find((name) =>
-    payload.text.startsWith(name + ':'),
+    payload.text.startsWith(`${name}:`),
   );
 
   if (!namespace) {
