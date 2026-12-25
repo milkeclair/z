@@ -2,7 +2,7 @@ import type { ResolutionContext } from '../diagnostics/commandResolution';
 import { uncertainWord } from '../diagnostics/uncertainWord';
 import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import { namedKey } from '../shellSemantics/namedKey';
-import { appendItems, collectArray } from '../util/collections';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { FunctionParameter } from '../zshHydrator';
 import { documentationOf } from '../zshHydrator/hydrate';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
@@ -29,7 +29,7 @@ type ParameterIndex = {
 type ArgumentProgress = {
   readonly position: number;
   readonly uncertain: boolean;
-  readonly result: ReadonlyArray<CodeArgument>;
+  readonly arguments: Stack<CodeArgument> | null;
   readonly remaining: number;
 };
 
@@ -111,7 +111,7 @@ function inspectCodeArgument(
   }
 
   if (word.raw.length > current.remaining) {
-    return { ...current, result: appendItems(current.result, { kind: 'limit', word }) };
+    return { ...current, arguments: pushStack({ kind: 'limit', word }, current.arguments) };
   }
 
   const bounded = { ...current, remaining: current.remaining - word.raw.length };
@@ -129,12 +129,15 @@ function inspectCodeArgument(
 
   return {
     ...bounded,
-    result: appendItems(bounded.result, {
-      kind: 'code',
-      word,
-      source,
-      prefix: decoded.text.slice(0, prefix),
-    }),
+    arguments: pushStack(
+      {
+        kind: 'code',
+        word,
+        source,
+        prefix: decoded.text.slice(0, prefix),
+      },
+      bounded.arguments,
+    ),
   };
 }
 
@@ -159,7 +162,7 @@ export function codeArguments(
   const initial: ArgumentProgress = {
     position: 0,
     uncertain: false,
-    result: collectArray(),
+    arguments: null,
     remaining: maxText,
   };
   const parsed = command.syntax.arguments.reduce((previous, word) => {
@@ -170,5 +173,8 @@ export function codeArguments(
       : previous;
   }, initial);
 
-  return { arguments: parsed.result, inspected: maxText - parsed.remaining };
+  return {
+    arguments: Array.from(stackValues(parsed.arguments)).toReversed(),
+    inspected: maxText - parsed.remaining,
+  };
 }

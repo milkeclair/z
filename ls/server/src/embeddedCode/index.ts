@@ -20,8 +20,8 @@ import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { projectFileFunctions } from '../refreshFunctions/projection';
 import type { FunctionTargets } from '../refreshFunctions/target';
-import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
 import type { SimpleCommandNode } from '../zshParser/ast';
@@ -68,10 +68,10 @@ function programTargets(
 }
 
 type AnalysisProgress = {
-  readonly pending: ReadonlyArray<Pending>;
+  readonly pending: Stack<Pending> | null;
   readonly textBudget: number;
-  readonly diagnostics: ReadonlyArray<Diagnostics>;
-  readonly programs: ReadonlyArray<CodeProgram>;
+  readonly diagnostics: Stack<readonly Diagnostics[]> | null;
+  readonly programs: Stack<CodeProgram> | null;
 };
 
 type ExpansionContext = {
@@ -120,15 +120,20 @@ function expandArgument(
     return report
       ? {
           ...progress,
-          diagnostics: appendItems(progress.diagnostics, {
-            severity: DiagnosticSeverity.Warning,
-            code: 'embedded-analysis-limit',
-            source: 'z-ls',
-            range: protocolRange(
-              sourceMap ? codeRange(sourceMap, argument.word.range) : argument.word.range,
-            ),
-            message: 'Embedded code exceeds the analysis budget.',
-          }),
+          diagnostics: pushStack(
+            [
+              {
+                severity: DiagnosticSeverity.Warning,
+                code: 'embedded-analysis-limit',
+                source: 'z-ls',
+                range: protocolRange(
+                  sourceMap ? codeRange(sourceMap, argument.word.range) : argument.word.range,
+                ),
+                message: 'Embedded code exceeds the analysis budget.',
+              },
+            ],
+            progress.diagnostics,
+          ),
         }
       : progress;
   }
@@ -172,9 +177,9 @@ function expandArgument(
 
   return {
     ...progress,
-    programs: appendItems(progress.programs, program),
-    diagnostics: progress.diagnostics.concat(embeddedSyntax(program)),
-    pending: appendItems(progress.pending, pending),
+    programs: pushStack(program, progress.programs),
+    diagnostics: pushStack(embeddedSyntax(program), progress.diagnostics),
+    pending: pushStack(pending, progress.pending),
   };
 }
 
@@ -194,9 +199,9 @@ export function analyzeEmbeddedCode(
 } {
   const maxDepth = limits.maxDepth ?? MAX_CODE_DEPTH;
   const initial: AnalysisProgress = {
-    pending: collectArray([{ file, calls, context, scopes: [] }]),
-    diagnostics: collectArray(),
-    programs: collectArray(),
+    pending: pushStack({ file, calls, context, scopes: [] }),
+    diagnostics: null,
+    programs: null,
     textBudget: limits.maxText ?? MAX_CODE_TEXT,
   };
 
@@ -207,12 +212,14 @@ export function analyzeEmbeddedCode(
       readonly programs: readonly CodeProgram[];
     }
   >(initial, (state) => {
-    const current = state.pending.at(-1);
-
-    if (!current) {
-      return done({ diagnostics: state.diagnostics, programs: state.programs });
+    if (!state.pending) {
+      return done({
+        diagnostics: Array.from(stackValues(state.diagnostics)).toReversed().flat(),
+        programs: Array.from(stackValues(state.programs)).toReversed(),
+      });
     }
 
+    const current = state.pending.value;
     const sourceMap = current.program?.embedding.positions.root;
     const complete = current.program?.complete ?? true;
     const ignores = sourceMap
@@ -225,8 +232,10 @@ export function analyzeEmbeddedCode(
     });
     const reported: AnalysisProgress = {
       ...state,
-      pending: state.pending.slice(0, -1),
-      diagnostics: complete ? state.diagnostics.concat(analysis.diagnostics) : state.diagnostics,
+      pending: state.pending.next,
+      diagnostics: complete
+        ? pushStack(analysis.diagnostics, state.diagnostics)
+        : state.diagnostics,
     };
 
     const next = [...analysis.targets].reduce((progress, [command, target]) => {
