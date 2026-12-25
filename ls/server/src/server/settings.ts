@@ -1,68 +1,27 @@
-export type ZLsSettings = {
+export type ServerSettings = {
   readonly zPath: string;
-  readonly completion: {
-    showPrivateFunctions: boolean;
-  };
+  readonly shouldShowPrivateFunctions: boolean;
 };
 
-const DEFAULT_Z_PATH = '~/.z';
-const DEFAULT_SHOW_PRIVATE_FUNCTIONS = false;
+type SettingsFormat = 'section' | 'notification';
 
-type UnknownRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
-function readObject(value: unknown, key: string): UnknownRecord {
-  if (!isRecord(value)) {
-    return {};
-  }
-
-  const child = value[key];
-
-  return isRecord(child) ? child : {};
-}
-
-function readString(value: unknown, key: string, defaultValue: string): string {
-  if (!isRecord(value)) {
-    return defaultValue;
-  }
-
-  const child = value[key];
-
-  return typeof child === 'string' ? child : defaultValue;
-}
-
-function readBoolean(value: unknown, key: string, defaultValue: boolean): boolean {
-  if (!isRecord(value)) {
-    return defaultValue;
-  }
-
-  const child = value[key];
-
-  return typeof child === 'boolean' ? child : defaultValue;
-}
-
-export function readSettings(value: unknown): ZLsSettings {
-  const completion = readObject(value, 'completion');
+/** LSP設定の入れ子を、サーバーが使用する検証済みの設定値へ変換する。 */
+export function readSettings(value: unknown, format: SettingsFormat = 'section'): ServerSettings {
+  const incoming = record(value);
+  const section = format === 'notification' ? record(incoming?.['z-ls']) : incoming;
+  const completion = record(section?.completion);
+  const configuredPath = section?.zPath;
+  const configuredVisibility = completion?.showPrivateFunctions;
 
   return {
-    zPath: readString(value, 'zPath', DEFAULT_Z_PATH),
-    completion: {
-      showPrivateFunctions: readBoolean(
-        completion,
-        'showPrivateFunctions',
-        DEFAULT_SHOW_PRIVATE_FUNCTIONS,
-      ),
-    },
+    zPath: typeof configuredPath === 'string' ? configuredPath : '~/.z',
+    shouldShowPrivateFunctions:
+      typeof configuredVisibility === 'boolean' ? configuredVisibility : false,
   };
-}
-
-export function settingsFromNotification(value: unknown): ZLsSettings {
-  if (!isRecord(value)) {
-    return readSettings({});
-  }
-
-  return readSettings(value['z-ls']);
 }

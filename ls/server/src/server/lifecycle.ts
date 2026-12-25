@@ -31,7 +31,7 @@ async function initializeServer(context: ServerContext, params: InitializeParams
     },
     client: {
       workspaceRoot: initialized.workspaceRoot,
-      showPrivateFunctions: initialized.settings.completion.showPrivateFunctions,
+      showPrivateFunctions: initialized.settings.shouldShowPrivateFunctions,
       supportsRefresh: params.capabilities.workspace?.diagnostics?.refreshSupport === true,
       supportsWatchRegistration:
         params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true,

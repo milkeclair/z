@@ -3,12 +3,12 @@ import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFuncti
 import { serverCapability } from './capability';
 import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
 
-import { readSettings, type ZLsSettings } from './settings';
+import { readSettings, type ServerSettings } from './settings';
 
 export function zInitialize(params: InitializeParams): {
   readonly workspaceRoot: string;
   readonly snapshot: FunctionSnapshot;
-  readonly settings: ZLsSettings;
+  readonly settings: ServerSettings;
   readonly serverCapabilities: ReturnType<typeof serverCapability>;
 } {
   const settings = readSettings(params.initializationOptions);
@@ -19,7 +19,7 @@ export function zInitialize(params: InitializeParams): {
   return {
     workspaceRoot,
     snapshot,
-    settings: settings,
+    settings,
     serverCapabilities: serverCapability(),
   };
 }

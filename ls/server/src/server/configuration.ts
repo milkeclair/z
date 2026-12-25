@@ -6,11 +6,11 @@ import {
 import { createIoState } from '../util/ioState';
 import { refreshAll } from './analysis';
 import { projectRootFromSettings } from './projectRoot';
-import { readSettings, settingsFromNotification, type ZLsSettings } from './settings';
+import { readSettings, type ServerSettings } from './settings';
 import type { ServerContext } from './state';
 
 /** 接続に有効な設定だけを更新し、解析対象のルートに反映する。 */
-function applySettings(context: ServerContext, settings: ZLsSettings): void {
+function applySettings(context: ServerContext, settings: ServerSettings): void {
   const { state } = context;
   const current = state.read();
   const root = projectRootFromSettings(current.client.workspaceRoot, settings.zPath);
@@ -19,12 +19,12 @@ function applySettings(context: ServerContext, settings: ZLsSettings): void {
     return;
   }
 
-  if (current.client.showPrivateFunctions !== settings.completion.showPrivateFunctions) {
+  if (current.client.showPrivateFunctions !== settings.shouldShowPrivateFunctions) {
     state.update((previous) => ({
       ...previous,
       client: {
         ...previous.client,
-        showPrivateFunctions: settings.completion.showPrivateFunctions,
+        showPrivateFunctions: settings.shouldShowPrivateFunctions,
       },
     }));
   }
@@ -98,7 +98,7 @@ export function configurationLifecycle(context: ServerContext) {
     if (state.read().client.configuration.pull) {
       void pull();
     } else {
-      applySettings(context, settingsFromNotification(params.settings));
+      applySettings(context, readSettings(params.settings, 'notification'));
     }
   }
 
