@@ -55,9 +55,9 @@ export function delimitedEnd({ text, start, kind }: Parameters<RegionReader>[0])
 
 export function hereDocDelimiter(
   raw: string,
-  stripTabs = false,
+  shouldStripTabs = false,
 ): { readonly delimiter: string; readonly quoted: boolean } {
-  return decodeDelimiter({ raw, shouldStripTabs: stripTabs, readRegion: headerRegion });
+  return decodeDelimiter({ raw, shouldStripTabs, readRegion: headerRegion });
 }
 
 export function hereDocHeader(
