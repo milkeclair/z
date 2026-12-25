@@ -104,8 +104,8 @@ describe('hydrateAst', () => {
       }
 
       expect(sourceCommand.semantic.source.target).toBe(sourceCommand.syntax.arguments[0]);
-      expect(hydrated.body.items[0]).toBe(ast.body.items[0]);
-      expect(hydrated.body.items[2]).toBe(ast.body.items[2]);
+      expect(hydrated.syntax.body.items[0]).toBe(ast.syntax.body.items[0]);
+      expect(hydrated.syntax.body.items[2]).toBe(ast.syntax.body.items[2]);
     });
 
     test('閉じ括弧のない関数本体でも文書を付加する', () => {

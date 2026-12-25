@@ -11,7 +11,6 @@ import type { SourcePosition, SourceRange } from '../../../src/zshParser/source/
 
 // 共通の検証では原文の範囲と、保持した文字列だけを参照する。
 type BasicNode = Pick<AstNode, 'kind' | 'range'> & {
-  readonly raw?: string;
   readonly value?: unknown;
 };
 
@@ -19,6 +18,18 @@ type BasicNode = Pick<AstNode, 'kind' | 'range'> & {
 type ReferenceNode =
   | Pick<FunctionDefinitionNode, 'kind' | 'leadingDoc'>
   | Pick<SimpleCommandNode, 'kind' | 'semantic' | 'syntax'>;
+
+function nodeRaw(node: AstNode): string | undefined {
+  if ('raw' in node) {
+    return node.raw;
+  }
+
+  if ('outerSyntax' in node && 'raw' in node.outerSyntax) {
+    return node.outerSyntax.raw;
+  }
+
+  return undefined;
+}
 
 export function astContractViolations(
   ast: FileNode,
@@ -88,7 +99,10 @@ export function astContractViolations(
     issues.push('fileRange');
   }
 
-  if (ast.eof.range.start.offset !== source.length || ast.eof.range.end.offset !== source.length) {
+  if (
+    ast.syntax.eof.range.start.offset !== source.length ||
+    ast.syntax.eof.range.end.offset !== source.length
+  ) {
     issues.push('eofRange');
   }
 
@@ -96,7 +110,7 @@ export function astContractViolations(
     issues.push('duplicateComment');
   }
 
-  function checkBasic(node: BasicNode): void {
+  function checkBasic(node: BasicNode, raw: string | undefined): void {
     if (!validRange(node.range)) {
       issues.push(`nodeRange:${node.kind}`);
     }
@@ -105,10 +119,7 @@ export function astContractViolations(
       issues.push('unknown');
     }
 
-    if (
-      'raw' in node &&
-      node.raw !== source.slice(node.range.start.offset, node.range.end.offset)
-    ) {
+    if (raw !== undefined && raw !== source.slice(node.range.start.offset, node.range.end.offset)) {
       issues.push(`rawRange:${node.kind}`);
     }
 
@@ -169,7 +180,7 @@ export function astContractViolations(
   foldAst(ast, {
     initial: undefined,
     reduce: (previous, { node }) => {
-      checkBasic(node);
+      checkBasic(node, nodeRaw(node));
 
       if (node.kind === 'word') {
         checkWord(node);

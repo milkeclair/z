@@ -47,8 +47,10 @@ const rebuilders: NodeRebuilders = {
   ...commandRebuilders,
   file: (node, mapChild) => ({
     ...node,
-    body: mapChild.node(node.body),
-    eof: mapChild.node(node.eof),
+    syntax: {
+      body: mapChild.node(node.syntax.body),
+      eof: mapChild.node(node.syntax.eof),
+    },
     comments: mapChild.list(node.comments),
   }),
   list: (node, mapChild) => ({ ...node, items: mapChild.list(node.items) }),

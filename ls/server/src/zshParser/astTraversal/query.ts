@@ -161,8 +161,8 @@ export function locate(query: QueryContext, offset: number): AstLocation | null 
     return null;
   }
 
-  if (offset === file.eof.range.start.offset) {
-    return { kind: 'syntax', node: file.eof, path: [file, file.eof] };
+  if (offset === file.syntax.eof.range.start.offset) {
+    return { kind: 'syntax', node: file.syntax.eof, path: [file, file.syntax.eof] };
   }
 
   const comment = commentAt(file.comments, offset);

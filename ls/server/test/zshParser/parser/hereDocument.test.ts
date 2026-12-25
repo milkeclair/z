@@ -24,8 +24,8 @@ function expectHeredocContexts({
     expect(lexed.diagnostics).toEqual([]);
     expect(parsed.diagnostics).toEqual([]);
     expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-    expect(parsed.ast.body.items).toHaveLength(2);
-    const commandNode = simpleCommandFromItem(parsed.ast.body.items[0]);
+    expect(parsed.ast.syntax.body.items).toHaveLength(2);
+    const commandNode = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
 
     if (nested) {
       expect(
@@ -60,7 +60,7 @@ describe('Parser.parse', () => {
       );
       expect(parsed.ast.comments).toHaveLength(1);
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
-      expect(parsed.ast.body.items).toHaveLength(2);
+      expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
 
     test('空白のないハッシュを終端語として保持する', () => {
@@ -73,7 +73,7 @@ describe('Parser.parse', () => {
       );
       expect(parsed.ast.comments).toHaveLength(1);
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
-      expect(parsed.ast.body.items).toHaveLength(2);
+      expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
 
     test('行継続の後にコメントだけがある場合を診断する', () => {
@@ -86,7 +86,7 @@ describe('Parser.parse', () => {
       );
       expect(parsed.ast.comments).toHaveLength(1);
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
-      expect(parsed.ast.body.items).toHaveLength(2);
+      expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
 
     test('終端語の継続行は本文を引用扱いにしない', () => {
@@ -105,7 +105,7 @@ describe('Parser.parse', () => {
 
       expect(Lexer.tokenize(source).diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'hereDocument')[0]?.raw).toBe('EO\\\n\tF\n');
-      expect(parsed.ast.body.items).toHaveLength(2);
+      expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
 
     test('深い未完成の終端語でもヒアドキュメント検出を再帰させない', () => {
@@ -162,7 +162,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -187,7 +187,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -212,7 +212,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -237,7 +237,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -262,7 +262,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -287,7 +287,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -312,7 +312,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -337,7 +337,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -362,7 +362,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -387,7 +387,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -412,7 +412,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -437,7 +437,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -462,7 +462,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -487,7 +487,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -512,7 +512,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -537,7 +537,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -562,7 +562,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -587,7 +587,7 @@ describe('Parser.parse', () => {
         expect(lexed.diagnostics).toEqual([]);
         expect(parsed.diagnostics).toEqual([]);
         expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-        expect(parsed.ast.body.items).toHaveLength(2);
+        expect(parsed.ast.syntax.body.items).toHaveLength(2);
         const redirects = findAll(parsed.ast, 'redirect');
 
         expect(redirects).toHaveLength(1);
@@ -605,9 +605,9 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(lexed.diagnostics).toEqual([]);
-      expect(parsed.ast.body.items).toHaveLength(2);
+      expect(parsed.ast.syntax.body.items).toHaveLength(2);
       expect(
-        simpleCommandFromItem(parsed.ast.body.items[0]).syntax.redirects[0].hereDocument,
+        simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({
         header: { delimiter: 'EOF' },
         raw: '\tbody\n',
@@ -648,7 +648,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
-      const outer = simpleCommandFromItem(parsed.ast.body.items[0]);
+      const outer = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
 
       expect(outer.syntax.redirects[0].hereDocument?.raw).toBe('outer\n');
       expect(outer.syntax.arguments[0].parts).toMatchObject([
@@ -674,11 +674,12 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(parsed.ast.body.items[0]).syntax.arguments[0].raw).toBe(
+      expect(simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.arguments[0].raw).toBe(
         '$(printf x\n)',
       );
       expect(
-        simpleCommandFromItem(parsed.ast.body.items[0]).syntax.redirects[0].hereDocument?.raw,
+        simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument
+          ?.raw,
       ).toBe('body\n');
       expect(astContractViolations(parsed.ast, parsed.tokens, source)).toEqual([]);
     });
@@ -689,9 +690,9 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(parsed.ast.comments).toMatchObject([{ text: '# trailing' }]);
-      expect(simpleCommandFromItem(parsed.ast.body.items[1]).syntax.arguments).toMatchObject([
-        { raw: 'ok' },
-      ]);
+      expect(simpleCommandFromItem(parsed.ast.syntax.body.items[1]).syntax.arguments).toMatchObject(
+        [{ raw: 'ok' }],
+      );
     });
 
     test('関数定義の後の本文まで範囲と位置検索を保つ', () => {
@@ -782,7 +783,7 @@ describe('Parser.parse', () => {
       const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(argument.raw).toBe('"$(cat <<EOF\n) literal\nEOF\n)"');
       expect(argument.parts.find((part) => part.kind === 'commandSubstitution')).toMatchObject({
@@ -815,9 +816,11 @@ describe('Parser.parse', () => {
       expect(lexed.diagnostics).toEqual([]);
       expect(lexed.tokens.map((token) => token.value).join('')).toBe(source);
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(2);
+      expect(result.ast.syntax.body.items).toHaveLength(2);
       expect(result.ast.comments).toEqual([]);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects[0]).toMatchObject({
+      expect(
+        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects[0],
+      ).toMatchObject({
         operator: '<<',
         hereDocument: {
           kind: 'hereDocument',
@@ -830,7 +833,7 @@ describe('Parser.parse', () => {
 
     test('同じ行の複数here-documentを出現順に対応させる', () => {
       const result = parse('cat <<A <<-B\none\nA\n\ttwo\n\tB\n');
-      const redirects = simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects;
+      const redirects = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects;
 
       expect(result.diagnostics).toEqual([]);
       expect(redirects).toMatchObject([
@@ -847,7 +850,7 @@ describe('Parser.parse', () => {
       const result = parse('cat <<EOF\nbody\n');
 
       expect(
-        simpleCommandFromItem(result.ast.body.items[0]).syntax.redirects[0].hereDocument,
+        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({ raw: 'body\n', close: null });
     });
   });

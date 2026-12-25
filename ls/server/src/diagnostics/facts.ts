@@ -82,7 +82,7 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
     }),
   });
   const base: readonly Diagnostics[] = [
-    ...formatDiagnostics({ tokens: analysis.tokens, eof: analysis.ast.eof.range.start }),
+    ...formatDiagnostics({ tokens: analysis.tokens, eof: analysis.ast.syntax.eof.range.start }),
     ...scopeDiagnostics(facts.scopes),
     ...syntaxDiagnostics(analysis.diagnostics),
   ];

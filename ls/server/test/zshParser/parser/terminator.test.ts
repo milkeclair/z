@@ -6,7 +6,7 @@ describe('Parser.parse', () => {
     test('background系terminatorをListItemに保持する', () => {
       const result = parse('a & b &| c &!\n');
 
-      expect(result.ast.body.items).toMatchObject([
+      expect(result.ast.syntax.body.items).toMatchObject([
         { terminator: { type: 'background' } },
         { terminator: { type: 'backgroundPipe' } },
         { terminator: { type: 'backgroundBang' } },

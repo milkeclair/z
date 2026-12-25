@@ -103,7 +103,7 @@ describe('Parser.parse', () => {
       const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(argument).toMatchObject({
         raw,
@@ -135,7 +135,7 @@ describe('Parser.parse', () => {
       const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(argument).toMatchObject({
         raw,
@@ -167,7 +167,7 @@ describe('Parser.parse', () => {
       const result = parse(`cat ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(argument).toMatchObject({
         raw,

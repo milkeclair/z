@@ -5,7 +5,9 @@ import type { ListNode } from './sequence/list';
 
 export type FileNode = BaseNode<'file'> & {
   readonly path: string;
-  readonly body: ListNode;
+  readonly syntax: {
+    readonly body: ListNode;
+    readonly eof: EofNode;
+  };
   readonly comments: readonly CommentNode[];
-  readonly eof: EofNode;
 };

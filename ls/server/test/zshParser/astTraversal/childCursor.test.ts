@@ -4,7 +4,7 @@ import { Lexer } from '../../../src/zshParser/lexer';
 import { Parser } from '../../../src/zshParser/parser';
 
 function nodes() {
-  return Parser.parse(Lexer.tokenize('print a; print b; print c').tokens).ast.body.items;
+  return Parser.parse(Lexer.tokenize('print a; print b; print c').tokens).ast.syntax.body.items;
 }
 
 describe('childCursor', () => {

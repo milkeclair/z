@@ -75,7 +75,7 @@ type ChildReaders = {
 
 /** 構文が所有する子だけを原文の出現順で読み取る。 */
 const syntaxReaders: ChildReaders = {
-  file: (node) => childCursor(node.body, node.eof),
+  file: (node) => childCursor(node.syntax.body, node.syntax.eof),
   list: (node) => childCursor(node.items),
   listItem: (node) => childCursor(node.sublist, node.terminator),
   sublist: (node) =>

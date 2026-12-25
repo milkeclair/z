@@ -14,7 +14,7 @@ describe('Parser.parse', () => {
       const result = parse("'foreach' item");
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: 'simpleCommand',
         syntax: { commandName: { value: "'foreach'" } },
       });
@@ -22,7 +22,7 @@ describe('Parser.parse', () => {
 
     test('複数の反復変数と列挙値を原文順に保持する', () => {
       const result = parse('for first second in alpha beta gamma; do :; done');
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
 
@@ -42,7 +42,7 @@ describe('Parser.parse', () => {
       const result = parse(
         'if print first; then :; elif print second; then :; elif print third; then :; fi',
       );
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
 
@@ -68,7 +68,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
         throw new Error('arithmetic for required');
@@ -84,7 +84,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
         throw new Error('arithmetic for required');
@@ -144,7 +144,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
         throw new Error('arithmetic for required');
@@ -184,7 +184,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
         throw new Error('variable for command required');
@@ -200,7 +200,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
         throw new Error('variable for command required');
@@ -216,7 +216,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
         throw new Error('variable for command required');
@@ -229,7 +229,7 @@ describe('Parser.parse', () => {
     test('列挙値の指定がないforヘッダを保持する', () => {
       const result = parse('for item; do :; done');
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
         throw new Error('variable for command required');
@@ -241,7 +241,7 @@ describe('Parser.parse', () => {
     test('空の列挙値を明示したforヘッダを保持する', () => {
       const result = parse('for item in; do :; done');
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
         throw new Error('variable for command required');
@@ -262,7 +262,7 @@ describe('Parser.parse', () => {
       );
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'ifCommand') {
         throw new Error('if command required');
@@ -285,7 +285,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -299,7 +299,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -313,7 +313,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -327,7 +327,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -341,7 +341,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -355,7 +355,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -369,7 +369,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
@@ -379,7 +379,7 @@ describe('Parser.parse', () => {
     test('短縮repeatの回数・always句・後置redirectで再帰的な解析を維持する', () => {
       const source = 'repeat $(print 2) { print x } always { print cleanup } >$(print out)';
       const result = parse(source);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
 
@@ -420,7 +420,7 @@ describe('Parser.parse', () => {
 
     test('caseの終端演算子が省略された分岐を保持する', () => {
       const result = parse('case x in x) :; esac');
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
 
@@ -436,7 +436,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.kind !== 'caseCommand') {
         throw new Error('case command required');
@@ -459,10 +459,10 @@ describe('Parser.parse', () => {
 
     test('ifは終端まで複合構文ASTとして読む', () => {
       const result = parse('if [[ $x = y ]]; then echo ok; fi\n');
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
+      expect(result.ast.syntax.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'ifCommand',
         outerSyntax: {
@@ -482,10 +482,10 @@ describe('Parser.parse', () => {
 
     test('while後のredirectは同じ複合構文ASTに保持する', () => {
       const result = parse('while read line; do echo $line; done <<< "$names"\n');
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
+      expect(result.ast.syntax.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'whileCommand',
         outerSyntax: {
@@ -500,15 +500,15 @@ describe('Parser.parse', () => {
           ],
         },
       });
-      expect(result.ast.body.items[0]?.terminator?.type).toBe('newline');
+      expect(result.ast.syntax.body.items[0]?.terminator?.type).toBe('newline');
     });
 
     test('改行後のredirectは複合構文ASTに入れない', () => {
       const result = parse('while read line; do echo $line; done\n<<< "$names"\n');
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(2);
+      expect(result.ast.syntax.body.items).toHaveLength(2);
       expect(command).toMatchObject({
         kind: 'whileCommand',
         outerSyntax: { postBodyRedirects: [] },
@@ -521,16 +521,16 @@ describe('Parser.parse', () => {
       );
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(3);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(3);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: 'ifCommand',
         outerSyntax: { raw: 'if true; then echo fi; fi' },
       });
-      expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
         kind: 'whileCommand',
         outerSyntax: { raw: 'while true; do echo done; done' },
       });
-      expect(commandFromItem(result.ast.body.items[2])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[2])).toMatchObject({
         kind: 'caseCommand',
         outerSyntax: { raw: 'case x in x) echo esac;; esac' },
       });
@@ -538,7 +538,7 @@ describe('Parser.parse', () => {
 
     test('算術forのヘッダ内でcomment化した文字列があってもdoneまで読む', () => {
       const result = parse(`for (( i=1; i<=\${#str}; i++ )); do\n  echo $i\ndone\n`);
-      const command = commandFromItem(result.ast.body.items[0]);
+      const command = commandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({
@@ -551,12 +551,12 @@ describe('Parser.parse', () => {
       const result = parse('if true; then echo ok\nfoo() { echo hi }\n');
 
       expect(result.diagnostics).toMatchObject([{ kind: 'missingCompoundEnd' }]);
-      expect(result.ast.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: 'ifCommand',
         outerSyntax: { keywords: { close: null } },
       });
-      expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
         kind: 'functionDefinition',
         syntax: {
           header: {
@@ -578,8 +578,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source} >output\necho after\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         outerSyntax: {
           raw: `${source} >output`,
@@ -587,7 +587,7 @@ describe('Parser.parse', () => {
           postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
         },
       });
-      expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
         syntax: {
           commandName: { value: 'echo' },
@@ -604,8 +604,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source} >output\necho after\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         outerSyntax: {
           raw: `${source} >output`,
@@ -613,7 +613,7 @@ describe('Parser.parse', () => {
           postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
         },
       });
-      expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
         syntax: {
           commandName: { value: 'echo' },
@@ -630,8 +630,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source} >output\necho after\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         outerSyntax: {
           raw: `${source} >output`,
@@ -639,7 +639,7 @@ describe('Parser.parse', () => {
           postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
         },
       });
-      expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
         syntax: {
           commandName: { value: 'echo' },
@@ -656,8 +656,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source} >output\necho after\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         outerSyntax: {
           raw: `${source} >output`,
@@ -665,7 +665,7 @@ describe('Parser.parse', () => {
           postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
         },
       });
-      expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
         syntax: {
           commandName: { value: 'echo' },
@@ -680,8 +680,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source}\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(1);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
         outerSyntax: { raw: source },
       });
@@ -693,8 +693,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source}\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(1);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
         outerSyntax: { raw: source },
       });
@@ -706,8 +706,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source}\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(1);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
         outerSyntax: { raw: source },
       });
@@ -719,8 +719,8 @@ describe('Parser.parse', () => {
       const result = parse(`${source}\n`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
-      expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
+      expect(result.ast.syntax.body.items).toHaveLength(1);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
         outerSyntax: { raw: source },
       });

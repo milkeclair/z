@@ -5,7 +5,7 @@ describe('Parser.parse', () => {
   describe('コマンド修飾子を解析する場合', () => {
     test('commandのoptionはmodifierに入りcommandNameから除外する', () => {
       const command = simpleCommandFromItem(
-        parse('command -p typeset foo=bar\n').ast.body.items[0],
+        parse('command -p typeset foo=bar\n').ast.syntax.body.items[0],
       );
 
       expect(command.syntax.precommandModifiers).toMatchObject([
@@ -25,7 +25,9 @@ describe('Parser.parse', () => {
     });
 
     test('commandのフラグを順に読み、未対応のフラグはコマンド名として残す', () => {
-      const command = simpleCommandFromItem(parse('command -pvV -p -x echo\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(
+        parse('command -pvV -p -x echo\n').ast.syntax.body.items[0],
+      );
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         { type: 'command', options: [{ name: '-pvV' }, { name: '-p' }] },
@@ -36,18 +38,20 @@ describe('Parser.parse', () => {
 
     test('execの値が欠けたオプションは次行のコマンドを消費しない', () => {
       const result = parse('exec -a\necho after\n');
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         { type: 'exec', options: [{ name: '-a', value: null }] },
       ]);
-      expect(simpleCommandFromItem(result.ast.body.items[1]).syntax.commandName?.value).toBe(
+      expect(simpleCommandFromItem(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
         'echo',
       );
     });
 
     test('execの-aは値を持つoptionとして読む', () => {
-      const command = simpleCommandFromItem(parse('exec -cl -a shell zsh\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(
+        parse('exec -cl -a shell zsh\n').ast.syntax.body.items[0],
+      );
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         {
@@ -70,7 +74,9 @@ describe('Parser.parse', () => {
     });
 
     test('nocorrectは他のprecommand modifierの後ではcommandNameとして読む', () => {
-      const command = simpleCommandFromItem(parse('command nocorrect echo ok\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(
+        parse('command nocorrect echo ok\n').ast.syntax.body.items[0],
+      );
 
       expect(command.syntax.precommandModifiers).toMatchObject([{ type: 'command' }]);
       expect(command.syntax.commandName?.value).toBe('nocorrect');
@@ -84,7 +90,7 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(
-        simpleCommandFromItem(result.ast.body.items[0]).syntax.precommandModifiers,
+        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.precommandModifiers,
       ).toMatchObject([
         {
           type: 'exec',

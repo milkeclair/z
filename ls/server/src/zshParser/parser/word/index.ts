@@ -87,7 +87,7 @@ function readSubstitutionBody(
       ];
 
   return {
-    body: parsed.ast.body,
+    body: parsed.ast.syntax.body,
     comments: mergeComments(comments, parsed.ast.comments),
     diagnostics: [...parsed.diagnostics, ...lexical, ...closing],
   };

@@ -29,7 +29,7 @@ function variableReferenceNames(parts: readonly WordPartNode[]): readonly string
 describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
     test('引用なしの単語は引用方法noneで表現する', () => {
-      const command = simpleCommandFromItem(parse('echo plain').ast.body.items[0]);
+      const command = simpleCommandFromItem(parse('echo plain').ast.syntax.body.items[0]);
       const word = command.syntax.arguments[0];
 
       expect(word.quoteKind).toBe('none');
@@ -37,7 +37,7 @@ describe('Parser.parse', () => {
     });
 
     test('異なる引用方法を含む単語はmixedで表現する', () => {
-      const command = simpleCommandFromItem(parse('echo \'one\'"two"').ast.body.items[0]);
+      const command = simpleCommandFromItem(parse('echo \'one\'"two"').ast.syntax.body.items[0]);
       const word = command.syntax.arguments[0];
 
       expect(word.quoteKind).toBe('mixed');
@@ -45,7 +45,9 @@ describe('Parser.parse', () => {
     });
 
     test('wordは変数参照をpartとして持つ', () => {
-      const command = simpleCommandFromItem(parse('echo somevar=$other\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(
+        parse('echo somevar=$other\n').ast.syntax.body.items[0],
+      );
       const word = command.syntax.arguments[0];
 
       expect(word).toMatchObject({
@@ -77,7 +79,9 @@ describe('Parser.parse', () => {
     });
 
     test('assignは同じword tokenからnameとvalueを分解する', () => {
-      const command = simpleCommandFromItem(parse('local somevar=$other\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(
+        parse('local somevar=$other\n').ast.syntax.body.items[0],
+      );
 
       expect(command.semantic).toMatchObject({
         role: 'declaration',
@@ -119,7 +123,7 @@ describe('Parser.parse', () => {
 
     test('nodeのrangeから元のword tokenを逆引きできる', () => {
       const result = parse('local somevar=$other\n');
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.semantic.role !== 'declaration') {
         throw new Error('declarationではありません');
@@ -139,7 +143,7 @@ describe('Parser.parse', () => {
 
     test('複数tokenの展開構文を1つのwordとして読む', () => {
       const command = simpleCommandFromItem(
-        parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.body.items[0],
+        parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.syntax.body.items[0],
       );
 
       expect(command.syntax.arguments).toMatchObject([
@@ -168,7 +172,7 @@ describe('Parser.parse', () => {
 
     test('single quoteとbackslashでquotedされた$は変数参照にしない', () => {
       const command = simpleCommandFromItem(
-        parse('echo \'$foo\' \\$bar "$baz"\n').ast.body.items[0],
+        parse('echo \'$foo\' \\$bar "$baz"\n').ast.syntax.body.items[0],
       );
 
       expect(command.syntax.arguments).toMatchObject([
@@ -193,7 +197,7 @@ describe('Parser.parse', () => {
 
     test('位置パラメータと特殊パラメータは展開partとして読む', () => {
       const command = simpleCommandFromItem(
-        parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.body.items[0],
+        parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.syntax.body.items[0],
       );
 
       expect(command.syntax.arguments).toMatchObject([
@@ -233,7 +237,9 @@ describe('Parser.parse', () => {
     });
 
     test('配列内の位置パラメータと特殊パラメータもraw全体を表す', () => {
-      const command = simpleCommandFromItem(parse('local args=($@) pids=($!)\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(
+        parse('local args=($@) pids=($!)\n').ast.syntax.body.items[0],
+      );
 
       expect(
         command.syntax.arguments.map((argument) => ({
@@ -254,7 +260,7 @@ describe('Parser.parse', () => {
 
     test('配列代入は括弧内を含めてassignとして読む', () => {
       const result = parse('local arr=($REPLY) empty=() name+=(a b)\n');
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.semantic).toMatchObject({
@@ -295,7 +301,7 @@ describe('Parser.parse', () => {
 
     test('配列代入のword partsは括弧と区切り空白を含めてraw全体を表す', () => {
       const result = parse(`local words=( \${=str} ) result=($log $failed $compact)\n`);
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       if (command.semantic.role !== 'declaration') {
         throw new Error('declarationではありません');
@@ -315,7 +321,7 @@ describe('Parser.parse', () => {
 
     test('prefixの配列代入はcommandNameの前に保持する', () => {
       const result = parse('args=($@) echo ok\n');
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.prefixAssignments).toMatchObject([
@@ -335,8 +341,8 @@ describe('Parser.parse', () => {
       const result = parse(
         'hash[name]="John"\nz_completion_docs[z.example]=$\'docs\' # zls: ignore\n',
       );
-      const first = simpleCommandFromItem(result.ast.body.items[0]);
-      const second = simpleCommandFromItem(result.ast.body.items[1]);
+      const first = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const second = simpleCommandFromItem(result.ast.syntax.body.items[1]);
 
       expect(result.diagnostics).toEqual([]);
       expect(first.syntax.commandName).toBeNull();
@@ -366,7 +372,7 @@ describe('Parser.parse', () => {
     });
 
     test('fd付きredirectはargumentにしない', () => {
-      const command = simpleCommandFromItem(parse('echo ok 2>&1\n').ast.body.items[0]);
+      const command = simpleCommandFromItem(parse('echo ok 2>&1\n').ast.syntax.body.items[0]);
 
       expect(command.syntax.arguments).toMatchObject([{ raw: 'ok' }]);
       expect(command.syntax.redirects).toMatchObject([
@@ -381,7 +387,7 @@ describe('Parser.parse', () => {
 
     test('配列代入内のcommentはsource textとしてrawに保持する', () => {
       const result = parse('local order=(\n  var # var are used in fn\n  fn\n)\n');
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
       const assignment =
         command.semantic.role === 'declaration'
           ? command.semantic.declaration.assignments[0]
@@ -400,7 +406,7 @@ describe('Parser.parse', () => {
 
     test('ネストしたparameter expansionは1つのwordとして読む', () => {
       const result = parse(`export z_root=\${Z_ROOT:-\${\${(%):-%N}:A:h}}\n`);
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.semantic).toMatchObject({
@@ -428,8 +434,8 @@ describe('Parser.parse', () => {
 
     test('parameter expansion内の#はcommentにせずwordとして読む', () => {
       const result = parse(`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`);
-      const firstCommand = simpleCommandFromItem(result.ast.body.items[0]);
-      const secondCommand = simpleCommandFromItem(result.ast.body.items[1]);
+      const firstCommand = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const secondCommand = simpleCommandFromItem(result.ast.syntax.body.items[1]);
 
       expect(result.diagnostics).toEqual([]);
       expect(firstCommand.semantic).toMatchObject({
@@ -461,22 +467,24 @@ describe('Parser.parse', () => {
 
     test('parameter expansion内の#は後続のlogical operatorを飲み込まない', () => {
       const result = parse(`z.int.is.zero \${#function_names[@]} && return 1\n`);
-      const sublist = sublistFromItem(result.ast.body.items[0]);
+      const sublist = sublistFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.body.items).toHaveLength(1);
+      expect(result.ast.syntax.body.items).toHaveLength(1);
       expect(sublist.rest).toHaveLength(1);
-      expect(simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments).toMatchObject([
-        {
-          raw: `\${#function_names[@]}`,
-          parts: [
-            {
-              kind: 'parameterExpansion',
-              raw: `\${#function_names[@]}`,
-            },
-          ],
-        },
-      ]);
+      expect(simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments).toMatchObject(
+        [
+          {
+            raw: `\${#function_names[@]}`,
+            parts: [
+              {
+                kind: 'parameterExpansion',
+                raw: `\${#function_names[@]}`,
+              },
+            ],
+          },
+        ],
+      );
       expect(sublist.rest[0]?.operator.type).toBe('andIf');
       expect(sublist.rest[0]?.pipeline.first).toMatchObject({
         kind: 'simpleCommand',
@@ -495,7 +503,7 @@ describe('Parser.parse', () => {
 
     test('ネストしたcommand substitutionは1つのwordとして読む', () => {
       const result = parse('z.t.expect.reply $(dirname $(pwd))\n');
-      const command = simpleCommandFromItem(result.ast.body.items[0]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.arguments).toMatchObject([
@@ -517,7 +525,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -532,7 +540,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -547,7 +555,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -562,7 +570,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -577,7 +585,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -592,7 +600,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);
@@ -607,7 +615,7 @@ describe('Parser.parse', () => {
 
       const source = `echo ${word}\n`;
       const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).syntax.arguments[0];
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe(word);

@@ -113,7 +113,7 @@ describe('AST traversal', () => {
 
       expect(location.path[0]).toBe(file);
       expect(location.path.at(-1)).toBe(location.node);
-      expect(locate(query, source.length)).toMatchObject({ kind: 'syntax', node: file.eof });
+      expect(locate(query, source.length)).toMatchObject({ kind: 'syntax', node: file.syntax.eof });
       expect(locate(query, -1)).toBeNull();
       expect(locate(query, source.length + 1)).toBeNull();
     });
@@ -148,7 +148,7 @@ describe('AST traversal', () => {
 
     test('1万段のASTでwalk、map、位置検索をスタックに依存せず実行する', () => {
       const sample = parse('echo ok').ast;
-      const first = sample.body.items[0];
+      const first = sample.syntax.body.items[0];
 
       if (first.sublist.kind !== 'sublist') {
         throw new Error('sublist required');
@@ -162,14 +162,17 @@ describe('AST traversal', () => {
       );
       const file: FileNode = {
         ...sample,
-        body: {
-          ...sample.body,
-          items: [
-            {
-              ...first,
-              sublist: { ...first.sublist, first: { ...first.sublist.first, first: command } },
-            },
-          ],
+        syntax: {
+          ...sample.syntax,
+          body: {
+            ...sample.syntax.body,
+            items: [
+              {
+                ...first,
+                sublist: { ...first.sublist, first: { ...first.sublist.first, first: command } },
+              },
+            ],
+          },
         },
       };
 

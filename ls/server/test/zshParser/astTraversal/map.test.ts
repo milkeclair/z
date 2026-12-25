@@ -44,8 +44,8 @@ describe('mapAst', () => {
           },
         },
       });
-      const command = commandFromItem(transformed.body.items[0]);
-      const before = commandFromItem(original.body.items[0]);
+      const command = commandFromItem(transformed.syntax.body.items[0]);
+      const before = commandFromItem(original.syntax.body.items[0]);
 
       if (
         command.kind !== 'simpleCommand' ||
@@ -144,7 +144,9 @@ describe('mapAst', () => {
       const original = parse('print value').ast;
 
       expect(() =>
-        mapAst(original, { transform: (node) => (node.kind === 'word' ? original.eof : node) }),
+        mapAst(original, {
+          transform: (node) => (node.kind === 'word' ? original.syntax.eof : node),
+        }),
       ).toThrow('AST transformation changed a node kind');
     });
   });

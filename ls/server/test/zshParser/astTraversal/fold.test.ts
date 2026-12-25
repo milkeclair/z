@@ -22,7 +22,7 @@ describe('foldAst', () => {
       });
 
       expect(visits[0]).toEqual({ node: file, depth: 0 });
-      expect(visits.find(({ node }) => node === file.body)?.depth).toBe(1);
+      expect(visits.find(({ node }) => node === file.syntax.body)?.depth).toBe(1);
     });
 
     test('入れ子の途中で停止した時は外側の兄弟を訪問しない', () => {

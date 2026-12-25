@@ -7,7 +7,7 @@ function warnings(source: string) {
   const { tokens } = Lexer.tokenize(source);
   const { ast } = Parser.parse(tokens);
 
-  return formatDiagnostics({ tokens, eof: ast.eof.range.start });
+  return formatDiagnostics({ tokens, eof: ast.syntax.eof.range.start });
 }
 
 describe('formatDiagnostics', () => {

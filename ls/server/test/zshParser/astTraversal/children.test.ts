@@ -9,7 +9,7 @@ describe('syntaxChildCursor', () => {
   describe('sourceの構文上の子を取得する場合', () => {
     test('意味情報からの関連参照を含めず出現順に取得する', () => {
       const parsed = parse('source lib.zsh');
-      const command = simpleCommandFromItem(parsed.ast.body.items[0]);
+      const command = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
 
       const first = syntaxChildCursor(command);
       const second = first?.tail();
@@ -21,7 +21,7 @@ describe('syntaxChildCursor', () => {
   });
   describe('pipelineの構文上の子を取得する場合', () => {
     test('先頭のcommandとoperator・後続commandを出現順に取得する', () => {
-      const pipeline = sublistFromItem(parse('print a | cat').ast.body.items[0]).first;
+      const pipeline = sublistFromItem(parse('print a | cat').ast.syntax.body.items[0]).first;
 
       const first = syntaxChildCursor(pipeline);
       const second = first?.tail();
@@ -38,7 +38,7 @@ describe('syntaxChildCursor', () => {
     test('EOFでは構文上の子を返さない', () => {
       const file = parse('print ok').ast;
 
-      expect(syntaxChildCursor(file.eof)).toBeNull();
+      expect(syntaxChildCursor(file.syntax.eof)).toBeNull();
     });
   });
 });
@@ -47,7 +47,7 @@ describe('relatedChildCursor', () => {
   describe('sourceの関連参照も取得する場合', () => {
     test('意味情報の参照先は構文側の引数と同じオブジェクトとして保持する', () => {
       const parsed = parse('source lib.zsh');
-      const command = simpleCommandFromItem(parsed.ast.body.items[0]);
+      const command = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
 
       const first = relatedChildCursor(command);
       const second = first?.tail();
@@ -67,8 +67,8 @@ describe('relatedChildCursor', () => {
       const second = first?.tail();
       const third = second?.tail();
 
-      expect(first?.node).toBe(file.body);
-      expect(second?.node).toBe(file.eof);
+      expect(first?.node).toBe(file.syntax.body);
+      expect(second?.node).toBe(file.syntax.eof);
       expect(third?.node).toBe(file.comments[0]);
       expect(third?.tail()).toBeNull();
     });

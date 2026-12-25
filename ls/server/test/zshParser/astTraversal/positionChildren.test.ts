@@ -11,11 +11,11 @@ describe('PositionChildren', () => {
       const index = PositionChildren.index(file);
       const candidate = PositionChildren.at({
         index,
-        node: file.body,
+        node: file.syntax.body,
         offset: source.indexOf('value39'),
       });
 
-      expect(candidate?.node).toBe(file.body.items.at(-1));
+      expect(candidate?.node).toBe(file.syntax.body.items.at(-1));
       expect(candidate?.tail()).toBeNull();
       expect(index).toEqual(PositionChildren.index(parse(source).ast));
     });
@@ -28,13 +28,13 @@ describe('PositionChildren', () => {
       const index = PositionChildren.index(file);
       const candidate = PositionChildren.at({
         index,
-        node: file.body,
+        node: file.syntax.body,
         offset: source.indexOf('-n'),
       });
       const query = createQueryContext(file);
 
-      expect(candidate?.node).toBe(file.body.items[0]);
-      expect(candidate?.tail()?.node).toBe(file.body.items[1]);
+      expect(candidate?.node).toBe(file.syntax.body.items[0]);
+      expect(candidate?.tail()?.node).toBe(file.syntax.body.items[1]);
       expect(locate(query, source.indexOf('-n'))).toMatchObject({
         kind: 'syntax',
         node: { kind: 'opaqueCommand' },
@@ -48,7 +48,7 @@ describe('PositionChildren', () => {
     test('項目が開始位置順に並んでいない場合は元の構文順を保つ', () => {
       const source = numberedInputs({ prefix: 'echo value', count: 40, suffix: '\n' }).join('');
       const parsed = parse(source).ast;
-      const body = { ...parsed.body, items: parsed.body.items.toReversed() };
+      const body = { ...parsed.syntax.body, items: parsed.syntax.body.items.toReversed() };
       const file = { ...parsed, body };
       const index = PositionChildren.index(file);
 
