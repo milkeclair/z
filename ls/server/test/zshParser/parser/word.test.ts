@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import type { WordPartNode } from '../../../src/zshParser/ast';
-import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { parse, simpleCommandFromItem, sublistFromItem, tokensInRange } from './helper';
 
 function partsRaw(parts: readonly WordPartNode[]): string {
@@ -30,12 +29,34 @@ describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
     test('Parserの単語解析で置換の本体を構築する', () => {
       const result = parse('print =(print first)=(print second)');
-      const substitutions = findAll(result.ast, 'processSubstitution');
+      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
-      expect(substitutions).toHaveLength(2);
-      expect(substitutions[0].body?.items).toHaveLength(1);
-      expect(substitutions[1].body?.items).toHaveLength(1);
+      expect(argument.raw).toBe('=(print first)=(print second)');
+      expect(argument.parts).toMatchObject([
+        {
+          kind: 'processSubstitution',
+          raw: '=(print first)',
+          body: { items: [expect.any(Object)] },
+        },
+        {
+          kind: 'processSubstitution',
+          raw: '=(print second)',
+          body: { items: [expect.any(Object)] },
+        },
+      ]);
+      const [first, second] = argument.parts;
+
+      if (first.kind !== 'processSubstitution' || second.kind !== 'processSubstitution') {
+        throw new Error('process substitutions required');
+      }
+
+      expect(simpleCommandFromItem(first.body?.items[0]).syntax.arguments).toMatchObject([
+        { raw: 'first' },
+      ]);
+      expect(simpleCommandFromItem(second.body?.items[0]).syntax.arguments).toMatchObject([
+        { raw: 'second' },
+      ]);
     });
 
     test('引用なしの単語は引用方法noneで表現する', () => {
@@ -686,7 +707,22 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'variableReference')).toMatchObject([{ name: { value: 'real' } }]);
+      const assignment = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
+        .prefixAssignments;
+      expect(assignment).toMatchObject([
+        {
+          target: { name: { value: 'items' } },
+          value: {
+            value: {
+              parts: [
+                { kind: 'stringLiteral', value: "(one # '$fake\n " },
+                { kind: 'variableReference', name: { value: 'real' } },
+                { kind: 'stringLiteral', value: ')' },
+              ],
+            },
+          },
+        },
+      ]);
       expect(result.ast.comments).toMatchObject([{ text: "# '$fake" }]);
     });
   });
