@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../../../util/loop';
-import { type Stack, pushStack, stackValues } from '../../../../util/stack';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { DocBlockNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { SourceRange } from '../../../source/location';
@@ -54,7 +54,10 @@ function collectLeadingCommentTokens({
   readonly tokens: readonly Token[];
   readonly index: number;
 }): readonly Token[] {
-  const initial = { index, comments: null as Stack<Token> | null };
+  const initial: { readonly index: number; readonly comments: Stack<Token> | null } = {
+    index,
+    comments: null,
+  };
 
   return loop<typeof initial, readonly Token[]>(initial, (current) => {
     if (current.index < 0) {
