@@ -45,7 +45,10 @@ function readAnsiEscape(
 const CONTINUED_LF = '\\\n';
 const CONTINUED_CRLF = '\\\r\n';
 
-function readBackslash({ raw, writer }: LiteralInput, cursor: LiteralCursor): LiteralCursor | null {
+function readBackslash(
+  { raw, append }: { readonly raw: string; readonly append: LiteralWriter['append'] },
+  cursor: LiteralCursor,
+): LiteralCursor | null {
   const { index, quote } = cursor;
   const next = raw[index + 1];
 
@@ -62,12 +65,12 @@ function readBackslash({ raw, writer }: LiteralInput, cursor: LiteralCursor): Li
       return { ...cursor, index: index + CONTINUED_CRLF.length };
     }
 
-    writer.append({ text: next, source: { start: index, end: index + 2 } });
+    append({ text: next, source: { start: index, end: index + 2 } });
 
     return { ...cursor, index: index + 2 };
   }
 
-  writer.append({ text: raw[index], source: { start: index, end: index + 1 } });
+  append({ text: raw[index], source: { start: index, end: index + 1 } });
 
   return { ...cursor, index: index + 1 };
 }
@@ -86,7 +89,7 @@ function readCharacter(input: LiteralInput, cursor: LiteralCursor): LiteralCurso
   }
 
   if (char === '\\' && quote !== "'") {
-    return readBackslash(input, cursor);
+    return readBackslash({ raw, append: writer.append }, cursor);
   }
 
   const boundary = staticQuoteBoundary({ raw, index, quote });
