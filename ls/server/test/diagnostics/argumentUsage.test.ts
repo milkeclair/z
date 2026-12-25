@@ -1,19 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { type ArgumentUsage, observeArgumentUsage } from '../../src/diagnostics/argumentUsage';
 import { stackValues } from '../../src/util/stack';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function argumentWord(raw: string) {
   const file = hydrateFixture({
     file: 'fixture.zsh',
     content: `print ${raw}`,
   });
-  const word = findAll(file.analysis.ast, 'word').find((node) => node.raw === raw);
+  const command = requireFirstCommand(file.analysis.ast.syntax.body);
+  const [word] = command.syntax.arguments;
 
-  if (!word) {
-    throw new Error('argument word expected');
-  }
+  expect(command.syntax.commandName?.value).toBe('print');
+  expect(word.raw).toBe(raw);
 
   return word;
 }

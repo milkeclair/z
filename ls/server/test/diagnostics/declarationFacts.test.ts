@@ -5,7 +5,7 @@ import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function commandSyntax(content: string) {
   const file = hydrateFixture({ file: 'fixture.zsh', content });
-  const command = requireFirstCommand(file.analysis.ast);
+  const command = requireFirstCommand(file.analysis.ast.syntax.body);
 
   return command.syntax;
 }

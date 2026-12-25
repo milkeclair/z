@@ -8,7 +8,7 @@ function word(argument: string, prefix = 'run ') {
   const content = `${prefix + argument}\n`;
   const file = hydrateFixture({ file: 'literal.zsh', content });
 
-  return { content, word: requireFirstCommand(file.analysis.ast).syntax.arguments[0] };
+  return { content, word: requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0] };
 }
 
 describe('decodeLiteral', () => {

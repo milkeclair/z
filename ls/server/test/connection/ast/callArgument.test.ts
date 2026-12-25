@@ -11,7 +11,7 @@ function siteAt(source: string) {
     content: source.replace('¦', ''),
   });
 
-  return CallArgument.siteAt(requireFirstCommand(file.analysis.ast), offset);
+  return CallArgument.siteAt(requireFirstCommand(file.analysis.ast.syntax.body), offset);
 }
 
 describe('CallArgument.active', () => {

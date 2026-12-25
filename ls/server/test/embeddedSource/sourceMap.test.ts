@@ -7,19 +7,22 @@ import {
   flattenSourceMap,
 } from '../../src/embeddedSource/sourceMap';
 import { numberRange } from '../../src/util/numberRange';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { requireFirstCommand } from '../support/requireFirstCommand';
 
 const codePrefix = 'code=';
 
 type FileBody = ReturnType<typeof hydrateFixture>['analysis']['ast']['syntax']['body'];
 
 function codeArgument(body: FileBody, mode: DecodeMode = 'complete') {
-  const call = findAll(body, 'simpleCommand').find(
-    (command) => command.syntax.commandName?.word.raw === 'run',
-  );
+  const call = body.items
+    .map(({ sublist }) => (sublist.kind === 'sublist' ? sublist.first.first : null))
+    .find(
+      (command) =>
+        command?.kind === 'simpleCommand' && command.syntax.commandName?.word.raw === 'run',
+    );
 
-  if (!call) {
+  if (call?.kind !== 'simpleCommand') {
     throw new Error('run expected');
   }
 
@@ -75,7 +78,7 @@ describe('flattenSourceMap', () => {
         throw new Error('source map expected');
       }
 
-      const command = findAll(file.analysis.ast, 'simpleCommand')[0];
+      const command = requireFirstCommand(file.analysis.ast.syntax.body);
       const range = codeRange(source, command.range);
 
       expect(physical.slice(range.start.offset, range.end.offset)).toBe('missing-command');

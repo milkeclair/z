@@ -85,7 +85,7 @@ function insertedCommand(source: string) {
 
   const edited = TextDocument.applyEdits(document, [item.textEdit]);
   const outer = hydrateFixture({ file: 'x', content: edited });
-  const word = requireFirstCommand(outer.analysis.ast).syntax.arguments[0];
+  const word = requireFirstCommand(outer.analysis.ast.syntax.body).syntax.arguments[0];
   const decoded = decodeLiteral(word);
 
   if (!decoded) {
@@ -93,7 +93,7 @@ function insertedCommand(source: string) {
   }
 
   const inner = hydrateFixture({ file: 'x', content: literalValue(decoded, 'code='.length).text });
-  const command = requireFirstCommand(inner.analysis.ast);
+  const command = requireFirstCommand(inner.analysis.ast.syntax.body);
 
   if (!command.syntax.commandName) {
     throw new Error('command expected');
@@ -513,7 +513,7 @@ describe('zCompletion', () => {
           const file = hydrateFixture({ file: 'x', content: previous });
 
           expect(file.analysis.diagnostics.lexer).toEqual([]);
-          const argument = requireFirstCommand(file.analysis.ast).syntax.arguments[0];
+          const argument = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
           const decoded = decodeLiteral(argument);
 
           if (!decoded) {
@@ -525,7 +525,7 @@ describe('zCompletion', () => {
           return literalValue(decoded, 'code='.length).text;
         }, initial);
         const file = hydrateFixture({ file: 'x', content: text });
-        const word = requireFirstCommand(file.analysis.ast).syntax.commandName?.word;
+        const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
 
         if (!word) {
           throw new Error('command expected');

@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { createCodeProgram } from '../../src/embeddedCode/program';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
 import { codeRange } from '../../src/embeddedSource/sourceMap';
-import type { ZshFileHydration } from '../../src/zshHydrator/fileHydration';
+import type { ListNode } from '../../src/zshParser/ast';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
-function argument(ast: ZshFileHydration['analysis']['ast']) {
-  const word = requireFirstCommand(ast).syntax.arguments[0];
+function argument(body: ListNode) {
+  const word = requireFirstCommand(body).syntax.arguments[0];
   const source = decodeLiteral(word, 'editing');
 
   if (!source) {
@@ -22,13 +22,13 @@ describe('createCodeProgram', () => {
     test('入れ子のコードを元文書まで対応付け、親のスコープを保持する', () => {
       const content = 'run "run \'print ok\'"\n';
       const root = hydrateFixture({ file: 'root.zsh', content });
-      const parent = createCodeProgram({ root, argument: argument(root.analysis.ast) });
+      const parent = createCodeProgram({ root, argument: argument(root.analysis.ast.syntax.body) });
       const child = createCodeProgram({
         root,
         parentProgram: parent,
-        argument: argument(parent.document.parsed.analysis.ast),
+        argument: argument(parent.document.parsed.analysis.ast.syntax.body),
       });
-      const command = requireFirstCommand(child.document.parsed.analysis.ast);
+      const command = requireFirstCommand(child.document.parsed.analysis.ast.syntax.body);
 
       const range = codeRange(child.embedding.positions.root, command.range);
 
@@ -42,7 +42,10 @@ describe('createCodeProgram', () => {
     test('コード内の関数を元文書の位置を持つローカル定義として扱う', () => {
       const content = "run 'local_function() { : }'\n";
       const root = hydrateFixture({ file: 'root.zsh', content });
-      const program = createCodeProgram({ root, argument: argument(root.analysis.ast) });
+      const program = createCodeProgram({
+        root,
+        argument: argument(root.analysis.ast.syntax.body),
+      });
       const targets = program.scope.targets.get('local_function');
 
       expect(targets).toHaveLength(1);
@@ -69,11 +72,11 @@ describe('createCodeProgram', () => {
         file: 'root.zsh',
         content: "run \"run 'print ok'\n",
       });
-      const parent = createCodeProgram({ root, argument: argument(root.analysis.ast) });
+      const parent = createCodeProgram({ root, argument: argument(root.analysis.ast.syntax.body) });
       const child = createCodeProgram({
         root,
         parentProgram: parent,
-        argument: argument(parent.document.parsed.analysis.ast),
+        argument: argument(parent.document.parsed.analysis.ast.syntax.body),
       });
 
       expect(parent.complete).toBe(false);

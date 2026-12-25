@@ -8,7 +8,7 @@ import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function prepare(content: string) {
   const file = hydrateFixture({ file: 'x', content });
-  const word = requireFirstCommand(file.analysis.ast).syntax.arguments[0];
+  const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
   const decoded = decodeLiteral(word);
 
   if (!decoded) {
