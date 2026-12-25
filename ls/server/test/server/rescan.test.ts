@@ -7,9 +7,14 @@ import {
   DidCloseTextDocumentNotification,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import { createPeriodicLspClient, createProjectDirectory, withRequestTimeout } from './client';
+import {
+  createPeriodicLspClient,
+  createProjectDirectory,
+  LspTestTimeout,
+  withRequestTimeout,
+} from './client';
 
-describe('startServer', () => {
+describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('定期走査と監視通知を処理する場合', () => {
     test('定期走査で通知されなかったdiskの追加・変更・削除・renameと診断を同期する', async () => {
       const root = createProjectDirectory();
@@ -54,7 +59,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('定期走査中も未保存bufferを優先し、closeで更新後のdiskへ戻す', async () => {
       const root = createProjectDirectory();
@@ -82,7 +87,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('定期走査は設定変更後のrootを参照し、project未選択なら走査を休止する', async () => {
       const first = createProjectDirectory();
@@ -123,6 +128,6 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
   });
 });

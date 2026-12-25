@@ -10,9 +10,14 @@ import {
   SignatureHelpRequest,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import { createLspClient, createProjectDirectory, withRequestTimeout } from './client';
+import {
+  createLspClient,
+  createProjectDirectory,
+  LspTestTimeout,
+  withRequestTimeout,
+} from './client';
 
-describe('startServer', () => {
+describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('診断を取得する場合', () => {
     test('引用した名前付き引数の診断・署名・hoverを実サーバーで返す', async () => {
       const root = createProjectDirectory();
@@ -73,7 +78,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('AST診断・環境解決・抑制・依存先変更を実サーバーで反映する', async () => {
       const root = createProjectDirectory();
@@ -166,7 +171,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('moduleの読み込み宣言を編集すると未編集文書の診断も更新する', async () => {
       const root = createProjectDirectory();
@@ -206,6 +211,6 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
   });
 });

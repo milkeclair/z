@@ -15,9 +15,14 @@ import {
   HoverRequest,
   SignatureHelpRequest,
 } from 'vscode-languageserver/node';
-import { createLspClient, createProjectDirectory, withRequestTimeout } from './client';
+import {
+  createLspClient,
+  createProjectDirectory,
+  LspTestTimeout,
+  withRequestTimeout,
+} from './client';
 
-describe('startServer', () => {
+describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('プロジェクトと文書を同期する場合', () => {
     test('workspaceのない接続は設定変更で解析対象を切り替える', async () => {
       const first = createProjectDirectory();
@@ -49,7 +54,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('pull方式の設定変更では通知された値ではなく実際の設定を問い合わせる', async () => {
       const first = createProjectDirectory();
@@ -85,7 +90,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('workspaceの設定を問い合わせ、補完の表示設定だけを更新する', async () => {
       const root = createProjectDirectory();
@@ -123,7 +128,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('遅れて返された以前の設定応答を最新の解析ルートに反映しない', async () => {
       const first = createProjectDirectory();
@@ -179,7 +184,7 @@ describe('startServer', () => {
         late.resolve([{ zPath: second }]);
         await client.close();
       }
-    }, 15000);
+    });
 
     test('文書イベントを処理し、編集直後の関数・文書情報とdiskの復元を返す', async () => {
       const root = createProjectDirectory();
@@ -305,7 +310,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('一般名の新規buffer・workspace境界と任意capabilityのないクライアントを扱う', async () => {
       const root = createProjectDirectory();
@@ -370,7 +375,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('一般名の呼び出し・複数行引数・正確な定義位置を実サーバーで返す', async () => {
       const root = createProjectDirectory();
@@ -459,7 +464,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('watcher未対応なら文書編集時に全走査する', async () => {
       const root = createProjectDirectory();
@@ -486,7 +491,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('watcher登録を拒否されたら文書編集時に全走査する', async () => {
       const root = createProjectDirectory();
@@ -513,7 +518,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('workspaceがなければ文書編集時に全走査する', async () => {
       const root = createProjectDirectory();
@@ -540,7 +545,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('watcher利用時は編集で未知のdiskを走査せず、通知・save・closeで対象だけ反映する', async () => {
       const root = createProjectDirectory();
@@ -592,6 +597,6 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
   });
 });

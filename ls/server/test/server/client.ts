@@ -31,6 +31,8 @@ type InitializeClientOptions = {
   includeWorkspace?: boolean;
 };
 
+export const LspTestTimeout = 15000;
+
 const temporaryDirectories = createTemporaryDirectories();
 
 export function createProjectDirectory(): string {

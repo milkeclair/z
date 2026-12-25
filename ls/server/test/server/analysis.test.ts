@@ -19,10 +19,11 @@ import {
   createLspClient,
   createObservedLspClient,
   createProjectDirectory,
+  LspTestTimeout,
   withRequestTimeout,
 } from './client';
 
-describe('startServer', () => {
+describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('編集の解析をまとめる場合', () => {
     test('連続編集を最新内容の一回の解析へまとめ、補完要求では待機せず反映する', async () => {
       const root = createProjectDirectory();
@@ -54,7 +55,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('要求がなくても待機後に最新bufferを解析する', async () => {
       const root = createProjectDirectory();
@@ -89,7 +90,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('各providerは保留中の編集を反映し、save/closeは複数のdisk通知も引き継ぐ', async () => {
       const root = createProjectDirectory();
@@ -189,7 +190,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('shutdown時に保留中の解析を破棄し、タイマーを残さず終了する', async () => {
       const root = createProjectDirectory();
@@ -210,6 +211,6 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
   });
 });

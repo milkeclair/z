@@ -11,9 +11,14 @@ import {
   SemanticTokensRequest,
   SignatureHelpRequest,
 } from 'vscode-languageserver/node';
-import { createLspClient, createProjectDirectory, withRequestTimeout } from './client';
+import {
+  createLspClient,
+  createProjectDirectory,
+  LspTestTimeout,
+  withRequestTimeout,
+} from './client';
 
-describe('startServer', () => {
+describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('コード引数の編集支援を要求する場合', () => {
     test('code引数の診断を元の文字列へ返し、許可値と型アノテーションの編集を反映する', async () => {
       const root = createProjectDirectory();
@@ -56,7 +61,7 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
     test('code引数内を実サーバーの補完・hover・署名・定義・色分けで編集する', async () => {
       const root = createProjectDirectory();
@@ -204,6 +209,6 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
   });
 });
