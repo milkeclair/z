@@ -371,8 +371,22 @@ describe('Parser.parse', () => {
       expect(findAll(substitution.body, 'simpleCommand')[0].syntax.arguments[0].raw).toBe('out');
     });
 
+    test('caseの終端演算子が省略された分岐を保持する', () => {
+      const result = parse('case x in x) :; esac');
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+
+      if (command.kind !== 'caseCommand') {
+        throw new Error('case command required');
+      }
+
+      expect(command.arms[0].terminator).toBeNull();
+    });
+
     test('caseの複数patternと各終端を区別する', () => {
-      const result = parse('case "$x" in a|b) print one ;& c) print two ;| *) print end ;; esac');
+      const source = 'case "$x" in a|b) print one ;& c) print two ;| *) print end ;; esac';
+      const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
@@ -387,7 +401,14 @@ describe('Parser.parse', () => {
         ['c'],
         ['*'],
       ]);
-      expect(command.arms.map((arm) => arm.termination)).toEqual([';&', ';|', ';;']);
+      expect(command.arms.map((arm) => arm.terminator?.operator)).toEqual([';&', ';|', ';;']);
+      expect(
+        command.arms.map((arm) =>
+          arm.terminator
+            ? source.slice(arm.terminator.range.start.offset, arm.terminator.range.end.offset)
+            : null,
+        ),
+      ).toEqual([';&', ';|', ';;']);
     });
 
     test('ifは終端まで複合構文ASTとして読む', () => {

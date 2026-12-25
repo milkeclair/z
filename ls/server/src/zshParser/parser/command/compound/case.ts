@@ -83,17 +83,18 @@ function readCaseArm(state: ParseState, context: ParserContext): NodeResult<Case
   );
 
   const close = currentToken(body.state);
-  const termination =
-    close.value === ';;' || close.value === ';&' || close.value === ';|' ? close.value : null;
+  const terminator: CaseArmNode['terminator'] =
+    close.value === ';;' || close.value === ';&' || close.value === ';|'
+      ? { range: close.range, operator: close.value }
+      : null;
 
   return {
     node: {
       kind: 'caseArm',
-      range: { start: open.range.start, end: termination ? close.range.end : body.node.range.end },
+      range: { start: open.range.start, end: terminator?.range.end ?? body.node.range.end },
       patterns: patterns.patterns,
       body: body.node,
-      terminator: termination ? close.range : null,
-      termination,
+      terminator,
     },
     state: body.state,
   };
@@ -114,7 +115,7 @@ export function readCaseBody(
     const arm = readCaseArm(progress.current, context);
     const arms = appendItems(progress.arms, arm.node);
 
-    return arm.node.termination
+    return arm.node.terminator
       ? again({ current: skipCommandTerm(advanceState(arm.state)), arms })
       : done({ current: arm.state, arms });
   });

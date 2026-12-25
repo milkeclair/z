@@ -184,7 +184,7 @@ function positionScore(node: AstNode, offset: number): PositionScore {
     case 'caseCommand':
       return mark(node.keyword, offset) ?? mark(node.close, offset) ?? fallback;
     case 'caseArm':
-      return mark(node.terminator, offset) ?? fallback;
+      return mark(node.terminator?.range ?? null, offset) ?? fallback;
     case 'opaqueCommand':
       return (
         ownedSpan(

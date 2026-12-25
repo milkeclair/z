@@ -62,8 +62,10 @@ export type RepeatCommandNode = CompoundNode<'repeatCommand'> & {
 export type CaseArmNode = BaseNode<'caseArm'> & {
   readonly patterns: readonly WordNode[];
   readonly body: ListNode;
-  readonly terminator: SourceRange | null;
-  readonly termination: ';;' | ';&' | ';|' | null;
+  readonly terminator: {
+    readonly range: SourceRange;
+    readonly operator: ';;' | ';&' | ';|';
+  } | null;
 };
 
 export type CaseCommandNode = CompoundNode<'caseCommand'> & {
