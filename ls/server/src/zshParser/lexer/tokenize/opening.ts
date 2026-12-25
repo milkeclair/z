@@ -1,0 +1,23 @@
+import type { Token } from '../token';
+
+export type ExpansionOpening = 'dollar' | 'process' | 'none';
+
+/** 隣接する直前トークンから、開始する展開の種類を判定する。 */
+export function expansionOpening(previous: Token | null, offset: number): ExpansionOpening {
+  if (!previous || previous.range.end.offset !== offset) {
+    return 'none';
+  }
+
+  if (previous.kind === 'word' && previous.value.endsWith('$')) {
+    return 'dollar';
+  }
+
+  if (
+    (previous.operatorKind === 'redirect' && (previous.value === '<' || previous.value === '>')) ||
+    (previous.kind === 'word' && (previous.value === '=' || previous.value.endsWith('==')))
+  ) {
+    return 'process';
+  }
+
+  return 'none';
+}

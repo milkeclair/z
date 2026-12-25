@@ -5,8 +5,7 @@ import type { LexerDiagnostic } from '../diagnostic';
 import type { Token, TokenizeOptions } from '../token';
 import { createToken } from '../token';
 import { isWordBoundary } from './boundary';
-import type { LexicalContext } from './context';
-import { createLexicalContext } from './context';
+import { createLexicalContext, type LexicalContext } from './context';
 import { Reader } from './reader';
 import { readTokenizeStep } from './step';
 
@@ -46,7 +45,7 @@ function* readTokens(
   sourceFile: string,
   reader: ReturnType<typeof Reader>,
 ): Generator<TokenizeResult> {
-  while (!eof(state.cursor) || state.context.readHereDocs) {
+  while (!eof(state.cursor) || state.context.hereDocuments.isReady) {
     state = readTokenizeStep({ state, sourceFile, reader, isWordBoundary });
     yield { tokens: state.tokens, diagnostics: state.diagnostics };
   }
@@ -66,7 +65,7 @@ function* unclosedHereDocuments(
   end: ReturnType<typeof position>,
 ): Generator<LexerDiagnostic> {
   while (context) {
-    for (const request of context.pendingHereDocs) {
+    for (const request of context.hereDocuments.pendingRequests) {
       yield {
         kind: 'unclosedHereDocument',
         message: `Missing here-document delimiter ${request.delimiter}`,

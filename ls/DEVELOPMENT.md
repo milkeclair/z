@@ -35,6 +35,8 @@ Lexer、Parser、AST、文書索引、診断は、入力から次の値を返す
 
 server.tsは接続を組み立て、server/state.tsが保持する値、server/analysis.tsが解析の予約と反映、server/lifecycle.tsが初期化・設定・文書イベントを扱います。server/providers.tsはLSPの要求を各機能へ渡します。ASTの走査はzshParser/ast/traversal、構文の読み取りはzshParser/parser/command、コメントの解析と索引作成はzshHydrator、色分けの範囲収集・重複解消・出力変換はconnection/semanticTokensに分けています。
 
+字句解析の入れ子状態とhere-documentの待ち行列は別々に保持します。入れ子状態は現在の構文・対応する閉じトークン・直前のトークン・親の状態を扱い、`hereDocumentQueue.ts`は開始演算子、区切り語、改行に応じて本文の読み取り要求を管理します。`opening.ts`は直前のトークンと位置から展開の開始を判定し、演算子の選択と入れ子状態遷移で共有します。本文の読み取りが終わったときだけ待ち行列を初期化します。
+
 テストは対象関数、条件、期待する動作の順に記述します。Vitestでは条件を入れ子のdescribeで表し、各testを固定の宣言で記述します。入力の準備、対象関数の実行、結果の検証を区切ります。リポジトリ全体の構文検証は、一つの固定テスト内で各ファイルを照合します。
 
 テストは構文や機能ごとに配置します。server/test/serverは実サーバーの起動、診断、編集反映、再走査、埋め込みコードのシナリオを分け、client.tsにプロセスと通信の操作をまとめています。一時ディレクトリはsupport/tempDirectories.tsで登録し、各テストの終了時に削除します。

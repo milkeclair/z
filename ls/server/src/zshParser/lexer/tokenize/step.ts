@@ -7,9 +7,11 @@ import type { LexerDiagnostic } from '../diagnostic';
 import type { Token } from '../token';
 import { createToken } from '../token';
 import type { LexicalContext } from './context';
-import { advanceLexicalContext, isDollarOpen, isProcessOpen } from './context';
+import { advanceLexicalContext } from './contextTransition';
+import { emptyHereDocs } from './hereDocumentQueue';
 import { readHereDocuments } from './heredoc';
 import type { TokenizeState } from './index';
+import { expansionOpening } from './opening';
 import { findOperator, isContinuation, isHorizontalWhitespace, isNewline } from './predicate';
 import type { Reader } from './reader';
 import type { ReadResult } from './reader/result';
@@ -33,20 +35,18 @@ type TokenReadResult = ReadResult<TokenizeStepValue>;
 export function readTokenizeStep(input: TokenizeStepInput): TokenizeState {
   const { state, sourceFile } = input;
   const result = readNext(input);
-  const context = state.context.readHereDocs
+  const context = state.context.hereDocuments.isReady
     ? {
         ...state.context,
         previous: result.value.tokens.at(-1) ?? state.context.previous,
-        pendingHereDocs: [],
-        awaitingHereDoc: null,
-        readHereDocs: false,
+        hereDocuments: emptyHereDocs(),
       }
     : result.value.tokens.reduce(advanceLexicalContext, state.context);
   const closesContext = result.value.tokens.some(
     (token) => token.operatorKind === state.context.close,
   );
   const unclosed: readonly LexerDiagnostic[] = closesContext
-    ? state.context.pendingHereDocs.map((request) => ({
+    ? state.context.hereDocuments.pendingRequests.map((request) => ({
         kind: 'unclosedHereDocument',
         message: `Missing here-document delimiter ${request.delimiter}`,
         sourceFile,
@@ -111,8 +111,12 @@ function readNext({
   reader,
   isWordBoundary,
 }: TokenizeStepInput): TokenReadResult {
-  if (state.context.readHereDocs) {
-    const result = readHereDocuments(state.cursor, state.context.pendingHereDocs, sourceFile);
+  if (state.context.hereDocuments.isReady) {
+    const result = readHereDocuments(
+      state.cursor,
+      state.context.hereDocuments.pendingRequests,
+      sourceFile,
+    );
 
     return {
       cursor: result.cursor,
@@ -122,7 +126,7 @@ function readNext({
 
   const cursor = state.cursor;
   const start = position(cursor);
-  const pendingHeader = state.context.awaitingHereDoc;
+  const pendingHeader = state.context.hereDocuments.awaitingDelimiter;
   const header = pendingHeader ? hereDocHeader(cursor.text, pendingHeader.operatorOffset) : null;
 
   if (
@@ -183,14 +187,13 @@ function operatorAt(cursor: Cursor, context: LexicalContext): OperatorDefinition
     return { value: ')', kind: 'rightParen' };
   }
 
-  const arithmetic = context.kind === 'arithmetic' || context.kind === 'math';
+  if (found?.kind === 'arithmeticStart') {
+    const arithmetic = context.kind === 'arithmetic' || context.kind === 'math';
+    const opening = expansionOpening(context.previous, position(cursor).offset);
 
-  if (
-    found?.kind === 'arithmeticStart' &&
-    (isProcessOpen(context, position(cursor).offset) ||
-      (arithmetic && !isDollarOpen(context, position(cursor).offset)))
-  ) {
-    return { value: '(', kind: 'leftParen' };
+    if (opening === 'process' || (arithmetic && opening !== 'dollar')) {
+      return { value: '(', kind: 'leftParen' };
+    }
   }
 
   return found;
