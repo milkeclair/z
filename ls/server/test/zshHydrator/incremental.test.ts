@@ -320,6 +320,30 @@ describe('refreshZshHydrator', () => {
       parity(next, [opened, additional]);
     });
 
+    test('拡張子と除外ディレクトリの大文字小文字を全走査と差分照合で同じように扱う', () => {
+      const root = createHydrationFixture();
+      const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
+
+      const uppercaseExtension = 'ignored.ZSH';
+      const uppercaseGit = path.join('.GIT', 'helper.zsh');
+      const uppercaseDependencies = path.join('NODE_MODULES', 'helper.zsh');
+      const changedPaths = [uppercaseExtension, uppercaseGit, uppercaseDependencies, 'shell.zsh'];
+
+      for (const file of changedPaths) {
+        writeProjectFile({ root, file, content: 'helper() { : }\n' });
+      }
+
+      const next = refreshZshHydrator({
+        previous,
+        projectRoot: root,
+        documents: [],
+        changedPaths,
+      });
+
+      expect([...next.files.keys()]).toEqual([uppercaseGit, uppercaseDependencies, 'shell.zsh']);
+      parity(next);
+    });
+
     test('hiddenパスを含め、git・依存・project外・対象外拡張子のdisk通知を除外する', () => {
       const root = createHydrationFixture();
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });

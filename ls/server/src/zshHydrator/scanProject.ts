@@ -19,6 +19,8 @@ export function scanProject({
     cwd: projectRoot,
     nodir: true,
     dot: true,
+    // 拡張子と除外名はファイルシステムの照合ではなく、差分更新と同じ文字列規則で判定する。
+    nocase: false,
     ignore: DiskScope.ignorePatterns,
   }).toSorted();
   const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));
