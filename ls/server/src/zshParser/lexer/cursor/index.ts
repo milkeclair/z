@@ -1,6 +1,6 @@
 import { advancePosition } from '../../source/advancePosition';
+import { advanceTextPosition } from '../../source/advanceTextPosition';
 import { type SourcePosition, ZeroPosition } from '../../source/location';
-import { scan } from '../scan';
 
 export type Cursor = {
   readonly text: string;
@@ -10,11 +10,6 @@ export type Cursor = {
 export type ReadResult<Value> = {
   readonly value: Value;
   readonly cursor: Cursor;
-};
-
-type AdvanceState = {
-  readonly cursor: Cursor;
-  readonly remaining: number;
 };
 
 export function createCursor(text: string): Cursor {
@@ -48,29 +43,23 @@ function advanceOne(cursor: Cursor, char: string): Cursor {
   };
 }
 
-function advanceDone(state: AdvanceState): boolean {
-  return state.remaining <= 0 || eof(state.cursor);
-}
-
-function advanceStep(state: AdvanceState): AdvanceState {
-  const char = current(state.cursor);
-
-  return {
-    cursor: advanceOne(state.cursor, char),
-    remaining: state.remaining - 1,
-  };
-}
-
 export function advanceCursor(cursor: Cursor, length = 1): Cursor {
-  if (length === 1) {
-    return eof(cursor) ? cursor : advanceOne(cursor, current(cursor));
+  if (length <= 0 || eof(cursor)) {
+    return cursor;
   }
 
-  return scan({
-    state: { cursor, remaining: length },
-    done: advanceDone,
-    step: advanceStep,
-  }).cursor;
+  if (length === 1) {
+    return advanceOne(cursor, current(cursor));
+  }
+
+  const end = Number.isFinite(length)
+    ? Math.min(cursor.text.length, cursor.position.offset + Math.ceil(length))
+    : cursor.text.length;
+
+  return {
+    text: cursor.text,
+    position: advanceTextPosition({ text: cursor.text, position: cursor.position, end }),
+  };
 }
 
 export function advance(cursor: Cursor, length = 1): ReadResult<string> {

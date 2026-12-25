@@ -1,6 +1,7 @@
 import { delimitedEnd } from '../../../../../zshGrammar/delimiters';
+import { shellQuoteBoundary } from '../../../../../zshGrammar/shellQuoteBoundary';
 import type { Cursor, ReadResult } from '../../../cursor';
-import { advanceCursor, current, startsWith } from '../../../cursor';
+import { advanceCursor } from '../../../cursor';
 
 type QuoteReadKind = 'single' | 'double' | 'dollarSingle' | 'backtick';
 
@@ -20,15 +21,22 @@ function readQuoted(cursor: Cursor, quoteKind: QuoteReadKind): ReadResult<QuoteR
 }
 
 export function readQuote(cursor: Cursor): ReadResult<QuoteReadValue> | null {
-  if (current(cursor) === '`') {
-    return readQuoted(cursor, 'backtick');
-  } else if (startsWith(cursor, "$'")) {
-    return readQuoted(cursor, 'dollarSingle');
-  } else if (current(cursor) === "'") {
-    return readQuoted(cursor, 'single');
-  } else if (current(cursor) === '"') {
-    return readQuoted(cursor, 'double');
-  } else {
-    return null;
+  const boundary = shellQuoteBoundary({
+    raw: cursor.text,
+    index: cursor.position.offset,
+    quote: '',
+  });
+
+  switch (boundary?.quote) {
+    case '`':
+      return readQuoted(cursor, 'backtick');
+    case 'ansi':
+      return readQuoted(cursor, 'dollarSingle');
+    case "'":
+      return readQuoted(cursor, 'single');
+    case '"':
+      return readQuoted(cursor, 'double');
+    default:
+      return null;
   }
 }
