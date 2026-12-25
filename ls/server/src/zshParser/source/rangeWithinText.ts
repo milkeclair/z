@@ -1,4 +1,5 @@
-import type { SourceRange, TextExtent } from './location';
+import type { TextExtent } from '../../util/textExtent';
+import type { SourceRange } from './location';
 import { indexTextRanges } from './textRangeIndex';
 
 type SourceText = {

@@ -1,7 +1,6 @@
-import { again, done, loop } from '../../../util/loop';
-import { readVariableName } from '../../../zshGrammar/variableName';
-import type { AssignNode } from '../../ast';
-import type { TextExtent } from '../../source/location';
+import { again, done, loop } from '../util/loop';
+import type { TextExtent } from '../util/textExtent';
+import { readVariableName } from './variableName';
 
 const Equals = '=';
 const PlusEquals = '+=';
@@ -14,7 +13,7 @@ const LeftBrace = '{';
 const RightBrace = '}';
 
 type AssignmentSyntax = {
-  readonly operator: AssignNode['operator'];
+  readonly operator: AssignmentOperator;
   readonly target: {
     readonly name: TextExtent;
     readonly subscript: TextExtent | null;
@@ -22,21 +21,14 @@ type AssignmentSyntax = {
   readonly value: TextExtent;
 };
 
-type AssignmentOperator = {
+export type AssignmentOperator = typeof Equals | typeof PlusEquals;
+
+type IndexedOperator = {
   readonly index: number;
-  readonly operator: AssignNode['operator'];
+  readonly operator: AssignmentOperator;
 };
 
-export function isAssignmentPrefix(value: string): boolean {
-  if (!value.endsWith(Equals)) {
-    return false;
-  }
-
-  const syntax = readAssignmentSyntax(value);
-
-  return syntax !== null && syntax.value.start === value.length;
-}
-
+/** 文字列の代入対象・演算子・値の境界を、構文ノードの生成とは独立して読む。 */
 export function readAssignmentSyntax(value: string): AssignmentSyntax | null {
   if (!value.includes(Equals)) {
     return null;
@@ -59,7 +51,7 @@ function readAssignmentTarget({
   operator,
 }: {
   readonly value: string;
-  readonly operator: AssignmentOperator;
+  readonly operator: IndexedOperator;
 }): AssignmentSyntax | null {
   const target = value.slice(0, operator.index);
   const subscriptOpenIndex = target.indexOf(LeftBracket);
@@ -92,10 +84,10 @@ function readAssignmentTarget({
   }
 }
 
-function findAssignmentOperator(value: string): AssignmentOperator | null {
+function findAssignmentOperator(value: string): IndexedOperator | null {
   const initial = { index: 0, bracketDepth: 0, parenDepth: 0, braceDepth: 0 };
 
-  return loop<typeof initial, AssignmentOperator | null>(initial, (scan) => {
+  return loop<typeof initial, IndexedOperator | null>(initial, (scan) => {
     if (scan.index >= value.length) {
       return done(null);
     }

@@ -1,22 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  isAssignmentPrefix,
-  readAssignmentSyntax,
-} from '../../../../src/zshParser/parser/word/assignmentPrefix';
-
-describe('isAssignmentPrefix', () => {
-  describe('後続の値がまだない代入の開始を判別する場合', () => {
-    test('末尾で代入演算子が終わる名前だけを受け入れる', () => {
-      expect(isAssignmentPrefix('name=')).toBe(true);
-      expect(isAssignmentPrefix('name+=')).toBe(true);
-      expect(isAssignmentPrefix('name')).toBe(false);
-    });
-
-    test('値の末尾が等号でも未完成の代入とみなさない', () => {
-      expect(isAssignmentPrefix('name=value=')).toBe(false);
-    });
-  });
-});
+import { readAssignmentSyntax } from '../../src/zshGrammar/assignment';
 
 describe('readAssignmentSyntax', () => {
   describe('代入の対象と値の境界を求める場合', () => {

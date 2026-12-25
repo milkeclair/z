@@ -1,10 +1,10 @@
 import { again, done, loop } from '../../../../util/loop';
+import { readAssignmentSyntax } from '../../../../zshGrammar/assignment';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
 import { bareWordText } from '../../boundary/bareWord';
 import { currentToken } from '../../state/cursor';
 import type { ParseState } from '../../state/types';
-import { isAssignmentPrefix } from '../../word/assignmentPrefix';
 
 const FunctionKeyword = 'function';
 
@@ -58,6 +58,17 @@ function readNamePreview(
 
 function isNameCandidate(token: Token): boolean {
   return token.kind === 'word' && !isFunctionKeyword(token) && !isAssignmentPrefix(token.value);
+}
+
+/** 配列の開始をsh互換の関数ヘッダーから区別する。 */
+function isAssignmentPrefix(value: string): boolean {
+  if (!value.endsWith('=')) {
+    return false;
+  }
+
+  const syntax = readAssignmentSyntax(value);
+
+  return syntax !== null && syntax.value.start === value.length;
 }
 
 function inlineTokenIndex(tokens: readonly Token[], index: number): number {

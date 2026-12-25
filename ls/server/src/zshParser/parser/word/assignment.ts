@@ -1,6 +1,6 @@
+import { readAssignmentSyntax } from '../../../zshGrammar/assignment';
 import type { AssignNode, VariableValueNode, WordNode } from '../../ast';
 import { rangeWithinText } from '../../source/rangeWithinText';
-import { readAssignmentSyntax } from './assignmentPrefix';
 import { sliceWord } from './slice';
 import { variableNameNode } from './variableName';
 
