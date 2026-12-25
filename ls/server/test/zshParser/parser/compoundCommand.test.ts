@@ -2,6 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { commandFromItem, parse } from './helper';
 
+const PrintCommand = expect.objectContaining({
+  syntax: expect.objectContaining({
+    commandName: expect.objectContaining({ value: 'print' }),
+  }),
+});
+
 describe('Parser.parse', () => {
   describe('複合コマンドを解析する場合', () => {
     test('引用した予約語は複合コマンドの開始として扱わない', () => {
@@ -283,11 +289,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('算術forの本体を構造として保持する', () => {
@@ -301,11 +303,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('selectの本体を構造として保持する', () => {
@@ -319,11 +317,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('foreachの本体を構造として保持する', () => {
@@ -337,11 +331,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('do形式のrepeat本体を構造として保持する', () => {
@@ -355,11 +345,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('単一コマンドのrepeat本体を構造として保持する', () => {
@@ -373,11 +359,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('グループ形式のrepeat本体を構造として保持する', () => {
@@ -391,11 +373,7 @@ describe('Parser.parse', () => {
         kind,
         body: { kind: 'list', items: expect.any(Array) },
       });
-      expect(
-        findAll(result.ast, 'simpleCommand').some(
-          (node) => node.syntax.commandName?.value === 'print',
-        ),
-      ).toBe(true);
+      expect(findAll(result.ast, 'simpleCommand')).toContainEqual(PrintCommand);
     });
 
     test('短縮repeatの回数・always句・後置redirectで再帰的な解析を維持する', () => {
@@ -463,12 +441,11 @@ describe('Parser.parse', () => {
       }
 
       expect(command.subject?.raw).toBe('"$x"');
-      expect(command.arms.map((arm) => arm.patterns.map((word) => word.raw))).toEqual([
-        ['a', 'b'],
-        ['c'],
-        ['*'],
+      expect(command.arms).toMatchObject([
+        { patterns: [{ raw: 'a' }, { raw: 'b' }], terminator: { operator: ';&' } },
+        { patterns: [{ raw: 'c' }], terminator: { operator: ';|' } },
+        { patterns: [{ raw: '*' }], terminator: { operator: ';;' } },
       ]);
-      expect(command.arms.map((arm) => arm.terminator?.operator)).toEqual([';&', ';|', ';;']);
       expect(
         command.arms.map((arm) =>
           arm.terminator
