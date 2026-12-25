@@ -63,36 +63,43 @@ describe('queueAnalysis', () => {
   });
 });
 
+const DEBOUNCE_MS = 50;
+const MAX_WAIT_MS = 200;
+
 describe('analysisDelay', () => {
   describe('初回の保留開始から待機時間を求める場合', () => {
     test('変更直後は50ms待機する', () => {
       const pending: PendingAnalysis = { since: 0, scope: { kind: 'full' } };
-      expect(analysisDelay(pending, 0)).toBe(50);
+      expect(analysisDelay(pending, pending.since)).toBe(DEBOUNCE_MS);
     });
 
     test('100ms経過時は50ms待機する', () => {
       const pending: PendingAnalysis = { since: 0, scope: { kind: 'full' } };
-      expect(analysisDelay(pending, 100)).toBe(50);
+      const elapsed = MAX_WAIT_MS / 2;
+
+      expect(analysisDelay(pending, pending.since + elapsed)).toBe(DEBOUNCE_MS);
     });
 
     test('170ms経過時は残り30ms待機する', () => {
       const pending: PendingAnalysis = { since: 0, scope: { kind: 'full' } };
-      expect(analysisDelay(pending, 170)).toBe(30);
+      const remaining = 30;
+
+      expect(analysisDelay(pending, pending.since + MAX_WAIT_MS - remaining)).toBe(remaining);
     });
 
     test('199ms経過時は残り1ms待機する', () => {
       const pending: PendingAnalysis = { since: 0, scope: { kind: 'full' } };
-      expect(analysisDelay(pending, 199)).toBe(1);
+      expect(analysisDelay(pending, pending.since + MAX_WAIT_MS - 1)).toBe(1);
     });
 
     test('200ms到達時は待機しない', () => {
       const pending: PendingAnalysis = { since: 0, scope: { kind: 'full' } };
-      expect(analysisDelay(pending, 200)).toBe(0);
+      expect(analysisDelay(pending, pending.since + MAX_WAIT_MS)).toBe(0);
     });
 
     test('200ms超過時は待機しない', () => {
       const pending: PendingAnalysis = { since: 0, scope: { kind: 'full' } };
-      expect(analysisDelay(pending, 250)).toBe(0);
+      expect(analysisDelay(pending, pending.since + MAX_WAIT_MS + DEBOUNCE_MS)).toBe(0);
     });
 
     test('新たな保留開始時刻から最大待機時間を計算する', () => {
@@ -100,8 +107,10 @@ describe('analysisDelay', () => {
         since: 1000,
         scope: { kind: 'incremental', changedPaths: [] },
       };
-      expect(analysisDelay(pending, 1000)).toBe(50);
-      expect(analysisDelay(pending, 1190)).toBe(10);
+      const remaining = 10;
+
+      expect(analysisDelay(pending, pending.since)).toBe(DEBOUNCE_MS);
+      expect(analysisDelay(pending, pending.since + MAX_WAIT_MS - remaining)).toBe(remaining);
     });
   });
 });
