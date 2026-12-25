@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createCursor } from '../../../../../../src/zshParser/lexer/cursor';
-import { isWordBoundary } from '../../../../../../src/zshParser/lexer/tokenize/boundary';
+import { isWordBoundary } from '../../../../../../src/zshParser/lexer/tokenize/reader/boundary';
 import { readWord } from '../../../../../../src/zshParser/lexer/tokenize/reader/word';
 
 describe('readWord', () => {

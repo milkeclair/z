@@ -7,8 +7,8 @@ export type Cursor = {
   readonly position: SourcePosition;
 };
 
-type AdvanceResult = {
-  readonly value: string;
+export type ReadResult<Value> = {
+  readonly value: Value;
   readonly cursor: Cursor;
 };
 
@@ -73,7 +73,7 @@ export function advanceCursor(cursor: Cursor, length = 1): Cursor {
   }).cursor;
 }
 
-export function advance(cursor: Cursor, length = 1): AdvanceResult {
+export function advance(cursor: Cursor, length = 1): ReadResult<string> {
   const end = advanceCursor(cursor, length);
 
   return {

@@ -1,9 +1,9 @@
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
-import { hereDocEnd, type HereDocRequest } from '../../../zshGrammar/hereDocument';
-import type { Token } from '../../token';
-import type { Cursor } from '../cursor';
-import { advance, position } from '../cursor';
-import type { LexerDiagnostic } from '../diagnostic';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
+import { type HereDocRequest, hereDocEnd } from '../../../../zshGrammar/hereDocument';
+import type { Token } from '../../../token';
+import type { Cursor } from '../../cursor';
+import { advance, position } from '../../cursor';
+import type { LexerDiagnostic } from '../../diagnostic';
 
 export function readHereDocuments(
   cursor: Cursor,

@@ -1,8 +1,7 @@
 import type { Token } from '../../../token';
-import type { Cursor } from '../../cursor';
+import type { Cursor, ReadResult } from '../../cursor';
 import { advance, position } from '../../cursor';
 import type { OperatorDefinition } from '../../operator';
-import type { ReadResult } from './result';
 
 type OperatorReadContext = {
   readonly sourceFile: string;

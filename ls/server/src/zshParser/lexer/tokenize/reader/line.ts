@@ -1,13 +1,37 @@
-import type { Cursor } from '../../cursor';
-import { advance, startsWith } from '../../cursor';
-import type { ReadResult } from './result';
+import type { Token } from '../../../token';
+import type { Cursor, ReadResult } from '../../cursor';
+import { advance, position, startsWith } from '../../cursor';
 
-export function readNewline(cursor: Cursor): ReadResult<string> {
+type LineKind = 'continuation' | 'newline';
+
+function lineWidth(kind: LineKind, cursor: Cursor): number {
+  if (kind === 'continuation') {
+    return '\\\n'.length;
+  }
+
   const crlf = '\r\n';
 
-  return startsWith(cursor, crlf) ? advance(cursor, crlf.length) : advance(cursor);
+  return startsWith(cursor, crlf) ? crlf.length : 1;
 }
 
-export function readContinuation(cursor: Cursor): ReadResult<string> {
-  return advance(cursor, '\\\n'.length);
+export function readLine({
+  kind,
+  cursor,
+  sourceFile,
+}: {
+  readonly kind: LineKind;
+  readonly cursor: Cursor;
+  readonly sourceFile: string;
+}): ReadResult<Token> {
+  const result = advance(cursor, lineWidth(kind, cursor));
+
+  return {
+    cursor: result.cursor,
+    value: {
+      kind,
+      value: result.value,
+      sourceFile,
+      range: { start: position(cursor), end: position(result.cursor) },
+    },
+  };
 }

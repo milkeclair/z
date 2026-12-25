@@ -1,8 +1,8 @@
-import type { OperatorKind, Token } from '../../token';
-import { isOperator } from '../../token';
-import { createLexicalContext, type LexicalContext, type LexicalKind } from './context';
+import type { OperatorKind, Token } from '../../../token';
+import { isOperator } from '../../../token';
 import { advanceHereDocs } from './hereDocumentQueueTransition';
 import { type ExpansionOpening, expansionOpening } from './opening';
+import { createLexicalContext, type LexicalContext, type LexicalKind } from './scope';
 
 function enter({
   context,

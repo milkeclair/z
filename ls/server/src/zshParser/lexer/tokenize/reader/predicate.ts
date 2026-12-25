@@ -1,5 +1,5 @@
-import type { Cursor } from '../cursor';
-import { current, startsWith } from '../cursor';
+import type { Cursor } from '../../cursor';
+import { current, startsWith } from '../../cursor';
 
 export function isHorizontalWhitespace(char: string): boolean {
   return char === ' ' || char === '\t';

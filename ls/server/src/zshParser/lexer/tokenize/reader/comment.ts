@@ -1,8 +1,7 @@
 import type { Token } from '../../../token';
-import type { Cursor } from '../../cursor';
+import type { Cursor, ReadResult } from '../../cursor';
 import { position } from '../../cursor';
-import { isNewline } from '../predicate';
-import type { ReadResult } from './result';
+import { isNewline } from './predicate';
 import { readTextWhile } from './text';
 
 type CommentReadContext = {

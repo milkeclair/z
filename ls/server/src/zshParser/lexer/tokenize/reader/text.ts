@@ -1,7 +1,6 @@
-import type { Cursor } from '../../cursor';
+import type { Cursor, ReadResult } from '../../cursor';
 import { advanceCursor, eof } from '../../cursor';
 import { scan } from '../../scan';
-import type { ReadResult } from './result';
 
 /** 位置だけを進め、読み終えた区間の原文を一度だけ取得する。 */
 export function readTextWhile({

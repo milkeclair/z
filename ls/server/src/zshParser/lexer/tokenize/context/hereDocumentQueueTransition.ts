@@ -1,6 +1,6 @@
-import { hereDocDelimiter } from '../../../zshGrammar/delimiters';
-import type { Token } from '../../token';
-import { isOperator } from '../../token';
+import { hereDocDelimiter } from '../../../../zshGrammar/delimiters';
+import type { Token } from '../../../token';
+import { isOperator } from '../../../token';
 import type { HereDocumentQueue } from './hereDocumentQueue';
 
 export function advanceHereDocs(

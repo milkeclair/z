@@ -18,6 +18,9 @@
           "kind": "unit",
           "why": "字句状態と個別readerを集約し、トークン列の生成を一つの入口にするため。"
         },
+        "server/src/zshParser/lexer/tokenize/context": {
+          "why": "字句スコープの入れ子・直前トークン・ヒアドキュメントの待機状態を一緒に管理し、原文を読む個別readerと、読取り結果に応じた状態遷移を分離するため。"
+        },
         "server/src/zshParser/parser/word": {
           "entry": [
             "createWordNode"

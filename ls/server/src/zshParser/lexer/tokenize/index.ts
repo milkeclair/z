@@ -1,18 +1,10 @@
+import { again, done, loop } from '../../../util/loop';
 import type { Token, TokenizeOptions } from '../../token';
-import type { Cursor } from '../cursor';
 import { createCursor, eof, position } from '../cursor';
 import type { LexerDiagnostic } from '../diagnostic';
-import { isWordBoundary } from './boundary';
-import { createLexicalContext, type LexicalContext } from './context';
-import { Reader } from './reader';
+import type { LexicalPosition } from './context/position';
+import { createLexicalContext, type LexicalContext } from './context/scope';
 import { readTokenizeStep } from './step';
-
-export type TokenizeState = {
-  readonly context: LexicalContext;
-  readonly cursor: Cursor;
-  readonly tokens: readonly Token[];
-  readonly diagnostics: readonly LexerDiagnostic[];
-};
 
 type TokenizeResult = {
   readonly tokens: readonly Token[];
@@ -21,55 +13,61 @@ type TokenizeResult = {
 
 export function tokenize(input: string, options: TokenizeOptions = {}): TokenizeResult {
   const sourceFile = options.sourceFile ?? '';
-  const cursor = createCursor(input);
-  const reader = Reader({ sourceFile });
-  const initial: TokenizeState = {
-    cursor,
-    tokens: [],
-    diagnostics: [],
+  const initial: LexicalPosition = {
+    cursor: createCursor(input),
     context: createLexicalContext(),
   };
+  const tokens: Token[] = [];
+  const diagnostics: LexerDiagnostic[] = [];
 
-  const chunks = Array.from(readTokens(initial, sourceFile, reader));
-
-  return {
-    tokens: chunks.flatMap((chunk) => chunk.tokens),
-    diagnostics: chunks.flatMap((chunk) => chunk.diagnostics),
-  };
-}
-
-function* readTokens(
-  state: TokenizeState,
-  sourceFile: string,
-  reader: ReturnType<typeof Reader>,
-): Generator<TokenizeResult> {
-  while (!eof(state.cursor) || state.context.hereDocuments.isReady) {
-    state = readTokenizeStep({ state, sourceFile, reader, isWordBoundary });
-    yield { tokens: state.tokens, diagnostics: state.diagnostics };
-  }
-
-  const end = position(state.cursor);
-  yield {
-    tokens: [{ kind: 'eof', value: '', sourceFile, range: { start: end, end } }],
-    diagnostics: Array.from(unclosedHereDocuments(state.context, sourceFile, end)),
-  };
-}
-
-function* unclosedHereDocuments(
-  context: LexicalContext | null,
-  sourceFile: string,
-  end: ReturnType<typeof position>,
-): Generator<LexerDiagnostic> {
-  while (context) {
-    for (const request of context.hereDocuments.pendingRequests) {
-      yield {
-        kind: 'unclosedHereDocument',
-        message: `Missing here-document delimiter ${request.delimiter}`,
-        sourceFile,
-        range: { start: end, end },
-      };
+  const location = loop(initial, (current) => {
+    if (eof(current.cursor) && !current.context.hereDocuments.isReady) {
+      return done(current);
     }
 
-    context = context.parent;
+    const step = readTokenizeStep({ location: current, sourceFile });
+
+    for (const token of step.tokens) {
+      tokens.push(token);
+    }
+
+    for (const diagnostic of step.diagnostics) {
+      diagnostics.push(diagnostic);
+    }
+
+    return again(step.next);
+  });
+
+  const end = position(location.cursor);
+  tokens.push({ kind: 'eof', value: '', sourceFile, range: { start: end, end } });
+
+  for (const diagnostic of unclosedHereDocuments(location.context, { sourceFile, end })) {
+    diagnostics.push(diagnostic);
   }
+
+  return { tokens, diagnostics };
+}
+
+function unclosedHereDocuments(
+  context: LexicalContext | null,
+  origin: { readonly sourceFile: string; readonly end: ReturnType<typeof position> },
+): readonly LexerDiagnostic[] {
+  const diagnostics: LexerDiagnostic[] = [];
+
+  return loop(context, (scope) => {
+    if (!scope) {
+      return done(diagnostics);
+    }
+
+    for (const request of scope.hereDocuments.pendingRequests) {
+      diagnostics.push({
+        kind: 'unclosedHereDocument',
+        message: `Missing here-document delimiter ${request.delimiter}`,
+        sourceFile: origin.sourceFile,
+        range: { start: origin.end, end: origin.end },
+      });
+    }
+
+    return again(scope.parent);
+  });
 }
