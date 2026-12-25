@@ -2,8 +2,8 @@ import { readDecimal } from '../../../../zshGrammar/decimal';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import { readVariableName } from '../../../../zshGrammar/variableName';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
-import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
 import { variableNameNode } from '../variableName';
+import { createExpansionNode, type ExpansionNodeKind } from './expansionNode';
 import type { ActiveQuote, ExpansionReadResult, IndexedWordSource } from './types';
 
 type ExpansionInput = {

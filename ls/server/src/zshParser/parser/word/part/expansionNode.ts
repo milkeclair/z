@@ -2,8 +2,8 @@ import type {
   ArithmeticExpansionNode,
   CommandSubstitutionNode,
   ParameterExpansionNode,
-} from '../../ast';
-import type { SourceRange } from '../../source/location';
+} from '../../../ast';
+import type { SourceRange } from '../../../source/location';
 
 export type ExpansionNodeKind =
   'parameterExpansion' | 'commandSubstitution' | 'arithmeticExpansion';
