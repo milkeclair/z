@@ -21,7 +21,7 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.hydrationDiagnostics).toEqual([]);
+      expect(result.file.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
         { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
@@ -43,7 +43,7 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.hydrationDiagnostics).toEqual([]);
+      expect(result.file.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
         { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
@@ -65,7 +65,7 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.hydrationDiagnostics).toEqual([]);
+      expect(result.file.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
         { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
@@ -87,7 +87,7 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.hydrationDiagnostics).toEqual([]);
+      expect(result.file.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
         { parameter: { kind, optional, code: [], description: 'commands to execute' } },
       ]);
@@ -107,7 +107,7 @@ describe('parseFunctionDocumentation', () => {
         '# $behavior? [code | \'call_original\' | "disabled"]: commands to execute',
       );
 
-      expect(result.file.hydrationDiagnostics).toEqual([]);
+      expect(result.file.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters[0].parameter).toMatchObject({
         code: ['call_original', 'disabled'],
       });
@@ -116,7 +116,7 @@ describe('parseFunctionDocumentation', () => {
     test('引用されていない許可値を文書診断にする', () => {
       const comment = '# $code [code | unquoted]: commands';
 
-      expect(hydrate(comment).file.hydrationDiagnostics).toMatchObject([
+      expect(hydrate(comment).file.diagnostics.documentation).toMatchObject([
         { kind: 'invalidParameterDoc' },
       ]);
     });
@@ -124,7 +124,7 @@ describe('parseFunctionDocumentation', () => {
     test('閉じていない許可値を文書診断にする', () => {
       const comment = "# $code [code | 'unfinished]: commands";
 
-      expect(hydrate(comment).file.hydrationDiagnostics).toMatchObject([
+      expect(hydrate(comment).file.diagnostics.documentation).toMatchObject([
         { kind: 'invalidParameterDoc' },
       ]);
     });
@@ -132,7 +132,7 @@ describe('parseFunctionDocumentation', () => {
     test('通常の説明文へ型を追加しない', () => {
       const result = hydrate('# $text?: [code] is ordinary description text');
 
-      expect(result.file.hydrationDiagnostics).toEqual([]);
+      expect(result.file.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters[0].parameter.code).toBeNull();
       expect(result.documentation?.parameters[0].parameter.description).toBe(
         '[code] is ordinary description text',
@@ -144,8 +144,10 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.parserDiagnostics).toEqual([]);
-      expect(result.file.hydrationDiagnostics).toMatchObject([{ kind: 'invalidParameterDoc' }]);
+      expect(result.file.diagnostics.parser).toEqual([]);
+      expect(result.file.diagnostics.documentation).toMatchObject([
+        { kind: 'invalidParameterDoc' },
+      ]);
     });
 
     test('閉じ角括弧のない型を文書診断にする', () => {
@@ -153,8 +155,10 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.parserDiagnostics).toEqual([]);
-      expect(result.file.hydrationDiagnostics).toMatchObject([{ kind: 'invalidParameterDoc' }]);
+      expect(result.file.diagnostics.parser).toEqual([]);
+      expect(result.file.diagnostics.documentation).toMatchObject([
+        { kind: 'invalidParameterDoc' },
+      ]);
     });
 
     test('コロンのない型宣言を文書診断にする', () => {
@@ -162,8 +166,10 @@ describe('parseFunctionDocumentation', () => {
 
       const result = hydrate(comment);
 
-      expect(result.file.parserDiagnostics).toEqual([]);
-      expect(result.file.hydrationDiagnostics).toMatchObject([{ kind: 'invalidParameterDoc' }]);
+      expect(result.file.diagnostics.parser).toEqual([]);
+      expect(result.file.diagnostics.documentation).toMatchObject([
+        { kind: 'invalidParameterDoc' },
+      ]);
     });
 
     test('example内の型宣言を引数へ混ぜない', () => {

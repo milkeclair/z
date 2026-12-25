@@ -4,6 +4,7 @@ import type { IgnoreControls } from '../diagnostics/controls';
 import { collectIgnoreControls, ignored } from '../diagnostics/controls';
 import type { Declarations } from '../diagnostics/facts';
 import { collectFileFacts } from '../diagnostics/facts';
+import { syntaxDiagnostics } from '../diagnostics/syntax';
 import type { Diagnostics } from '../diagnostics/type';
 import type { EmbeddedSource } from '../embeddedSource/embedding';
 import {
@@ -92,30 +93,10 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
   }
 
   const child = program.document.parsed;
-  const controls = collectIgnoreControls(child);
-  const syntax = [
-    ...child.lexerDiagnostics.map((diagnostic) => ({ ...diagnostic, source: 'z-ls/lexer' })),
-    ...child.parserDiagnostics.map((diagnostic) => ({ ...diagnostic, source: 'z-ls/parser' })),
-    ...child.hydrationDiagnostics.map((diagnostic) => ({
-      ...diagnostic,
-      source: 'z-ls/documentation',
-    })),
-  ];
-
-  return syntax
-    .filter((diagnostic) => !ignored(controls, diagnostic.range.start.line, diagnostic.kind))
-    .map(
-      (diagnostic): Diagnostics => ({
-        severity:
-          diagnostic.source === 'z-ls/documentation'
-            ? DiagnosticSeverity.Warning
-            : DiagnosticSeverity.Error,
-        code: diagnostic.kind,
-        range: protocolRange(codeRange(program.embedding.positions.root, diagnostic.range)),
-        message: diagnostic.message,
-        source: diagnostic.source,
-      }),
-    );
+  return syntaxDiagnostics(child.diagnostics, {
+    controls: collectIgnoreControls(child),
+    mapRange: (range) => codeRange(program.embedding.positions.root, range),
+  });
 }
 
 function inheritedContext(

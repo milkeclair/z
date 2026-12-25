@@ -191,7 +191,7 @@ export function analyzeCalls(
   }));
   const origin = scopes.at(-1);
   const mapRange = options.mapRange ?? ((range) => range);
-  const incomplete = file.lexerDiagnostics.length > 0 || file.parserDiagnostics.length > 0;
+  const incomplete = file.diagnostics.lexer.length > 0 || file.diagnostics.parser.length > 0;
 
   const initial = {
     diagnostics: collectArray<Diagnostics>(),

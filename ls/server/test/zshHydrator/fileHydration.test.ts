@@ -11,7 +11,7 @@ describe('createZshFileHydration', () => {
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
       const documentation = documentationOf(result.functions[0].definition);
 
-      expect(result.hydrationDiagnostics).toEqual([]);
+      expect(result.diagnostics.documentation).toEqual([]);
       expect(documentation?.parameters.map(({ parameter }) => parameter)).toMatchObject([
         { kind: 'positional', position: 1, description: 'positional' },
         { kind: 'named', name: 'name', optional: true, description: 'named' },
@@ -101,7 +101,7 @@ describe('createZshFileHydration', () => {
         content: 'helper() { # zls: ignore\n',
       });
 
-      expect(result.parserDiagnostics.map((item) => item.kind)).toEqual(['missingClosingBrace']);
+      expect(result.diagnostics.parser.map((item) => item.kind)).toEqual(['missingClosingBrace']);
       expect(result.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
 
@@ -127,9 +127,9 @@ describe('createZshFileHydration', () => {
         ].join('\n'),
       });
 
-      expect(result.lexerDiagnostics).toEqual([]);
-      expect(result.parserDiagnostics).toEqual([]);
-      expect(result.hydrationDiagnostics).toEqual([]);
+      expect(result.diagnostics.lexer).toEqual([]);
+      expect(result.diagnostics.parser).toEqual([]);
+      expect(result.diagnostics.documentation).toEqual([]);
       const definitions = findAll(result.ast, 'functionDefinition');
 
       expect(result.functions.map((fn) => fn.name)).toEqual(['helper', 'other']);
@@ -186,8 +186,8 @@ describe('createZshFileHydration', () => {
         content: '# $name? missing colon\nhelper() { : }\n',
       });
 
-      expect(result.parserDiagnostics).toEqual([]);
-      expect(result.hydrationDiagnostics).toMatchObject([{ kind: 'invalidParameterDoc' }]);
+      expect(result.diagnostics.parser).toEqual([]);
+      expect(result.diagnostics.documentation).toMatchObject([{ kind: 'invalidParameterDoc' }]);
     });
 
     test('登録したnamespaceだけを実コメントから解釈する', () => {

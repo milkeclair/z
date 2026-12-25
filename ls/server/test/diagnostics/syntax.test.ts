@@ -1,0 +1,71 @@
+import { describe, expect, test } from 'vitest';
+import { syntaxDiagnostics } from '../../src/diagnostics/syntax';
+import { DiagnosticSeverity } from '../../src/vscode_type';
+import type { AnalysisDiagnostics } from '../../src/zshHydrator';
+
+describe('syntaxDiagnostics', () => {
+  describe('解析段階の異なる診断を表示する場合', () => {
+    test('解析段階に応じたsourceと深刻度を返す', () => {
+      const range = {
+        start: { offset: 1, line: 0, character: 1 },
+        end: { offset: 2, line: 0, character: 2 },
+      };
+      const diagnostics: AnalysisDiagnostics = {
+        lexer: [{ kind: 'unclosedQuote', message: 'quote', sourceFile: 'x.zsh', range }],
+        parser: [{ kind: 'missingClosingBrace', message: 'brace', sourceFile: 'x.zsh', range }],
+        documentation: [{ kind: 'invalidParameterDoc', message: 'doc', range }],
+      };
+
+      expect(syntaxDiagnostics(diagnostics)).toMatchObject([
+        {
+          source: 'z-ls/lexer',
+          code: 'unclosedQuote',
+          severity: DiagnosticSeverity.Error,
+          message: 'quote',
+        },
+        {
+          source: 'z-ls/parser',
+          code: 'missingClosingBrace',
+          severity: DiagnosticSeverity.Error,
+          message: 'brace',
+        },
+        {
+          source: 'z-ls/documentation',
+          code: 'invalidParameterDoc',
+          severity: DiagnosticSeverity.Warning,
+          message: 'doc',
+        },
+      ]);
+    });
+
+    test('埋め込みコードの元の行で抑制を判定し、表示位置を変換する', () => {
+      const range = {
+        start: { offset: 1, line: 0, character: 1 },
+        end: { offset: 2, line: 0, character: 2 },
+      };
+      const diagnostics: AnalysisDiagnostics = {
+        lexer: [{ kind: 'unclosedQuote', message: 'quote', sourceFile: 'x.zsh', range }],
+        parser: [{ kind: 'missingClosingBrace', message: 'brace', sourceFile: 'x.zsh', range }],
+        documentation: [],
+      };
+
+      const result = syntaxDiagnostics(diagnostics, {
+        controls: new Map([[0, new Set(['unclosedQuote'])]]),
+        mapRange: (value) => ({
+          start: { ...value.start, line: value.start.line + 3 },
+          end: { ...value.end, line: value.end.line + 3 },
+        }),
+      });
+
+      expect(result).toEqual([
+        {
+          source: 'z-ls/parser',
+          code: 'missingClosingBrace',
+          severity: DiagnosticSeverity.Error,
+          message: 'brace',
+          range: { start: { line: 3, character: 1 }, end: { line: 3, character: 2 } },
+        },
+      ]);
+    });
+  });
+});

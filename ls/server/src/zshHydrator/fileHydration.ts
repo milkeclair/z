@@ -15,6 +15,12 @@ export type HydratedFunction = {
   readonly definition: FunctionDefinitionNode;
 };
 
+export type AnalysisDiagnostics = {
+  readonly lexer: readonly LexerDiagnostic[];
+  readonly parser: readonly ParserDiagnostic[];
+  readonly documentation: readonly HydrationDiagnostic[];
+};
+
 export type ZshFileHydration = {
   readonly sourceFile: string;
   readonly file: string;
@@ -22,9 +28,7 @@ export type ZshFileHydration = {
   readonly tokens: readonly Token[];
   readonly functions: readonly HydratedFunction[];
   readonly query: QueryContext;
-  readonly lexerDiagnostics: readonly LexerDiagnostic[];
-  readonly parserDiagnostics: readonly ParserDiagnostic[];
-  readonly hydrationDiagnostics: readonly HydrationDiagnostic[];
+  readonly diagnostics: AnalysisDiagnostics;
 };
 
 export function createZshFileHydration({
@@ -53,8 +57,10 @@ export function createZshFileHydration({
     functions: definitions.flatMap((definition) =>
       definition.syntax.header.names.map((word) => ({ name: word.raw, definition })),
     ),
-    lexerDiagnostics: lexed.diagnostics,
-    parserDiagnostics: parsed.diagnostics,
-    hydrationDiagnostics: definitions.flatMap((node) => documentationOf(node)?.diagnostics ?? []),
+    diagnostics: {
+      lexer: lexed.diagnostics,
+      parser: parsed.diagnostics,
+      documentation: definitions.flatMap((node) => documentationOf(node)?.diagnostics ?? []),
+    },
   };
 }

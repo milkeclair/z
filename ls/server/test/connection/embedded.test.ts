@@ -368,7 +368,7 @@ describe('zCompletion', () => {
         const edited = TextDocument.applyEdits(request.document, [item.textEdit]);
         const outer = createZshFileHydration({ sourceFile: 'x', file: 'x', content: edited });
 
-        expect(outer.lexerDiagnostics).toEqual([]);
+        expect(outer.diagnostics.lexer).toEqual([]);
         const word = findAll(outer.ast, 'simpleCommand')[0].syntax.arguments[0];
         const decoded = decodeLiteral(word);
 
@@ -487,7 +487,7 @@ describe('zCompletion', () => {
         const text = numberRange(0, 2).reduce((previous) => {
           const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content: previous });
 
-          expect(file.lexerDiagnostics).toEqual([]);
+          expect(file.diagnostics.lexer).toEqual([]);
           const argument = findAll(file.ast, 'simpleCommand')[0].syntax.arguments[0];
           const decoded = decodeLiteral(argument);
 

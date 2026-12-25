@@ -22,6 +22,7 @@ import type {
 import { foldAst } from '../zshParser/astTraversal/fold';
 import { formatDiagnostics } from './format';
 import { moduleBuiltins } from './modules';
+import { syntaxDiagnostics } from './syntax';
 import type { Diagnostics } from './type';
 
 export type Declarations = {
@@ -211,7 +212,7 @@ function scopeUsage(
     positions: makeSet(),
     names: makeSet(),
     all: false,
-    uncertain: file.parserDiagnostics.length > 0 || file.lexerDiagnostics.length > 0,
+    uncertain: file.diagnostics.parser.length > 0 || file.diagnostics.lexer.length > 0,
   };
 }
 
@@ -322,38 +323,6 @@ function collectNodeFacts(
   };
 }
 
-function syntaxDiagnostics(file: ZshFileHydration): readonly Diagnostics[] {
-  return [
-    ...file.lexerDiagnostics.map(
-      (diagnostic): Diagnostics => ({
-        severity: DiagnosticSeverity.Error,
-        code: diagnostic.kind,
-        range: protocolRange(diagnostic.range),
-        message: diagnostic.message,
-        source: 'z-ls/lexer',
-      }),
-    ),
-    ...file.parserDiagnostics.map(
-      (diagnostic): Diagnostics => ({
-        severity: DiagnosticSeverity.Error,
-        code: diagnostic.kind,
-        range: protocolRange(diagnostic.range),
-        message: diagnostic.message,
-        source: 'z-ls/parser',
-      }),
-    ),
-    ...file.hydrationDiagnostics.map(
-      (diagnostic): Diagnostics => ({
-        severity: DiagnosticSeverity.Warning,
-        code: diagnostic.kind,
-        range: protocolRange(diagnostic.range),
-        message: diagnostic.message,
-        source: 'z-ls/documentation',
-      }),
-    ),
-  ];
-}
-
 export function collectFileFacts(file: ZshFileHydration): FileFacts {
   const initial: FactsProgress = {
     calls: collectArray(),
@@ -375,7 +344,7 @@ export function collectFileFacts(file: ZshFileHydration): FileFacts {
   const base: readonly Diagnostics[] = [
     ...formatDiagnostics(file),
     ...[...facts.usages.values()].flatMap(unusedArguments),
-    ...syntaxDiagnostics(file),
+    ...syntaxDiagnostics(file.diagnostics),
   ];
 
   const sets = facts.declarations;
