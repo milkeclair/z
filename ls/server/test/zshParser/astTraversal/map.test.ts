@@ -33,15 +33,7 @@ describe('mapAst', () => {
       const original = parse('source config.zsh').ast;
       const transformed = mapAst(original, {
         transform: {
-          word: (node) => {
-            if (node.raw === 'config.zsh') {
-              const decorated = { ...node, testFlag: true };
-
-              return decorated;
-            }
-
-            return node;
-          },
+          word: (node) => (node.raw === 'config.zsh' ? markTransformed(node) : node),
         },
       });
       const command = commandFromItem(transformed.syntax.body.items[0]);
@@ -57,7 +49,8 @@ describe('mapAst', () => {
 
       expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
       expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
-      expect('testFlag' in before.syntax.arguments[0]).toBe(false);
+      expect(command.syntax.arguments[0]).toMatchObject({ transformed: true });
+      expect(before.syntax.arguments[0]).not.toHaveProperty('transformed');
       expect(mapAst(original, { transform: identity })).toBe(original);
     });
 
@@ -76,17 +69,21 @@ describe('mapAst', () => {
             visits.push(node);
             nested.push(mapAst(original, { transform: identity }));
 
-            return { ...node, changed: true };
+            return markTransformed(node);
           },
         },
       });
 
       expect(visits).toEqual([shared]);
       expect(nested[0]).toBe(original);
-      expect(wordWithRaw(findAll(result, 'word'), 'config.zsh')).toHaveProperty('changed', true);
-      expect(shared).not.toHaveProperty('changed');
+      expect(wordWithRaw(findAll(result, 'word'), 'config.zsh')).toMatchObject({
+        transformed: true,
+      });
+      expect(shared).not.toHaveProperty('transformed');
     });
+  });
 
+  describe('すべての関連辺を変換する場合', () => {
     test('コマンド・置換・文書・意味情報のすべてを再構築する', () => {
       const source = [
         '# docs',
@@ -118,12 +115,16 @@ describe('mapAst', () => {
       const changed = foldAst(transformed, relatedCount('transformed'));
 
       expect(changed).toBe(count);
+      expect(foldAst(transformed, relatedCount())).toBe(count);
+      expect(foldAst(result.ast, relatedCount('transformed'))).toBe(0);
       expect(findAll(transformed, 'functionDefinition')[0].leadingDoc?.comments[0]).toBe(
         transformed.comments[0],
       );
       expect('transformed' in result.ast).toBe(false);
     });
+  });
 
+  describe('探索範囲を制限する場合', () => {
     test('探索対象外の部分木は元の参照を保持する', () => {
       const original = parse('helper() { print inner }\nprint outer').ast;
       const definition = findAll(original, 'functionDefinition')[0];
@@ -137,9 +138,11 @@ describe('mapAst', () => {
       expect(wordWithRaw(findAll(mapped, 'word'), 'inner')).toBe(
         wordWithRaw(findAll(original, 'word'), 'inner'),
       );
-      expect(wordWithRaw(findAll(mapped, 'word'), 'outer')).toHaveProperty('transformed', true);
+      expect(wordWithRaw(findAll(mapped, 'word'), 'outer')).toMatchObject({ transformed: true });
     });
+  });
 
+  describe('不正な変換を拒否する場合', () => {
     test('変換でノード種別を変更できない', () => {
       const original = parse('print value').ast;
 
