@@ -1,5 +1,4 @@
 import { lowerBound } from '../../util/search';
-import { pushStack, type Stack, stackValues } from '../../util/stack';
 import type { AstNode, FileNode, ListNode } from '../ast';
 import { type ChildCursor, syntaxChildCursor } from './children';
 import { foldAst } from './fold';
@@ -19,43 +18,50 @@ function listExtent(list: ListNode): ListExtent | null {
     return null;
   }
 
-  if (
-    !list.items.every(
-      (item, index) =>
-        index === 0 || list.items[index - 1].range.start.offset <= item.range.start.offset,
-    )
-  ) {
-    return null;
+  const maximumEnds: number[] = [];
+
+  for (const [index, item] of list.items.entries()) {
+    if (index > 0 && list.items[index - 1].range.start.offset > item.range.start.offset) {
+      return null;
+    }
+
+    maximumEnds.push(
+      Math.max(maximumEnds.at(-1) ?? list.range.start.offset, item.range.end.offset),
+    );
   }
 
-  const initial: {
-    readonly maximum: number;
-    readonly ends: Stack<number> | null;
-  } = { maximum: list.range.start.offset, ends: null };
-  const extent = list.items.reduce<typeof initial>((previous, item) => {
-    const maximum = Math.max(previous.maximum, item.range.end.offset);
-
-    return { maximum, ends: pushStack(maximum, previous.ends) };
-  }, initial);
-
-  return { list, maximumEnds: Array.from(stackValues(extent.ends)).toReversed() };
+  return { list, maximumEnds };
 }
 
 function indexedLists(file: FileNode): PositionIndex {
-  const extents = foldAst<Stack<ListExtent> | null>(file, {
-    initial: null,
+  const extents: ListExtent[] = [];
+
+  foldAst(file, {
+    initial: extents,
     reduce: (previous, { node }) => {
       if (node.range.end.offset - node.range.start.offset < MinimumIndexedSpan) {
         return { accumulator: previous, control: 'skip' };
       }
 
-      const extent = node.kind === 'list' ? listExtent(node) : null;
+      if (node.kind === 'list') {
+        const extent = listExtent(node);
 
-      return { accumulator: extent ? pushStack(extent, previous) : previous };
+        if (extent) {
+          previous.push(extent);
+        }
+      }
+
+      return { accumulator: previous };
     },
   });
 
-  return new Map(Array.from(stackValues(extents), (extent) => [extent.list, extent.maximumEnds]));
+  const index = new Map<ListNode, readonly number[]>();
+
+  for (const extent of extents.reverse()) {
+    index.set(extent.list, extent.maximumEnds);
+  }
+
+  return index;
 }
 
 function candidateCursor(
