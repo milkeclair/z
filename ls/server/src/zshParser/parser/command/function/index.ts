@@ -1,5 +1,4 @@
-import type { FunctionBodyNode, FunctionDefinitionNode, UnknownNode } from '../../../ast';
-import type { Token } from '../../../lexer';
+import type { FunctionBodyNode, FunctionDefinitionNode } from '../../../ast';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
@@ -9,7 +8,7 @@ import { currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
-import type { NodeResult, ParseState, ReadInput } from '../../state/types';
+import type { NodeResult, ReadInput } from '../../state/types';
 import { isFunctionDefinitionStart } from './detect';
 import { createLeadingDocBlock } from './docBlock';
 import { readFunctionHeader } from './header';
@@ -74,26 +73,16 @@ function readFunctionBody({
   const token = currentToken(current);
 
   if (token.kind === 'eof' || token.kind === 'newline' || isOperator(token, 'semicolon')) {
-    return createMissingFunctionBody(current, token);
+    return {
+      node: { kind: 'unknown', range: token.range, reason: 'missingFunctionBody' },
+      nextState: addDiagnostic({
+        parseState: current,
+        kind: 'missingFunctionBody',
+        message: 'Missing function body',
+        tokens: [token],
+      }),
+    };
   } else {
     return parseBodyCommand(current);
   }
-}
-
-function createMissingFunctionBody(state: ParseState, token: Token): NodeResult<UnknownNode> {
-  const diagnosed = addDiagnostic({
-    parseState: state,
-    kind: 'missingFunctionBody',
-    message: 'Missing function body',
-    tokens: [token],
-  });
-
-  return {
-    node: {
-      kind: 'unknown',
-      range: token.range,
-      reason: 'missingFunctionBody',
-    },
-    nextState: diagnosed,
-  };
 }
