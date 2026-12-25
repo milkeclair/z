@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { CallArgument } from '../../../src/connection/ast/callArgument';
-import { createZshFileHydration, type FunctionParameter } from '../../../src/zshHydrator';
+import { type FunctionParameter, hydrateZshFile } from '../../../src/zshHydrator';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 
 function siteAt(source: string) {
   const offset = source.indexOf('¦');
-  const file = createZshFileHydration({
+  const file = hydrateZshFile({
     file: 'fixture.zsh',
     sourceFile: 'fixture.zsh',
     content: source.replace('¦', ''),

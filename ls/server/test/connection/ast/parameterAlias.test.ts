@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { findAliasArgument } from '../../../src/connection/ast/parameterAlias';
-import { createZshFileHydration, documentationOf } from '../../../src/zshHydrator';
+import { documentationOf, hydrateZshFile } from '../../../src/zshHydrator';
 import { locate } from '../../../src/zshParser/astTraversal/query';
 
 function aliasAt(body: string) {
   const source = `# $1: first\n# $2: second\n# $option: named\nowner() { ${body} }\n`;
   const offset = source.indexOf('¦');
-  const file = createZshFileHydration({
+  const file = hydrateZshFile({
     file: 'fixture.zsh',
     sourceFile: 'fixture.zsh',
     content: source.replace('¦', ''),

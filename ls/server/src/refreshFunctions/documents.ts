@@ -3,7 +3,7 @@ import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { DocumentRevision } from '../documentRevision';
 import { localFilePath } from '../util/localFilePath';
 import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
-import { createZshFileHydration } from '../zshHydrator';
+import { hydrateZshFile } from '../zshHydrator';
 import { projectFileFunctions } from './projectFileFunctions';
 import type { FunctionTargets } from './target';
 
@@ -62,7 +62,7 @@ function snapshotForDocument({
     return { kind: 'project', revision: registered.revision, file: registered.file };
   }
 
-  const file = createZshFileHydration({
+  const file = hydrateZshFile({
     sourceFile,
     file: sourceFile,
     content: revision.content,

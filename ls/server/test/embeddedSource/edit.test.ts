@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { codeEditPlan } from '../../src/embeddedSource/edit';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
-import { createCodeSourceMap } from '../../src/embeddedSource/sourceMap';
+import { flattenSourceMap } from '../../src/embeddedSource/sourceMap';
 import { textLineStarts, textPosition } from '../../src/embeddedSource/textCoordinates';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 function prepare(content: string) {
-  const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
+  const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
   const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
   const decoded = decodeLiteral(word);
 
@@ -17,7 +17,7 @@ function prepare(content: string) {
 
   const literal = literalValue(decoded, 'code='.length);
   const lineStarts = textLineStarts(literal.text);
-  const map = createCodeSourceMap({ word, literal });
+  const map = flattenSourceMap({ word, literal });
 
   return codeEditPlan(
     {

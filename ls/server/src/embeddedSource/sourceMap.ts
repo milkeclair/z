@@ -14,7 +14,7 @@ export type CodeSourceMap = {
 };
 
 /** 入れ子の位置対応を元の単語内のオフセットへ平坦化し、変換関数の再帰的な連鎖を避ける。 */
-export function createCodeSourceMap({
+export function flattenSourceMap({
   word,
   literal,
   parent,

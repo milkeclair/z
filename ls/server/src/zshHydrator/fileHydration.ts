@@ -32,7 +32,7 @@ export type ZshFileHydration = {
   };
 };
 
-export function createZshFileHydration({
+export function hydrateZshFile({
   sourceFile,
   file,
   content,

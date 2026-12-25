@@ -1,7 +1,7 @@
 import { DocumentRevision } from '../documentRevision';
 import type { HydrationOptions } from './directive';
 import type { DocumentFingerprint, ZshHydrationEntry } from './entry';
-import { createZshFileHydration } from './fileHydration';
+import { hydrateZshFile } from './fileHydration';
 import type { DocumentInput } from './inputs';
 
 export function hydrateOpenDocument({
@@ -27,7 +27,7 @@ export function hydrateOpenDocument({
   }
 
   return {
-    ...createZshFileHydration({
+    ...hydrateZshFile({
       sourceFile: input.absolutePath,
       file: input.relativePath,
       content: revision.content,

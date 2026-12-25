@@ -1,6 +1,6 @@
 export type { FunctionDocumentation, FunctionParameter } from './documentation';
 export type { AnalysisDiagnostics, HydratedAnalysis, ZshFileHydration } from './fileHydration';
-export { createZshFileHydration } from './fileHydration';
+export { hydrateZshFile } from './fileHydration';
 export {
   directivesOf,
   documentationOf,

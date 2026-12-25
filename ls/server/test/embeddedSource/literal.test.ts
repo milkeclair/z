@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
-import { codeRange, createCodeSourceMap } from '../../src/embeddedSource/sourceMap';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { codeRange, flattenSourceMap } from '../../src/embeddedSource/sourceMap';
+import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 function word(argument: string, prefix = 'run ') {
   const content = `${prefix + argument}\n`;
-  const file = createZshFileHydration({ sourceFile: 'literal.zsh', file: 'literal.zsh', content });
+  const file = hydrateZshFile({ sourceFile: 'literal.zsh', file: 'literal.zsh', content });
 
   return { content, word: findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0] };
 }
@@ -158,7 +158,7 @@ describe('decodeLiteral', () => {
       }
 
       const source = literalValue(decoded, 5);
-      const range = codeRange(createCodeSourceMap({ word: input.word, literal: source }), {
+      const range = codeRange(flattenSourceMap({ word: input.word, literal: source }), {
         start: { offset: 0, line: 0, character: 0 },
         end: { offset: 7, line: 0, character: 7 },
       });
@@ -176,7 +176,7 @@ describe('decodeLiteral', () => {
       }
 
       const start = decoded.text.indexOf('missing');
-      const range = codeRange(createCodeSourceMap({ word: input.word, literal: decoded }), {
+      const range = codeRange(flattenSourceMap({ word: input.word, literal: decoded }), {
         start: { offset: start, line: 1, character: 0 },
         end: { offset: start + 7, line: 1, character: 7 },
       });

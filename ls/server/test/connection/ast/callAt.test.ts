@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { callAt } from '../../../src/connection/ast/callAt';
-import { createZshFileHydration } from '../../../src/zshHydrator';
+import { hydrateZshFile } from '../../../src/zshHydrator';
 import { locate } from '../../../src/zshParser/astTraversal/query';
 
 function pathAt(source: string) {
   const offset = source.indexOf('¦');
   const content = source.replace('¦', '');
-  const file = createZshFileHydration({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
+  const file = hydrateZshFile({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
   const location = locate(file.indexes.query, offset);
 
   return location?.kind === 'syntax' ? location.path : [];

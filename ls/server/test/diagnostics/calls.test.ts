@@ -13,7 +13,7 @@ import { collectFileFacts } from '../../src/diagnostics/facts';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -486,7 +486,7 @@ describe('analyzeCalls', () => {
   describe('多数の呼び出しを解析する場合', () => {
     test('1000件の診断と参照先を出現順に保持する', () => {
       const count = 1000;
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'sample.zsh',
         file: 'sample.zsh',
         content: `# $1: value\nhelper() { : }\n${'helper\n'.repeat(count)}`,

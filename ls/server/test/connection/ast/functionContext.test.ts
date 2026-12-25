@@ -4,7 +4,7 @@ import { cursorAt } from '../../../src/connection/ast/cursor';
 import { ownerFunction, targetAtName } from '../../../src/connection/ast/functionContext';
 import { refreshFunctionSnapshot } from '../../../src/refreshFunctions/main';
 import { projectFileFunctions } from '../../../src/refreshFunctions/projectFileFunctions';
-import { createZshFileHydration } from '../../../src/zshHydrator';
+import { hydrateZshFile } from '../../../src/zshHydrator';
 
 function cursorFor(source: string) {
   const offset = source.indexOf('¦');
@@ -27,7 +27,7 @@ function cursorFor(source: string) {
 describe('targetAtName', () => {
   describe('カーソルが指す関数の定義を選ぶ場合', () => {
     test('文書固有の定義があればプロジェクトの同名定義より優先する', () => {
-      const project = createZshFileHydration({
+      const project = hydrateZshFile({
         file: 'project.zsh',
         sourceFile: 'project.zsh',
         content: 'helper() { : }',

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collectFileFacts } from '../../src/diagnostics/facts';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator';
 
 type FactDiagnostic = ReturnType<typeof collectFileFacts>['base'][number];
 
@@ -13,7 +13,7 @@ describe('collectFileFacts', () => {
     test('位置パラメータの直接使用を数える', () => {
       const body = 'print "$1"';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
@@ -26,7 +26,7 @@ describe('collectFileFacts', () => {
     test('波括弧付きの位置パラメータ使用を数える', () => {
       const body = 'print "$' + '{1}"';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
@@ -39,7 +39,7 @@ describe('collectFileFacts', () => {
     test('ローカル変数へ渡した位置パラメータ使用を数える', () => {
       const body = 'local value="$1"; print "$value"';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
@@ -52,7 +52,7 @@ describe('collectFileFacts', () => {
     test('単引用内の位置パラメータを使用に数えない', () => {
       const body = "print '$1'";
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
@@ -69,7 +69,7 @@ describe('collectFileFacts', () => {
     test('コメント内の位置パラメータを使用に数えない', () => {
       const body = '# $1\n:';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
@@ -86,7 +86,7 @@ describe('collectFileFacts', () => {
     test('入れ子の関数の位置パラメータを外側へ数えない', () => {
       const body = 'nested() { print "$1" }';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\ngreet() { ${body} }\n`,
@@ -101,7 +101,7 @@ describe('collectFileFacts', () => {
     });
 
     test('入れ子の関数の終了後に外側の引数使用を再開する', () => {
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content:
@@ -117,7 +117,7 @@ describe('collectFileFacts', () => {
     });
 
     test('入れ子の終了順ではなく関数の開始順で未使用診断を返す', () => {
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content:
@@ -134,7 +134,7 @@ describe('collectFileFacts', () => {
     });
 
     test('関数終了後の位置引数は終了した関数へ数えない', () => {
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: '# $1: value\nouter() { : }\nprint "$1"\n',
@@ -149,7 +149,7 @@ describe('collectFileFacts', () => {
     test('全位置引数を転送する場合は未使用の判定を保留する', () => {
       const body = 'print "$@"';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
@@ -162,7 +162,7 @@ describe('collectFileFacts', () => {
     test('全位置引数を結合する場合は未使用の判定を保留する', () => {
       const body = 'print "$*"';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
@@ -175,7 +175,7 @@ describe('collectFileFacts', () => {
     test('条件式内の位置パラメータは判定を保留する', () => {
       const body = '[[ "$1" = x ]]';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
@@ -188,7 +188,7 @@ describe('collectFileFacts', () => {
     test('複雑なパラメータ展開は判定を保留する', () => {
       const body = 'print "$' + '{1:-default}"';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
@@ -201,7 +201,7 @@ describe('collectFileFacts', () => {
     test('展開するヒアドキュメント内の参照は判定を保留する', () => {
       const body = 'print <<END\n$1\nEND\n';
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: `# $1: value\n# $2: other\ngreet() { ${body} }\n`,
@@ -218,7 +218,7 @@ describe('collectFileFacts', () => {
         'print "$args[option]"',
         'print "$' + '{args[option]}"',
       ]) {
-        const file = createZshFileHydration({
+        const file = hydrateZshFile({
           sourceFile: 'arguments.zsh',
           file: 'arguments.zsh',
           content: `# $option: value\ngreet() { ${body} }\n`,
@@ -228,7 +228,7 @@ describe('collectFileFacts', () => {
         expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
       }
 
-      const file = createZshFileHydration({
+      const file = hydrateZshFile({
         sourceFile: 'arguments.zsh',
         file: 'arguments.zsh',
         content: '# $option: value\ngreet() { print option }\n',

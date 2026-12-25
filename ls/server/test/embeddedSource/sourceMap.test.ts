@@ -4,15 +4,15 @@ import {
   codeOffset,
   codeRange,
   codeRanges,
-  createCodeSourceMap,
+  flattenSourceMap,
 } from '../../src/embeddedSource/sourceMap';
 import { numberRange } from '../../src/util/numberRange';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 const codePrefix = 'code=';
 
-type FileBody = ReturnType<typeof createZshFileHydration>['analysis']['ast']['syntax']['body'];
+type FileBody = ReturnType<typeof hydrateZshFile>['analysis']['ast']['syntax']['body'];
 
 function codeArgument(body: FileBody, canBeUnclosed = false) {
   const call = findAll(body, 'simpleCommand').find(
@@ -41,16 +41,16 @@ function wrapCode(text: string): string {
 }
 
 type Layer = {
-  readonly file: ReturnType<typeof createZshFileHydration>;
-  readonly source: ReturnType<typeof createCodeSourceMap> | undefined;
+  readonly file: ReturnType<typeof hydrateZshFile>;
+  readonly source: ReturnType<typeof flattenSourceMap> | undefined;
 };
 
 function decodeLayer(previous: Layer): Layer {
   const { word, literal } = codeArgument(previous.file.analysis.ast.syntax.body);
 
   return {
-    source: createCodeSourceMap({ word, literal, parent: previous.source }),
-    file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: literal.text }),
+    source: flattenSourceMap({ word, literal, parent: previous.source }),
+    file: hydrateZshFile({ sourceFile: 'x', file: 'x', content: literal.text }),
   };
 }
 
@@ -58,7 +58,7 @@ function physicalSlices(content: string, ranges: ReturnType<typeof codeRanges>):
   return ranges.map(({ start, end }) => content.slice(start.offset, end.offset));
 }
 
-describe('createCodeSourceMap', () => {
+describe('flattenSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {
     test('複数段の引用を平坦なmapへ合成する', () => {
       const layers = 4;
@@ -66,7 +66,7 @@ describe('createCodeSourceMap', () => {
       const physical = `print 😀;\r\n${text}\r\n`;
 
       const initial: Layer = {
-        file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: physical }),
+        file: hydrateZshFile({ sourceFile: 'x', file: 'x', content: physical }),
         source: undefined,
       };
       const { file, source } = numberRange({ start: 0, end: layers }).reduce(decodeLayer, initial);
@@ -90,8 +90,8 @@ describe('codeRanges', () => {
   describe('引用部分を物理的な範囲へ分ける場合', () => {
     test('引用の接続部分を色分けの範囲へ含めず、上限で断片数を抑える', () => {
       const content = "run code='gr'e'et'";
-      const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const source = createCodeSourceMap(codeArgument(file.analysis.ast.syntax.body));
+      const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
+      const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
 
       const decodedLength = 'greet'.length;
       const range = {
@@ -110,8 +110,8 @@ describe('codeRanges', () => {
     });
     test('同一の物理範囲に対応するUTF-16単位を一つの断片にして元のspanを維持する', () => {
       const content = String.raw`run code=$'\U0001f600'`;
-      const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const source = createCodeSourceMap(codeArgument(file.analysis.ast.syntax.body));
+      const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
+      const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
       const original = structuredClone(source.spans);
       const range = {
         start: { offset: 0, line: 0, character: 0 },
@@ -131,8 +131,8 @@ describe('codeOffset', () => {
     test('空の値・未完引用符とescape途中のカーソルを区別する', () => {
       for (const raw of ["code=''", "code='"]) {
         const content = `run ${raw}`;
-        const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-        const source = createCodeSourceMap(codeArgument(file.analysis.ast.syntax.body, true));
+        const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
+        const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, true));
         const point = content.indexOf("'") + 1;
 
         expect(codeOffset(source, point)).toBe(0);
@@ -145,8 +145,8 @@ describe('codeOffset', () => {
       }
 
       const content = "run code=$'\\x67reet'";
-      const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
-      const source = createCodeSourceMap(codeArgument(file.analysis.ast.syntax.body));
+      const file = hydrateZshFile({ sourceFile: 'x', file: 'x', content });
+      const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
       const escaped = '\\x67';
       const start = content.indexOf(escaped);
 

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { type ArgumentUsage, observeArgumentUsage } from '../../src/diagnostics/argumentUsage';
 import { stackValues } from '../../src/util/stack';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 function argumentWord(raw: string) {
-  const file = createZshFileHydration({
+  const file = hydrateZshFile({
     file: 'fixture.zsh',
     sourceFile: 'fixture.zsh',
     content: `print ${raw}`,

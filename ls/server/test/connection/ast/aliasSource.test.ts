@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { aliasSource } from '../../../src/connection/ast/aliasSource';
-import { createZshFileHydration } from '../../../src/zshHydrator';
+import { hydrateZshFile } from '../../../src/zshHydrator';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 
 function sourceOf(content: string) {
-  const file = createZshFileHydration({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
+  const file = hydrateZshFile({ file: 'fixture.zsh', sourceFile: 'fixture.zsh', content });
   const command = findAll(file.analysis.ast, 'simpleCommand').at(-1);
 
   if (command?.semantic.role !== 'declaration') {

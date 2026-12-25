@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { HydrationOptions } from './directive';
 import type { DiskFingerprint, ZshHydrationEntry } from './entry';
-import { createZshFileHydration } from './fileHydration';
+import { hydrateZshFile } from './fileHydration';
 
 function unavailableFile(error: unknown): boolean {
   return (
@@ -62,7 +62,7 @@ export function hydrateDiskFile({
 
   try {
     return {
-      ...createZshFileHydration({
+      ...hydrateZshFile({
         sourceFile: absolutePath,
         file: relativePath,
         content: fs.readFileSync(absolutePath, 'utf-8'),

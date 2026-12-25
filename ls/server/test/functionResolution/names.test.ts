@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { candidateNames } from '../../src/functionResolution/names';
 import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
-import { createZshFileHydration } from '../../src/zshHydrator';
+import { hydrateZshFile } from '../../src/zshHydrator';
 
 describe('candidateNames', () => {
   describe('埋め込みスコープの候補を求める場合', () => {
     test('公開索引を変更せず内側と外側の名前を集める', () => {
       const sourceFile = 'example.zsh';
-      const globalFile = createZshFileHydration({
+      const globalFile = hydrateZshFile({
         sourceFile,
         file: sourceFile,
         content: 'global_helper() { : }\n',
       });
-      const localFile = createZshFileHydration({
+      const localFile = hydrateZshFile({
         sourceFile,
         file: sourceFile,
         content: 'local_helper() { : }\n',
@@ -35,12 +35,12 @@ describe('candidateNames', () => {
     });
 
     test('文書固有の名前とプロジェクトの名前を混同せず候補へ加える', () => {
-      const globalFile = createZshFileHydration({
+      const globalFile = hydrateZshFile({
         sourceFile: 'project.zsh',
         file: 'project.zsh',
         content: 'project_only() { : }',
       });
-      const document = createZshFileHydration({
+      const document = hydrateZshFile({
         sourceFile: 'local.zsh',
         file: 'local.zsh',
         content: 'document_only() { : }',

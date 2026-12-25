@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import { createZshFileHydration, directivesOf, documentationOf } from '../../src/zshHydrator';
+import { directivesOf, documentationOf, hydrateZshFile } from '../../src/zshHydrator';
 import { hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { locate } from '../../src/zshParser/astTraversal/query';
 import { commentContaining } from './commentFixture';
 
-describe('createZshFileHydration', () => {
+describe('hydrateZshFile', () => {
   describe('関数定義と付加後のASTが同じノードを参照する場合', () => {
     test('複数名の宣言も同じ一つの関数定義として保持する', () => {
       const source = 'function -T first second () { : }\n';
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
 
       expect(result.indexes.definitions).toHaveLength(1);
       expect(result.indexes.definitions[0].syntax.header.names).toMatchObject([
@@ -22,7 +22,7 @@ describe('createZshFileHydration', () => {
     });
 
     test('全関数名の定義を同じASTへの参照として保持する', () => {
-      const result = createZshFileHydration({
+      const result = hydrateZshFile({
         sourceFile: '/project/sample.zsh',
         file: 'sample.zsh',
         content: [
@@ -100,7 +100,7 @@ describe('createZshFileHydration', () => {
   describe('関数文書のタグと使用例を解釈する場合', () => {
     test('タブで区切った引数コメントを元の範囲とともに付加する', () => {
       const source = '#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n';
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
       const documentation = documentationOf(result.indexes.definitions[0]);
 
       expect(result.analysis.diagnostics.documentation).toEqual([]);
@@ -127,7 +127,7 @@ describe('createZshFileHydration', () => {
         '#   zls: ignore example',
         'helper() { : }',
       ].join('\n');
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
       const documentation = documentationOf(result.indexes.definitions[0]);
 
       expect(documentation?.parameters).toEqual([]);
@@ -142,7 +142,7 @@ describe('createZshFileHydration', () => {
       const comment = '#\tzls:\tignore\trule\tother';
 
       const source = `${comment}\nhelper() { : }\n`;
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
       const directives = result.analysis.ast.comments.flatMap(directivesOf);
 
       expect(directives).toMatchObject([
@@ -169,7 +169,7 @@ describe('createZshFileHydration', () => {
       const comment = '# zls:\tignore\trule\tother';
 
       const source = `${comment}\nhelper() { : }\n`;
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
       const directives = result.analysis.ast.comments.flatMap(directivesOf);
 
       expect(directives).toMatchObject([
@@ -193,7 +193,7 @@ describe('createZshFileHydration', () => {
     });
 
     test('登録したnamespaceだけを実コメントから解釈する', () => {
-      const result = createZshFileHydration({
+      const result = hydrateZshFile({
         sourceFile: 'x',
         file: 'x',
         content: 'echo "# custom: ignore string"\n# prose custom: ignore\n# custom: ignore rule\n',
@@ -208,7 +208,7 @@ describe('createZshFileHydration', () => {
 
   describe('構文診断と文書の付加情報を区別する場合', () => {
     test('制御コメントを付加しても構文診断を抑制しない', () => {
-      const result = createZshFileHydration({
+      const result = hydrateZshFile({
         sourceFile: 'x',
         file: 'x',
         content: 'helper() { # zls: ignore\n',
@@ -219,7 +219,7 @@ describe('createZshFileHydration', () => {
     });
 
     test('文書の不完全な引数タグは構文診断と区別する', () => {
-      const result = createZshFileHydration({
+      const result = hydrateZshFile({
         sourceFile: 'x',
         file: 'x',
         content: '# $name? missing colon\nhelper() { : }\n',
@@ -235,7 +235,7 @@ describe('createZshFileHydration', () => {
   describe('同じASTへ再度情報を付加する場合', () => {
     test('再ハイドレーションで付加情報を重複させず入力ASTを変更しない', () => {
       const source = '# $1: value\nhelper() { : } # zls: ignore\n';
-      const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
+      const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
       const again = hydrateAst({ ast: result.analysis.ast, source });
 
       expect(documentationOf(findAll(again, 'functionDefinition')[0])?.parameters).toHaveLength(1);

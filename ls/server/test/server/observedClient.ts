@@ -13,8 +13,8 @@ export function createObservedClient(root: string) {
       'const hydration = require(' +
         JSON.stringify(path.resolve(__dirname, '../../dist/zshHydrator/fileHydration.js')) +
         ');',
-      'const original = hydration.createZshFileHydration;',
-      'hydration.createZshFileHydration = input => {',
+      'const original = hydration.hydrateZshFile;',
+      'hydration.hydrateZshFile = input => {',
       '  const result = original(input);',
       '  fs.appendFileSync(' +
         JSON.stringify(filename) +

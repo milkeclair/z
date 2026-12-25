@@ -24,7 +24,7 @@
         "server/src/zshHydrator": {
           "kind": "unit",
           "entry": [
-            "createZshFileHydration",
+            "hydrateZshFile",
             "refreshZshHydrator"
           ],
           "why": "構文解析の結果に文書情報を付加し、ファイル単位・プロジェクト単位の索引を構築するため。"
