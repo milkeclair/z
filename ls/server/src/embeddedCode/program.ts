@@ -22,8 +22,7 @@ export type CodeProgram = {
 /** 内側の定義を公開索引へ加えず、表示位置だけを元のファイルへ対応付ける。 */
 function programTargets(
   file: ZshFileHydration,
-  source: CodeSourceMap,
-  name: string,
+  { sourceMap, displayPath }: { readonly sourceMap: CodeSourceMap; readonly displayPath: string },
 ): FunctionTargets {
   return new Map(
     [...projectFileFunctions(file)].map(([key, targets]) => [
@@ -32,9 +31,9 @@ function programTargets(
         ...target,
         location: {
           ...target.location,
-          displayPath: name,
+          displayPath,
           isEmbedded: true,
-          range: codeRange(source, target.nameNode.range),
+          range: codeRange(sourceMap, target.nameNode.range),
         },
       })),
     ]),
@@ -80,7 +79,7 @@ export function createCodeProgram({
       parent: parentProgram?.embedding,
     },
     scope: {
-      targets: programTargets(child, source, root.file),
+      targets: programTargets(child, { sourceMap: source, displayPath: root.file }),
       offsetInParent: argument.word.range.start.offset,
       parent: parentProgram?.scope,
     },

@@ -37,6 +37,7 @@ type ExpansionContext = {
   readonly current: Pending;
   readonly maxDepth: number;
   readonly ignores: IgnoreControls | undefined;
+  readonly argument: CodeArgument;
 };
 
 function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
@@ -52,12 +53,8 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
   });
 }
 
-function expandArgument(
-  progress: AnalysisProgress,
-  argument: CodeArgument,
-  context: ExpansionContext,
-): AnalysisProgress {
-  const { current, root, maxDepth, ignores } = context;
+function expandArgument(progress: AnalysisProgress, context: ExpansionContext): AnalysisProgress {
+  const { current, root, maxDepth, ignores, argument } = context;
   const complete = current.program?.complete ?? true;
   const sourceMap = current.program?.embedding.positions.root;
 
@@ -165,7 +162,8 @@ function analyzePending({
 
     return batch.arguments.reduce(
       (previous, argument) =>
-        expandArgument(previous, argument, {
+        expandArgument(previous, {
+          argument,
           root: environment.root,
           current,
           maxDepth: environment.maxDepth,
