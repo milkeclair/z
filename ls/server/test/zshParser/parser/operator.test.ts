@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parse, sublistFromItem } from './helper';
 
 describe('Parser.parse', () => {
-  describe('演算子を解析する場合', () => {
+  describe('パイプラインの接続を読む場合', () => {
     test('pipelineはoperatorと後続commandをrestに持つ', () => {
       const sublist = sublistFromItem(parse('foo |& bar | baz\n').ast.syntax.body.items[0]);
 
@@ -17,6 +17,24 @@ describe('Parser.parse', () => {
       ]);
     });
 
+    test('pipelineOperator直後の改行は後続commandの前で継続として読む', () => {
+      const result = parse('foo |\n  bar |&\n  baz\n');
+      const sublist = sublistFromItem(result.ast.syntax.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(sublist.first.prefix).toBeNull();
+      expect(sublist.first.rest).toMatchObject([
+        { operator: { type: 'pipe' } },
+        { operator: { type: 'pipeErr' } },
+      ]);
+      expect(sublist.first.rest).toMatchObject([
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'bar' } } } },
+        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'baz' } } } },
+      ]);
+    });
+  });
+
+  describe('論理演算子による接続を読む場合', () => {
     test('sublistはlogicalOperatorと後続pipelineをrestに持つ', () => {
       const sublist = sublistFromItem(parse('foo && bar || baz\n').ast.syntax.body.items[0]);
 
@@ -52,23 +70,9 @@ describe('Parser.parse', () => {
         },
       ]);
     });
+  });
 
-    test('pipelineOperator直後の改行は後続commandの前で継続として読む', () => {
-      const result = parse('foo |\n  bar |&\n  baz\n');
-      const sublist = sublistFromItem(result.ast.syntax.body.items[0]);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(sublist.first.prefix).toBeNull();
-      expect(sublist.first.rest).toMatchObject([
-        { operator: { type: 'pipe' } },
-        { operator: { type: 'pipeErr' } },
-      ]);
-      expect(sublist.first.rest).toMatchObject([
-        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'bar' } } } },
-        { command: { kind: 'simpleCommand', syntax: { commandName: { value: 'baz' } } } },
-      ]);
-    });
-
+  describe('パイプラインの前置構文を読む場合', () => {
     test('pipelineModifierは1つだけ保持する', () => {
       const result = parse('! coproc foo\n');
       const sublist = sublistFromItem(result.ast.syntax.body.items[0]);
