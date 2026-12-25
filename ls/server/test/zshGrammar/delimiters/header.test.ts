@@ -6,7 +6,7 @@ describe('readHeader', () => {
   describe('ヒアドキュメント終端語を読む場合', () => {
     test('CRLF継続と水平空白を越え、引用とタブ除去指定を保持する', () => {
       const text = "<<-\\\r\n \t'EOF' tail";
-      const readRegion: RegionReader = vi.fn(() => null);
+      const readRegion = vi.fn<RegionReader>().mockReturnValue(null);
 
       expect(readHeader({ text, readRegion }, 0)).toEqual({
         delimiter: 'EOF',
@@ -41,7 +41,7 @@ describe('readHeader', () => {
     });
 
     test('未完成の引用では終端語を返さない', () => {
-      const readRegion: RegionReader = vi.fn(() => null);
+      const readRegion = vi.fn<RegionReader>().mockReturnValue(null);
 
       expect(readHeader({ text: "<<'EOF", readRegion }, 0)).toBeNull();
       expect(readHeader({ text: '<<$(incomplete', readRegion }, 0)).toBeNull();
