@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parse, simpleCommandFromItem, sublistFromItem } from './helper';
+import { numberedInputs, parse, simpleCommandFromItem, sublistFromItem } from './helper';
 
 const INPUT_TIMEOUT_MS = 20_000;
 
@@ -37,7 +37,7 @@ describe('Parser.parse', () => {
 
     test('1万引数のcommandを出現順に解析する', () => {
       const count = 10000;
-      const args = Array.from({ length: count }, (_, index) => `arg${index}`);
+      const args = numberedInputs({ prefix: 'arg', count });
       const result = parse(`echo ${args.join(' ')}`);
       const command = simpleCommandFromItem(result.ast.body.items[0]);
 
@@ -55,7 +55,7 @@ describe('Parser.parse', () => {
     });
 
     test('5000個のcommandを持つpipelineを出現順に解析する', () => {
-      const commands = Array.from({ length: 5000 }, (_, index) => `cmd${index}`);
+      const commands = numberedInputs({ prefix: 'cmd', count: 5000 });
       const result = parse(commands.join(' | '));
       const pipeline = sublistFromItem(result.ast.body.items[0]).first;
 
@@ -68,7 +68,7 @@ describe('Parser.parse', () => {
     });
 
     test('5000個のpipelineを持つ論理式を出現順に解析する', () => {
-      const commands = Array.from({ length: 5000 }, (_, index) => `cmd${index}`);
+      const commands = numberedInputs({ prefix: 'cmd', count: 5000 });
       const result = parse(commands.join(' && '));
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
@@ -84,10 +84,11 @@ describe('Parser.parse', () => {
 
     test('コメント付き1000関数を再走査の再帰なしで解析する', () => {
       const functionCount = 1000;
-      const source = Array.from(
-        { length: functionCount },
-        (_, index) => `# docs\nf${index}() { print ok }\n`,
-      ).join('');
+      const source = numberedInputs({
+        prefix: '# docs\nf',
+        count: functionCount,
+        suffix: '() { print ok }\n',
+      }).join('');
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);

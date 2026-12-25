@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { PositionChildren } from '../../../src/zshParser/astTraversal/positionChildren';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
-import { parse } from '../parser/helper';
+import { numberedInputs, parse } from '../parser/helper';
 
 describe('PositionChildren', () => {
   describe('リストの項目が多数ある場合', () => {
     test('カーソルの範囲を含む候補に絞る', () => {
-      const source = Array.from({ length: 40 }, (_, index) => `echo value${index}\n`).join('');
+      const source = numberedInputs({ prefix: 'echo value', count: 40, suffix: '\n' }).join('');
       const file = parse(source).ast;
       const index = PositionChildren.index(file);
       const candidate = PositionChildren.at({
@@ -23,7 +23,7 @@ describe('PositionChildren', () => {
     test('here-documentの長い範囲と後続コマンドの範囲が重なる場合は両者を残す', () => {
       const source =
         'cat <<EOF; [[ -n x ]]\nbody\nEOF\n' +
-        Array.from({ length: 40 }, (_, index) => `echo value${index}\n`).join('');
+        numberedInputs({ prefix: 'echo value', count: 40, suffix: '\n' }).join('');
       const file = parse(source).ast;
       const index = PositionChildren.index(file);
       const candidate = PositionChildren.at({
@@ -46,7 +46,7 @@ describe('PositionChildren', () => {
     });
 
     test('項目が開始位置順に並んでいない場合は元の構文順を保つ', () => {
-      const source = Array.from({ length: 40 }, (_, index) => `echo value${index}\n`).join('');
+      const source = numberedInputs({ prefix: 'echo value', count: 40, suffix: '\n' }).join('');
       const parsed = parse(source).ast;
       const body = { ...parsed.body, items: parsed.body.items.toReversed() };
       const file = { ...parsed, body };
