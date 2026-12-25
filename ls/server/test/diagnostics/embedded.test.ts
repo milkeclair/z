@@ -557,8 +557,10 @@ describe('analyzeEmbeddedCode', () => {
         limits: { maxText: 20 },
       }).diagnostics;
 
-      expect(items.filter((item) => item.code === 'embedded-analysis-limit')).toHaveLength(1);
-      expect(items.filter((item) => item.code === 'undefined-command')).toHaveLength(1);
+      const byCode = Map.groupBy(items, (item) => item.code);
+
+      expect(byCode.get('embedded-analysis-limit')).toHaveLength(1);
+      expect(byCode.get('undefined-command')).toHaveLength(1);
     });
   });
 });
