@@ -46,18 +46,27 @@ describe('spanCollector', () => {
     });
 
     test('文字予算より大きい分類は予算の末尾で切り詰める', () => {
+      const classifiedLength = 10;
+      const budgetEnd = 8;
+      const sourceSpans: SourceSpan[] = [];
+
+      for (const offset of Array.from({ length: classifiedLength }).keys()) {
+        sourceSpans.push({ start: offset, end: offset + 1 });
+      }
+
       const collector = spanCollector({
-        projection: projection(
-          Array.from({ length: 10 }, (_, index) => ({ start: index, end: index + 1 })),
-        ),
+        projection: projection(sourceSpans),
         textLength: 1,
-        maxSpans: 10,
+        maxSpans: classifiedLength,
       });
 
-      collector.append({ range: range(0, 10), type: 'comment', priority: 2 });
+      collector.append({ range: range(0, classifiedLength), type: 'comment', priority: 2 });
+      const spans = collector.result();
 
-      expect(collector.result()).toEqual([{ start: 0, end: 8, type: 'comment', priority: 102 }]);
+      expect(spans).toEqual([{ start: 0, end: budgetEnd, type: 'comment', priority: 102 }]);
       expect(collector.isFull()).toBe(true);
+      collector.append({ range: range(budgetEnd, classifiedLength), type: 'keyword', priority: 1 });
+      expect(collector.result()).toEqual(spans);
     });
   });
 });
