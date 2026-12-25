@@ -1,16 +1,13 @@
 import { again, done, loop } from '../../../../util/loop';
-import { hasThreeClauses } from '../../../../zshGrammar/arithmeticFor';
-import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
-import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
-import { findLineBoundaryIndex } from '../../../source/lineBoundaryIndex';
-import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import type { IterationHeader, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import type { ReadWord } from '../../readers';
-import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
+import { readArithmeticHeader } from './arithmeticHeader';
 import { endAt, isWord, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
@@ -18,70 +15,28 @@ type IterationHeaderResult = ReadTransition<{
   readonly header: IterationHeader;
 }>;
 
-function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
-  if (isWordStart(state)) {
-    return readWord(state);
+function readRepeatHeader(countStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
+  if (isWordStart(countStart)) {
+    return readWord(countStart);
   }
 
   return {
     node: null,
     nextState: addDiagnostic({
-      parseState: state,
+      parseState: countStart,
       kind: 'unexpectedToken',
       message: 'Expected repeat count',
-      tokens: [currentToken(state)],
+      tokens: [currentToken(countStart)],
     }),
-  };
-}
-
-function readArithmeticHeader(state: ParseState): IterationHeaderResult {
-  const start = state.index;
-  const end = findDelimitedTokenEnd({
-    source: state.source,
-    index: state.index,
-    kind: 'arithmetic',
-  });
-  const diagnosed =
-    end === null
-      ? addDiagnostic({
-          parseState: state,
-          kind: 'missingArithmeticEnd',
-          message: 'Missing arithmetic for closing delimiter',
-          tokens: [currentToken(state)],
-        })
-      : state;
-  const current = {
-    ...diagnosed,
-    index: end === null ? findLineBoundaryIndex(state.source.tokens, state.index + 1) : end + 1,
-  };
-  const tokens = tokenSlice(current, { start });
-
-  const arithmetic: ArithmeticExpansionNode = {
-    kind: 'arithmeticExpansion',
-    range: rangeFromTokens(tokens),
-    raw: tokens.map((token) => token.value).join(''),
-  };
-  const invalid = end !== null && !hasThreeClauses(arithmetic.raw);
-
-  return {
-    nextState: invalid
-      ? addDiagnostic({
-          parseState: current,
-          kind: 'unexpectedToken',
-          message: 'Arithmetic for requires two clause separators',
-          tokens,
-        })
-      : current,
-    header: { form: 'arithmetic', arithmetic },
   };
 }
 
 type VariablesRead = ReadTransition<{ readonly variables: readonly WordNode[] }>;
 
-function readVariables(state: ParseState, readWord: ReadWord): VariablesRead {
+function readVariables(variableStart: ParseState, readWord: ReadWord): VariablesRead {
   const variables: WordNode[] = [];
 
-  return loop<ParseState, VariablesRead>(state, (cursor) => {
+  return loop<ParseState, VariablesRead>(variableStart, (cursor) => {
     const token = currentToken(cursor);
 
     if (
@@ -100,10 +55,10 @@ function readVariables(state: ParseState, readWord: ReadWord): VariablesRead {
 
 type ValuesRead = ReadTransition<{ readonly words: readonly WordNode[] }>;
 
-function readValues(state: ParseState, readWord: ReadWord): ValuesRead {
+function readValues(valueStart: ParseState, readWord: ReadWord): ValuesRead {
   const words: WordNode[] = [];
 
-  return loop<ParseState, ValuesRead>(state, (cursor) => {
+  return loop<ParseState, ValuesRead>(valueStart, (cursor) => {
     const token = currentToken(cursor);
 
     if (
