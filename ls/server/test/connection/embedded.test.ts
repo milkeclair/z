@@ -11,7 +11,7 @@ import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../src/diagnostics/environment';
+import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/shellSemantics/literalWord';

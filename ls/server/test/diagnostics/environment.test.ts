@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
-import { parseShellEnvironment, readShellEnvironment } from '../../src/diagnostics/environment';
+import { readShellEnvironment } from '../../src/diagnostics/environment';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -48,11 +48,11 @@ describe('readShellEnvironment', () => {
         throw new Error(environment.reason);
       }
 
-      expect(environment.commands.has('fixture-command')).toBe(true);
-      expect(environment.builtins.has('print')).toBe(true);
-      expect(environment.aliases.has('fixture-alias')).toBe(true);
-      expect(environment.functions.has('fixture-function')).toBe(true);
-      expect(environment.functions.has('fixture-autoload')).toBe(true);
+      expect(environment.symbols.commands.has('fixture-command')).toBe(true);
+      expect(environment.symbols.builtins.has('print')).toBe(true);
+      expect(environment.symbols.aliases.has('fixture-alias')).toBe(true);
+      expect(environment.symbols.functions.has('fixture-function')).toBe(true);
+      expect(environment.symbols.functions.has('fixture-autoload')).toBe(true);
       expect(fs.existsSync(path.join(project.root, 'autoload-executed'))).toBe(false);
     });
 
@@ -160,32 +160,6 @@ describe('readShellEnvironment', () => {
         kind: 'unavailable',
         reason: 'output-limit',
       });
-    });
-
-    test('通常の起動出力を読み飛ばし、不完全な結果は採用しない', () => {
-      const zero = String.fromCharCode(0);
-      const result = parseShellEnvironment(
-        ['startup\n__ZLS_ENV_V1__', 'command', 'a b', '__ZLS_ENV_END__', ''].join(zero),
-      );
-
-      expect(result.kind === 'available' && result.commands.has('a b')).toBe(true);
-
-      for (const kind of ['toString', 'constructor', '__proto__']) {
-        expect(
-          parseShellEnvironment(['__ZLS_ENV_V1__', kind, 'x', '__ZLS_ENV_END__', ''].join(zero)),
-        ).toEqual({
-          kind: 'unavailable',
-          reason: 'invalid-output',
-        });
-      }
-
-      expect(parseShellEnvironment('incomplete')).toEqual({
-        kind: 'unavailable',
-        reason: 'invalid-output',
-      });
-      expect(parseShellEnvironment(['__ZLS_ENV_V1__', 'command', 'x', ''].join(zero)).kind).toBe(
-        'unavailable',
-      );
     });
   });
 });

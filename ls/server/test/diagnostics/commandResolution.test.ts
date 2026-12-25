@@ -6,8 +6,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import type { ShellEnvironment } from '../../src/diagnostics/environment';
-import { emptyShellEnvironment, readShellEnvironment } from '../../src/diagnostics/environment';
+import { readShellEnvironment } from '../../src/diagnostics/environment';
+import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
+import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';

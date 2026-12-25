@@ -1,121 +1,7 @@
 import { spawn } from 'node:child_process';
-import { produce } from '../util/collections';
 import { createIoState } from '../util/ioState';
-import { again, done, loop } from '../util/loop';
-
-export type ShellEnvironment =
-  | {
-      readonly kind: 'available';
-      readonly commands: ReadonlySet<string>;
-      readonly builtins: ReadonlySet<string>;
-      readonly aliases: ReadonlySet<string>;
-      readonly globalAliases: ReadonlySet<string>;
-      readonly suffixAliases: ReadonlySet<string>;
-      readonly functions: ReadonlySet<string>;
-      readonly commandBuiltins: boolean;
-    }
-  | {
-      readonly kind: 'unavailable';
-      readonly reason: 'not-started' | 'spawn' | 'timeout' | 'output-limit' | 'invalid-output';
-    };
-
-export function emptyShellEnvironment(): ShellEnvironment {
-  return { kind: 'unavailable', reason: 'not-started' };
-}
-
-const QUERY = [
-  'builtin zmodload zsh/parameter || exit 1',
-  'builtin rehash',
-  "builtin printf '__ZLS_ENV_V1__\\0'",
-  `for zlsName in "\${(@k)commands}"; do builtin printf "command\\0%s\\0" "$zlsName"; done`,
-  `for zlsName in "\${(@k)builtins}"; do builtin printf "builtin\\0%s\\0" "$zlsName"; done`,
-  `for zlsName in "\${(@k)aliases}"; do builtin printf "alias\\0%s\\0" "$zlsName"; done`,
-  `for zlsName in "\${(@k)galiases}"; do builtin printf "global-alias\\0%s\\0" "$zlsName"; done`,
-  `for zlsName in "\${(@k)saliases}"; do builtin printf "suffix-alias\\0%s\\0" "$zlsName"; done`,
-  `for zlsName in "\${(@k)functions}"; do builtin printf "function\\0%s\\0" "$zlsName"; done`,
-  'if [[ -o POSIX_BUILTINS ]]; then builtin printf "option\\0command-builtins\\0"; fi',
-  "builtin printf '__ZLS_ENV_END__\\0'",
-].join('\n');
-
-type SymbolTables = {
-  readonly commands: ReadonlySet<string>;
-  readonly builtins: ReadonlySet<string>;
-  readonly aliases: ReadonlySet<string>;
-  readonly functions: ReadonlySet<string>;
-  readonly globalAliases: ReadonlySet<string>;
-  readonly suffixAliases: ReadonlySet<string>;
-};
-
-const TABLE_NAMES: Readonly<Record<string, keyof SymbolTables | undefined>> = {
-  command: 'commands',
-  builtin: 'builtins',
-  alias: 'aliases',
-  function: 'functions',
-  'global-alias': 'globalAliases',
-  'suffix-alias': 'suffixAliases',
-};
-
-export function parseShellEnvironment(output: string): ShellEnvironment {
-  const marker = `__ZLS_ENV_V1__${String.fromCharCode(0)}`;
-  const start = output.indexOf(marker);
-
-  if (start < 0) {
-    return { kind: 'unavailable', reason: 'invalid-output' };
-  }
-
-  const words = output.slice(start + marker.length).split(String.fromCharCode(0));
-  const initial: {
-    readonly tables: SymbolTables;
-    readonly valid: boolean;
-    readonly commandBuiltins: boolean;
-  } = {
-    valid: false,
-    commandBuiltins: false,
-    tables: {
-      commands: new Set(),
-      builtins: new Set(),
-      aliases: new Set(),
-      functions: new Set(),
-      globalAliases: new Set(),
-      suffixAliases: new Set(),
-    },
-  };
-  const parsed = produce(initial, (draft) => {
-    loop<number, void>(0, (index) => {
-      const kind = words[index];
-
-      if (kind === '__ZLS_ENV_END__') {
-        draft.valid = true;
-
-        return done(undefined);
-      }
-
-      const name = words[index + 1];
-      if (!name) {
-        return done(undefined);
-      }
-
-      if (kind === 'option' && name === 'command-builtins') {
-        draft.commandBuiltins = true;
-
-        return again(index + 2);
-      }
-
-      const table = Object.hasOwn(TABLE_NAMES, kind) ? TABLE_NAMES[kind] : undefined;
-      if (!table) {
-        return done(undefined);
-      }
-
-      draft.tables[table].add(name);
-
-      return again(index + 2);
-    });
-  });
-
-  return parsed.valid
-    ? { ...parsed.tables, kind: 'available', commandBuiltins: parsed.commandBuiltins }
-    : { kind: 'unavailable', reason: 'invalid-output' };
-}
+import { ShellEnvironmentProtocol } from './environmentProtocol';
+import type { ShellEnvironment } from './shellEnvironment';
 
 type ProbeState = {
   readonly bytes: number;
@@ -133,7 +19,7 @@ export function readShellEnvironment({
   readonly maxBytes?: number;
 } = {}): Promise<ShellEnvironment> {
   return new Promise((resolve) => {
-    const child = spawn('zsh', ['-ic', QUERY], {
+    const child = spawn('zsh', ['-ic', ShellEnvironmentProtocol.query], {
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
@@ -186,7 +72,7 @@ export function readShellEnvironment({
     child.on('close', (code) =>
       finish(
         code === 0
-          ? parseShellEnvironment(Buffer.concat(state.read().output).toString('utf8'))
+          ? ShellEnvironmentProtocol.parse(Buffer.concat(state.read().output).toString('utf8'))
           : { kind: 'unavailable', reason: 'invalid-output' },
       ),
     );

@@ -32,7 +32,7 @@ export function uncertainWord(word: WordNode, context: ResolutionContext): boole
     if (
       word.quoteKind === 'none' &&
       (context.globalAliases.has(literal) ||
-        (environment.kind === 'available' && environment.globalAliases.has(literal)))
+        (environment.kind === 'available' && environment.symbols.globalAliases.has(literal)))
     ) {
       return true;
     }

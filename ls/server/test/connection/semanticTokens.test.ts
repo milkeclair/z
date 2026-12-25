@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zSemanticTokens } from '../../src/connection/semanticTokens';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../src/diagnostics/environment';
+import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { appendItems, collectArray, numberRange } from '../../src/util/collections';

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import type { ShellEnvironment } from '../../src/diagnostics/environment';
+import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import type { Diagnostics } from '../../src/diagnostics/type';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
@@ -22,12 +22,14 @@ afterEach(() => {
 
 const environment: ShellEnvironment = {
   kind: 'available',
-  commands: new Set(['cat']),
-  builtins: new Set(['print', ':', 'true', 'eval', 'alias', 'zmodload']),
-  aliases: new Set(),
-  globalAliases: new Set(),
-  suffixAliases: new Set(),
-  functions: new Set(),
+  symbols: {
+    commands: new Set(['cat']),
+    builtins: new Set(['print', ':', 'true', 'eval', 'alias', 'zmodload']),
+    aliases: new Set(),
+    globalAliases: new Set(),
+    suffixAliases: new Set(),
+    functions: new Set(),
+  },
   commandBuiltins: false,
 };
 
