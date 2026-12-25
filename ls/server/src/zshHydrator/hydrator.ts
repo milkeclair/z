@@ -1,4 +1,3 @@
-import { globSync } from 'glob';
 import { castDraft, type Draft } from 'immer';
 import type { TextDocuments } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
@@ -13,6 +12,7 @@ import {
   isTrackedDiskPath,
   relativeProjectPath,
 } from './inputs';
+import { scanProject } from './scanProject';
 
 export type ZshHydrator = {
   readonly projectRoot: string;
@@ -73,58 +73,6 @@ export function refreshZshHydrator({
   }
 
   return next;
-}
-
-function scanProject({
-  previous,
-  projectRoot,
-  documents,
-  options,
-}: {
-  readonly options: HydrationOptions;
-  readonly previous: ZshHydrator;
-  readonly projectRoot: string;
-  readonly documents: readonly DocumentInput[];
-}): ZshHydrator {
-  const diskFiles = globSync('**/*.zsh', {
-    cwd: projectRoot,
-    nodir: true,
-    dot: true,
-    ignore: ['**/.git/**', '**/node_modules/**'],
-  }).toSorted();
-  const diskFileSet = new Set(diskFiles);
-  const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));
-  const diskEntries = diskFiles.flatMap((relativePath) => {
-    const document = documentsByPath.get(relativePath);
-    const entry = document
-      ? hydrateOpenDocument({ cached: previous.files.get(relativePath), input: document, options })
-      : hydrateDiskFile({
-          cached: previous.files.get(relativePath),
-          projectRoot,
-          relativePath,
-          options,
-        });
-
-    return entry ? [entry] : [];
-  });
-  const documentOnlyEntries = documents
-    .filter((document) => !diskFileSet.has(document.relativePath))
-    .map((input) =>
-      hydrateOpenDocument({
-        cached: previous.files.get(input.relativePath),
-        input,
-        options: previous.options,
-      }),
-    );
-
-  const entries = [...diskEntries, ...documentOnlyEntries];
-
-  return {
-    projectRoot,
-    options,
-    files: new Map(entries.map((entry) => [entry.file, entry])),
-    diskPaths: diskFileSet,
-  };
 }
 
 type FileIndex = Pick<ZshHydrator, 'files' | 'diskPaths'>;
