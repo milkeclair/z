@@ -221,12 +221,10 @@ describe('startServer', () => {
           value: expect.stringContaining('- `$1:` unsaved'),
         });
 
-        await client.edit(callerUri, 'z.live', 2);
-        await client.edit(
-          definitionUri,
-          '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
-          2,
-        );
+        await client.edit(callerUri, { content: 'z.live' });
+        await client.edit(definitionUri, {
+          content: '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
+        });
         const hovered = await withRequestTimeout(
           client.connection.sendRequest(HoverRequest.type, {
             textDocument: { uri: callerUri },
@@ -238,7 +236,7 @@ describe('startServer', () => {
           contents: { value: expect.stringContaining('Edited docs') },
         });
 
-        await client.edit(callerUri, 'z.live ', 3);
+        await client.edit(callerUri, { content: 'z.live ' });
         const signature = await withRequestTimeout(
           client.connection.sendRequest(SignatureHelpRequest.type, {
             textDocument: { uri: callerUri },
@@ -259,7 +257,7 @@ describe('startServer', () => {
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri: pathToFileURL(extra).href, type: FileChangeType.Created }],
         });
-        await client.edit(callerUri, 'z.', 4);
+        await client.edit(callerUri, { content: 'z.' });
 
         expect(await client.items(callerUri)).toMatchObject([
           { label: 'z.extra' },
@@ -318,7 +316,7 @@ describe('startServer', () => {
         await client.initialize({ projectRoot: root, supportsRefresh: false });
         await client.open(uri, '# New docs\ngreet() { : }\n');
         await client.open(outside, 'z.outside() { : }\n');
-        await client.edit(uri, 'gre\n# New docs\ngreet() { : }\n', 2);
+        await client.edit(uri, { content: 'gre\n# New docs\ngreet() { : }\n' });
         const items = await client.items(uri, 3);
 
         expect(items).toMatchObject([{ label: 'greet' }]);
@@ -343,7 +341,7 @@ describe('startServer', () => {
           value: expect.stringContaining('New docs'),
         });
         expect(hovered).toBeNull();
-        await client.edit(uri, 'greet\n# New docs\ngreet() { : }\n', 3);
+        await client.edit(uri, { content: 'greet\n# New docs\ngreet() { : }\n' });
         const fullHover = await withRequestTimeout(
           client.connection.sendRequest(HoverRequest.type, {
             textDocument: { uri },
@@ -426,7 +424,7 @@ describe('startServer', () => {
           'print > greet',
           'builtin greet',
         ].entries()) {
-          await client.edit(caller, text, version + 2);
+          await client.edit(caller, { content: text, version: version + 2 });
           const character = text.indexOf('greet') + 2;
 
           expect(
@@ -447,7 +445,7 @@ describe('startServer', () => {
           ).toBeNull();
         }
 
-        await client.edit(caller, 'print "$(greet x )"', 7);
+        await client.edit(caller, { content: 'print "$(greet x )"', version: 7 });
 
         expect(
           await withRequestTimeout(
@@ -476,11 +474,11 @@ describe('startServer', () => {
         await client.open(caller, 'gre');
         await client.items(caller, 3);
         fs.writeFileSync(path.join(root, 'added.zsh'), 'greet() { : }\n');
-        await client.edit(caller, 'gree', 2);
+        await client.edit(caller, { content: 'gree' });
 
         expect(await client.items(caller, 4)).toMatchObject([{ label: 'greet' }]);
         fs.unlinkSync(path.join(root, 'added.zsh'));
-        await client.edit(caller, 'gre', 3);
+        await client.edit(caller, { content: 'gre' });
 
         expect(await client.items(caller, 3)).toEqual([]);
         expect(client.registrations).toEqual([]);
@@ -503,11 +501,11 @@ describe('startServer', () => {
         await client.open(caller, 'gre');
         await client.items(caller, 3);
         fs.writeFileSync(path.join(root, 'added.zsh'), 'greet() { : }\n');
-        await client.edit(caller, 'gree', 2);
+        await client.edit(caller, { content: 'gree' });
 
         expect(await client.items(caller, 4)).toMatchObject([{ label: 'greet' }]);
         fs.unlinkSync(path.join(root, 'added.zsh'));
-        await client.edit(caller, 'gre', 3);
+        await client.edit(caller, { content: 'gre' });
 
         expect(await client.items(caller, 3)).toEqual([]);
         expect(client.registrations).toEqual(['workspace/didChangeWatchedFiles']);
@@ -530,11 +528,11 @@ describe('startServer', () => {
         await client.open(caller, 'gre');
         await client.items(caller, 3);
         fs.writeFileSync(path.join(root, 'added.zsh'), 'greet() { : }\n');
-        await client.edit(caller, 'gree', 2);
+        await client.edit(caller, { content: 'gree' });
 
         expect(await client.items(caller, 4)).toMatchObject([{ label: 'greet' }]);
         fs.unlinkSync(path.join(root, 'added.zsh'));
-        await client.edit(caller, 'gre', 3);
+        await client.edit(caller, { content: 'gre' });
 
         expect(await client.items(caller, 3)).toEqual([]);
         expect(client.registrations).toEqual(['workspace/didChangeWatchedFiles']);
@@ -558,7 +556,7 @@ describe('startServer', () => {
         // 登録後の更新を確認し、差分更新の経路に入ったことを確かめる。
         await expect.poll(() => client.refreshRequests.length).toBeGreaterThan(0);
         fs.writeFileSync(definition, 'z.disk() { : }\n');
-        await client.edit(caller, 'z.d', 2);
+        await client.edit(caller, { content: 'z.d' });
 
         expect(await client.items(caller, 3)).toEqual([]);
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
@@ -567,7 +565,7 @@ describe('startServer', () => {
 
         expect(await client.items(caller, 3)).toMatchObject([{ label: 'z.disk' }]);
         await client.open(uri, 'z.live() { : }\n');
-        await client.edit(caller, 'z.', 3);
+        await client.edit(caller, { content: 'z.' });
 
         expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.writeFileSync(definition, 'z.saved() { : }\n');

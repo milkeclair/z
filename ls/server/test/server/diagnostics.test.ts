@@ -59,7 +59,7 @@ describe('startServer', () => {
             }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining('error message') } });
-        await client.edit(caller, 'z.t._log.failure.handle first\n', 2);
+        await client.edit(caller, { content: 'z.t._log.failure.handle first\n' });
 
         expect(await request()).toMatchObject({
           kind: 'full',
@@ -117,12 +117,12 @@ describe('startServer', () => {
         await client.open(definitionUri, '# $1: first\ngreet() { print "$1" }\n');
 
         expect(await request()).toMatchObject({ kind: 'full', items: [] });
-        await client.edit(caller, 'greet # zls: ignore\nfixture-unresolved-command\n', 2);
+        await client.edit(caller, { content: 'greet # zls: ignore\nfixture-unresolved-command\n' });
 
         expect(await request()).toMatchObject({
           items: [{ code: 'undefined-command', range: { start: { line: 1, character: 0 } } }],
         });
-        await client.edit(caller, 'greet # zls: ignore\n', 3);
+        await client.edit(caller, { content: 'greet # zls: ignore\n' });
 
         expect(await request()).toMatchObject({ items: [] });
         const removed = path.join(root, 'removed.zsh');
@@ -189,10 +189,10 @@ describe('startServer', () => {
 
         expect(await request()).toMatchObject({ items: [] });
         await client.open(declarationUri, 'zmodload zsh/zpty\n');
-        await client.edit(declarationUri, '', 2);
+        await client.edit(declarationUri, { content: '' });
 
         expect(await request()).toMatchObject({ items: [{ code: 'undefined-command' }] });
-        await client.edit(declarationUri, 'zmodload zsh/zpty\n', 3);
+        await client.edit(declarationUri, { content: 'zmodload zsh/zpty\n' });
 
         expect(await request()).toMatchObject({ items: [] });
         const workspace = await withRequestTimeout(

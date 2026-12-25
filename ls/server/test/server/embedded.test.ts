@@ -46,10 +46,10 @@ describe('startServer', () => {
             },
           ],
         });
-        await client.edit(caller, 'run_code code=call_original\n', 2);
+        await client.edit(caller, { content: 'run_code code=call_original\n' });
 
         expect(await request()).toMatchObject({ items: [] });
-        await client.edit(caller, source, 3);
+        await client.edit(caller, { content: source });
         await client.open(definitionUri, '# $code?: ordinary text\nrun_code() { print "$code" }\n');
 
         expect(await request()).toMatchObject({ items: [] });
@@ -99,7 +99,7 @@ describe('startServer', () => {
         });
 
         const argumentContent = "run_code code='greet value'\n";
-        await client.edit(uri, argumentContent, 2);
+        await client.edit(uri, { content: argumentContent });
         const position = { line: 0, character: argumentContent.indexOf('greet') + 2 };
 
         expect(
@@ -137,20 +137,20 @@ describe('startServer', () => {
 
         expect(colors?.data.length).toBeGreaterThan(0);
 
-        await client.edit(uri, "run_code code='gr", 3);
+        await client.edit(uri, { content: "run_code code='gr" });
 
         expect(await client.items(uri, 17)).toContainEqual(
           expect.objectContaining({ label: 'greet' }),
         );
 
-        await client.edit(uri, 'run_code code=noop\n', 4);
+        await client.edit(uri, { content: 'run_code code=noop\n' });
 
         expect(
           await withRequestTimeout(
             client.connection.sendRequest(SemanticTokensRequest.type, { textDocument: { uri } }),
           ),
         ).toEqual({ data: [] });
-        await client.edit(uri, "print 'greet'\n", 5);
+        await client.edit(uri, { content: "print 'greet'\n" });
 
         expect(
           await withRequestTimeout(
@@ -159,7 +159,7 @@ describe('startServer', () => {
         ).toEqual({ data: [] });
 
         const localContent = "run_code code='inner() { : }; inner'\ninner\n";
-        await client.edit(uri, localContent, 6);
+        await client.edit(uri, { content: localContent });
         const innerPosition = { line: 0, character: localContent.lastIndexOf("inner'") + 2 };
         const localItems = await withRequestTimeout(
           client.connection.sendRequest(CompletionRequest.type, {

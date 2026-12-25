@@ -40,7 +40,10 @@ describe('startServer', () => {
         const before = parsed();
 
         for (const version of numberRange(2, 101 + 1)) {
-          await client.edit(uri, `# Version ${version}\ngreet_final() { : }\n`, version);
+          await client.edit(uri, {
+            content: `# Version ${version}\ngreet_final() { : }\n`,
+            version,
+          });
         }
 
         expect(await client.items(caller, 6)).toMatchObject([{ label: 'greet_final' }]);
@@ -67,7 +70,10 @@ describe('startServer', () => {
         const before = parsed();
 
         for (const version of numberRange(2, 101 + 1)) {
-          await client.edit(uri, `# Version ${version}\nquiet_latest() { : }\n`, version);
+          await client.edit(uri, {
+            content: `# Version ${version}\nquiet_latest() { : }\n`,
+            version,
+          });
         }
 
         await expect
@@ -105,27 +111,27 @@ describe('startServer', () => {
         }
 
         const later = initial.replace('First', 'Later');
-        await client.edit(uri, later, 2);
+        await client.edit(uri, { content: later });
 
         expect(
           await withRequestTimeout(
             client.connection.sendRequest(CompletionResolveRequest.type, completion),
           ),
         ).toMatchObject({ documentation: { value: expect.stringContaining('Later docs') } });
-        await client.edit(uri, `\n${later}`, 3);
-        await client.edit(caller, 'greet one\n', 2);
+        await client.edit(uri, { content: `\n${later}` });
+        await client.edit(caller, { content: 'greet one\n' });
         const params = { textDocument: { uri: caller }, position: { line: 0, character: 2 } };
 
         expect(
           await withRequestTimeout(client.connection.sendRequest(DefinitionRequest.type, params)),
         ).toMatchObject({ uri, range: { start: { line: 3 } } });
         const fresh = `\n${later.replace('Later', 'Fresh')}`;
-        await client.edit(uri, fresh, 4);
+        await client.edit(uri, { content: fresh });
 
         expect(
           await withRequestTimeout(client.connection.sendRequest(HoverRequest.type, params)),
         ).toMatchObject({ contents: { value: expect.stringContaining('Fresh docs') } });
-        await client.edit(uri, fresh.replace('$1: first', '$2: second'), 5);
+        await client.edit(uri, { content: fresh.replace('$1: first', '$2: second') });
 
         expect(
           await withRequestTimeout(
@@ -139,8 +145,8 @@ describe('startServer', () => {
           ],
         });
         const newest = fresh.replace('$1: first', '$1: newest');
-        await client.edit(uri, newest, 6);
-        await client.edit(caller, 'greet ', 3);
+        await client.edit(uri, { content: newest });
+        await client.edit(caller, { content: 'greet ' });
 
         expect(
           await withRequestTimeout(
@@ -150,7 +156,7 @@ describe('startServer', () => {
             }),
           ),
         ).toMatchObject({ signatures: [{ parameters: [{ documentation: { value: 'newest' } }] }] });
-        await client.edit(uri, `${newest}fixture_debounce_never_defined\n`, 7);
+        await client.edit(uri, { content: `${newest}fixture_debounce_never_defined\n` });
         const workspace = await withRequestTimeout(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
@@ -165,19 +171,19 @@ describe('startServer', () => {
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri: pathToFileURL(watched).href, type: FileChangeType.Created }],
         });
-        await client.edit(uri, 'greet_live() { : }\n', 8);
+        await client.edit(uri, { content: 'greet_live() { : }\n' });
         await client.connection.sendNotification(DidSaveTextDocumentNotification.type, {
           textDocument: { uri },
         });
-        await client.edit(caller, 'watch_', 4);
+        await client.edit(caller, { content: 'watch_' });
 
         expect(await client.items(caller, 6)).toMatchObject([{ label: 'watch_merged' }]);
-        await client.edit(uri, 'greet_pending() { : }\n', 9);
+        await client.edit(uri, { content: 'greet_pending() { : }\n' });
         fs.writeFileSync(filename, 'greet_disk() { : }\n');
         await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
           textDocument: { uri },
         });
-        await client.edit(caller, 'greet_', 5);
+        await client.edit(caller, { content: 'greet_' });
 
         expect(await client.items(caller, 6)).toMatchObject([{ label: 'greet_disk' }]);
       } finally {
@@ -197,7 +203,7 @@ describe('startServer', () => {
         await client.open(uri, 'old() { : }\n');
         await client.items(uri);
         const before = parsed();
-        await client.edit(uri, 'discarded_on_shutdown() { : }\n', 2);
+        await client.edit(uri, { content: 'discarded_on_shutdown() { : }\n' });
         await client.close();
 
         expect(parsed()).toEqual(before);

@@ -105,6 +105,7 @@ export function createLspClient({
     }));
   });
   connection.listen();
+  const versions = new Map<string, number>();
 
   return {
     connection,
@@ -141,16 +142,26 @@ export function createLspClient({
 
       return result;
     },
-    async open(uri: string, content: string, version = 1) {
+    async open(uri: string, content: string) {
+      const version = 1;
       await connection.sendNotification(DidOpenTextDocumentNotification.type, {
         textDocument: { uri, version, languageId: 'shellscript', text: content },
       });
+      versions.set(uri, version);
     },
-    async edit(uri: string, content: string, version: number) {
+    async edit(uri: string, { content, version }: { content: string; version?: number }) {
+      const previous = versions.get(uri);
+
+      if (previous === undefined) {
+        throw new Error('Open the document before editing');
+      }
+
+      const next = version ?? previous + 1;
       await connection.sendNotification(DidChangeTextDocumentNotification.type, {
-        textDocument: { uri, version },
+        textDocument: { uri, version: next },
         contentChanges: [{ text: content }],
       });
+      versions.set(uri, next);
     },
     async items(uri: string, character = 2): Promise<CompletionItem[]> {
       const result = await withRequestTimeout(
