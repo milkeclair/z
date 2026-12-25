@@ -61,7 +61,7 @@ export function hydrationPlan({
       continue;
     }
 
-    const parsed = parseFunctionDocumentation(leadingDoc, source, options);
+    const parsed = parseFunctionDocumentation({ block: leadingDoc, source, options });
     documentationByOffset.set(leadingDoc.range.start.offset, parsed.documentation);
     functionOffsets.push(definition.range.start.offset);
 

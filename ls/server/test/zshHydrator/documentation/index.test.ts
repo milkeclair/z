@@ -12,7 +12,7 @@ function document(source: string) {
     throw new Error('documentation block required');
   }
 
-  return { block, result: parseFunctionDocumentation(block, source) };
+  return { block, result: parseFunctionDocumentation({ block, source }) };
 }
 
 describe('parseFunctionDocumentation', () => {

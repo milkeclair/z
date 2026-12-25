@@ -1,7 +1,7 @@
 import { pushStack, type Stack, stackValues } from '../../util/stack';
 import type { CommentNode, DocBlockNode } from '../../zshParser/ast';
-import { commentPayload } from '../comment';
-import { findDirectiveNamespace, type HydrationOptions } from '../directive';
+import type { HydrationOptions } from '../directive';
+import { commentEvent, type SectionKind } from './commentEvent';
 import { parseParameter } from './parameter';
 import type {
   DocDescription,
@@ -14,8 +14,6 @@ import type {
 } from './types';
 
 export type { FunctionDocumentation, FunctionParameter, HydrationDiagnostic } from './types';
-
-type SectionKind = 'reply' | 'returns' | 'example';
 
 type Section = {
   readonly kind: SectionKind;
@@ -44,26 +42,11 @@ type DocumentationProgress = {
   readonly section: Section | null;
 };
 
-type SectionHeader = {
-  readonly kind: SectionKind;
-  readonly prefix: string;
-};
-
-const sectionHeaders: readonly SectionHeader[] = [
-  { kind: 'reply', prefix: 'REPLY:' },
-  { kind: 'returns', prefix: 'return:' },
-  { kind: 'example', prefix: 'example:' },
-];
-
-function sectionHeader(payload: string): SectionHeader | null {
-  return sectionHeaders.find(({ prefix }) => payload.startsWith(prefix)) ?? null;
-}
-
-function finishSection(state: DocumentationProgress, source: string): DocumentationProgress {
-  const section = state.section;
+function finishSection(progress: DocumentationProgress, source: string): DocumentationProgress {
+  const section = progress.section;
 
   if (!section) {
-    return state;
+    return progress;
   }
 
   const range = { start: section.first.range.start, end: section.last.range.end };
@@ -75,25 +58,25 @@ function finishSection(state: DocumentationProgress, source: string): Documentat
   const joined = first < 0 ? '' : lines.slice(first, last + 1).join('\n');
   const text = section.kind === 'example' ? joined : joined.trim();
 
-  const base = { ...state, section: null };
+  const base = { ...progress, section: null };
 
   switch (section.kind) {
     case 'reply':
       return {
         ...base,
-        sections: { ...state.sections, reply: { kind: 'docReply', range, raw, text } },
+        sections: { ...progress.sections, reply: { kind: 'docReply', range, raw, text } },
       };
     case 'returns':
       return {
         ...base,
-        sections: { ...state.sections, returns: { kind: 'docReturn', range, raw, text } },
+        sections: { ...progress.sections, returns: { kind: 'docReturn', range, raw, text } },
       };
     case 'example':
       return {
         ...base,
         sections: {
-          ...state.sections,
-          examples: pushStack({ kind: 'docExample', range, raw, text }, state.sections.examples),
+          ...progress.sections,
+          examples: pushStack({ kind: 'docExample', range, raw, text }, progress.sections.examples),
         },
       };
   }
@@ -104,111 +87,113 @@ type DocumentationContext = {
   readonly options: HydrationOptions;
 };
 
-function readComment(
-  state: DocumentationProgress,
+function recordParameter(
+  progress: DocumentationProgress,
   comment: CommentNode,
-  context: DocumentationContext,
 ): DocumentationProgress {
-  const { source, options } = context;
-  const info = commentPayload(comment);
-  const payload = info.text;
-  const header = sectionHeader(payload);
+  const parameter = parseParameter(comment);
 
-  if (header && !(state.section?.kind === 'example' && info.start > state.section.indent)) {
-    const finished = finishSection(state, source);
-
+  if (parameter) {
     return {
-      ...finished,
-      section: {
-        kind: header.kind,
-        indent: info.start,
-        first: comment,
-        last: comment,
-        text: pushStack(payload.slice(header.prefix.length).trimStart()),
+      ...progress,
+      records: {
+        ...progress.records,
+        parameters: pushStack(parameter, progress.records.parameters),
       },
-      exampleComments:
-        header.kind === 'example'
-          ? pushStack(comment.range.start.offset, finished.exampleComments)
-          : finished.exampleComments,
-    };
-  }
-
-  const section = state.section;
-
-  if (section?.kind === 'example') {
-    const content = comment.text.slice(
-      comment.text.startsWith('# ') ? 2 : comment.text.startsWith('#') ? 1 : 0,
-    );
-
-    return {
-      ...state,
-      section: { ...section, last: comment, text: pushStack(content, section.text) },
-      exampleComments: pushStack(comment.range.start.offset, state.exampleComments),
-    };
-  }
-
-  if (findDirectiveNamespace(payload, options)) {
-    return state;
-  }
-
-  if (payload.startsWith('$')) {
-    const finished = finishSection(state, source);
-    const parameter = parseParameter(comment);
-
-    return parameter
-      ? {
-          ...finished,
-          records: {
-            ...finished.records,
-            parameters: pushStack(parameter, finished.records.parameters),
-          },
-        }
-      : {
-          ...finished,
-          records: {
-            ...finished.records,
-            diagnostics: pushStack(
-              {
-                kind: 'invalidParameterDoc',
-                range: comment.range,
-                message:
-                  'Expected $parameter[?]: description, optionally with [code] before the colon',
-              },
-              finished.records.diagnostics,
-            ),
-          },
-        };
-  }
-
-  if (section) {
-    return {
-      ...state,
-      section: { ...section, last: comment, text: pushStack(payload, section.text) },
     };
   }
 
   return {
-    ...state,
+    ...progress,
     records: {
-      ...state.records,
-      description: pushStack(
+      ...progress.records,
+      diagnostics: pushStack(
         {
-          kind: 'docDescription',
+          kind: 'invalidParameterDoc',
           range: comment.range,
-          raw: comment.text,
-          text: payload,
+          message: 'Expected $parameter[?]: description, optionally with [code] before the colon',
         },
-        state.records.description,
+        progress.records.diagnostics,
       ),
     },
   };
 }
 
-export function parseFunctionDocumentation(
-  block: DocBlockNode,
-  source: string,
-  options: HydrationOptions = {},
-): {
+function readComment({
+  progress,
+  comment,
+  context,
+}: {
+  readonly progress: DocumentationProgress;
+  readonly comment: CommentNode;
+  readonly context: DocumentationContext;
+}): DocumentationProgress {
+  const { source, options } = context;
+  const section = progress.section;
+  const event = commentEvent({ comment, section, options });
+
+  switch (event.kind) {
+    case 'section': {
+      const finished = finishSection(progress, source);
+
+      return {
+        ...finished,
+        section: {
+          kind: event.sectionKind,
+          indent: event.indent,
+          first: comment,
+          last: comment,
+          text: pushStack(event.text),
+        },
+        exampleComments:
+          event.sectionKind === 'example'
+            ? pushStack(comment.range.start.offset, finished.exampleComments)
+            : finished.exampleComments,
+      };
+    }
+    case 'directive':
+      return progress;
+    case 'parameter':
+      return recordParameter(finishSection(progress, source), comment);
+    case 'text':
+      if (section) {
+        return {
+          ...progress,
+          section: { ...section, last: comment, text: pushStack(event.text, section.text) },
+          exampleComments:
+            section.kind === 'example'
+              ? pushStack(comment.range.start.offset, progress.exampleComments)
+              : progress.exampleComments,
+        };
+      }
+
+      return {
+        ...progress,
+        records: {
+          ...progress.records,
+          description: pushStack(
+            {
+              kind: 'docDescription',
+              range: comment.range,
+              raw: comment.text,
+              text: event.text,
+            },
+            progress.records.description,
+          ),
+        },
+      };
+  }
+}
+
+export function parseFunctionDocumentation({
+  block,
+  source,
+  options = {},
+}: {
+  readonly block: DocBlockNode;
+  readonly source: string;
+  readonly options?: HydrationOptions;
+}): {
   readonly documentation: FunctionDocumentation;
   readonly exampleComments: ReadonlySet<number>;
 } {
@@ -220,7 +205,7 @@ export function parseFunctionDocumentation(
   };
   const context: DocumentationContext = { source, options };
   const parsed = block.comments.reduce(
-    (state, comment) => readComment(state, comment, context),
+    (progress, comment) => readComment({ progress, comment, context }),
     initial,
   );
   const result = finishSection(parsed, source);
