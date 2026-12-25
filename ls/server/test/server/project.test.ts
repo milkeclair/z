@@ -23,6 +23,43 @@ import {
   withRequestTimeout,
 } from './client';
 
+type ConfigurationResponse = unknown[] | Promise<unknown[]>;
+
+/** 設定要求が来た時点の応答と、要求回数をテストから制御する。 */
+function configurationSource(
+  connection: ReturnType<typeof createLspClient>['connection'],
+  {
+    initial,
+    expected,
+  }: {
+    readonly initial: ConfigurationResponse;
+    readonly expected?: readonly { readonly section: string; readonly scopeUri?: string }[];
+  },
+) {
+  const exchange: { response: ConfigurationResponse; requestCount: number } = {
+    response: initial,
+    requestCount: 0,
+  };
+  connection.onRequest(ConfigurationRequest.type, (params) => {
+    if (expected) {
+      expect(params.items).toEqual(expected);
+    }
+
+    exchange.requestCount += 1;
+
+    return exchange.response;
+  });
+
+  return {
+    respond(response: ConfigurationResponse) {
+      exchange.response = response;
+    },
+    requests() {
+      return exchange.requestCount;
+    },
+  };
+}
+
 describe('startServer', { timeout: LspTestTimeout }, () => {
   describe('プロジェクトと文書を同期する場合', () => {
     test('workspaceのない接続は設定変更で解析対象を切り替える', async () => {
@@ -64,12 +101,9 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
-      const fixture = { settings: { zPath: first } };
-
-      client.connection.onRequest(ConfigurationRequest.type, (params) => {
-        expect(params.items).toEqual([{ section: 'z-ls' }]);
-
-        return params.items.map(() => fixture.settings);
+      const fixture = configurationSource(client.connection, {
+        initial: [{ zPath: first }],
+        expected: [{ section: 'z-ls' }],
       });
 
       try {
@@ -83,12 +117,12 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
         await expect.poll(() => client.registrations).toContain('workspace/didChangeConfiguration');
         expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
 
-        fixture.settings = { zPath: second };
+        fixture.respond([{ zPath: second }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: first } },
         });
 
-        await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.second' }]);
+        await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.second' }]);
       } finally {
         await client.close();
       }
@@ -101,14 +135,9 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       fs.writeFileSync(path.join(fallback, 'functions.zsh'), 'z.elsewhere() { : }\n');
       const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
       const client = createLspClient();
-      const fixture = {
-        settings: { zPath: fallback, completion: { showPrivateFunctions: true } },
-      };
-
-      client.connection.onRequest(ConfigurationRequest.type, (params) => {
-        expect(params.items).toEqual([{ section: 'z-ls', scopeUri: pathToFileURL(root).href }]);
-
-        return params.items.map(() => fixture.settings);
+      const fixture = configurationSource(client.connection, {
+        initial: [{ zPath: fallback, completion: { showPrivateFunctions: true } }],
+        expected: [{ section: 'z-ls', scopeUri: pathToFileURL(root).href }],
       });
 
       try {
@@ -122,12 +151,12 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           .poll(async () => (await client.items(uri)).map((item) => item.label).toSorted())
           .toEqual(['z._private', 'z.open']);
 
-        fixture.settings = { zPath: fallback, completion: { showPrivateFunctions: false } };
+        fixture.respond([{ zPath: fallback, completion: { showPrivateFunctions: false } }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });
 
-        await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.open' }]);
+        await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.open' }]);
       } finally {
         await client.close();
       }
@@ -143,18 +172,8 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
       const late = Promise.withResolvers<unknown[]>();
-      const fixture: {
-        respond: () => unknown[] | Promise<unknown[]>;
-        requestCount: number;
-      } = {
-        respond: () => [{ zPath: first }],
-        requestCount: 0,
-      };
-
-      client.connection.onRequest(ConfigurationRequest.type, () => {
-        fixture.requestCount += 1;
-
-        return fixture.respond();
+      const fixture = configurationSource(client.connection, {
+        initial: [{ zPath: first }],
       });
 
       try {
@@ -165,20 +184,20 @@ describe('startServer', { timeout: LspTestTimeout }, () => {
           includeWorkspace: false,
         });
         await client.open(uri, 'z.');
-        await expect.poll(() => fixture.requestCount).toBeGreaterThan(0);
-        const before = fixture.requestCount;
+        await expect.poll(fixture.requests).toBeGreaterThan(0);
+        const before = fixture.requests();
 
-        fixture.respond = () => late.promise;
+        fixture.respond(late.promise);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });
-        await expect.poll(() => fixture.requestCount).toBeGreaterThan(before);
+        await expect.poll(fixture.requests).toBeGreaterThan(before);
 
-        fixture.respond = () => [{ zPath: latest }];
+        fixture.respond([{ zPath: latest }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });
-        await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.latest' }]);
+        await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.latest' }]);
 
         late.resolve([{ zPath: second }]);
         await setImmediate();
