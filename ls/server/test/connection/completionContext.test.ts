@@ -1,25 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { cursorAt } from '../../src/connection/ast/cursor';
 import { completionAtCursor } from '../../src/connection/completionContext';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { cursorFixture } from '../support/cursorFixture';
 
 function context(marked: string) {
-  const offset = marked.indexOf('¦');
-  const document = TextDocument.create(
-    'file:///sample.zsh',
-    'shellscript',
-    1,
-    marked.replace('¦', ''),
-  );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: '', documents: [document] });
-  const cursor = cursorAt({ documents: snapshot.documents, document, offset });
+  const request = cursorFixture(marked, 'file:///sample.zsh');
+  const cursor = cursorAt(request);
 
   if (!cursor) {
     throw new Error('cursor required');
   }
 
-  return completionAtCursor(cursor, document.positionAt(offset));
+  return completionAtCursor(cursor, request.document.positionAt(request.offset));
 }
 
 describe('completionAtCursor', () => {

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { markedDocument } from '../support/markedDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const definition = [
@@ -25,17 +25,9 @@ export function createProviderFixture() {
     const filename = path.join(root, '日本語 name.zsh');
     const definitionUri = pathToFileURL(filename).href;
     fs.writeFileSync(filename, definitions);
-    const offset = source.indexOf('¦');
-
-    if (offset < 0) {
-      throw new Error('cursor required');
-    }
-
-    const document = TextDocument.create(
+    const { document, offset } = markedDocument(
+      source,
       pathToFileURL(path.join(root, 'caller.zsh')).href,
-      'shellscript',
-      1,
-      source.replace('¦', ''),
     );
     const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
     const documents = new Map([[document.uri, document]]);

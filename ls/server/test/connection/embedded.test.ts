@@ -15,6 +15,7 @@ import { numberRange } from '../../src/util/numberRange';
 import { Lexer } from '../../src/zshParser/lexer';
 import { analyzeFixture } from '../support/analyzeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { markedDocument } from '../support/markedDocument';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -48,22 +49,11 @@ function prepareEmbeddedRequest(
   const root = temporaryDirectories.create('z-code-provider-');
   const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
   fs.writeFileSync(path.join(root, 'definition.zsh'), definitions + extraDefinitions.join('\n'));
-  const offset = source.indexOf('¦');
-
-  if (offset < 0) {
-    throw new Error('cursor required');
-  }
-
   const sourceFile =
     location === 'outside'
       ? path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`)
       : path.join(root, 'caller.zsh');
-  const document = TextDocument.create(
-    pathToFileURL(sourceFile).href,
-    'shellscript',
-    1,
-    source.replace('¦', ''),
-  );
+  const { document, offset } = markedDocument(source, pathToFileURL(sourceFile).href);
   const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, document });
   const programsFor = (uri: string) => diagnostics.files.get(uri)?.codePrograms ?? [];
 

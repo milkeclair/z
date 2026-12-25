@@ -1,21 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { cursorAt } from '../../../src/connection/ast/cursor';
 import { ownerFunction, targetAtName } from '../../../src/connection/ast/functionContext';
-import { refreshFunctionSnapshot } from '../../../src/refreshFunctions/main';
 import { projectFileFunctions } from '../../../src/refreshFunctions/projectFileFunctions';
+import { cursorFixture } from '../../support/cursorFixture';
 import { hydrateFixture } from '../../support/hydrateFixture';
 
 function cursorFor(source: string) {
-  const offset = source.indexOf('¦');
-  const document = TextDocument.create(
-    'file:///fixture.zsh',
-    'shellscript',
-    1,
-    source.replace('¦', ''),
-  );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: '', documents: [document] });
-  const cursor = cursorAt({ documents: snapshot.documents, document, offset });
+  const cursor = cursorAt(cursorFixture(source));
 
   if (!cursor) {
     throw new Error('cursor expected');
