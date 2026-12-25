@@ -49,8 +49,9 @@ function configurationSource(
   });
 
   return {
-    respond(response: ConfigurationResponse) {
+    async change(response: ConfigurationResponse, settings: unknown = null) {
       exchange.response = response;
+      await connection.sendNotification(DidChangeConfigurationNotification.type, { settings });
     },
     requests() {
       return exchange.requestCount;
@@ -96,13 +97,18 @@ async function expectFallbackScan({
   }
 }
 
+function configurationProject(content: string): string {
+  const root = createProjectDirectory();
+  fs.writeFileSync(path.join(root, 'functions.zsh'), content);
+
+  return root;
+}
+
 describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('プロジェクトと文書を同期する場合', () => {
     test('workspaceのない接続は設定変更で解析対象を切り替える', async () => {
-      const first = createProjectDirectory();
-      const second = createProjectDirectory();
-      fs.writeFileSync(path.join(first, 'functions.zsh'), 'z.first() { : }\n');
-      fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
+      const first = configurationProject('z.first() { : }\n');
+      const second = configurationProject('z.second() { : }\n');
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
 
@@ -131,10 +137,8 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     });
 
     test('pull方式の設定変更では通知された値ではなく実際の設定を問い合わせる', async () => {
-      const first = createProjectDirectory();
-      const second = createProjectDirectory();
-      fs.writeFileSync(path.join(first, 'functions.zsh'), 'z.first() { : }\n');
-      fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
+      const first = configurationProject('z.first() { : }\n');
+      const second = configurationProject('z.second() { : }\n');
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
       const fixture = configurationSource(client.connection, {
@@ -153,10 +157,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         await expect.poll(() => client.registrations).toContain('workspace/didChangeConfiguration');
         expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
 
-        fixture.respond([{ zPath: second }]);
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: { 'z-ls': { zPath: first } },
-        });
+        await fixture.change([{ zPath: second }], { 'z-ls': { zPath: first } });
 
         await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.second' }]);
       } finally {
@@ -165,10 +166,8 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     });
 
     test('workspaceの設定を問い合わせ、補完の表示設定だけを更新する', async () => {
-      const root = createProjectDirectory();
-      const fallback = createProjectDirectory();
-      fs.writeFileSync(path.join(root, 'functions.zsh'), 'z.open() { : }\nz._private() { : }\n');
-      fs.writeFileSync(path.join(fallback, 'functions.zsh'), 'z.elsewhere() { : }\n');
+      const root = configurationProject('z.open() { : }\nz._private() { : }\n');
+      const fallback = configurationProject('z.elsewhere() { : }\n');
       const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
       const client = createLspClient();
       const fixture = configurationSource(client.connection, {
@@ -187,10 +186,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           .poll(async () => (await client.items(uri)).map((item) => item.label).toSorted())
           .toEqual(['z._private', 'z.open']);
 
-        fixture.respond([{ zPath: fallback, completion: { showPrivateFunctions: false } }]);
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: null,
-        });
+        await fixture.change([{ zPath: fallback, completion: { showPrivateFunctions: false } }]);
 
         await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.open' }]);
       } finally {
@@ -199,12 +195,10 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     });
 
     test('遅れて返された以前の設定応答を最新の解析ルートに反映しない', async () => {
-      const first = createProjectDirectory();
-      const second = createProjectDirectory();
-      const latest = createProjectDirectory();
-      fs.writeFileSync(path.join(first, 'functions.zsh'), 'z.first() { : }\n');
-      fs.writeFileSync(path.join(second, 'functions.zsh'), 'z.second() { : }\n');
-      fs.writeFileSync(path.join(latest, 'functions.zsh'), 'z.latest() { : }\n');
+      const first = configurationProject('z.first() { : }\n');
+      const second = configurationProject('z.second() { : }\n');
+      const latest = configurationProject('z.latest() { : }\n');
+
       const uri = pathToFileURL(path.join(first, 'caller.zsh')).href;
       const client = createLspClient();
       const late = Promise.withResolvers<unknown[]>();
@@ -220,19 +214,12 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           includeWorkspace: false,
         });
         await client.open(uri, 'z.');
-        await expect.poll(fixture.requests).toBeGreaterThan(0);
-        const before = fixture.requests();
+        await expect.poll(fixture.requests).toBe(1);
 
-        fixture.respond(late.promise);
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: null,
-        });
-        await expect.poll(fixture.requests).toBeGreaterThan(before);
+        await fixture.change(late.promise);
+        await expect.poll(fixture.requests).toBe(2);
 
-        fixture.respond([{ zPath: latest }]);
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: null,
-        });
+        await fixture.change([{ zPath: latest }]);
         await expect.poll(client.items.bind(client, uri, 2)).toMatchObject([{ label: 'z.latest' }]);
 
         late.resolve([{ zPath: second }]);
