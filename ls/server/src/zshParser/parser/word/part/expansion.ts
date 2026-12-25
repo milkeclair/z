@@ -1,165 +1,150 @@
 import { again, done, loop } from '../../../../util/loop';
-import type { VariableReferenceNode } from '../../../ast';
+import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
 import { delimitedEnd } from '../../../lexer/delimiter';
 import { rangeWithinText } from '../../range';
-import { createExpansionNode } from '../expansionNode';
+import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
 import { createVariableNameNode, isNameStart, readNameEnd } from '../variableName';
-import type { ExpansionReadResult, WordPartState } from './types';
+import type { ActiveQuote, ExpansionReadResult, WordContext, WordSource } from './types';
 
-const Empty = '';
-const Dollar = '$';
-const LeftBrace = '{';
-const RightBrace = '}';
-const LeftParen = '(';
+type ExpansionInput = {
+  readonly source: WordSource;
+  readonly context: WordContext;
+  readonly processStarts?: ReadonlySet<number>;
+  readonly index: number;
+  readonly quote: ActiveQuote;
+};
 
-const RightParen = ')';
-const Hash = '#';
+type DelimitedSyntax = {
+  readonly kind: ExpansionNodeKind | 'processSubstitution';
+  readonly delimiter: 'backtick' | 'paren' | 'brace' | 'arithmetic';
+  readonly delimiterStart: number;
+};
+
+type ExpansionPrefix = {
+  readonly text: string;
+  readonly index: number;
+  readonly quote: ActiveQuote;
+  readonly processStarts?: ReadonlySet<number>;
+};
+
 const SpecialParameterChars = new Set(['@', '*', '?', '!', '$', '-']);
 
-export function readExpansion(state: WordPartState): ExpansionReadResult | null {
-  if (state.text.charCodeAt(state.index) === 96) {
-    const end = delimitedEnd(state.text.slice(0, state.end), state.index, 'backtick') ?? state.end;
+/** 展開の開始部だけを判断し、終端の探索やAST生成とは分離する。 */
+function delimitedSyntax(prefix: ExpansionPrefix): DelimitedSyntax | null {
+  const { text, index } = prefix;
+  const char = text[index];
+  const next = text[index + 1];
 
-    return {
-      node: createExpansionNode({
-        kind: 'commandSubstitution',
-        raw: state.text.slice(state.index, end),
-        range: rangeWithinText(state.range, state.text, state.index, end),
-        readBody: state.readBody,
-      }),
-      nextIndex: end,
-    };
-  } else if (
-    state.quote === 'none' &&
-    ['<', '>', '='].includes(state.text[state.index]) &&
-    state.text[state.index + 1] === LeftParen &&
-    (state.text[state.index] !== '=' ||
-      state.index === state.start ||
-      state.text[state.index - 1] === '=' ||
-      state.processStarts?.has(state.index))
-  ) {
-    const end = delimitedEnd(state.text.slice(0, state.end), state.index + 1, 'paren') ?? state.end;
-    const raw = state.text.slice(state.index, end);
-    const range = rangeWithinText(state.range, state.text, state.index, end);
-
-    return {
-      node: {
-        kind: 'processSubstitution',
-        raw,
-        range,
-        direction: raw[0] === '<' ? 'input' : raw[0] === '>' ? 'output' : 'file',
-        body: state.readBody?.(raw, range) ?? null,
-      },
-      nextIndex: end,
-    };
-  } else if (state.text[state.index] !== Dollar) {
+  if (char === '`') {
+    return { kind: 'commandSubstitution', delimiter: 'backtick', delimiterStart: index };
+  } else if (isProcessPrefix(prefix)) {
+    return { kind: 'processSubstitution', delimiter: 'paren', delimiterStart: index + 1 };
+  } else if (char !== '$') {
     return null;
-  } else if (state.text[state.index + 1] === LeftBrace) {
-    return readParameterExpansion(state);
-  } else if (
-    state.text[state.index + 1] === LeftParen &&
-    state.text[state.index + 2] === LeftParen
-  ) {
-    return readArithmeticExpansion(state);
-  } else if (state.text[state.index + 1] === LeftParen) {
-    return readCommandSubstitution(state);
+  } else if (next === '{') {
+    return { kind: 'parameterExpansion', delimiter: 'brace', delimiterStart: index + 1 };
+  } else if (next === '(' && text[index + 2] === '(') {
+    return { kind: 'arithmeticExpansion', delimiter: 'arithmetic', delimiterStart: index + 1 };
+  } else if (next === '(') {
+    return { kind: 'commandSubstitution', delimiter: 'paren', delimiterStart: index + 1 };
   } else {
-    return readSpecialParameterExpansion(state) ?? readVariableReference(state);
+    return null;
   }
 }
 
-function readParameterExpansion(state: WordPartState): ExpansionReadResult {
-  const closeIndex = findMatchingCharacter({
-    text: state.text,
-    index: state.index + Dollar.length,
-    max: state.end,
-    open: LeftBrace,
-  });
-  const end = closeIndex === null ? state.end : closeIndex + RightBrace.length;
-
-  return {
-    node: createExpansionNode({
-      readBody: state.readBody,
-      kind: 'parameterExpansion',
-      range: rangeWithinText(state.range, state.text, state.index, end),
-      raw: state.text.slice(state.index, end),
-    }),
-    nextIndex: end,
-  };
+function isProcessPrefix({ text, index, quote, processStarts }: ExpansionPrefix): boolean {
+  return (
+    quote === 'none' &&
+    ['<', '>', '='].includes(text[index]) &&
+    text[index + 1] === '(' &&
+    (text[index] !== '=' ||
+      index === 0 ||
+      text[index - 1] === '=' ||
+      Boolean(processStarts?.has(index)))
+  );
 }
 
-function readArithmeticExpansion(state: WordPartState): ExpansionReadResult {
-  const end =
-    delimitedEnd(state.text.slice(0, state.end), state.index + 1, 'arithmetic') ?? state.end;
-
-  return {
-    node: createExpansionNode({
-      readBody: state.readBody,
-      kind: 'arithmeticExpansion',
-      range: rangeWithinText(state.range, state.text, state.index, end),
-      raw: state.text.slice(state.index, end),
-    }),
-    nextIndex: end,
-  };
-}
-
-function readCommandSubstitution(state: WordPartState): ExpansionReadResult {
-  const closeIndex = findMatchingCharacter({
-    text: state.text,
-    index: state.index + Dollar.length,
-    max: state.end,
-    open: LeftParen,
-  });
-  const end = closeIndex === null ? state.end : closeIndex + RightParen.length;
-
-  return {
-    node: createExpansionNode({
-      readBody: state.readBody,
-      kind: 'commandSubstitution',
-      range: rangeWithinText(state.range, state.text, state.index, end),
-      raw: state.text.slice(state.index, end),
-    }),
-    nextIndex: end,
-  };
-}
-
-function findMatchingCharacter({
-  text,
+export function readExpansion({
+  source,
+  context,
+  processStarts,
   index,
-  max,
-  open,
-}: {
-  readonly text: string;
-  readonly index: number;
-  readonly max: number;
-  readonly open: string;
-}): number | null {
-  const kind = open === LeftBrace ? 'brace' : 'paren';
-  const end = delimitedEnd(text.slice(0, max), index, kind);
+  quote,
+}: ExpansionInput): ExpansionReadResult | null {
+  const syntax = delimitedSyntax({ text: source.text, index, quote, processStarts });
 
-  return end === null ? null : end - 1;
+  if (syntax) {
+    return readDelimited({ source, context, index, syntax });
+  } else if (source.text[index] === '$') {
+    return readSpecialParameter(source, index) ?? readVariableReference(source, index);
+  } else {
+    return null;
+  }
 }
 
-function readVariableReference(state: WordPartState): ExpansionReadResult | null {
-  const nameStart = state.index + Dollar.length;
+function readDelimited({
+  source,
+  context,
+  index,
+  syntax,
+}: {
+  readonly source: WordSource;
+  readonly context: WordContext;
+  readonly index: number;
+  readonly syntax: DelimitedSyntax;
+}): ExpansionReadResult {
+  const end =
+    delimitedEnd(source.text, syntax.delimiterStart, syntax.delimiter) ?? source.text.length;
+  const raw = source.text.slice(index, end);
+  const range = rangeWithinText(source.range, source.text, index, end);
 
-  if (!isNameStart(state.text[nameStart] ?? Empty)) {
+  if (syntax.kind === 'processSubstitution') {
+    return {
+      node: {
+        kind: syntax.kind,
+        raw,
+        range,
+        direction: processDirection(raw),
+        body: context.readBody?.(raw, range) ?? null,
+      },
+      nextIndex: end,
+    };
+  } else {
+    return {
+      node: createExpansionNode({ kind: syntax.kind, raw, range, readBody: context.readBody }),
+      nextIndex: end,
+    };
+  }
+}
+
+function processDirection(raw: string): ProcessSubstitutionNode['direction'] {
+  switch (raw[0]) {
+    case '<':
+      return 'input';
+    case '>':
+      return 'output';
+    default:
+      return 'file';
+  }
+}
+
+function readVariableReference(source: WordSource, index: number): ExpansionReadResult | null {
+  const { text, range } = source;
+  const nameStart = index + 1;
+
+  if (!isNameStart(text[nameStart] ?? '')) {
     return null;
   } else {
-    const nameEnd = readNameEnd({
-      value: state.text,
-      index: nameStart + 1,
-      max: state.end,
-    });
+    const nameEnd = readNameEnd({ value: text, index: nameStart + 1, max: text.length });
     const name = createVariableNameNode({
-      value: state.text.slice(nameStart, nameEnd),
-      range: rangeWithinText(state.range, state.text, nameStart, nameEnd),
+      value: text.slice(nameStart, nameEnd),
+      range: rangeWithinText(range, text, nameStart, nameEnd),
     });
 
     return {
       node: {
         kind: 'variableReference',
-        range: rangeWithinText(state.range, state.text, state.index, nameEnd),
+        range: rangeWithinText(range, text, index, nameEnd),
         sigil: '$',
         name,
       } satisfies VariableReferenceNode,
@@ -168,101 +153,56 @@ function readVariableReference(state: WordPartState): ExpansionReadResult | null
   }
 }
 
-function readSpecialParameterExpansion(state: WordPartState): ExpansionReadResult | null {
-  const parameterStart = state.index + Dollar.length;
-  const end = specialParameterEnd({
-    text: state.text,
-    parameterStart,
-    max: state.end,
-  });
+function readSpecialParameter(source: WordSource, index: number): ExpansionReadResult | null {
+  const { text, range } = source;
+  const end = specialParameterEnd(text, index + 1);
 
   if (end === null) {
     return null;
   } else {
     return {
       node: createExpansionNode({
-        readBody: state.readBody,
         kind: 'parameterExpansion',
-        range: rangeWithinText(state.range, state.text, state.index, end),
-        raw: state.text.slice(state.index, end),
+        range: rangeWithinText(range, text, index, end),
+        raw: text.slice(index, end),
       }),
       nextIndex: end,
     };
   }
 }
 
-function specialParameterEnd({
-  text,
-  parameterStart,
-  max,
-}: {
-  readonly text: string;
-  readonly parameterStart: number;
-  readonly max: number;
-}): number | null {
-  const char = text[parameterStart] ?? Empty;
+function specialParameterEnd(text: string, start: number): number | null {
+  const char = text[start] ?? '';
 
-  if (parameterStart >= max) {
+  if (start >= text.length) {
     return null;
   } else if (isAsciiDigit(char)) {
-    return readDigitsEnd({
-      text,
-      index: parameterStart + 1,
-      max,
-    });
-  } else if (char === Hash) {
-    return hashParameterEnd({
-      text,
-      parameterStart,
-      max,
-    });
+    return readDigitsEnd(text, start + 1);
+  } else if (char === '#') {
+    return hashParameterEnd(text, start);
   } else if (SpecialParameterChars.has(char)) {
-    return parameterStart + 1;
+    return start + 1;
   } else {
     return null;
   }
 }
 
-function hashParameterEnd({
-  text,
-  parameterStart,
-  max,
-}: {
-  readonly text: string;
-  readonly parameterStart: number;
-  readonly max: number;
-}): number {
-  const afterHash = parameterStart + Hash.length;
-  const next = text[afterHash] ?? Empty;
+function hashParameterEnd(text: string, start: number): number {
+  const afterHash = start + 1;
+  const next = text[afterHash] ?? '';
 
   if (isNameStart(next)) {
-    return readNameEnd({
-      value: text,
-      index: afterHash + 1,
-      max,
-    });
+    return readNameEnd({ value: text, index: afterHash + 1, max: text.length });
   } else if (isAsciiDigit(next)) {
-    return readDigitsEnd({
-      text,
-      index: afterHash + 1,
-      max,
-    });
+    return readDigitsEnd(text, afterHash + 1);
   } else {
     return afterHash;
   }
 }
 
-function readDigitsEnd({
-  text,
-  index,
-  max,
-}: {
-  readonly text: string;
-  readonly index: number;
-  readonly max: number;
-}): number {
+function readDigitsEnd(text: string, index: number): number {
   return loop(index, (cursor) =>
-    cursor < max && isAsciiDigit(text[cursor] ?? Empty) ? again(cursor + 1) : done(cursor),
+    cursor < text.length && isAsciiDigit(text[cursor] ?? '') ? again(cursor + 1) : done(cursor),
   );
 }
 

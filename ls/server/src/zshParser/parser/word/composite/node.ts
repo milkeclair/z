@@ -46,15 +46,9 @@ export function createCompositeWordNode(
     quoted: quoteKind !== 'none',
     quoteKind,
     parts: createWordParts({
-      literalEnds,
-      processStarts,
-      ...context,
-      text: raw,
-      range,
-      start: 0,
-      end: raw.length,
-      quoted: quoteKind !== 'none',
-      quoteKind,
+      source: { text: raw, range },
+      context,
+      hints: { literalEnds, processStarts },
     }),
   };
 }

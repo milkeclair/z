@@ -3,79 +3,96 @@ import { again, done, loop } from '../../../../util/loop';
 import type { StringLiteralNode, WordPartNode } from '../../../ast';
 import { rangeWithinText } from '../../range';
 import { readExpansion } from './expansion';
-import type { WordPartState, WordSegment } from './types';
+import type { ActiveQuote, WordPartInput, WordPartProgress, WordSource } from './types';
 
-export type { WordSegment } from './types';
-export { wordSegmentFromToken } from './types';
-
-export function createWordParts(segment: WordSegment): readonly WordPartNode[] {
-  const initial: WordPartState = {
-    ...segment,
-    index: segment.start,
-    literalStart: segment.start,
+export function createWordParts(input: WordPartInput): readonly WordPartNode[] {
+  const initial: WordPartProgress = {
+    index: 0,
+    literalStart: 0,
     quote: 'none',
     parts: collectArray(),
   };
 
-  const state = loop(initial, (current) =>
-    current.index < current.end ? again(readWordPart(current)) : done(current),
+  const progress = loop(initial, (current) =>
+    current.index < input.source.text.length ? again(readWordPart(input, current)) : done(current),
   );
 
-  return appendLiteralIfNeeded(state);
+  if (progress.literalStart < progress.index || progress.parts.length === 0) {
+    return appendItems(
+      progress.parts,
+      literalNode({ source: input.source, start: progress.literalStart, end: progress.index }),
+    );
+  } else {
+    return progress.parts;
+  }
 }
 
-function readWordPart(state: WordPartState): WordPartState {
-  const literalEnd = state.literalEnds?.get(state.index);
+function readWordPart(input: WordPartInput, progress: WordPartProgress): WordPartProgress {
+  const { text } = input.source;
+  const { index, quote } = progress;
+  const literalEnd = input.hints?.literalEnds?.get(index);
 
   if (literalEnd !== undefined) {
-    return { ...state, index: Math.min(literalEnd, state.end) };
+    return { ...progress, index: Math.min(literalEnd, text.length) };
   }
 
-  const char = state.text[state.index];
+  const char = text[index];
 
-  if (isEscape(state)) {
-    return { ...state, index: Math.min(state.index + 2, state.end) };
-  } else if (state.quote === 'single' || state.quote === 'dollarSingle') {
-    return {
-      ...state,
-      index: state.index + 1,
-      quote: char === "'" ? 'none' : state.quote,
-    };
+  if (isEscape({ text, index, quote })) {
+    return { ...progress, index: Math.min(index + 2, text.length) };
+  } else if (quote === 'single' || quote === 'dollarSingle') {
+    return { ...progress, index: index + 1, quote: char === "'" ? 'none' : quote };
   } else if (char === '"') {
-    return {
-      ...state,
-      index: state.index + 1,
-      quote: state.quote === 'double' ? 'none' : 'double',
-    };
-  } else if (state.quote === 'none' && char === "'") {
-    return { ...state, index: state.index + 1, quote: 'single' };
-  } else if (state.quote === 'none' && state.text.startsWith("$'", state.index)) {
-    return { ...state, index: state.index + 2, quote: 'dollarSingle' };
+    return { ...progress, index: index + 1, quote: quote === 'double' ? 'none' : 'double' };
+  } else if (quote === 'none' && char === "'") {
+    return { ...progress, index: index + 1, quote: 'single' };
+  } else if (quote === 'none' && text.startsWith("$'", index)) {
+    return { ...progress, index: index + 2, quote: 'dollarSingle' };
   } else {
-    return readExpansionPart(state);
+    return readExpansionPart(input, progress);
   }
 }
 
-function readExpansionPart(state: WordPartState): WordPartState {
-  const expansion = readExpansion(state);
+function readExpansionPart(input: WordPartInput, progress: WordPartProgress): WordPartProgress {
+  const { index, literalStart, quote, parts } = progress;
+  const expansion = readExpansion({
+    source: input.source,
+    context: input.context,
+    processStarts: input.hints?.processStarts,
+    index,
+    quote,
+  });
 
   if (expansion) {
+    const before =
+      literalStart < index
+        ? appendItems(parts, literalNode({ source: input.source, start: literalStart, end: index }))
+        : parts;
+
     return {
-      ...state,
+      ...progress,
       index: expansion.nextIndex,
       literalStart: expansion.nextIndex,
-      parts: appendItems(appendLiteralBeforeExpansion(state), expansion.node),
+      parts: appendItems(before, expansion.node),
     };
   } else {
-    return { ...state, index: state.index + 1 };
+    return { ...progress, index: index + 1 };
   }
 }
 
-function isEscape(state: WordPartState): boolean {
-  if (state.text[state.index] !== '\\' || state.quote === 'single') {
+function isEscape({
+  text,
+  index,
+  quote,
+}: {
+  readonly text: string;
+  readonly index: number;
+  readonly quote: ActiveQuote;
+}): boolean {
+  if (text[index] !== '\\' || quote === 'single') {
     return false;
-  } else if (state.quote === 'double') {
-    const next = state.text[state.index + 1];
+  } else if (quote === 'double') {
+    const next = text[index + 1];
 
     return next === '$' || next === '`' || next === '"' || next === '\\' || next === '\n';
   } else {
@@ -83,40 +100,18 @@ function isEscape(state: WordPartState): boolean {
   }
 }
 
-function appendLiteralIfNeeded(state: WordPartState): ReadonlyArray<WordPartNode> {
-  if (state.literalStart < state.index || state.parts.length === 0) {
-    return appendItems(
-      state.parts,
-      createStringLiteralNode({
-        ...state,
-        start: state.literalStart,
-        end: state.index,
-      }),
-    );
-  } else {
-    return state.parts;
-  }
-}
-
-function appendLiteralBeforeExpansion(state: WordPartState): ReadonlyArray<WordPartNode> {
-  if (state.literalStart < state.index) {
-    return appendItems(
-      state.parts,
-      createStringLiteralNode({
-        ...state,
-        start: state.literalStart,
-        end: state.index,
-      }),
-    );
-  } else {
-    return state.parts;
-  }
-}
-
-function createStringLiteralNode(segment: WordSegment): StringLiteralNode {
+function literalNode({
+  source,
+  start,
+  end,
+}: {
+  readonly source: WordSource;
+  readonly start: number;
+  readonly end: number;
+}): StringLiteralNode {
   return {
     kind: 'stringLiteral',
-    range: rangeWithinText(segment.range, segment.text, segment.start, segment.end),
-    value: segment.text.slice(segment.start, segment.end),
+    range: rangeWithinText(source.range, source.text, start, end),
+    value: source.text.slice(start, end),
   };
 }

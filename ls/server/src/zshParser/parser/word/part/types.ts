@@ -1,25 +1,34 @@
 import type { ListNode, WordPartNode } from '../../../ast';
-import type { QuoteKind, SourceRange, Token } from '../../../lexer';
+import type { SourceRange } from '../../../lexer';
 
 export type WordContext = {
   readonly readBody?: (raw: string, range: SourceRange) => ListNode | null;
 };
 
-export type WordSegment = WordContext & {
-  readonly literalEnds?: ReadonlyMap<number, number>;
-  readonly processStarts?: ReadonlySet<number>;
+export type WordSource = {
   readonly text: string;
   readonly range: SourceRange;
-  readonly quoted: boolean;
-  readonly quoteKind: QuoteKind;
-  readonly start: number;
-  readonly end: number;
 };
 
-export type WordPartState = WordSegment & {
+type PartHints = {
+  readonly literalEnds?: ReadonlyMap<number, number>;
+  readonly processStarts?: ReadonlySet<number>;
+};
+
+/** 単語の原文、構文解析の接続、字句解析済みの範囲は走査中に変更しない。 */
+export type WordPartInput = {
+  readonly source: WordSource;
+  readonly context: WordContext;
+  readonly hints?: PartHints;
+};
+
+export type ActiveQuote = 'none' | 'single' | 'double' | 'dollarSingle';
+
+/** 走査する文字位置、未確定リテラルの開始、引用状態、確定した部分だけを更新する。 */
+export type WordPartProgress = {
   readonly index: number;
   readonly literalStart: number;
-  readonly quote: 'none' | 'single' | 'double' | 'dollarSingle';
+  readonly quote: ActiveQuote;
   readonly parts: ReadonlyArray<WordPartNode>;
 };
 
@@ -27,22 +36,3 @@ export type ExpansionReadResult = {
   readonly node: WordPartNode;
   readonly nextIndex: number;
 };
-
-export function wordSegmentFromToken({
-  token,
-  start,
-  end,
-}: {
-  readonly token: Token;
-  readonly start: number;
-  readonly end: number;
-}): WordSegment {
-  return {
-    text: token.value,
-    range: token.range,
-    quoted: token.kind === 'word' && token.quoteKind !== 'none',
-    quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
-    start,
-    end,
-  };
-}
