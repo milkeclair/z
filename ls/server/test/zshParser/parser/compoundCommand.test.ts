@@ -96,17 +96,49 @@ describe('Parser.parse', () => {
     test('repeatの回数不足を診断する', () => {
       const source = 'repeat ; do :; done';
 
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
+      const semicolon = source.indexOf(';');
+
+      const result = parse(source);
+      expect(result.diagnostics).toEqual([
+        expect.objectContaining({
+          kind: 'unexpectedToken',
+          message: 'Expected repeat count',
+          range: {
+            start: { offset: semicolon, line: 0, character: semicolon },
+            end: { offset: semicolon + 1, line: 0, character: semicolon + 1 },
+          },
+        }),
+      ]);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'repeatCommand',
+        count: null,
+        body: { items: [expect.any(Object)] },
+        outerSyntax: { keywords: { close: { start: { offset: source.indexOf('done') } } } },
+      });
     });
 
     test('caseの比較対象不足を診断する', () => {
       const source = 'case ; in *) :;; esac';
 
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
+      const semicolon = source.indexOf(';');
+
+      const result = parse(source);
+      expect(result.diagnostics).toEqual([
+        expect.objectContaining({
+          kind: 'unexpectedToken',
+          message: 'Expected case subject',
+          range: {
+            start: { offset: semicolon, line: 0, character: semicolon },
+            end: { offset: semicolon + 1, line: 0, character: semicolon + 1 },
+          },
+        }),
+      ]);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'caseCommand',
+        subject: null,
+        arms: [{ patterns: [{ raw: '*' }], body: { items: [expect.any(Object)] } }],
+        outerSyntax: { keywords: { close: { start: { offset: source.indexOf('esac') } } } },
+      });
     });
 
     test('caseのパターン不足を診断する', () => {

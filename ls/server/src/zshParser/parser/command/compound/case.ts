@@ -8,24 +8,9 @@ import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
+import { readRequiredWord } from './requiredWord';
 import { endAt, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
-
-function readSubject(subjectStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
-  const current = skipTrivia(subjectStart);
-
-  return isWordStart(current)
-    ? readWord(current)
-    : {
-        node: null,
-        nextState: addDiagnostic({
-          parseState: current,
-          kind: 'unexpectedToken',
-          message: 'Expected case subject',
-          tokens: [currentToken(current)],
-        }),
-      };
-}
 
 type PatternsRead = ReadTransition<{ readonly patterns: readonly WordNode[] }>;
 
@@ -108,7 +93,11 @@ export function readCaseBody({
   readList,
   readWord,
 }: ReadInput<CompoundReaders>): NodeResult<CompoundContents> {
-  const subject = readSubject(startState, readWord);
+  const subject = readRequiredWord({
+    startState: skipTrivia(startState),
+    readWord,
+    message: 'Expected case subject',
+  });
   const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.nextState), 'in').nextState);
   const initial: { readonly current: ParseState; readonly arms: Stack<CaseArmNode> | null } = {
     current: afterIn,

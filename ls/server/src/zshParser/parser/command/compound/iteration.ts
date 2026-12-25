@@ -9,28 +9,13 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readArithmeticHeader } from './arithmeticHeader';
+import { readRequiredWord } from './requiredWord';
 import { endAt, isWordStart, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
 type IterationHeaderResult = ReadTransition<{
   readonly header: IterationHeader;
 }>;
-
-function readRepeatHeader(countStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
-  if (isWordStart(countStart)) {
-    return readWord(countStart);
-  }
-
-  return {
-    node: null,
-    nextState: addDiagnostic({
-      parseState: countStart,
-      kind: 'unexpectedToken',
-      message: 'Expected repeat count',
-      tokens: [currentToken(countStart)],
-    }),
-  };
-}
 
 type VariablesRead = ReadTransition<{ readonly variables: readonly WordNode[] }>;
 
@@ -140,7 +125,11 @@ export function readIterationBody({
   const { syntax, kind, close } = grammar;
 
   if (syntax === 'repeat') {
-    const count = readRepeatHeader(current, readWord);
+    const count = readRequiredWord({
+      startState: current,
+      readWord,
+      message: 'Expected repeat count',
+    });
     const ready = takeKeyword(skipCommandTerm(count.nextState), 'do').nextState;
     const body = readList(ready, endAt(close));
 
