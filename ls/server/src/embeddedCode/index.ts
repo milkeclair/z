@@ -23,10 +23,11 @@ import type { FunctionTargets } from '../refreshFunctions/target';
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator';
-import { createZshFileHydration } from '../zshHydrator';
+import { createZshFileHydration, documentationOf } from '../zshHydrator';
 import type { SimpleCommandNode } from '../zshParser/ast';
 import type { CodeArgument } from './arguments';
 import { codeArguments } from './arguments';
+import { DEFAULT_CODE_LIMITS } from './limits';
 
 export type CodeProgram = {
   readonly document: {
@@ -46,9 +47,6 @@ type Pending = {
   readonly scopes: readonly CallScope[];
   readonly program?: CodeProgram;
 };
-
-const MAX_CODE_DEPTH = 32;
-const MAX_CODE_TEXT = 1024 * 1024;
 
 /** 内側の定義を公開索引へ加えず、表示位置だけを元のファイルへ対応付ける。 */
 function programTargets(
@@ -197,12 +195,12 @@ export function analyzeEmbeddedCode(
   readonly diagnostics: readonly Diagnostics[];
   readonly programs: readonly CodeProgram[];
 } {
-  const maxDepth = limits.maxDepth ?? MAX_CODE_DEPTH;
+  const maxDepth = limits.maxDepth ?? DEFAULT_CODE_LIMITS.depth;
   const initial: AnalysisProgress = {
     pending: pushStack({ file, calls, context, scopes: [] }),
     diagnostics: null,
     programs: null,
-    textBudget: limits.maxText ?? MAX_CODE_TEXT,
+    textBudget: limits.maxText ?? DEFAULT_CODE_LIMITS.text,
   };
 
   return loop<
@@ -239,7 +237,16 @@ export function analyzeEmbeddedCode(
     };
 
     const next = [...analysis.targets].reduce((progress, [command, target]) => {
-      const batch = codeArguments(command, target, current.context, progress.textBudget, true);
+      const parameters = (documentationOf(target)?.parameters ?? []).map(
+        ({ parameter }) => parameter,
+      );
+      const batch = codeArguments({
+        words: command.syntax.arguments,
+        parameters,
+        context: current.context,
+        maxText: progress.textBudget,
+        mode: 'editing',
+      });
       const bounded = { ...progress, textBudget: progress.textBudget - batch.inspected };
 
       return batch.arguments.reduce(
