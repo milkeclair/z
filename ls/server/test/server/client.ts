@@ -16,7 +16,6 @@ import {
   RegistrationRequest,
   ShutdownRequest,
 } from 'vscode-languageserver/node';
-import { createIoState } from '../../src/util/ioState';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 type LspClientOptions = {
@@ -73,47 +72,40 @@ export function createLspClient({
       env,
     },
   );
-  const trace = createIoState<{
-    readonly stderr: string;
-    readonly registrations: readonly string[];
-    readonly refreshRequests: readonly string[];
-  }>({ stderr: '', registrations: [], refreshRequests: [] });
+  const trace: {
+    stderr: string;
+    registrations: string[];
+    refreshRequests: string[];
+  } = { stderr: '', registrations: [], refreshRequests: [] };
   child.stderr.on('data', (chunk: Buffer) => {
-    trace.update((previous) => ({ ...previous, stderr: previous.stderr + chunk.toString() }));
+    trace.stderr += chunk.toString();
   });
   const exited = new Promise<number | null>((resolve) => {
     child.once('exit', (code) => resolve(code));
   });
   const connection = createProtocolConnection(child.stdout, child.stdin);
   connection.onRequest(RegistrationRequest.type, (params) => {
-    trace.update((previous) => ({
-      ...previous,
-      registrations: [
-        ...previous.registrations,
-        ...params.registrations.map((registration) => registration.method),
-      ],
-    }));
+    for (const registration of params.registrations) {
+      trace.registrations.push(registration.method);
+    }
 
     if (rejectWatchRegistration) {
       throw new Error('watch registration rejected by client');
     }
   });
   connection.onRequest('workspace/diagnostic/refresh', () => {
-    trace.update((previous) => ({
-      ...previous,
-      refreshRequests: [...previous.refreshRequests, 'refresh'],
-    }));
+    trace.refreshRequests.push('refresh');
   });
   connection.listen();
   const versions = new Map<string, number>();
 
   return {
     connection,
-    get registrations() {
-      return trace.read().registrations;
+    get registrations(): readonly string[] {
+      return [...trace.registrations];
     },
-    get refreshRequests() {
-      return trace.read().refreshRequests;
+    get refreshRequests(): readonly string[] {
+      return [...trace.refreshRequests];
     },
     async initialize({
       projectRoot: root,
@@ -181,7 +173,7 @@ export function createLspClient({
         }
 
         const code = await withRequestTimeout(exited);
-        const stderr = trace.read().stderr;
+        const stderr = trace.stderr;
 
         expect(code, stderr).toBe(0);
         expect(stderr).toBe('');
