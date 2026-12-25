@@ -31,7 +31,11 @@ describe('documentSnapshots', () => {
         documents: [],
       });
 
-      const snapshots = documentSnapshots([document], hydrator, new Map());
+      const snapshots = documentSnapshots({
+        documents: [document],
+        project: hydrator,
+        previous: new Map(),
+      });
       const snapshot = snapshots.get(document.uri);
 
       expect(snapshot?.kind).toBe('local');
@@ -54,7 +58,11 @@ describe('documentSnapshots', () => {
         projectRoot,
         documents: [],
       });
-      const previous = documentSnapshots([document], hydrator, new Map());
+      const previous = documentSnapshots({
+        documents: [document],
+        project: hydrator,
+        previous: new Map(),
+      });
       const configured = refreshZshHydrator({
         previous: hydrator,
         projectRoot,
@@ -62,7 +70,7 @@ describe('documentSnapshots', () => {
         options: { directiveNamespaces: ['custom'] },
       });
 
-      const next = documentSnapshots([document], configured, previous);
+      const next = documentSnapshots({ documents: [document], project: configured, previous });
 
       expect(next.get(document.uri)).not.toBe(previous.get(document.uri));
       expect(previous.get(document.uri)?.file.analysis.ast.comments.flatMap(directivesOf)).toEqual(

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { sameCallContracts } from '../../src/diagnostics/sameCallContracts';
-import { projectFileFunctions } from '../../src/refreshFunctions/projection';
+import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
 import { createZshFileHydration } from '../../src/zshHydrator';
 
 function targets(annotation: string) {

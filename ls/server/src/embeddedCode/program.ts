@@ -5,7 +5,7 @@ import {
   textLineStarts,
 } from '../embeddedSource/sourceMap';
 import type { FunctionScope } from '../functionResolution/scope';
-import { projectFileFunctions } from '../refreshFunctions/projection';
+import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import type { ZshFileHydration } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';

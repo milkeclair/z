@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { candidateNames } from '../../src/functionResolution/names';
-import { projectFileFunctions } from '../../src/refreshFunctions/projection';
+import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
 import { createZshFileHydration } from '../../src/zshHydrator';
 
 describe('candidateNames', () => {

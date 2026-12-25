@@ -4,7 +4,7 @@ import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { type DocumentRevision, sameDocumentRevision } from '../documentRevision';
 import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
 import { createZshFileHydration } from '../zshHydrator';
-import { projectFileFunctions } from './projection';
+import { projectFileFunctions } from './projectFileFunctions';
 import type { FunctionTargets } from './target';
 
 type DocumentSnapshot = {
@@ -21,6 +21,8 @@ type DocumentSnapshot = {
 
 export type DocumentSnapshots = ReadonlyMap<string, DocumentSnapshot>;
 
+type DocumentProject = Pick<ZshHydrator, 'projectRoot' | 'files' | 'options'>;
+
 function sourcePath(uri: string): string | null {
   try {
     return fileURLToPath(uri);
@@ -29,22 +31,26 @@ function sourcePath(uri: string): string | null {
   }
 }
 
-function snapshotForDocument(
-  document: TextDocument,
-  hydrator: ZshHydrator,
-  previous: DocumentSnapshots,
-): readonly (readonly [string, DocumentSnapshot])[] {
+function snapshotForDocument({
+  document,
+  project,
+  previous,
+}: {
+  readonly document: Pick<TextDocument, 'uri' | 'version' | 'getText'>;
+  readonly project: DocumentProject;
+  readonly previous: DocumentSnapshots;
+}): DocumentSnapshot | null {
   const sourceFile = sourcePath(document.uri);
 
   if (!sourceFile?.endsWith('.zsh')) {
-    return [];
+    return null;
   }
 
   const revision: DocumentRevision = { version: document.version, content: document.getText() };
   const cached = previous.get(document.uri);
-  const relative = hydrator.projectRoot ? path.relative(hydrator.projectRoot, sourceFile) : '';
-  const entry = hydrator.files.get(relative);
-  const project =
+  const relative = project.projectRoot ? path.relative(project.projectRoot, sourceFile) : '';
+  const entry = project.files.get(relative);
+  const registered =
     entry?.fingerprint.kind === 'document' &&
     sameDocumentRevision(entry.fingerprint.revision, revision)
       ? { file: entry, revision: entry.fingerprint.revision }
@@ -53,58 +59,54 @@ function snapshotForDocument(
   if (
     cached &&
     sameDocumentRevision(cached.revision, revision) &&
-    (project
-      ? cached.kind === 'project' && cached.file === project.file
-      : cached.kind === 'local' && cached.options === hydrator.options)
+    (registered
+      ? cached.kind === 'project' && cached.file === registered.file
+      : cached.kind === 'local' && cached.options === project.options)
   ) {
-    return [[document.uri, cached]];
+    return cached;
   }
 
-  if (project) {
-    return [
-      [
-        document.uri,
-        {
-          kind: 'project',
-          revision: project.revision,
-          file: project.file,
-        },
-      ],
-    ];
+  if (registered) {
+    return { kind: 'project', revision: registered.revision, file: registered.file };
   }
 
   const file = createZshFileHydration({
     sourceFile,
     file: sourceFile,
     content: revision.content,
-    options: hydrator.options,
+    options: project.options,
   });
 
-  return [
-    [
-      document.uri,
-      {
-        kind: 'local',
-        revision,
-        file,
-        targets: projectFileFunctions(file),
-        options: hydrator.options,
-      },
-    ],
-  ];
+  return {
+    kind: 'local',
+    revision,
+    file,
+    targets: projectFileFunctions(file),
+    options: project.options,
+  };
 }
 
-export function documentSnapshots(
-  documents: readonly TextDocument[],
-  hydrator: ZshHydrator,
-  previous: DocumentSnapshots,
-): DocumentSnapshots {
-  const next: DocumentSnapshots = new Map(
-    documents.flatMap((document) => snapshotForDocument(document, hydrator, previous)),
-  );
+export function documentSnapshots({
+  documents,
+  project,
+  previous,
+}: {
+  readonly documents: readonly TextDocument[];
+  readonly project: DocumentProject;
+  readonly previous: DocumentSnapshots;
+}): DocumentSnapshots {
+  const next = new Map<string, DocumentSnapshot>();
+
+  for (const document of documents) {
+    const snapshot = snapshotForDocument({ document, project, previous });
+
+    if (snapshot) {
+      next.set(document.uri, snapshot);
+    }
+  }
 
   return next.size === previous.size &&
-    [...next].every(([uri, value]) => previous.get(uri) === value)
+    next.entries().every(([uri, value]) => previous.get(uri) === value)
     ? previous
     : next;
 }

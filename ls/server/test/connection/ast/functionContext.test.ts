@@ -3,7 +3,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { cursorAt } from '../../../src/connection/ast/cursor';
 import { ownerFunction, targetAtName } from '../../../src/connection/ast/functionContext';
 import { refreshFunctionSnapshot } from '../../../src/refreshFunctions/main';
-import { projectFileFunctions } from '../../../src/refreshFunctions/projection';
+import { projectFileFunctions } from '../../../src/refreshFunctions/projectFileFunctions';
 import { createZshFileHydration } from '../../../src/zshHydrator';
 
 function cursorFor(source: string) {

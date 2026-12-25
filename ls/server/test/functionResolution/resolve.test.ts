@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { resolveFunction } from '../../src/functionResolution/resolve';
-import { projectFileFunctions } from '../../src/refreshFunctions/projection';
+import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
 import { createZshFileHydration } from '../../src/zshHydrator';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 

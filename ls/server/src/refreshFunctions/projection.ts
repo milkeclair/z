@@ -1,8 +1,5 @@
-import { pathToFileURL } from 'node:url';
-import { literalWord } from '../shellSemantics/literalWord';
-import type { FunctionDocumentation, ZshFileHydration, ZshHydrator } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
-import type { FunctionDocumentationView } from './functionInfo';
+import type { ZshFileHydration } from '../zshHydrator';
+import { projectFileFunctions } from './projectFileFunctions';
 import type { FunctionTarget, FunctionTargets } from './target';
 
 export type FileFunctionProjections = ReadonlyMap<ZshFileHydration, FunctionTargets>;
@@ -14,81 +11,50 @@ type FunctionProjection = {
 
 /** 現在のファイル単位の変換結果を再利用し、hydratorの順序で候補を統合する。 */
 export function projectFunctions(
-  hydrator: ZshHydrator,
+  files: Iterable<ZshFileHydration>,
   previous: FunctionProjection,
 ): FunctionProjection {
-  const files = [...hydrator.files.values()].filter((entry) =>
-    entry.definitions.some((definition) => definition.syntax.header.names.length > 0),
-  );
-  const previousFiles = [...previous.fileProjections.keys()];
+  const definitionFiles = Iterator.from(files)
+    .filter((file) =>
+      file.definitions.some((definition) => definition.syntax.header.names.length > 0),
+    )
+    .toArray();
+  const previousFiles = previous.fileProjections.keys();
 
   if (
-    files.length === previousFiles.length &&
-    files.every((file, index) => file === previousFiles[index])
+    definitionFiles.length === previous.fileProjections.size &&
+    definitionFiles.every((file) => file === previousFiles.next().value)
   ) {
     return previous;
   }
 
-  const entries: readonly (readonly [ZshFileHydration, FunctionTargets])[] = files.map((entry) => [
-    entry,
-    previous.fileProjections.get(entry) ?? projectFileFunctions(entry),
-  ]);
-  const targets = entries.flatMap(([, projection]) => [...projection.values()].flat());
+  const fileProjections = new Map<ZshFileHydration, FunctionTargets>();
+  const targets = new Map<string, FunctionTarget[]>();
 
-  return {
-    targets: Map.groupBy(targets, (target) => target.name),
-    fileProjections: new Map(entries),
-  };
+  for (const file of definitionFiles) {
+    const projection = previous.fileProjections.get(file) ?? projectFileFunctions(file);
+    fileProjections.set(file, projection);
+
+    appendProjection(targets, projection);
+  }
+
+  return { targets, fileProjections };
 }
 
-/** 情報を付加した1ファイルから、静的な関数名と表示用の情報を持つ定義への参照を取り出す。 */
-export function projectFileFunctions(entry: ZshFileHydration): FunctionTargets {
-  const location = { uri: pathToFileURL(entry.sourceFile).href, displayPath: entry.file };
-  const targets = entry.definitions.flatMap((definition) => {
-    const documentation = documentationOf(definition);
-    const parameters = (documentation?.parameters ?? [])
-      .map(({ parameter }) => parameter)
-      .toReversed();
-    const positional = parameters
-      .filter((parameter) => parameter.kind === 'positional')
-      .toSorted((left, right) => left.position - right.position);
-    const rest = parameters.filter((parameter) => parameter.kind === 'rest');
-    const named = parameters.filter((parameter) => parameter.kind === 'named');
-    const args = [...positional, ...rest, ...named];
-    const info = { args, documentation: displayDocumentation(documentation) };
+/** ファイルごとの候補配列を変更せず、現在の索引へ順に加える。 */
+function appendProjection(
+  targets: Map<string, FunctionTarget[]>,
+  projection: FunctionTargets,
+): void {
+  for (const [name, candidates] of projection) {
+    const group = targets.get(name);
 
-    return definition.syntax.header.names.flatMap((word): FunctionTarget[] => {
-      const name = literalWord(word);
-      if (!name) {
-        return [];
+    if (group) {
+      for (const candidate of candidates) {
+        group.push(candidate);
       }
-
-      return [
-        {
-          name,
-          location,
-          definition,
-          nameNode: word,
-          info,
-        },
-      ];
-    });
-  });
-
-  return Map.groupBy(targets, (target) => target.name);
-}
-
-function displayDocumentation(
-  documentation: FunctionDocumentation | null,
-): FunctionDocumentationView {
-  return {
-    description:
-      documentation?.description
-        .map((line) => line.text)
-        .join('\n')
-        .trim() ?? '',
-    reply: documentation?.reply?.text ?? '',
-    return: documentation?.returns?.text ?? '',
-    example: documentation?.examples.map((example) => example.text).join('\n\n') ?? '',
-  };
+    } else {
+      targets.set(name, [...candidates]);
+    }
+  }
 }

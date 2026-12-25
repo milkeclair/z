@@ -45,13 +45,17 @@ export function refreshFunctionSnapshot({
     documents: inputs,
     changedPaths,
   });
-  const open = documentSnapshots(inputs, hydrator, previous.documents);
+  const open = documentSnapshots({
+    documents: inputs,
+    project: hydrator,
+    previous: previous.documents,
+  });
 
   if (previous.hydrator === hydrator && open === previous.documents) {
     return previous;
   }
 
-  const projection = projectFunctions(hydrator, previous);
+  const projection = projectFunctions(hydrator.files.values(), previous);
 
   return {
     hydrator,

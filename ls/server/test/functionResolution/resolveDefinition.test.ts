@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createDefinitionResolver } from '../../src/functionResolution/resolveDefinition';
-import { projectFileFunctions } from '../../src/refreshFunctions/projection';
+import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
 import { createZshFileHydration } from '../../src/zshHydrator';
 
 describe('createDefinitionResolver', () => {
