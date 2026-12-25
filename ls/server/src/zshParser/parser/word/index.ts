@@ -1,4 +1,3 @@
-import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type {
   CommandSubstitutionNode,
   ListNode,
@@ -100,51 +99,40 @@ export function readWordNode(
   const result = readWordTokens({ source: wordStart.source, index: wordStart.index });
   const syntax =
     result.tokens.length === 1 ? createWordNode(result.tokens[0]) : compositeWord(result.tokens);
-  const parsed = syntax.parts.reduce<{
-    readonly parts: Stack<WordPartNode> | null;
-    readonly comments: CommentContext;
-    readonly diagnostics: Stack<readonly ParserDiagnostic[]> | null;
-  }>(
-    (previous, part) => {
-      if (part.kind !== 'commandSubstitution' && part.kind !== 'processSubstitution') {
-        return {
-          parts: pushStack(part, previous.parts),
-          comments: previous.comments,
-          diagnostics: previous.diagnostics,
-        };
-      }
+  const parts: WordPartNode[] = [];
+  const diagnostics: ParserDiagnostic[] = [];
 
-      const body = readSubstitutionBody(part, {
-        sourceFile: wordStart.source.sourceFile,
-        nesting: wordStart.nesting,
-        comments: previous.comments,
-        parseSubstitution,
-      });
+  // 新しく確定する断片と診断は出現順に蓄積し、解析途中のコメントだけを引き継ぐ。
+  const comments = syntax.parts.reduce((previous, part) => {
+    if (part.kind !== 'commandSubstitution' && part.kind !== 'processSubstitution') {
+      parts.push(part);
 
-      return {
-        parts: pushStack({ ...part, body: body.body }, previous.parts),
-        comments: body.comments,
-        diagnostics: body.diagnostics.length
-          ? pushStack(body.diagnostics, previous.diagnostics)
-          : previous.diagnostics,
-      };
-    },
-    {
-      parts: null,
-      comments: wordStart.observations.comments,
-      diagnostics: null,
-    },
-  );
+      return previous;
+    }
+
+    const body = readSubstitutionBody(part, {
+      sourceFile: wordStart.source.sourceFile,
+      nesting: wordStart.nesting,
+      comments: previous,
+      parseSubstitution,
+    });
+    parts.push({ ...part, body: body.body });
+
+    for (const diagnostic of body.diagnostics) {
+      diagnostics.push(diagnostic);
+    }
+
+    return body.comments;
+  }, wordStart.observations.comments);
   const next = advanceState(wordStart, result.nextIndex - wordStart.index);
-  const diagnostics = stackInsertionOrder(parsed.diagnostics).flat();
 
   return {
-    node: { ...syntax, parts: stackInsertionOrder(parsed.parts) },
+    node: { ...syntax, parts },
     nextState: {
       ...next,
       stopped: next.stopped || diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
       observations: {
-        comments: parsed.comments,
+        comments,
         diagnostics: appendDiagnostics(next.observations.diagnostics, diagnostics),
       },
     },
