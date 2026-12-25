@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { tokenSummaries } from './helper';
+import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
   describe('コメントを読み取る場合', () => {
     test('行頭のハッシュからcommentトークンを読む', () => {
-      expect(tokenSummaries('# top')).toMatchObject([
+      expect(tokenize('# top').tokens).toMatchObject([
         { kind: 'comment', value: '# top' },
         { kind: 'eof', value: '' },
       ]);
     });
 
     test('水平空白の後のハッシュからcommentトークンを読む', () => {
-      expect(tokenSummaries('echo foo # comment')).toMatchObject([
+      expect(tokenize('echo foo # comment').tokens).toMatchObject([
         { kind: 'word', value: 'echo' },
         { kind: 'whitespace', value: ' ' },
         { kind: 'word', value: 'foo' },
@@ -22,7 +22,7 @@ describe('Lexer.tokenize', () => {
     });
 
     test('commentは改行の手前で止まる', () => {
-      expect(tokenSummaries('foo#bar # baz\nx')).toMatchObject([
+      expect(tokenize('foo#bar # baz\nx').tokens).toMatchObject([
         { kind: 'word', value: 'foo#bar' },
         { kind: 'whitespace', value: ' ' },
         { kind: 'comment', value: '# baz' },
@@ -33,20 +33,20 @@ describe('Lexer.tokenize', () => {
     });
 
     test('parameter expansion内のハッシュはcommentにしない', () => {
-      expect(tokenSummaries(`echo \${#items[@]} && return 1`)).toMatchObject([
-        { kind: 'word', value: 'echo', operatorKind: null },
-        { kind: 'whitespace', value: ' ', operatorKind: null },
-        { kind: 'word', value: '$', operatorKind: null },
+      expect(tokenize(`echo \${#items[@]} && return 1`).tokens).toMatchObject([
+        { kind: 'word', value: 'echo' },
+        { kind: 'whitespace', value: ' ' },
+        { kind: 'word', value: '$' },
         { kind: 'operator', value: '{', operatorKind: 'leftBrace' },
-        { kind: 'word', value: '#items[@]', operatorKind: null },
+        { kind: 'word', value: '#items[@]' },
         { kind: 'operator', value: '}', operatorKind: 'rightBrace' },
-        { kind: 'whitespace', value: ' ', operatorKind: null },
+        { kind: 'whitespace', value: ' ' },
         { kind: 'operator', value: '&&', operatorKind: 'andIf' },
-        { kind: 'whitespace', value: ' ', operatorKind: null },
-        { kind: 'word', value: 'return', operatorKind: null },
-        { kind: 'whitespace', value: ' ', operatorKind: null },
-        { kind: 'word', value: '1', operatorKind: null },
-        { kind: 'eof', value: '', operatorKind: null },
+        { kind: 'whitespace', value: ' ' },
+        { kind: 'word', value: 'return' },
+        { kind: 'whitespace', value: ' ' },
+        { kind: 'word', value: '1' },
+        { kind: 'eof', value: '' },
       ]);
     });
   });

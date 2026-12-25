@@ -1,16 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { reconstructedSource } from '../../../support/reconstructedSource';
-import { TestSourceFile, tokenize } from './helper';
+import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
   describe('入力末尾を読み取る場合', () => {
     test('空文字列はEOFトークンのみを返す', () => {
-      expect(tokenize('')).toEqual({
+      const sourceFile = 'empty.zsh';
+
+      expect(tokenize('', { sourceFile })).toEqual({
         tokens: [
           {
             kind: 'eof',
             value: '',
-            sourceFile: TestSourceFile,
+            sourceFile,
             range: {
               start: { offset: 0, line: 0, character: 0 },
               end: { offset: 0, line: 0, character: 0 },
