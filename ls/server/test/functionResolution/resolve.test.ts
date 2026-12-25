@@ -1,18 +1,16 @@
 import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { resolveFunction } from '../../src/functionResolution/resolve';
-import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
-import { hydrateFixture } from '../support/hydrateFixture';
+import { projectedFixture } from '../support/projectedFixture';
 
 describe('resolveFunction', () => {
   describe('外側の埋め込みスコープから関数を解決する場合', () => {
     test('内側の位置ではなく外側の埋め込み元の位置に最も近い定義を返す', () => {
       const sourceFile = 'example.zsh';
-      const outer = hydrateFixture({
+      const { file: outer, targets } = projectedFixture({
         file: sourceFile,
         content: 'helper() { : }\nprint code\nhelper() { : }\n',
       });
-      const targets = projectFileFunctions(outer);
       const sublist = outer.analysis.ast.syntax.body.items[1]?.sublist;
       const command = sublist?.kind === 'sublist' ? sublist.first.first : null;
 

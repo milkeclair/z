@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createDefinitionResolver } from '../../src/functionResolution/resolveDefinition';
-import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { projectedFixture } from '../support/projectedFixture';
 
 describe('createDefinitionResolver', () => {
   describe('ローカルな関数の定義を解決する場合', () => {
@@ -28,7 +28,7 @@ describe('createDefinitionResolver', () => {
   describe('プロジェクトの登録済みファイルと解析対象が異なる場合', () => {
     test('同じパスであっても解析対象のローカルな定義を優先する', () => {
       const sourceFile = 'example.zsh';
-      const registered = hydrateFixture({
+      const { file: registered, targets } = projectedFixture({
         file: sourceFile,
         content: 'alpha() { : }\nbeta() { : }',
       });
@@ -39,7 +39,7 @@ describe('createDefinitionResolver', () => {
       const resolve = createDefinitionResolver({
         project: {
           files: new Map([[registered.file, registered]]),
-          targets: projectFileFunctions(registered),
+          targets,
         },
         file: document,
         scopes: [],
@@ -60,14 +60,14 @@ describe('createDefinitionResolver', () => {
         file: 'parent.zsh',
         content: 'alpha() { : }',
       });
-      const project = hydrateFixture({
+      const { file: project, targets } = projectedFixture({
         file: 'project.zsh',
         content: 'alpha() { : }\nbeta() { : }',
       });
       const resolve = createDefinitionResolver({
         project: {
           files: new Map([[project.file, project]]),
-          targets: projectFileFunctions(project),
+          targets,
         },
         file,
         scopes: [{ file: parent, offset: 0 }],

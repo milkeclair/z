@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { cursorAt } from '../../../src/connection/ast/cursor';
 import { ownerFunction, targetAtName } from '../../../src/connection/ast/functionContext';
-import { projectFileFunctions } from '../../../src/refreshFunctions/projectFileFunctions';
 import { cursorFixture } from '../../support/cursorFixture';
-import { hydrateFixture } from '../../support/hydrateFixture';
+import { projectedFixture } from '../../support/projectedFixture';
 
 function cursorFor(source: string) {
   const cursor = cursorAt(cursorFixture(source));
@@ -18,11 +17,10 @@ function cursorFor(source: string) {
 describe('targetAtName', () => {
   describe('カーソルが指す関数の定義を選ぶ場合', () => {
     test('文書固有の定義があればプロジェクトの同名定義より優先する', () => {
-      const project = hydrateFixture({
+      const { targets } = projectedFixture({
         file: 'project.zsh',
         content: 'helper() { : }',
       });
-      const targets = projectFileFunctions(project);
       const cursor = cursorFor('helper() { : }\nhel¦per');
 
       expect(targetAtName(targets, cursor)).toBe(cursor.documentTargets?.get('helper')?.[0]);
