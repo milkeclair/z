@@ -26,6 +26,19 @@ export function statRegularFile(filename: string): fs.Stats | null {
   }
 }
 
+/** stat後にファイルが消失・別種類へ変わった場合は対象外とし、それ以外のI/Oエラーは伝える。 */
+function readDiskSource(filename: string): string | null {
+  try {
+    return fs.readFileSync(filename, 'utf-8');
+  } catch (error) {
+    if (unavailableFile(error)) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
 export function hydrateDiskFile({
   cached,
   projectRoot,
@@ -60,21 +73,19 @@ export function hydrateDiskFile({
     return cached;
   }
 
-  try {
-    return {
-      ...hydrateZshFile({
-        sourceFile: absolutePath,
-        file: relativePath,
-        content: fs.readFileSync(absolutePath, 'utf-8'),
-        options,
-      }),
-      fingerprint,
-    };
-  } catch (error) {
-    if (unavailableFile(error)) {
-      return null;
-    }
+  const content = readDiskSource(absolutePath);
 
-    throw error;
+  if (content === null) {
+    return null;
   }
+
+  return {
+    ...hydrateZshFile({
+      sourceFile: absolutePath,
+      file: relativePath,
+      content,
+      options,
+    }),
+    fingerprint,
+  };
 }
