@@ -3,7 +3,6 @@ import { argumentDiagnostics } from '../../src/diagnostics/argumentDiagnostics';
 import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { documentedParameters } from '../../src/functionResolution/documentedParameters';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
 
 describe('argumentDiagnostics', () => {
@@ -13,10 +12,11 @@ describe('argumentDiagnostics', () => {
         file: 'sample.zsh',
         content: '# $1: first\n# $option: value\nhelper() { : }\nhelper option=one option=two\n',
       });
-      const command = findAll(file.analysis.ast, 'simpleCommand').at(-1);
+      const call = file.analysis.ast.syntax.body.items.at(-1)?.sublist;
+      const command = call?.kind === 'sublist' ? call.first.first : null;
 
-      if (!command) {
-        throw new Error('command required');
+      if (command?.kind !== 'simpleCommand' || command.syntax.commandName?.value !== 'helper') {
+        throw new Error('helper call required');
       }
 
       const diagnostics = argumentDiagnostics({

@@ -2,7 +2,6 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { resolveFunction } from '../../src/functionResolution/resolve';
 import { projectFileFunctions } from '../../src/refreshFunctions/projectFileFunctions';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../support/hydrateFixture';
 
 describe('resolveFunction', () => {
@@ -14,13 +13,14 @@ describe('resolveFunction', () => {
         content: 'helper() { : }\nprint code\nhelper() { : }\n',
       });
       const targets = projectFileFunctions(outer);
-      const commands = findAll(outer.analysis.ast, 'simpleCommand');
-      const anchor = commands.find((command) => command.syntax.commandName?.value === 'print')
-        ?.syntax.arguments[0];
+      const sublist = outer.analysis.ast.syntax.body.items[1]?.sublist;
+      const command = sublist?.kind === 'sublist' ? sublist.first.first : null;
 
-      if (!anchor) {
+      if (command?.kind !== 'simpleCommand' || command.syntax.commandName?.value !== 'print') {
         throw new Error('embedded source required');
       }
+
+      const anchor = command.syntax.arguments[0];
 
       const definitions = targets.get('helper');
 

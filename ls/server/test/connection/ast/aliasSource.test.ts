@@ -1,22 +1,25 @@
 import { describe, expect, test } from 'vitest';
 import { aliasSource } from '../../../src/connection/ast/aliasSource';
-import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { hydrateFixture } from '../../support/hydrateFixture';
 
 function sourceOf(content: string) {
   const file = hydrateFixture({ file: 'fixture.zsh', content });
-  const command = findAll(file.analysis.ast, 'simpleCommand').at(-1);
+  const sublist = file.analysis.ast.syntax.body.items.at(-1)?.sublist;
 
-  if (command?.semantic.role !== 'declaration') {
+  if (sublist?.kind !== 'sublist') {
+    throw new Error('declaration list required');
+  }
+
+  const tail = sublist.rest.at(-1);
+  const command = tail?.pipeline.first ?? sublist.first.first;
+
+  if (command.kind !== 'simpleCommand' || command.semantic.role !== 'declaration') {
     throw new Error('declaration required');
   }
 
   const assignment = command.semantic.declaration.assignments[0];
-  const sublist = findAll(file.analysis.ast, 'sublist').find((node) =>
-    node.rest.some((rest) => rest.pipeline.first === command),
-  );
 
-  return aliasSource({ assignment, command, sublist });
+  return aliasSource({ assignment, command, sublist: tail ? sublist : undefined });
 }
 
 describe('aliasSource', () => {
