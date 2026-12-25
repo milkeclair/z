@@ -15,6 +15,18 @@ describe('removeWordQuotes', () => {
       expect(removeWordQuotes(raw, () => raw.length)).toEqual({ value: raw, quoted: false });
     });
 
+    test('連続するANSIバイトをUTF-8として復号し、通常のエスケープとの順序を保つ', () => {
+      const raw = "$'\\xe6\\xa1\\x9c\\n\\x41'";
+
+      expect(removeWordQuotes(raw, () => null)).toEqual({ value: '桜\nA', quoted: true });
+    });
+
+    test('ANSIバイトのBOMを文字として保持する', () => {
+      const raw = "$'\\xef\\xbb\\xbf\\x41'";
+
+      expect(removeWordQuotes(raw, () => null)).toEqual({ value: '\uFEFFA', quoted: true });
+    });
+
     test('引用されていない行継続は引用指定として扱わない', () => {
       const raw = 'a\\\nb';
 

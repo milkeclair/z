@@ -2,7 +2,7 @@ import { numberRange } from '../util/collections';
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import { ansiEscape } from '../zshGrammar/ansiEscape';
-import { doubleEscape } from '../zshGrammar/doubleEscape';
+import { doubleEscape } from '../zshGrammar/wordQuotes';
 import type { WordNode } from '../zshParser/ast';
 
 export type SourceSpan = {

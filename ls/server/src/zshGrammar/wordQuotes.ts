@@ -1,24 +1,33 @@
-import { appendItems, collectArray } from '../util/collections';
 import { again, done, loop } from '../util/loop';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import { ansiEscape } from './ansiEscape';
-import { doubleEscape } from './doubleEscape';
+
+const Backtick = '`';
+
+export function doubleEscape(char: string): boolean {
+  return '$"\\\n'.includes(char) || char === Backtick;
+}
+
+type ActiveQuote = '' | "'" | '"' | typeof Backtick | 'ansi';
 
 type WordQuoteProgress = {
   readonly index: number;
-  readonly quote: string;
+  readonly quote: ActiveQuote;
   readonly value: string;
   readonly quoted: boolean;
-  readonly bytes: ReadonlyArray<number>;
+  readonly bytes: Stack<number> | null;
 };
 
 function flushBytes(state: WordQuoteProgress): WordQuoteProgress {
-  if (state.bytes.length === 0) {
+  if (!state.bytes) {
     return state;
   }
 
-  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(Uint8Array.from(state.bytes));
+  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+    Uint8Array.from(stackValues(state.bytes)).toReversed(),
+  );
 
-  return { ...state, value: state.value + text, bytes: collectArray() };
+  return { ...state, value: state.value + text, bytes: null };
 }
 
 function readAnsiWordEscape(raw: string, state: WordQuoteProgress): WordQuoteProgress {
@@ -29,7 +38,7 @@ function readAnsiWordEscape(raw: string, state: WordQuoteProgress): WordQuotePro
     return {
       ...state,
       index: escaped.end,
-      bytes: appendItems(state.bytes, escaped.value.charCodeAt(0)),
+      bytes: pushStack(escaped.value.charCodeAt(0), state.bytes),
     };
   }
 
@@ -66,9 +75,13 @@ function readWordBackslash(raw: string, current: WordQuoteProgress): WordQuotePr
   };
 }
 
+type WordQuoteInput = {
+  readonly raw: string;
+  readonly commandEnd: (start: number) => number | null;
+};
+
 function readQuotedCharacter(
-  raw: string,
-  commandEnd: (start: number) => number | null,
+  { raw, commandEnd }: WordQuoteInput,
   state: WordQuoteProgress,
 ): WordQuoteProgress {
   const { index, quote } = state;
@@ -108,17 +121,17 @@ function readQuotedCharacter(
       index: index + 1,
       quote: '',
       quoted: true,
-      value: current.value + (quote.charCodeAt(0) === 96 ? char : ''),
+      value: current.value + (quote === Backtick ? char : ''),
     };
   }
 
-  if (!quote && (char === "'" || char === '"' || char.charCodeAt(0) === 96)) {
+  if (!quote && (char === "'" || char === '"' || char === Backtick)) {
     return {
       ...current,
       index: index + 1,
       quote: char,
       quoted: true,
-      value: current.value + (char.charCodeAt(0) === 96 ? char : ''),
+      value: current.value + (char === Backtick ? char : ''),
     };
   }
 
@@ -138,12 +151,11 @@ export function removeWordQuotes(
     quote: '',
     value: '',
     quoted: false,
-    bytes: collectArray(),
+    bytes: null,
   };
+  const input = { raw, commandEnd };
   const parsed = loop<WordQuoteProgress, WordQuoteProgress>(initial, (state) =>
-    state.index >= raw.length
-      ? done(flushBytes(state))
-      : again(readQuotedCharacter(raw, commandEnd, state)),
+    state.index >= raw.length ? done(flushBytes(state)) : again(readQuotedCharacter(input, state)),
   );
 
   return {

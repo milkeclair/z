@@ -1,7 +1,6 @@
 import { again, done, loop } from '../../util/loop';
-import { doubleEscape } from '../doubleEscape';
 import type { HereDocDelimiter } from '../hereDocument';
-import { removeWordQuotes } from '../wordQuotes';
+import { doubleEscape, removeWordQuotes } from '../wordQuotes';
 import type { DelimiterKind } from './progress';
 
 type RegionReader = (text: string, start: number, kind: DelimiterKind) => number | null;
