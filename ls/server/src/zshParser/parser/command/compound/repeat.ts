@@ -1,7 +1,5 @@
 import type { CommandNode, CompoundCommandNode, ListNode, WordNode } from '../../../ast';
-import { enclosingRange } from '../../../source/enclosingRange';
-import { rangeFromTokens } from '../../../source/rangeFromTokens';
-import { textForRange } from '../../../source/textForRange';
+import { enclosingSource } from '../../../source/enclosingSource';
 import { bareWordText } from '../../boundary/bareWord';
 import type { ReadWord } from '../../readers';
 import { readTrailingRedirects } from '../../redirect';
@@ -86,18 +84,19 @@ function parseShortForm(
   });
   const tokens = tokenSlice(post.nextState, { start: startState.index });
 
-  const headerRange = rangeFromTokens(tokens, keyword.range);
-  const range = enclosingRange(headerRange, [result.node, ...post.redirects]);
+  const { range, raw } = enclosingSource({
+    tokens: startState.source.tokens,
+    consumed: tokens,
+    fallback: keyword.range,
+    children: [result.node, ...post.redirects],
+  });
 
   return {
     node: {
       kind: 'repeatCommand',
       range,
       outerSyntax: {
-        raw:
-          range.end.offset === headerRange.end.offset
-            ? tokens.map((token) => token.value).join('')
-            : textForRange(startState.source.tokens, range),
+        raw,
         keywords: { open: keyword.range, close: null },
         postBodyRedirects: post.redirects,
       },

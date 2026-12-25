@@ -1,9 +1,7 @@
 import type { OpaqueCommandNode } from '../../../ast';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
-import { enclosingRange } from '../../../source/enclosingRange';
+import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
-import { rangeFromTokens } from '../../../source/rangeFromTokens';
-import { textForRange } from '../../../source/textForRange';
 import { isOperator } from '../../../token';
 import type { ReadWord, RedirectOwner } from '../../readers';
 import { readTrailingRedirects } from '../../redirect';
@@ -51,8 +49,12 @@ export function parseOpaqueCommand({
       : { nextState: next, redirects: [] };
   const tokens = tokenSlice(post.nextState, { start: startState.index });
 
-  const headerRange = rangeFromTokens(tokens, open.range);
-  const range = enclosingRange(headerRange, post.redirects);
+  const { range, raw } = enclosingSource({
+    tokens: startState.source.tokens,
+    consumed: tokens,
+    fallback: open.range,
+    children: post.redirects,
+  });
 
   return {
     node: {
@@ -60,10 +62,7 @@ export function parseOpaqueCommand({
       syntax: condition ? 'condition' : 'arithmetic',
       range,
       outerSyntax: {
-        raw:
-          range.end.offset === headerRange.end.offset
-            ? tokens.map((token) => token.value).join('')
-            : textForRange(startState.source.tokens, range),
+        raw,
         delimiters: {
           open: open.range,
           close: endIndex === null ? null : startState.source.tokens[endIndex].range,

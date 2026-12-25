@@ -1,9 +1,7 @@
 import type { CompoundCommandNode } from '../../../ast';
 import type { Token } from '../../../lexer';
-import { enclosingRange } from '../../../source/enclosingRange';
+import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
-import { rangeFromTokens } from '../../../source/rangeFromTokens';
-import { textForRange } from '../../../source/textForRange';
 import { bareWordText } from '../../boundary/bareWord';
 import { readTrailingRedirects } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
@@ -85,15 +83,16 @@ function parseCompoundWithin(
   });
   const tokens = tokenSlice(post.nextState, { start: startState.index });
 
-  const headerRange = rangeFromTokens(tokens, open.range);
-  const range = enclosingRange(headerRange, post.redirects);
+  const { range, raw } = enclosingSource({
+    tokens: startState.source.tokens,
+    consumed: tokens,
+    fallback: open.range,
+    children: post.redirects,
+  });
   const base = {
     range,
     outerSyntax: {
-      raw:
-        range.end.offset === headerRange.end.offset
-          ? tokens.map((token) => token.value).join('')
-          : textForRange(startState.source.tokens, range),
+      raw,
       keywords: { open: open.range, close: close.token?.range ?? null },
       postBodyRedirects: post.redirects,
     },

@@ -112,4 +112,24 @@ describe('Parser.parse', () => {
       });
     });
   });
+
+  describe('後置ヒアドキュメントを条件コマンドへ含める場合', () => {
+    test('条件の終端記号を越える原文はヒアドキュメントの終端まで保持する', () => {
+      const raw = '[[ x ]] <<EOF\nbody\nEOF\n';
+      const result = parse(`${raw}print next\n`);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'opaqueCommand',
+        syntax: 'condition',
+        outerSyntax: { raw },
+        range: { end: { offset: raw.length } },
+      });
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+        kind: 'simpleCommand',
+        syntax: { commandName: { value: 'print' } },
+      });
+    });
+  });
 });

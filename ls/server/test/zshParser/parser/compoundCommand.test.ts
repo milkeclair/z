@@ -764,4 +764,40 @@ describe('Parser.parse', () => {
       });
     });
   });
+
+  describe('後続するヒアドキュメントの原文を複合コマンドへ含める場合', () => {
+    test('do形式のループは終端語の後のヒアドキュメントまで保持する', () => {
+      const raw = 'while read line; do :; done <<EOF\nbody\nEOF\n';
+      const result = parse(`${raw}print next\n`);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'whileCommand',
+        outerSyntax: { raw },
+        range: { end: { offset: raw.length } },
+      });
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+        kind: 'simpleCommand',
+        syntax: { commandName: { value: 'print' } },
+      });
+    });
+
+    test('短縮repeatは単一コマンドのヒアドキュメントまで保持する', () => {
+      const raw = 'repeat 3 cat <<EOF\nbody\nEOF\n';
+      const result = parse(`${raw}print next\n`);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.ast.syntax.body.items).toHaveLength(2);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'repeatCommand',
+        outerSyntax: { raw },
+        range: { end: { offset: raw.length } },
+      });
+      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+        kind: 'simpleCommand',
+        syntax: { commandName: { value: 'print' } },
+      });
+    });
+  });
 });
