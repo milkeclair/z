@@ -375,12 +375,12 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(diagnostics.some((item) => item.source === 'z-ls/lexer')).toBe(true);
+      expect(diagnostics).toContainEqual(expect.objectContaining({ source: 'z-ls/lexer' }));
       const project2 = createDiagnosticProject('if true; then\n');
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(diagnostics2.some((item) => item.source === 'z-ls/parser')).toBe(true);
+      expect(diagnostics2).toContainEqual(expect.objectContaining({ source: 'z-ls/parser' }));
       const project3 = createDiagnosticProject('print "a\n  \nb"\n');
 
       const diagnostics3 = validateTextDocument(project3);

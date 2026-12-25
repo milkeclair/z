@@ -7,7 +7,7 @@ describe('Parser.parse', () => {
       const expression = `${'echo $('.repeat(100)}true${')'.repeat(100)}`;
       const result = parse(`${expression}\necho after\n${expression}`);
 
-      expect(result.diagnostics.map((item) => item.kind)).toEqual(['nestingLimitExceeded']);
+      expect(result.diagnostics).toMatchObject([{ kind: 'nestingLimitExceeded' }]);
       expect(result.ast.body.items.at(-1)?.sublist.kind).toBe('unknown');
     });
 
@@ -15,7 +15,7 @@ describe('Parser.parse', () => {
       const source = `{ : }${' always { : }'.repeat(5000)}`;
       const result = parse(source);
 
-      expect(result.diagnostics.map((item) => item.kind)).toEqual(['nestingLimitExceeded']);
+      expect(result.diagnostics).toMatchObject([{ kind: 'nestingLimitExceeded' }]);
       expect(result.ast.eof.range.end.offset).toBe(source.length);
     });
 
@@ -40,7 +40,7 @@ describe('Parser.parse', () => {
       const source = `${'{ '.repeat(1000)}echo ok${'; }'.repeat(1000)}`;
       const result = parse(source);
 
-      expect(result.diagnostics.map((item) => item.kind)).toEqual(['nestingLimitExceeded']);
+      expect(result.diagnostics).toMatchObject([{ kind: 'nestingLimitExceeded' }]);
       expect(result.ast.eof.range.end.offset).toBe(source.length);
     });
 

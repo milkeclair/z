@@ -99,7 +99,10 @@ describe('projectFunctions', () => {
       expect(next.targets.get('helper')).toHaveLength(1);
       expect(next.targets.get('helper')?.[0]).toBe(candidates?.[1]);
       expect(previous.targets.get('helper')).toBe(candidates);
-      expect(candidates?.map((target) => target.location.displayPath)).toEqual(['a.zsh', 'b.zsh']);
+      expect(candidates).toMatchObject([
+        { location: { displayPath: 'a.zsh' } },
+        { location: { displayPath: 'b.zsh' } },
+      ]);
       expect([...next.targets.keys()]).toEqual(['renamed', 'helper']);
     });
 

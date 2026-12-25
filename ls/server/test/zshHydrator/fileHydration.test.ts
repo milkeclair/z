@@ -11,9 +11,9 @@ describe('createZshFileHydration', () => {
       const result = createZshFileHydration({ sourceFile: 'x', file: 'x', content: source });
 
       expect(result.definitions).toHaveLength(1);
-      expect(result.definitions[0].syntax.header.names.map((name) => name.raw)).toEqual([
-        'first',
-        'second',
+      expect(result.definitions[0].syntax.header.names).toMatchObject([
+        { raw: 'first' },
+        { raw: 'second' },
       ]);
       expect(result.definitions[0]).toBe(findAll(result.analysis.ast, 'functionDefinition')[0]);
     });
@@ -113,9 +113,7 @@ describe('createZshFileHydration', () => {
         content: 'helper() { # zls: ignore\n',
       });
 
-      expect(result.analysis.diagnostics.parser.map((item) => item.kind)).toEqual([
-        'missingClosingBrace',
-      ]);
+      expect(result.analysis.diagnostics.parser).toMatchObject([{ kind: 'missingClosingBrace' }]);
       expect(result.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
     });
 

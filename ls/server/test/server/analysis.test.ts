@@ -43,7 +43,7 @@ describe('startServer', () => {
           await client.edit(uri, `# Version ${version}\ngreet_final() { : }\n`, version);
         }
 
-        expect((await client.items(caller, 6)).map((item) => item.label)).toEqual(['greet_final']);
+        expect(await client.items(caller, 6)).toMatchObject([{ label: 'greet_final' }]);
         const additions = parsed().slice(before.length);
 
         expect(additions.filter((record) => record.includes('greet_final'))).toHaveLength(1);
@@ -171,7 +171,7 @@ describe('startServer', () => {
         });
         await client.edit(caller, 'watch_', 4);
 
-        expect((await client.items(caller, 6)).map((item) => item.label)).toEqual(['watch_merged']);
+        expect(await client.items(caller, 6)).toMatchObject([{ label: 'watch_merged' }]);
         await client.edit(uri, 'greet_pending() { : }\n', 9);
         fs.writeFileSync(filename, 'greet_disk() { : }\n');
         await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
@@ -179,7 +179,7 @@ describe('startServer', () => {
         });
         await client.edit(caller, 'greet_', 5);
 
-        expect((await client.items(caller, 6)).map((item) => item.label)).toEqual(['greet_disk']);
+        expect(await client.items(caller, 6)).toMatchObject([{ label: 'greet_disk' }]);
       } finally {
         await client.close();
       }

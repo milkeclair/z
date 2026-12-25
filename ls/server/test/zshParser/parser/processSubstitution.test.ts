@@ -92,7 +92,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.comments.map((node) => node.text)).toEqual(['# after']);
+      expect(result.ast.comments).toMatchObject([{ text: '# after' }]);
       expect(findAll(result.ast, 'hereDocument')[0].raw).toBe(') literal # $fake\n');
     });
 

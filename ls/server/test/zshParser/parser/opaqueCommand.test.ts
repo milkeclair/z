@@ -86,9 +86,7 @@ describe('Parser.parse', () => {
       const result = parse('[[ -n $value\n');
       const command = commandFromItem(result.ast.body.items[0]);
 
-      expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual([
-        'missingConditionEnd',
-      ]);
+      expect(result.diagnostics).toMatchObject([{ kind: 'missingConditionEnd' }]);
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',

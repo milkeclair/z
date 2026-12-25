@@ -27,7 +27,7 @@ describe('cursorAt', () => {
         offset: request.offset,
         token: { kind: 'word', value: 'greet' },
       });
-      expect(cursor?.path.map((node) => node.kind)).toContain('simpleCommand');
+      expect(cursor?.path).toContainEqual(expect.objectContaining({ kind: 'simpleCommand' }));
     });
 
     test('コメント中では構文を選択しない', () => {

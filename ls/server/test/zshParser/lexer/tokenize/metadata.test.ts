@@ -20,7 +20,12 @@ describe('Lexer.tokenize', () => {
     test('ソースファイル名が未指定なら空文字列を使う', () => {
       const result = Lexer.tokenize('echo x');
 
-      expect(result.tokens.map((token) => token.sourceFile)).toEqual(['', '', '', '']);
+      expect(result.tokens).toMatchObject([
+        { sourceFile: '' },
+        { sourceFile: '' },
+        { sourceFile: '' },
+        { sourceFile: '' },
+      ]);
       expect(result.diagnostics).toEqual([]);
     });
   });

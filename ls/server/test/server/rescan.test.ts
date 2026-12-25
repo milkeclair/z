@@ -31,16 +31,16 @@ describe('startServer', () => {
         const before = ticks();
 
         await expect.poll(ticks).toBeGreaterThan(before);
-        expect((await client.items(caller)).map((item) => item.label)).toEqual([
-          'z.added',
-          'z.changed',
+        expect(await client.items(caller)).toMatchObject([
+          { label: 'z.added' },
+          { label: 'z.changed' },
         ]);
         fs.renameSync(added, renamed);
         fs.unlinkSync(first);
         const moved = ticks();
 
         await expect.poll(ticks).toBeGreaterThan(moved);
-        expect((await client.items(caller)).map((item) => item.label)).toEqual(['z.added']);
+        expect(await client.items(caller)).toMatchObject([{ label: 'z.added' }]);
         const workspace = await withRequestTimeout(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
@@ -48,7 +48,9 @@ describe('startServer', () => {
         expect(
           workspace.items.find((item) => item.uri === pathToFileURL(renamed).href),
         ).toMatchObject({ version: null, items: [{ code: 'undefined-command' }] });
-        expect(workspace.items.some((item) => item.uri === pathToFileURL(first).href)).toBe(false);
+        expect(workspace.items).not.toContainEqual(
+          expect.objectContaining({ uri: pathToFileURL(first).href }),
+        );
       } finally {
         await client.close();
       }
@@ -71,12 +73,12 @@ describe('startServer', () => {
         const before = ticks();
 
         await expect.poll(ticks).toBeGreaterThan(before);
-        expect((await client.items(caller)).map((item) => item.label)).toEqual(['z.live']);
+        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
           textDocument: { uri },
         });
 
-        expect((await client.items(caller)).map((item) => item.label)).toEqual(['z.saved']);
+        expect(await client.items(caller)).toMatchObject([{ label: 'z.saved' }]);
       } finally {
         await client.close();
       }
@@ -106,9 +108,9 @@ describe('startServer', () => {
         const before = ticks();
 
         await expect.poll(ticks).toBeGreaterThan(before);
-        expect((await client.items(caller)).map((item) => item.label)).toEqual([
-          'z.new',
-          'z.second',
+        expect(await client.items(caller)).toMatchObject([
+          { label: 'z.new' },
+          { label: 'z.second' },
         ]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: '' } },

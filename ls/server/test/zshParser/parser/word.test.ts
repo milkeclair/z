@@ -361,7 +361,7 @@ describe('Parser.parse', () => {
     test('fd付きredirectはargumentにしない', () => {
       const command = simpleCommandFromItem(parse('echo ok 2>&1\n').ast.body.items[0]);
 
-      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['ok']);
+      expect(command.syntax.arguments).toMatchObject([{ raw: 'ok' }]);
       expect(command.syntax.redirects).toMatchObject([
         {
           operator: '2>&',
@@ -380,7 +380,7 @@ describe('Parser.parse', () => {
           ? command.semantic.declaration.assignments[0]
           : null;
 
-      expect(result.ast.comments.map((comment) => comment.text)).toEqual(['# var are used in fn']);
+      expect(result.ast.comments).toMatchObject([{ text: '# var are used in fn' }]);
       expect(command.syntax.arguments[0].raw).toBe('order=(\n  var # var are used in fn\n  fn\n)');
       expect(partsRaw(command.syntax.arguments[0].parts)).toBe(
         'order=(\n  var # var are used in fn\n  fn\n)',
@@ -691,10 +691,8 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'variableReference').map((node) => node.name.value)).toEqual([
-        'real',
-      ]);
-      expect(result.ast.comments.map((node) => node.text)).toEqual(["# '$fake"]);
+      expect(findAll(result.ast, 'variableReference')).toMatchObject([{ name: { value: 'real' } }]);
+      expect(result.ast.comments).toMatchObject([{ text: "# '$fake" }]);
     });
   });
 });

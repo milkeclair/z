@@ -139,7 +139,9 @@ describe('startServer', () => {
 
         await client.edit(uri, "run_code code='gr", 3);
 
-        expect((await client.items(uri, 17)).map((item) => item.label)).toContain('greet');
+        expect(await client.items(uri, 17)).toContainEqual(
+          expect.objectContaining({ label: 'greet' }),
+        );
 
         await client.edit(uri, 'run_code code=noop\n', 4);
 

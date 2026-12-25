@@ -20,7 +20,7 @@ describe('Parser.parse', () => {
         },
       ]);
       expect(command.syntax.commandName?.value).toBe('typeset');
-      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['foo=bar']);
+      expect(command.syntax.arguments).toMatchObject([{ raw: 'foo=bar' }]);
       expect(command.semantic).toEqual({ role: 'normal' });
     });
 
@@ -31,7 +31,7 @@ describe('Parser.parse', () => {
         { type: 'command', options: [{ name: '-pvV' }, { name: '-p' }] },
       ]);
       expect(command.syntax.commandName?.value).toBe('-x');
-      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['echo']);
+      expect(command.syntax.arguments).toMatchObject([{ raw: 'echo' }]);
     });
 
     test('execの値が欠けたオプションは次行のコマンドを消費しない', () => {
@@ -72,11 +72,9 @@ describe('Parser.parse', () => {
     test('nocorrectは他のprecommand modifierの後ではcommandNameとして読む', () => {
       const command = simpleCommandFromItem(parse('command nocorrect echo ok\n').ast.body.items[0]);
 
-      expect(command.syntax.precommandModifiers.map((modifier) => modifier.type)).toEqual([
-        'command',
-      ]);
+      expect(command.syntax.precommandModifiers).toMatchObject([{ type: 'command' }]);
       expect(command.syntax.commandName?.value).toBe('nocorrect');
-      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual(['echo', 'ok']);
+      expect(command.syntax.arguments).toMatchObject([{ raw: 'echo' }, { raw: 'ok' }]);
     });
   });
 

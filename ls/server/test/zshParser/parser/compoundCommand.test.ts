@@ -24,8 +24,12 @@ describe('Parser.parse', () => {
         throw new Error('variable for required');
       }
 
-      expect(command.header.variables.map((word) => word.raw)).toEqual(['first', 'second']);
-      expect(command.header.words?.map((word) => word.raw)).toEqual(['alpha', 'beta', 'gamma']);
+      expect(command.header.variables).toMatchObject([{ raw: 'first' }, { raw: 'second' }]);
+      expect(command.header.words).toMatchObject([
+        { raw: 'alpha' },
+        { raw: 'beta' },
+        { raw: 'gamma' },
+      ]);
     });
 
     test('複数のelif条件を出現順に保持する', () => {
@@ -86,31 +90,41 @@ describe('Parser.parse', () => {
     test('repeatの回数不足を診断する', () => {
       const source = 'repeat ; do :; done';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('caseの比較対象不足を診断する', () => {
       const source = 'case ; in *) :;; esac';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('caseのパターン不足を診断する', () => {
       const source = 'case x in ) :;; esac';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('算術forの区切りがない場合を診断する', () => {
       const source = 'for ((i=1)); do :; done';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('算術forの区切りが一つだけの場合を診断する', () => {
       const source = 'for ((i=1; i<3)); do :; done';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('算術forの区切りは置換内や括弧内のセミコロンと区別する', () => {
@@ -137,19 +151,25 @@ describe('Parser.parse', () => {
     test('forの変数不足を診断する', () => {
       const source = 'for ; do :; done';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('selectの変数不足を診断する', () => {
       const source = 'select ; do :; done';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('foreachの変数不足を診断する', () => {
       const source = 'foreach (one two)\n:\nend';
 
-      expect(parse(source).diagnostics.some((node) => node.kind === 'unexpectedToken')).toBe(true);
+      expect(parse(source).diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
     });
 
     test('doという名前のループ変数を保持する', () => {
@@ -225,8 +245,8 @@ describe('Parser.parse', () => {
     });
 
     test('repeatのdo形式が未終端なら構文診断を返す', () => {
-      expect(parse('repeat 3 do print x').diagnostics.map((item) => item.kind)).toEqual([
-        'missingCompoundEnd',
+      expect(parse('repeat 3 do print x').diagnostics).toMatchObject([
+        { kind: 'missingCompoundEnd' },
       ]);
     });
 
@@ -539,9 +559,7 @@ describe('Parser.parse', () => {
     test('未終端のreserved commandは次の行の関数定義を吸い込まない', () => {
       const result = parse('if true; then echo ok\nfoo() { echo hi }\n');
 
-      expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual([
-        'missingCompoundEnd',
-      ]);
+      expect(result.diagnostics).toMatchObject([{ kind: 'missingCompoundEnd' }]);
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: 'ifCommand',

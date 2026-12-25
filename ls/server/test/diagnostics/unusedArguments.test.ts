@@ -24,9 +24,9 @@ describe('unusedArguments', () => {
 
       const diagnostics = unusedArguments(documentedFunction(), usage);
 
-      expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
-        "Argument 'option' is never used.",
-        "Argument '$@' is never used.",
+      expect(diagnostics).toMatchObject([
+        { message: "Argument 'option' is never used." },
+        { message: "Argument '$@' is never used." },
       ]);
     });
 

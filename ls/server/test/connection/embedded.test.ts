@@ -298,7 +298,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('引用符を入力した直後から候補を返す', () => {
@@ -308,7 +308,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('コード内のhover・署名・定義を通常の関数へ接続する', () => {
@@ -338,7 +338,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('inner');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'inner' }));
       const definition = zDefinition(request);
 
       expect(definition).toMatchObject({

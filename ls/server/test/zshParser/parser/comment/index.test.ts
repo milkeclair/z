@@ -10,10 +10,10 @@ describe('mergeComments', () => {
       const previous = createCommentContext(tokens.filter((token) => token.value === '# middle'));
       const result = mergeComments(previous, [comments[2], comments[0], comments[1]]);
 
-      expect(result.comments.map((comment) => comment.text)).toEqual([
-        '# first',
-        '# middle',
-        '# last',
+      expect(result.comments).toMatchObject([
+        { text: '# first' },
+        { text: '# middle' },
+        { text: '# last' },
       ]);
       expect(result.comments[1]).toBe(previous.comments[0]);
       expect(result.byOffset.get(previous.comments[0].range.start.offset)).toBe(

@@ -34,9 +34,7 @@ describe('argumentDiagnostics', () => {
         mapRange: (range) => range,
       });
 
-      expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
-        'missing-positional-argument',
-      ]);
+      expect(diagnostics).toMatchObject([{ code: 'missing-positional-argument' }]);
       expect(diagnostics[0].message).toBe('Missing required argument(s): $1');
     });
   });

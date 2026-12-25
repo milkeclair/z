@@ -104,7 +104,10 @@ describe('collectFileFacts', () => {
       const facts = collectFileFacts(file.analysis);
       const unused = facts.base.filter((item) => item.code === 'unused-argument');
 
-      expect(unused.map((diagnostic) => diagnostic.range.start.line)).toEqual([2, 6]);
+      expect(unused).toMatchObject([
+        { range: { start: { line: 2 } } },
+        { range: { start: { line: 6 } } },
+      ]);
     });
 
     test('入れ子の終了順ではなく関数の開始順で未使用診断を返す', () => {
@@ -117,7 +120,11 @@ describe('collectFileFacts', () => {
       const facts = collectFileFacts(file.analysis);
       const unused = facts.base.filter((item) => item.code === 'unused-argument');
 
-      expect(unused.map((diagnostic) => diagnostic.range.start.line)).toEqual([0, 2, 6]);
+      expect(unused).toMatchObject([
+        { range: { start: { line: 0 } } },
+        { range: { start: { line: 2 } } },
+        { range: { start: { line: 6 } } },
+      ]);
     });
 
     test('関数終了後の位置引数は終了した関数へ数えない', () => {

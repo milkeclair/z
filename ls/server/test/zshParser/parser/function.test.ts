@@ -243,7 +243,7 @@ describe('Parser.parse', () => {
       const command = commandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.comments.map((comment) => comment.text)).toEqual(['# zls: ignore']);
+      expect(result.ast.comments).toMatchObject([{ text: '# zls: ignore' }]);
       expect(command).toMatchObject({
         kind: 'functionDefinition',
         range: {

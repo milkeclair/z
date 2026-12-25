@@ -29,11 +29,11 @@ describe('analyzeEmbeddedCode', () => {
       );
       const { programs } = analyzeEmbeddedCode({ project, source });
 
-      expect(programs.map((program) => program.embedding.decoded.literal.text)).toEqual([
-        "run_code 'print first'",
-        "run_code 'print second'",
-        'print second',
-        'print first',
+      expect(programs).toMatchObject([
+        { embedding: { decoded: { literal: { text: "run_code 'print first'" } } } },
+        { embedding: { decoded: { literal: { text: "run_code 'print second'" } } } },
+        { embedding: { decoded: { literal: { text: 'print second' } } } },
+        { embedding: { decoded: { literal: { text: 'print first' } } } },
       ]);
     });
 

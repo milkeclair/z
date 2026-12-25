@@ -18,7 +18,7 @@ describe('Parser.parse', () => {
           kind: 'eof',
         },
       });
-      expect(result.tokens.map((token) => token.kind)).toEqual(['eof']);
+      expect(result.tokens).toMatchObject([{ kind: 'eof' }]);
     });
 
     test('改行で区切られたcommandをlistItemとして読む', () => {
@@ -148,7 +148,7 @@ describe('Parser.parse', () => {
       const result = parse('{ foo && }\n');
       const command = commandFromItem(result.ast.body.items[0]);
 
-      expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual(['unknownCommand']);
+      expect(result.diagnostics).toMatchObject([{ kind: 'unknownCommand' }]);
       expect(command).toMatchObject({
         kind: 'groupCommand',
         braces: { close: { start: { offset: 9 } } },

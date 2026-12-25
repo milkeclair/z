@@ -12,7 +12,9 @@ describe('Parser.parse', () => {
 
       const parsed = parse(`cat <<${header}\nprint after\n`);
 
-      expect(parsed.diagnostics.some((item) => item.kind === 'unexpectedToken')).toBe(true);
+      expect(parsed.diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
       expect(parsed.ast.comments).toHaveLength(1);
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
       expect(parsed.ast.body.items).toHaveLength(2);
@@ -23,7 +25,9 @@ describe('Parser.parse', () => {
 
       const parsed = parse(`cat <<${header}\nprint after\n`);
 
-      expect(parsed.diagnostics.some((item) => item.kind === 'unexpectedToken')).toBe(true);
+      expect(parsed.diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
       expect(parsed.ast.comments).toHaveLength(1);
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
       expect(parsed.ast.body.items).toHaveLength(2);
@@ -34,7 +38,9 @@ describe('Parser.parse', () => {
 
       const parsed = parse(`cat <<${header}\nprint after\n`);
 
-      expect(parsed.diagnostics.some((item) => item.kind === 'unexpectedToken')).toBe(true);
+      expect(parsed.diagnostics).toContainEqual(
+        expect.objectContaining({ kind: 'unexpectedToken' }),
+      );
       expect(parsed.ast.comments).toHaveLength(1);
       expect(findAll(parsed.ast, 'hereDocument')).toEqual([]);
       expect(parsed.ast.body.items).toHaveLength(2);
@@ -65,7 +71,7 @@ describe('Parser.parse', () => {
       const lexed = Lexer.tokenize(source);
 
       expect(lexed.tokens.map((token) => token.value).join('')).toBe(source);
-      expect(lexed.diagnostics.map((item) => item.kind)).toEqual(['unclosedHereDocument']);
+      expect(lexed.diagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
     });
 
     test('継続で連結された終端語を認識する', () => {
@@ -731,7 +737,7 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(parsed.ast.comments.map((node) => node.text)).toEqual(['# trailing']);
+      expect(parsed.ast.comments).toMatchObject([{ text: '# trailing' }]);
       expect(
         simpleCommandFromItem(parsed.ast.body.items[1]).syntax.arguments.map((word) => word.raw),
       ).toEqual(['ok']);
@@ -883,7 +889,7 @@ describe('Parser.parse', () => {
     test('未終端でも本文とlexer診断を保持する', () => {
       const lexed = Lexer.tokenize('cat <<EOF\nbody\n');
 
-      expect(lexed.diagnostics.map((item) => item.kind)).toEqual(['unclosedHereDocument']);
+      expect(lexed.diagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
       const result = parse('cat <<EOF\nbody\n');
 
       expect(

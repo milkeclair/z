@@ -7,9 +7,9 @@ describe('Parser.parse', () => {
       const sublist = sublistFromItem(parse('foo |& bar | baz\n').ast.body.items[0]);
 
       expect(sublist.first.first.kind).toBe('simpleCommand');
-      expect(sublist.first.rest.map((continuation) => continuation.operator.type)).toEqual([
-        'pipeErr',
-        'pipe',
+      expect(sublist.first.rest).toMatchObject([
+        { operator: { type: 'pipeErr' } },
+        { operator: { type: 'pipe' } },
       ]);
       expect(
         sublist.first.rest.map((continuation) =>
@@ -23,9 +23,9 @@ describe('Parser.parse', () => {
     test('sublistはlogicalOperatorと後続pipelineをrestに持つ', () => {
       const sublist = sublistFromItem(parse('foo && bar || baz\n').ast.body.items[0]);
 
-      expect(sublist.rest.map((continuation) => continuation.operator.type)).toEqual([
-        'andIf',
-        'orIf',
+      expect(sublist.rest).toMatchObject([
+        { operator: { type: 'andIf' } },
+        { operator: { type: 'orIf' } },
       ]);
       expect(
         sublist.rest.map((continuation) =>
@@ -41,9 +41,9 @@ describe('Parser.parse', () => {
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(sublist.rest.map((continuation) => continuation.operator.type)).toEqual([
-        'andIf',
-        'orIf',
+      expect(sublist.rest).toMatchObject([
+        { operator: { type: 'andIf' } },
+        { operator: { type: 'orIf' } },
       ]);
       expect(
         sublist.rest.map((continuation) =>
@@ -59,9 +59,9 @@ describe('Parser.parse', () => {
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(sublist.first.rest.map((continuation) => continuation.operator.type)).toEqual([
-        'pipe',
-        'pipeErr',
+      expect(sublist.first.rest).toMatchObject([
+        { operator: { type: 'pipe' } },
+        { operator: { type: 'pipeErr' } },
       ]);
       expect(
         sublist.first.rest.map((continuation) =>

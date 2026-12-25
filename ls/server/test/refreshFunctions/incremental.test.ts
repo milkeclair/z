@@ -60,9 +60,9 @@ describe('refreshFunctionSnapshot', () => {
       );
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [opened] });
 
-      expect(previous.targets.get('helper')?.map((target) => target.location.displayPath)).toEqual([
-        'z.zsh',
-        'a.zsh',
+      expect(previous.targets.get('helper')).toMatchObject([
+        { location: { displayPath: 'z.zsh' } },
+        { location: { displayPath: 'a.zsh' } },
       ]);
       fs.writeFileSync(path.join(root, 'a.zsh'), opened.getText());
       const next = refreshFunctionSnapshot({
@@ -72,9 +72,9 @@ describe('refreshFunctionSnapshot', () => {
         changedPaths: ['a.zsh'],
       });
 
-      expect(next.targets.get('helper')?.map((target) => target.location.displayPath)).toEqual([
-        'a.zsh',
-        'z.zsh',
+      expect(next.targets.get('helper')).toMatchObject([
+        { location: { displayPath: 'a.zsh' } },
+        { location: { displayPath: 'z.zsh' } },
       ]);
       expect(next.hydrator.files.get('a.zsh')).toBe(previous.hydrator.files.get('a.zsh'));
       expect(next.targets.get('helper')?.[0]).toBe(previous.targets.get('helper')?.[1]);

@@ -55,10 +55,7 @@ describe('Parser.parse', () => {
     test('localはdeclarationのsemanticを持つ', () => {
       const command = simpleCommandFromItem(parse('local somevar=$other name\n').ast.body.items[0]);
 
-      expect(command.syntax.arguments.map((argument) => argument.raw)).toEqual([
-        'somevar=$other',
-        'name',
-      ]);
+      expect(command.syntax.arguments).toMatchObject([{ raw: 'somevar=$other' }, { raw: 'name' }]);
       expect(command.semantic).toMatchObject({
         role: 'declaration',
         declaration: {
@@ -89,9 +86,7 @@ describe('Parser.parse', () => {
     test('builtin経由のtypesetはbuiltinInterfaceのdeclarationになる', () => {
       const command = simpleCommandFromItem(parse('builtin typeset foo=bar\n').ast.body.items[0]);
 
-      expect(command.syntax.precommandModifiers.map((modifier) => modifier.type)).toEqual([
-        'builtin',
-      ]);
+      expect(command.syntax.precommandModifiers).toMatchObject([{ type: 'builtin' }]);
       expect(command.semantic).toMatchObject({
         role: 'declaration',
         declaration: {
@@ -104,9 +99,7 @@ describe('Parser.parse', () => {
     test('command経由のtypesetはdeclarationにしない', () => {
       const command = simpleCommandFromItem(parse('command typeset foo=bar\n').ast.body.items[0]);
 
-      expect(command.syntax.precommandModifiers.map((modifier) => modifier.type)).toEqual([
-        'command',
-      ]);
+      expect(command.syntax.precommandModifiers).toMatchObject([{ type: 'command' }]);
       expect(command.semantic).toEqual({ role: 'normal' });
     });
   });

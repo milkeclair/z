@@ -126,7 +126,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('字下げの後のコマンド位置で補完する', () => {
@@ -136,7 +136,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('空行と字下げの後で補完する', () => {
@@ -146,7 +146,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('セミコロンの後の空位置で補完する', () => {
@@ -156,7 +156,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('パイプの後の空位置で補完する', () => {
@@ -166,7 +166,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('論理積の後の空位置で補完する', () => {
@@ -176,7 +176,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('グループ冒頭の空位置で補完する', () => {
@@ -186,7 +186,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('サブシェル冒頭の空位置で補完する', () => {
@@ -196,7 +196,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('ifの条件冒頭で補完する', () => {
@@ -206,7 +206,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('then節の冒頭で補完する', () => {
@@ -216,7 +216,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('whileの条件冒頭で補完する', () => {
@@ -226,7 +226,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('for本体の冒頭で補完する', () => {
@@ -236,7 +236,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('コマンド置換の冒頭で補完する', () => {
@@ -246,7 +246,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('コマンド置換内の空白後で補完する', () => {
@@ -256,7 +256,7 @@ describe('zCompletion', () => {
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
     });
 
     test('通常の引数では関数候補を出さない', () => {

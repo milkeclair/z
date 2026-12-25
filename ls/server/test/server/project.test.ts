@@ -36,12 +36,12 @@ describe('startServer', () => {
         });
         await client.open(uri, 'z.');
 
-        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.first']);
+        expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: second } },
         });
 
-        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.second']);
+        expect(await client.items(uri)).toMatchObject([{ label: 'z.second' }]);
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: '' } },
         });
@@ -75,16 +75,14 @@ describe('startServer', () => {
         });
         await client.open(uri, 'z.');
         await expect.poll(() => client.registrations).toContain('workspace/didChangeConfiguration');
-        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.first']);
+        expect(await client.items(uri)).toMatchObject([{ label: 'z.first' }]);
 
         settings.replace({ zPath: second });
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: { 'z-ls': { zPath: first } },
         });
 
-        await expect
-          .poll(async () => (await client.items(uri)).map((item) => item.label))
-          .toEqual(['z.second']);
+        await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.second' }]);
       } finally {
         await client.close();
       }
@@ -123,9 +121,7 @@ describe('startServer', () => {
           settings: null,
         });
 
-        await expect
-          .poll(async () => (await client.items(uri)).map((item) => item.label))
-          .toEqual(['z.open']);
+        await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.open' }]);
       } finally {
         await client.close();
       }
@@ -172,14 +168,12 @@ describe('startServer', () => {
         await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
           settings: null,
         });
-        await expect
-          .poll(async () => (await client.items(uri)).map((item) => item.label))
-          .toEqual(['z.latest']);
+        await expect.poll(() => client.items(uri)).toMatchObject([{ label: 'z.latest' }]);
 
         late.resolve([{ zPath: second }]);
         await new Promise<void>((resolve) => setImmediate(resolve));
 
-        expect((await client.items(uri)).map((item) => item.label)).toEqual(['z.latest']);
+        expect(await client.items(uri)).toMatchObject([{ label: 'z.latest' }]);
       } finally {
         late.resolve([{ zPath: second }]);
         await client.close();
@@ -200,13 +194,15 @@ describe('startServer', () => {
         expect(initialized.capabilities.textDocumentSync).toMatchObject({ save: true });
         await client.open(callerUri, 'z.');
 
-        expect((await client.items(callerUri)).map((item) => item.label)).toContain('z.disk');
+        expect(await client.items(callerUri)).toContainEqual(
+          expect.objectContaining({ label: 'z.disk' }),
+        );
 
         await client.open(definitionUri, '# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n');
         const items = await client.items(callerUri);
 
-        expect(items.map((item) => item.label)).toContain('z.live');
-        expect(items.map((item) => item.label)).not.toContain('z.disk');
+        expect(items).toContainEqual(expect.objectContaining({ label: 'z.live' }));
+        expect(items).not.toContainEqual(expect.objectContaining({ label: 'z.disk' }));
         const live = items.find((item) => item.label === 'z.live');
 
         if (!live) {
@@ -265,18 +261,18 @@ describe('startServer', () => {
         });
         await client.edit(callerUri, 'z.', 4);
 
-        expect((await client.items(callerUri)).map((item) => item.label)).toEqual([
-          'z.extra',
-          'z.live',
+        expect(await client.items(callerUri)).toMatchObject([
+          { label: 'z.extra' },
+          { label: 'z.live' },
         ]);
 
         await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
           textDocument: { uri: definitionUri },
         });
 
-        expect((await client.items(callerUri)).map((item) => item.label)).toEqual([
-          'z.extra',
-          'z.saved',
+        expect(await client.items(callerUri)).toMatchObject([
+          { label: 'z.extra' },
+          { label: 'z.saved' },
         ]);
         const stale = await withRequestTimeout(
           client.connection.sendRequest(CompletionResolveRequest.type, live),
@@ -294,9 +290,9 @@ describe('startServer', () => {
           ],
         });
 
-        expect((await client.items(callerUri)).map((item) => item.label)).toEqual([
-          'z.saved',
-          'z.watched',
+        expect(await client.items(callerUri)).toMatchObject([
+          { label: 'z.saved' },
+          { label: 'z.watched' },
         ]);
         const diagnostic = await withRequestTimeout(
           client.connection.sendRequest(DocumentDiagnosticRequest.type, {
@@ -325,7 +321,7 @@ describe('startServer', () => {
         await client.edit(uri, 'gre\n# New docs\ngreet() { : }\n', 2);
         const items = await client.items(uri, 3);
 
-        expect(items.map((item) => item.label)).toEqual(['greet']);
+        expect(items).toMatchObject([{ label: 'greet' }]);
         expect(items[0].textEdit).toMatchObject({
           range: {
             start: { line: 0, character: 0 },
@@ -367,7 +363,7 @@ describe('startServer', () => {
           },
         });
 
-        expect((await client.items(uri, 3)).map((item) => item.label)).toEqual(['greet']);
+        expect(await client.items(uri, 3)).toMatchObject([{ label: 'greet' }]);
         await new Promise((resolve) => setTimeout(resolve, 650));
 
         expect(client.registrations).toEqual([]);
@@ -482,7 +478,7 @@ describe('startServer', () => {
         fs.writeFileSync(path.join(root, 'added.zsh'), 'greet() { : }\n');
         await client.edit(caller, 'gree', 2);
 
-        expect((await client.items(caller, 4)).map((item) => item.label)).toEqual(['greet']);
+        expect(await client.items(caller, 4)).toMatchObject([{ label: 'greet' }]);
         fs.unlinkSync(path.join(root, 'added.zsh'));
         await client.edit(caller, 'gre', 3);
 
@@ -509,7 +505,7 @@ describe('startServer', () => {
         fs.writeFileSync(path.join(root, 'added.zsh'), 'greet() { : }\n');
         await client.edit(caller, 'gree', 2);
 
-        expect((await client.items(caller, 4)).map((item) => item.label)).toEqual(['greet']);
+        expect(await client.items(caller, 4)).toMatchObject([{ label: 'greet' }]);
         fs.unlinkSync(path.join(root, 'added.zsh'));
         await client.edit(caller, 'gre', 3);
 
@@ -536,7 +532,7 @@ describe('startServer', () => {
         fs.writeFileSync(path.join(root, 'added.zsh'), 'greet() { : }\n');
         await client.edit(caller, 'gree', 2);
 
-        expect((await client.items(caller, 4)).map((item) => item.label)).toEqual(['greet']);
+        expect(await client.items(caller, 4)).toMatchObject([{ label: 'greet' }]);
         fs.unlinkSync(path.join(root, 'added.zsh'));
         await client.edit(caller, 'gre', 3);
 
@@ -569,17 +565,17 @@ describe('startServer', () => {
           changes: [{ uri, type: FileChangeType.Created }],
         });
 
-        expect((await client.items(caller, 3)).map((item) => item.label)).toEqual(['z.disk']);
+        expect(await client.items(caller, 3)).toMatchObject([{ label: 'z.disk' }]);
         await client.open(uri, 'z.live() { : }\n');
         await client.edit(caller, 'z.', 3);
 
-        expect((await client.items(caller)).map((item) => item.label)).toEqual(['z.live']);
+        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.writeFileSync(definition, 'z.saved() { : }\n');
         await client.connection.sendNotification(DidSaveTextDocumentNotification.type, {
           textDocument: { uri },
         });
 
-        expect((await client.items(caller)).map((item) => item.label)).toEqual(['z.live']);
+        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.unlinkSync(definition);
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [
@@ -588,7 +584,7 @@ describe('startServer', () => {
           ],
         });
 
-        expect((await client.items(caller)).map((item) => item.label)).toEqual(['z.live']);
+        expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
           textDocument: { uri },
         });
