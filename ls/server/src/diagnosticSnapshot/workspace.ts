@@ -1,8 +1,6 @@
 import { DocumentDiagnosticReportKind } from 'vscode-languageserver/node';
-import type { WorkspaceDiagnosticsReport } from '../diagnostics/type';
+import type { WorkspaceDiagnosticsReport, WorkspaceDocumentReport } from '../diagnostics/type';
 import type { DiagnosticSnapshot } from './model';
-
-type ReportItem = WorkspaceDiagnosticsReport['items'][number];
 
 export function workspaceDiagnostics({
   diagnostics,
@@ -14,7 +12,7 @@ export function workspaceDiagnostics({
     readonly value: string;
   }[];
 }): WorkspaceDiagnosticsReport {
-  const items: ReportItem[] = [];
+  const items: WorkspaceDocumentReport[] = [];
   const reported = new Set<string>();
 
   for (const [uri, file] of diagnostics.files) {
