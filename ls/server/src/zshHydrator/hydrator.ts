@@ -1,5 +1,5 @@
 import { globSync } from 'glob';
-import { castDraft } from 'immer';
+import { castDraft, type Draft } from 'immer';
 import type { TextDocuments } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { produce } from '../util/produce';
@@ -28,13 +28,7 @@ export const EmptyZshHydrator: ZshHydrator = {
   diskPaths: new Set(),
 };
 
-export function refreshZshHydrator({
-  previous = EmptyZshHydrator,
-  projectRoot,
-  documents,
-  options = previous.options,
-  changedPaths,
-}: {
+type RefreshRequest = {
   readonly options?: HydrationOptions;
   readonly previous?: ZshHydrator;
   readonly projectRoot: string;
@@ -42,7 +36,15 @@ export function refreshZshHydrator({
   // バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
   // 相対パスはprojectRootを基準に解決する。
   readonly changedPaths?: readonly string[];
-}): ZshHydrator {
+};
+
+export function refreshZshHydrator({
+  previous = EmptyZshHydrator,
+  projectRoot,
+  documents,
+  options = previous.options,
+  changedPaths,
+}: RefreshRequest): ZshHydrator {
   if (projectRoot === '') {
     return { ...EmptyZshHydrator, options };
   }
@@ -54,8 +56,8 @@ export function refreshZshHydrator({
   const prior = compatible ? previous : { ...EmptyZshHydrator, options };
   const next =
     changedPaths !== undefined && compatible
-      ? updateHydratorFromInputs(prior, inputs, changedPaths)
-      : createHydratorFromInputs({ previous: prior, projectRoot, options, documents: inputs });
+      ? reconcileProject({ previous: prior, documents: inputs, changedPaths })
+      : scanProject({ previous: prior, projectRoot, options, documents: inputs });
   const priorPaths = [...previous.files.keys()];
 
   if (
@@ -73,7 +75,7 @@ export function refreshZshHydrator({
   return next;
 }
 
-function createHydratorFromInputs({
+function scanProject({
   previous,
   projectRoot,
   documents,
@@ -125,11 +127,57 @@ function createHydratorFromInputs({
   };
 }
 
-function updateHydratorFromInputs(
-  previous: ZshHydrator,
-  documents: readonly DocumentInput[],
-  changedPaths: readonly string[],
-): ZshHydrator {
+type FileIndex = Pick<ZshHydrator, 'files' | 'diskPaths'>;
+
+/** バッファが開いている間は内容を置換せず、実ファイルの存在だけを照合する。 */
+function reconcileDiskPath({
+  previous,
+  draft,
+  filename,
+  document,
+}: {
+  readonly previous: ZshHydrator;
+  readonly draft: Draft<FileIndex>;
+  readonly filename: string;
+  readonly document: DocumentInput | undefined;
+}): void {
+  if (document) {
+    if (isTrackedDiskPath(filename) && statRegularFile(document.absolutePath)) {
+      draft.diskPaths.add(filename);
+    } else {
+      draft.diskPaths.delete(filename);
+    }
+
+    return;
+  }
+
+  const entry = isTrackedDiskPath(filename)
+    ? hydrateDiskFile({
+        cached: previous.files.get(filename),
+        projectRoot: previous.projectRoot,
+        relativePath: filename,
+        options: previous.options,
+      })
+    : null;
+
+  if (entry) {
+    draft.files.set(filename, castDraft(entry));
+    draft.diskPaths.add(filename);
+  } else {
+    draft.files.delete(filename);
+    draft.diskPaths.delete(filename);
+  }
+}
+
+function reconcileProject({
+  previous,
+  documents,
+  changedPaths,
+}: {
+  readonly previous: ZshHydrator;
+  readonly documents: readonly DocumentInput[];
+  readonly changedPaths: readonly string[];
+}): ZshHydrator {
   const open = new Map(documents.map((input) => [input.relativePath, input]));
   const changed = changedPaths
     .map((filename) => relativeProjectPath(previous.projectRoot, filename))
@@ -144,34 +192,7 @@ function updateHydratorFromInputs(
 
   const disk = produce({ files: previous.files, diskPaths: previous.diskPaths }, (draft) => {
     for (const filename of pending) {
-      const document = open.get(filename);
-
-      if (document) {
-        if (isTrackedDiskPath(filename) && statRegularFile(document.absolutePath)) {
-          draft.diskPaths.add(filename);
-        } else {
-          draft.diskPaths.delete(filename);
-        }
-
-        continue;
-      }
-
-      const entry = isTrackedDiskPath(filename)
-        ? hydrateDiskFile({
-            cached: previous.files.get(filename),
-            projectRoot: previous.projectRoot,
-            relativePath: filename,
-            options: previous.options,
-          })
-        : null;
-
-      if (entry) {
-        draft.files.set(filename, castDraft(entry));
-        draft.diskPaths.add(filename);
-      } else {
-        draft.files.delete(filename);
-        draft.diskPaths.delete(filename);
-      }
+      reconcileDiskPath({ previous, draft, filename, document: open.get(filename) });
     }
 
     for (const input of documents) {
