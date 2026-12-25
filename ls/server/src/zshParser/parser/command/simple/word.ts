@@ -11,14 +11,14 @@ export function readCommandWord(
   token: Token,
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
-  const { collected, state } = accumulator;
+  const { collected, parseState } = accumulator;
 
   if (collected.commandName) {
-    const word = readWord(state);
+    const word = readWord(parseState);
 
     return {
       ...accumulator,
-      state: word.nextState,
+      parseState: word.nextState,
       syntaxEndIndex: word.nextState.index,
       collected: { ...collected, arguments: pushStack(word.node, collected.arguments) },
     };
@@ -30,11 +30,11 @@ export function readCommandWord(
     modifierRule &&
     (modifierRule.kind !== 'nocorrect' || collected.precommandModifiers === null)
   ) {
-    const modifier = readModifier({ startState: state, rule: modifierRule, readWord });
+    const modifier = readModifier({ startState: parseState, rule: modifierRule, readWord });
 
     return {
       ...accumulator,
-      state: modifier.nextState,
+      parseState: modifier.nextState,
       syntaxEndIndex: modifier.nextState.index,
       collected: {
         ...collected,
@@ -43,13 +43,13 @@ export function readCommandWord(
     };
   }
 
-  const word = readWord(state);
+  const word = readWord(parseState);
   const assignment = createAssignNodeFromWord(word.node);
 
   if (assignment) {
     return {
       ...accumulator,
-      state: word.nextState,
+      parseState: word.nextState,
       syntaxEndIndex: word.nextState.index,
       collected: {
         ...collected,
@@ -59,7 +59,7 @@ export function readCommandWord(
   } else {
     return {
       ...accumulator,
-      state: word.nextState,
+      parseState: word.nextState,
       syntaxEndIndex: word.nextState.index,
       collected: { ...collected, commandName: createCommandNameNode(word.node) },
     };

@@ -19,6 +19,6 @@ export type CollectedSyntax = {
 
 export type SimpleCommandAccumulator = {
   readonly collected: CollectedSyntax;
-  readonly state: ParseState;
+  readonly parseState: ParseState;
   readonly syntaxEndIndex: number;
 };

@@ -18,13 +18,13 @@ import type { CollectedSyntax, SimpleCommandAccumulator } from './types';
 import { readCommandWord } from './word';
 
 export function parseSimpleCommand(
-  state: ParseState,
+  commandStart: ParseState,
   readWord: ReadWord,
 ): NodeResult<SimpleCommandNode> {
-  const startState = skipTrivia(state);
+  const startState = skipTrivia(commandStart);
   const accumulator = readCommandSyntax(
     {
-      state: startState,
+      parseState: startState,
       syntaxEndIndex: startState.index,
       collected: {
         precommandModifiers: null,
@@ -36,7 +36,7 @@ export function parseSimpleCommand(
     },
     readWord,
   );
-  const tokens = tokenSlice(accumulator.state, {
+  const tokens = tokenSlice(accumulator.parseState, {
     start: startState.index,
     endExclusive: accumulator.syntaxEndIndex,
   });
@@ -46,13 +46,13 @@ export function parseSimpleCommand(
     node: {
       kind: 'simpleCommand',
       range: enclosingRange(
-        rangeFromTokens(tokens, currentToken(accumulator.state).range),
+        rangeFromTokens(tokens, currentToken(accumulator.parseState).range),
         syntax.redirects,
       ),
       syntax,
       semantic: createSimpleCommandSemantic(syntax),
     },
-    nextState: accumulator.state,
+    nextState: accumulator.parseState,
   };
 }
 
@@ -71,10 +71,10 @@ function readCommandSyntax(
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
   return loop(initial, (progress) => {
-    const current = { ...progress, state: skipTrivia(progress.state, 'inline') };
-    const token = currentToken(current.state);
+    const current = { ...progress, parseState: skipTrivia(progress.parseState, 'inline') };
+    const token = currentToken(current.parseState);
 
-    if (current.state.stopped || isCommandBoundary(token) || token.kind === 'comment') {
+    if (current.parseState.stopped || isCommandBoundary(token) || token.kind === 'comment') {
       return done(current);
     }
 
@@ -87,15 +87,15 @@ function readCommandPart(
   token: Token,
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
-  if (isRedirectStart(current.state)) {
+  if (isRedirectStart(current.parseState)) {
     return readRedirect(current, readWord);
   }
 
   if (
     token.kind === 'word' ||
-    isProcessSubstitutionStart(current.state.source.tokens, current.state.index) ||
+    isProcessSubstitutionStart(current.parseState.source.tokens, current.parseState.index) ||
     (current.collected.commandName !== null &&
-      isParenthesizedWordStart(current.state.source, current.state.index))
+      isParenthesizedWordStart(current.parseState.source, current.parseState.index))
   ) {
     return readCommandWord(current, token, readWord);
   }
@@ -107,11 +107,11 @@ function readRedirect(
   parts: SimpleCommandAccumulator,
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
-  const redirect = readRedirectNode(parts.state, readWord);
+  const redirect = readRedirectNode(parts.parseState, readWord);
 
   return {
     ...parts,
-    state: redirect.nextState,
+    parseState: redirect.nextState,
     syntaxEndIndex: redirect.syntaxEndIndex,
     collected: {
       ...parts.collected,
@@ -125,7 +125,7 @@ function readUnexpectedToken(
   token: Token,
 ): SimpleCommandAccumulator {
   const diagnosed = addDiagnostic({
-    parseState: parts.state,
+    parseState: parts.parseState,
     kind: 'unexpectedToken',
     message: `Unexpected token in simple command: ${token.value}`,
     tokens: [token],
@@ -134,7 +134,7 @@ function readUnexpectedToken(
 
   return {
     ...parts,
-    state: nextState,
+    parseState: nextState,
     syntaxEndIndex: nextState.index,
   };
 }
