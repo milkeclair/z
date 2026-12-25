@@ -1,16 +1,10 @@
-import type { SourceRange } from '../../lexer';
 import type { BaseNode } from '../base';
+import type { DelimiterRanges } from '../delimiterRanges';
 import type { DocBlockNode } from '../docBlock';
 import type { OptionNode } from '../option';
 import type { RedirectNode } from '../redirect';
 import type { WordNode } from '../word';
 import type { CommandNode } from './index';
-
-/** 開き括弧があり、終端が欠ける場合も表現する。 */
-export type FunctionParentheses = {
-  readonly open: SourceRange;
-  readonly close: SourceRange | null;
-};
 
 /** functionキーワード形式だけがオプションを持つ。 */
 export type FunctionHeader =
@@ -18,12 +12,12 @@ export type FunctionHeader =
       readonly form: 'functionKeyword';
       readonly options: readonly OptionNode[];
       readonly names: readonly WordNode[];
-      readonly parentheses: FunctionParentheses | null;
+      readonly parentheses: DelimiterRanges | null;
     }
   | {
       readonly form: 'shCompatible';
       readonly names: readonly WordNode[];
-      readonly parentheses: FunctionParentheses | null;
+      readonly parentheses: DelimiterRanges | null;
     };
 
 type FunctionDefinitionSyntax = {

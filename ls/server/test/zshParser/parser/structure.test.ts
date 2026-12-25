@@ -144,18 +144,14 @@ describe('Parser.parse', () => {
       });
     });
 
-    test('logicalOperator直後の閉じbraceはgroupのcloseBraceとして残す', () => {
+    test('logicalOperator直後の閉じbraceはgroupの終端として残す', () => {
       const result = parse('{ foo && }\n');
       const command = commandFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual(['unknownCommand']);
       expect(command).toMatchObject({
         kind: 'groupCommand',
-        closeBrace: {
-          start: {
-            offset: 9,
-          },
-        },
+        braces: { close: { start: { offset: 9 } } },
       });
     });
   });

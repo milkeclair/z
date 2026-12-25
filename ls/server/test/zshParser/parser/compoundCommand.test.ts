@@ -420,11 +420,7 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'ifCommand',
         raw: 'if [[ $x = y ]]; then echo ok; fi',
-        close: {
-          start: {
-            offset: 31,
-          },
-        },
+        keywords: { close: { start: { offset: 31 } } },
       });
     });
 
@@ -489,11 +485,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({
         kind: 'forCommand',
-        close: {
-          start: {
-            offset: 45,
-          },
-        },
+        keywords: { close: { start: { offset: 45 } } },
       });
     });
 
@@ -506,7 +498,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: 'ifCommand',
-        close: null,
+        keywords: { close: null },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'functionDefinition',
@@ -534,7 +526,7 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         raw: `${source} >output`,
-        close: { start: { offset: source.length - end.length } },
+        keywords: { close: { start: { offset: source.length - end.length } } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
@@ -558,7 +550,7 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         raw: `${source} >output`,
-        close: { start: { offset: source.length - end.length } },
+        keywords: { close: { start: { offset: source.length - end.length } } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
@@ -582,7 +574,7 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         raw: `${source} >output`,
-        close: { start: { offset: source.length - end.length } },
+        keywords: { close: { start: { offset: source.length - end.length } } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
@@ -606,7 +598,7 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
         raw: `${source} >output`,
-        close: { start: { offset: source.length - end.length } },
+        keywords: { close: { start: { offset: source.length - end.length } } },
         postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({

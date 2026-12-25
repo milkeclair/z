@@ -1,13 +1,13 @@
 import type { SourceRange } from '../../lexer';
 import type { BaseNode } from '../base';
+import type { DelimiterRanges } from '../delimiterRanges';
 import type { ListNode } from '../list';
 import type { RedirectNode } from '../redirect';
 import type { ArithmeticExpansionNode, WordNode } from '../word';
 
 type CompoundNode<Kind extends string> = BaseNode<Kind> & {
   readonly raw: string;
-  readonly keyword: SourceRange;
-  readonly close: SourceRange | null;
+  readonly keywords: DelimiterRanges;
   readonly postBodyRedirects: readonly RedirectNode[];
 };
 

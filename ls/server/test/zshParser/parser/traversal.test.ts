@@ -136,8 +136,7 @@ describe('walk', () => {
         const group: GroupCommandNode = {
           kind: 'groupCommand',
           range,
-          openBrace: range,
-          closeBrace: range,
+          braces: { open: range, close: range },
           always: null,
           postBodyRedirects: [],
           body: {

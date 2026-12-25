@@ -18,7 +18,6 @@ export type {
   FunctionBodyNode,
   FunctionDefinitionNode,
   FunctionHeader,
-  FunctionParentheses,
 } from './command/function';
 export type { AlwaysClauseNode, GroupCommandNode } from './command/group';
 export type { OpaqueCommandNode, OpaqueCommandSyntax } from './command/opaque';
@@ -37,6 +36,7 @@ export type {
 } from './command/simple';
 export type { SubshellCommandNode } from './command/subshell';
 export type { CommentNode } from './comment';
+export type { DelimiterRanges } from './delimiterRanges';
 export type { ParserDiagnosticKind } from './diagnostic';
 export type { DocBlockNode } from './docBlock';
 export type { EofNode } from './eof';

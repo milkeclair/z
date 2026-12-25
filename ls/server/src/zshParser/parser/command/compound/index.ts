@@ -41,7 +41,7 @@ export function parseCompoundCommand({
 
   const result = parseCompoundWithin(state, context, readPostBodyRedirects, closeWord);
 
-  if (result.node.close !== null || result.state.stopped) {
+  if (result.node.keywords.close !== null || result.state.stopped) {
     return result;
   }
 
@@ -115,8 +115,7 @@ function parseShortRepeat(
         range.end.offset === headerRange.end.offset
           ? tokens.map((token) => token.value).join('')
           : textForRange(state.tokens, range),
-      keyword: keyword.range,
-      close: null,
+      keywords: { open: keyword.range, close: null },
       postBodyRedirects: post.redirects,
       count: count.node,
       body: listFromCommand(result.node),
@@ -172,8 +171,7 @@ function parseCompoundWithin(
       range.end.offset === headerRange.end.offset
         ? tokens.map((token) => token.value).join('')
         : textForRange(state.tokens, range),
-    keyword: open.range,
-    close: close.token?.range ?? null,
+    keywords: { open: open.range, close: close.token?.range ?? null },
     postBodyRedirects: post.redirects,
   };
 

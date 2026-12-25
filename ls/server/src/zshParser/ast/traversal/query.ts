@@ -167,9 +167,11 @@ function positionScore(node: AstNode, offset: number): PositionScore {
         fallback
       );
     case 'groupCommand':
-      return mark(node.openBrace, offset) ?? mark(node.closeBrace, offset) ?? fallback;
+      return mark(node.braces.open, offset) ?? mark(node.braces.close, offset) ?? fallback;
     case 'subshellCommand':
-      return mark(node.openParen, offset) ?? mark(node.closeParen, offset) ?? fallback;
+      return (
+        mark(node.parentheses.open, offset) ?? mark(node.parentheses.close, offset) ?? fallback
+      );
     case 'alwaysClause':
       return mark(node.keyword, offset) ?? fallback;
     case 'ifBranch':
@@ -182,14 +184,14 @@ function positionScore(node: AstNode, offset: number): PositionScore {
     case 'foreachCommand':
     case 'repeatCommand':
     case 'caseCommand':
-      return mark(node.keyword, offset) ?? mark(node.close, offset) ?? fallback;
+      return mark(node.keywords.open, offset) ?? mark(node.keywords.close, offset) ?? fallback;
     case 'caseArm':
       return mark(node.terminator?.range ?? null, offset) ?? fallback;
     case 'opaqueCommand':
       return (
         ownedSpan(
-          node.open.start.offset,
-          node.close?.end.offset ?? node.range.end.offset,
+          node.delimiters.open.start.offset,
+          node.delimiters.close?.end.offset ?? node.range.end.offset,
           offset,
         ) ?? fallback
       );

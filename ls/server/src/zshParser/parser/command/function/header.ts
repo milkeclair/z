@@ -1,6 +1,6 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
-import type { FunctionHeader, FunctionParentheses, OptionNode, WordNode } from '../../../ast';
+import type { DelimiterRanges, FunctionHeader, OptionNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../lexer/token';
 import { createOptionNodeFromToken } from '../../option';
@@ -15,7 +15,7 @@ type HeaderResult = {
 };
 
 type ParenthesesResult = {
-  readonly parentheses: FunctionParentheses | null;
+  readonly parentheses: DelimiterRanges | null;
   readonly state: ParseState;
 };
 

@@ -121,13 +121,14 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
   };
   const syntax = foldAst(program.file.ast, initial, (state, node) => {
     const classified = classify(state, node, program, maxSpans);
-    const keyword =
-      'keyword' in node
-        ? add(classified, node.keyword, 'keyword', 20, program, maxSpans)
-        : classified;
+    const opening =
+      'keywords' in node ? node.keywords.open : 'keyword' in node ? node.keyword : null;
+    const keyword = opening
+      ? add(classified, opening, 'keyword', 20, program, maxSpans)
+      : classified;
     const closed =
-      'keyword' in node && 'close' in node && node.close
-        ? add(keyword, node.close, 'keyword', 20, program, maxSpans)
+      'keywords' in node && node.keywords.close
+        ? add(keyword, node.keywords.close, 'keyword', 20, program, maxSpans)
         : keyword;
 
     return {

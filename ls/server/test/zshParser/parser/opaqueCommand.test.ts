@@ -37,11 +37,7 @@ describe('Parser.parse', () => {
         kind: 'opaqueCommand',
         syntax: 'condition',
         raw: '[[ -n $value ]]',
-        close: {
-          start: {
-            offset: 13,
-          },
-        },
+        delimiters: { close: { start: { offset: 13 } } },
       });
     });
 
@@ -54,11 +50,7 @@ describe('Parser.parse', () => {
         kind: 'opaqueCommand',
         syntax: 'arithmetic',
         raw: '(( count++ ))',
-        close: {
-          start: {
-            offset: 11,
-          },
-        },
+        delimiters: { close: { start: { offset: 11 } } },
       });
     });
 
@@ -72,11 +64,7 @@ describe('Parser.parse', () => {
         kind: 'opaqueCommand',
         syntax: 'condition',
         raw: '[[ -n $value &&\n  -n $other ]]',
-        close: {
-          start: {
-            offset: 28,
-          },
-        },
+        delimiters: { close: { start: { offset: 28 } } },
       });
     });
 
@@ -90,11 +78,7 @@ describe('Parser.parse', () => {
         kind: 'opaqueCommand',
         syntax: 'arithmetic',
         raw: '(( 1 +\n  2 ))',
-        close: {
-          start: {
-            offset: 11,
-          },
-        },
+        delimiters: { close: { start: { offset: 11 } } },
       });
     });
 
@@ -108,7 +92,7 @@ describe('Parser.parse', () => {
       expect(command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
-        close: null,
+        delimiters: { close: null },
       });
     });
   });

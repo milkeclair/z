@@ -60,8 +60,10 @@ export function parseOpaqueCommandIfStart({
         range.end.offset === headerRange.end.offset
           ? tokens.map((token) => token.value).join('')
           : textForRange(state.tokens, range),
-      open: open.range,
-      close: endIndex === null ? null : state.tokens[endIndex].range,
+      delimiters: {
+        open: open.range,
+        close: endIndex === null ? null : state.tokens[endIndex].range,
+      },
       postBodyRedirects: post.redirects,
     },
     state: post.state,
