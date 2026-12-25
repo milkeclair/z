@@ -2,6 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { collectFileFacts } from '../../src/diagnostics/facts';
 import { createZshFileHydration } from '../../src/zshHydrator';
 
+type FactDiagnostic = ReturnType<typeof collectFileFacts>['base'][number];
+
+function isUnusedArgument({ code }: Pick<FactDiagnostic, 'code'>): boolean {
+  return code === 'unused-argument';
+}
+
 describe('collectFileFacts', () => {
   describe('引数の使用状況を調べる場合', () => {
     test('位置パラメータの直接使用を数える', () => {
@@ -14,7 +20,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('波括弧付きの位置パラメータ使用を数える', () => {
@@ -27,7 +33,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('ローカル変数へ渡した位置パラメータ使用を数える', () => {
@@ -40,7 +46,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('単引用内の位置パラメータを使用に数えない', () => {
@@ -53,7 +59,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toMatchObject([
+      expect(facts.base.filter(isUnusedArgument)).toMatchObject([
         {
           range: { start: { line: 0, character: 2 }, end: { line: 0, character: 4 } },
         },
@@ -70,7 +76,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toMatchObject([
+      expect(facts.base.filter(isUnusedArgument)).toMatchObject([
         {
           range: { start: { line: 0, character: 2 }, end: { line: 0, character: 4 } },
         },
@@ -87,7 +93,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toMatchObject([
+      expect(facts.base.filter(isUnusedArgument)).toMatchObject([
         {
           range: { start: { line: 0, character: 2 }, end: { line: 0, character: 4 } },
         },
@@ -102,7 +108,7 @@ describe('collectFileFacts', () => {
           '# $1: outer\nouter() {\n  # $1: inner\n  inner() { : }\n  print "$1"\n}\n# $1: next\nnext() { : }\n',
       });
       const facts = collectFileFacts(file.analysis);
-      const unused = facts.base.filter((item) => item.code === 'unused-argument');
+      const unused = facts.base.filter(isUnusedArgument);
 
       expect(unused).toMatchObject([
         { range: { start: { line: 2 } } },
@@ -118,7 +124,7 @@ describe('collectFileFacts', () => {
           '# $1: outer\nouter() {\n  # $1: inner\n  inner() { : }\n  :\n}\n# $1: next\nnext() { : }\n',
       });
       const facts = collectFileFacts(file.analysis);
-      const unused = facts.base.filter((item) => item.code === 'unused-argument');
+      const unused = facts.base.filter(isUnusedArgument);
 
       expect(unused).toMatchObject([
         { range: { start: { line: 0 } } },
@@ -134,7 +140,7 @@ describe('collectFileFacts', () => {
         content: '# $1: value\nouter() { : }\nprint "$1"\n',
       });
       const facts = collectFileFacts(file.analysis);
-      const unused = facts.base.filter((item) => item.code === 'unused-argument');
+      const unused = facts.base.filter(isUnusedArgument);
 
       expect(unused).toHaveLength(1);
       expect(unused[0].range.start.line).toBe(0);
@@ -150,7 +156,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('全位置引数を結合する場合は未使用の判定を保留する', () => {
@@ -163,7 +169,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('条件式内の位置パラメータは判定を保留する', () => {
@@ -176,7 +182,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('複雑なパラメータ展開は判定を保留する', () => {
@@ -189,7 +195,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('展開するヒアドキュメント内の参照は判定を保留する', () => {
@@ -202,7 +208,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+      expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
 
     test('名前付き引数は実際の参照と取得コマンドで使用を判断する', () => {
@@ -219,7 +225,7 @@ describe('collectFileFacts', () => {
         });
         const facts = collectFileFacts(file.analysis);
 
-        expect(facts.base.filter((item) => item.code === 'unused-argument')).toEqual([]);
+        expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
       }
 
       const file = createZshFileHydration({
@@ -229,7 +235,7 @@ describe('collectFileFacts', () => {
       });
       const facts = collectFileFacts(file.analysis);
 
-      expect(facts.base.filter((item) => item.code === 'unused-argument')).toHaveLength(1);
+      expect(facts.base.filter(isUnusedArgument)).toHaveLength(1);
     });
   });
 });
