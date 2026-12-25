@@ -89,9 +89,11 @@ export function readRedirectNode(state: ParseState, readWord: ReadWord): Redirec
             kind: 'hereDocument',
             range: bodyToken.range,
             raw: bodyToken.value,
-            delimiter: bodyToken.hereDoc.delimiter,
-            quoted: bodyToken.hereDoc.quoted,
-            stripTabs: bodyToken.hereDoc.stripTabs,
+            header: {
+              delimiter: bodyToken.hereDoc.delimiter,
+              quoted: bodyToken.hereDoc.quoted,
+              stripTabs: bodyToken.hereDoc.stripTabs,
+            },
             close: closingToken?.range ?? null,
           }
         : null;

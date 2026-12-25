@@ -288,7 +288,7 @@ function argumentUsage(usage: Usage, node: AstNode): Usage {
   const uncertain =
     node.kind === 'opaqueCommand' ||
     node.kind === 'unknown' ||
-    (node.kind === 'hereDocument' && !node.quoted);
+    (node.kind === 'hereDocument' && !node.header.quoted);
 
   return uncertain ? { ...words, uncertain: true } : words;
 }

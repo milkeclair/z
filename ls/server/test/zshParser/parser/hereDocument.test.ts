@@ -45,8 +45,7 @@ describe('Parser.parse', () => {
 
       expect(Lexer.tokenize(source).diagnostics).toEqual([]);
       expect(findAll(parsed.ast, 'hereDocument')[0]).toMatchObject({
-        delimiter: 'EOF',
-        quoted: false,
+        header: { delimiter: 'EOF', quoted: false },
       });
     });
 
@@ -652,7 +651,7 @@ describe('Parser.parse', () => {
       expect(
         simpleCommandFromItem(parsed.ast.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({
-        delimiter: 'EOF',
+        header: { delimiter: 'EOF' },
         raw: '\tbody\n',
       });
     });
@@ -864,9 +863,7 @@ describe('Parser.parse', () => {
         operator: '<<',
         hereDocument: {
           kind: 'hereDocument',
-          delimiter: 'EOF',
-          quoted: true,
-          stripTabs: false,
+          header: { delimiter: 'EOF', quoted: true, stripTabs: false },
           raw: 'if ) # literal $value\n',
           close: { start: { line: 2 } },
         },
@@ -879,7 +876,7 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(redirects.map((node) => node.hereDocument?.raw)).toEqual(['one\n', '\ttwo\n']);
-      expect(redirects[1].hereDocument?.stripTabs).toBe(true);
+      expect(redirects[1].hereDocument?.header.stripTabs).toBe(true);
     });
 
     test('未終端でも本文とlexer診断を保持する', () => {
