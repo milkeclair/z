@@ -1,5 +1,6 @@
 import type { CodeProgram } from '../../embeddedCode/program';
-import { type CodeSourceMap, codeRanges, textPosition } from '../../embeddedSource/sourceMap';
+import { type CodeSourceMap, codeRanges } from '../../embeddedSource/sourceMap';
+import { textPosition } from '../../embeddedSource/textCoordinates';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackValues } from '../../util/stack';
 import type { FileNode } from '../../zshParser/ast';
@@ -54,7 +55,7 @@ function projectSpan({
           end: textPosition(projection.lineStarts, range.start.offset + length),
         }
       : range;
-  const spans = codeRanges(projection.root, bounded, remainingSpans)
+  const spans = codeRanges({ source: projection.root, range: bounded, maxRanges: remainingSpans })
     .filter((range) => range.end.offset > range.start.offset)
     .map(
       (range): Span => ({

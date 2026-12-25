@@ -1,9 +1,6 @@
 import type { EmbeddedSource } from '../embeddedSource/embedding';
-import {
-  type CodeSourceMap,
-  createCodeSourceMap,
-  textLineStarts,
-} from '../embeddedSource/sourceMap';
+import { type CodeSourceMap, createCodeSourceMap } from '../embeddedSource/sourceMap';
+import { textLineStarts } from '../embeddedSource/textCoordinates';
 import type { FunctionScope } from '../functionResolution/scope';
 import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
 import type { FunctionTargets } from '../refreshFunctions/target';
@@ -51,8 +48,14 @@ export function createCodeProgram({
 }): CodeProgram {
   const parentFile = parentProgram?.document.parsed ?? root;
   const sourceMap = parentProgram?.embedding.positions.root;
-  const source = createCodeSourceMap(argument.word, argument.source, sourceMap);
-  const localSource = sourceMap ? createCodeSourceMap(argument.word, argument.source) : source;
+  const source = createCodeSourceMap({
+    word: argument.word,
+    literal: argument.source,
+    parent: sourceMap,
+  });
+  const localSource = sourceMap
+    ? createCodeSourceMap({ word: argument.word, literal: argument.source })
+    : source;
   const child = createZshFileHydration({
     sourceFile: root.sourceFile,
     file: `${parentFile.file}#code:${argument.word.range.start.offset}`,

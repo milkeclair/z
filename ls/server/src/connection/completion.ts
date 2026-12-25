@@ -5,7 +5,7 @@ import {
   type CompletionParams,
 } from 'vscode-languageserver/node';
 import { codeEdit } from '../embeddedSource/edit';
-import { textPosition } from '../embeddedSource/sourceMap';
+import { textPosition } from '../embeddedSource/textCoordinates';
 import { candidateNames } from '../functionResolution/names';
 import { resolveFunction } from '../functionResolution/resolve';
 import { protocolRange } from '../protocol/range';

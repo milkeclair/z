@@ -5,8 +5,6 @@ import {
   codeRange,
   codeRanges,
   createCodeSourceMap,
-  textLineStarts,
-  textPosition,
 } from '../../src/embeddedSource/sourceMap';
 import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
@@ -47,7 +45,7 @@ describe('createCodeSourceMap', () => {
         const value = literalValue(decoded, 5);
 
         return {
-          source: createCodeSourceMap(word, value, previous.source),
+          source: createCodeSourceMap({ word, literal: value, parent: previous.source }),
           file: createZshFileHydration({ sourceFile: 'x', file: 'x', content: value.text }),
         };
       }, initial);
@@ -62,19 +60,7 @@ describe('createCodeSourceMap', () => {
       expect(physical.slice(range.start.offset, range.end.offset)).toBe('missing-command');
       expect(range.start.line).toBe(1);
       expect(source.spans).toHaveLength('missing-command'.length);
-    });
-  });
-});
-
-describe('textPosition', () => {
-  describe('改行方式とUTF-16の位置を対応付ける場合', () => {
-    test('CRLF・単独CR・絵文字の行位置をUTF-16で求める', () => {
-      const text = '😀\r\nx\ry\nz';
-      const starts = textLineStarts(text);
-
-      expect(starts).toEqual([0, 4, 6, 8]);
-      expect(textPosition(starts, 4)).toEqual({ offset: 4, line: 1, character: 0 });
-      expect(textPosition(starts, 9)).toEqual({ offset: 9, line: 3, character: 1 });
+      expect(source.origin.line).toBe(1);
     });
   });
 });
@@ -91,24 +77,48 @@ describe('codeRanges', () => {
         throw new Error('literal required');
       }
 
-      const source = createCodeSourceMap(word, literalValue(decoded, 5));
+      const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
       const range = {
         start: { offset: 0, line: 0, character: 0 },
         end: { offset: 5, line: 0, character: 5 },
       };
-      const ranges = codeRanges(source, range);
+      const ranges = codeRanges({ source, range });
 
       expect(ranges.map((range) => content.slice(range.start.offset, range.end.offset))).toEqual([
         'gr',
         'e',
         'et',
       ]);
-      expect(codeRanges(source, range, 2)).toHaveLength(2);
-      const first = codeRanges(source, range, 1);
+      expect(codeRanges({ source, range, maxRanges: 2 })).toHaveLength(2);
+      const first = codeRanges({ source, range, maxRanges: 1 });
 
       expect(first).toHaveLength(1);
       expect(content.slice(first[0].start.offset, first[0].end.offset)).toBe('gr');
-      expect(codeRanges(source, range, 0)).toEqual([]);
+      expect(codeRanges({ source, range, maxRanges: 0 })).toEqual([]);
+    });
+    test('同一の物理範囲に対応するUTF-16単位を一つの断片にして元のspanを維持する', () => {
+      const content = String.raw`run code=$'\U0001f600'`;
+      const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content });
+      const word = findAll(file.analysis.ast, 'simpleCommand')[0].syntax.arguments[0];
+      const decoded = decodeLiteral(word);
+
+      if (!decoded) {
+        throw new Error('literal required');
+      }
+
+      const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
+      const original = source.spans.map((span) => ({ ...span }));
+      const range = {
+        start: { offset: 0, line: 0, character: 0 },
+        end: { offset: 2, line: 0, character: 2 },
+      };
+
+      expect(
+        codeRanges({ source, range }).map(({ start, end }) =>
+          content.slice(start.offset, end.offset),
+        ),
+      ).toEqual([String.raw`\U0001f600`]);
+      expect(source.spans).toEqual(original);
     });
   });
 });
@@ -126,7 +136,7 @@ describe('codeOffset', () => {
           throw new Error('literal required');
         }
 
-        const source = createCodeSourceMap(word, literalValue(decoded, 5));
+        const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
         const point = content.indexOf("'") + 1;
 
         expect(codeOffset(source, point)).toBe(0);
@@ -147,7 +157,7 @@ describe('codeOffset', () => {
         throw new Error('literal required');
       }
 
-      const source = createCodeSourceMap(word, literalValue(decoded, 5));
+      const source = createCodeSourceMap({ word, literal: literalValue(decoded, 5) });
       const start = content.indexOf('\\x67');
 
       expect(codeOffset(source, start)).toBe(0);
