@@ -1,10 +1,12 @@
 import { done, loop } from '../util/loop';
 import { pushStack } from '../util/stack';
-import { decodeHereDocDelimiter, readHereDocHeader } from './delimiters/header';
+import { decodeDelimiter } from './delimiters/decodeDelimiter';
+import { readHeader } from './delimiters/header';
 import { readHereDocument } from './delimiters/hereDoc';
 import type { DelimiterKind, DelimiterStep, Progress, ScanInput } from './delimiters/progress';
 import { frameOf } from './delimiters/progress';
 import { readQuotedRegion } from './delimiters/quotes';
+import type { RegionReader } from './delimiters/regionReader';
 import { readShellSyntax } from './delimiters/shell';
 import type { HereDocDelimiter } from './hereDocument';
 import { removeWordQuotes } from './wordQuotes';
@@ -38,9 +40,9 @@ function scanRegion(input: ScanInput, start: number, kind: DelimiterKind): numbe
 }
 
 /** ヒアドキュメント終端語に含まれる構文は、新しいヒアドキュメントを開始しない。 */
-function headerRegion(text: string, start: number, kind: DelimiterKind): number | null {
+const headerRegion: RegionReader = ({ text, start, kind }) => {
   return scanRegion({ text }, start, kind);
-}
+};
 
 /** 対応する区切りまで字句領域を読み、終端の直後の位置を返す。EOFならnullを返す。 */
 export function delimitedEnd(text: string, start: number, kind: DelimiterKind): number | null {
@@ -51,17 +53,19 @@ export function hereDocDelimiter(
   raw: string,
   stripTabs = false,
 ): { readonly delimiter: string; readonly quoted: boolean } {
-  return decodeHereDocDelimiter(raw, stripTabs, headerRegion);
+  return decodeDelimiter({ raw, shouldStripTabs: stripTabs, readRegion: headerRegion });
 }
 
 export function hereDocHeader(
   text: string,
   start: number,
 ): (HereDocDelimiter & { readonly end: number }) | null {
-  return readHereDocHeader(text, start, headerRegion);
+  return readHeader({ text, readRegion: headerRegion }, start);
 }
 
 /** 静的な単語の引用だけを外し、展開そのものは評価しない。 */
 export function unquoteWord(raw: string): string {
-  return removeWordQuotes(raw, (start) => headerRegion(raw, start + 1, 'paren')).value;
+  return removeWordQuotes(raw, (start) =>
+    headerRegion({ text: raw, start: start + 1, kind: 'paren' }),
+  ).value;
 }

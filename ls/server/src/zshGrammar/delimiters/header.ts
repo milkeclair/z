@@ -1,112 +1,132 @@
 import { again, done, loop } from '../../util/loop';
 import type { HereDocDelimiter } from '../hereDocument';
-import { doubleEscape, removeWordQuotes } from '../wordQuotes';
+import { doubleEscape } from '../wordQuotes';
+import { decodeDelimiter } from './decodeDelimiter';
 import type { DelimiterKind } from './progress';
+import type { RegionReader } from './regionReader';
 
-type RegionReader = (text: string, start: number, kind: DelimiterKind) => number | null;
+type HeaderQuote = '' | "'" | '"' | '`' | 'ansi';
 
-export function decodeHereDocDelimiter(
-  raw: string,
-  stripTabs: boolean,
-  readRegion: RegionReader,
-): {
-  readonly delimiter: string;
-  readonly quoted: boolean;
-} {
-  const { value, quoted } = removeWordQuotes(raw, (start) => readRegion(raw, start + 1, 'paren'));
-  return { delimiter: stripTabs ? value.replace(/^\t+/, '') : value, quoted };
-}
+type HeaderCursor = {
+  readonly index: number;
+  readonly quote: HeaderQuote;
+};
+
+type HeaderInput = {
+  readonly text: string;
+  readonly readRegion: RegionReader;
+};
+
+const CONTINUED_LF = '\\\n';
+const CONTINUED_CRLF = '\\\r\n';
 
 function skipHeaderWhitespace(text: string, start: number): number {
   return loop(start, (index) => {
-    if (index >= text.length) {
-      return done(index);
-    }
-
     if (text[index] === ' ' || text[index] === '\t') {
       return again(index + 1);
     }
 
-    if (text[index] === '\\' && text[index + 1] === '\n') {
-      return again(index + 2);
+    if (text.startsWith(CONTINUED_LF, index)) {
+      return again(index + CONTINUED_LF.length);
     }
 
-    if (text[index] === '\\' && text[index + 1] === '\r' && text[index + 2] === '\n') {
-      return again(index + 3);
+    if (text.startsWith(CONTINUED_CRLF, index)) {
+      return again(index + CONTINUED_CRLF.length);
     }
 
     return done(index);
   });
 }
 
-function headerWordEnd(text: string, start: number, readRegion: RegionReader): number | null {
-  return loop<
-    {
-      readonly index: number;
-      readonly quote: string;
-    },
-    number | null
-  >({ index: start, quote: '' }, (state) => {
-    const { index, quote } = state;
+/** 引用の外側と二重引用・バッククォートでは、入れ子の展開をひとまとまりに読む。 */
+function expansionKind(text: string, cursor: HeaderCursor): DelimiterKind | null {
+  if (cursor.quote === "'" || cursor.quote === 'ansi' || text[cursor.index] !== '$') {
+    return null;
+  }
+
+  switch (text[cursor.index + 1]) {
+    case '(':
+      return 'paren';
+    case '{':
+      return 'brace';
+    default:
+      return null;
+  }
+}
+
+function quoteAfter(char: string, quote: HeaderQuote): HeaderQuote {
+  if (quote) {
+    const closer = quote === 'ansi' ? "'" : quote;
+
+    return char === closer ? '' : quote;
+  }
+
+  if (char === "'" || char === '"' || char === '`') {
+    return char;
+  }
+
+  return '';
+}
+
+/** 終端名の単語境界まで進み、引用や入れ子の構文が閉じていなければnullを返す。 */
+function headerWordEnd(input: HeaderInput, start: number): number | null {
+  const { text, readRegion } = input;
+
+  return loop<HeaderCursor, number | null>({ index: start, quote: '' }, (cursor) => {
+    const { index, quote } = cursor;
 
     if (index >= text.length) {
       return done(quote ? null : index);
     }
 
     const char = text[index];
+    const expansion = expansionKind(text, cursor);
 
-    if (
-      quote !== "'" &&
-      quote !== 'ansi' &&
-      char === '$' &&
-      (text[index + 1] === '(' || text[index + 1] === '{')
-    ) {
-      const end = readRegion(text, index + 1, text[index + 1] === '(' ? 'paren' : 'brace');
+    if (expansion) {
+      const end = readRegion({ text, start: index + 1, kind: expansion });
 
-      return end === null ? done(null) : again({ ...state, index: end });
+      return end === null ? done(null) : again({ ...cursor, index: end });
     }
 
     if (char === '\\' && quote !== "'") {
       const width = quote === 'ansi' || !quote || doubleEscape(text[index + 1] ?? '') ? 2 : 1;
 
-      return again({ ...state, index: index + width });
+      return again({ ...cursor, index: index + width });
     }
 
     if (!quote && char === '$' && text[index + 1] === "'") {
       return again({ quote: 'ansi', index: index + 2 });
     }
 
-    if (quote) {
-      return again({
-        index: index + 1,
-        quote: char === (quote === 'ansi' ? "'" : quote) ? '' : quote,
-      });
+    if (!quote && ' \t\r\n;|&()<>'.includes(char)) {
+      return done(index);
     }
 
-    if (char === "'" || char === '"' || char.charCodeAt(0) === 96) {
-      return again({ quote: char, index: index + 1 });
-    }
-
-    return ' \t\r\n;|&()<>'.includes(char) ? done(index) : again({ ...state, index: index + 1 });
+    return again({ index: index + 1, quote: quoteAfter(char, quote) });
   });
 }
 
 /** 内容をシェル構文として扱わず、引用された終端名を読む。 */
-export function readHereDocHeader(
-  text: string,
+export function readHeader(
+  input: HeaderInput,
   start: number,
-  readRegion: RegionReader,
 ): (HereDocDelimiter & { readonly end: number }) | null {
+  const { text, readRegion } = input;
   const stripTabs = text[start + 2] === '-';
-  const first = skipHeaderWhitespace(text, start + (stripTabs ? 3 : 2));
+  const operatorWidth = stripTabs ? '<<-'.length : '<<'.length;
+  const first = skipHeaderWhitespace(text, start + operatorWidth);
 
   if (text[first] === '#') {
     return null;
   }
 
-  const end = headerWordEnd(text, first, readRegion);
+  const end = headerWordEnd(input, first);
 
   return end === null || end === first
     ? null
-    : { ...decodeHereDocDelimiter(text.slice(first, end), stripTabs, readRegion), stripTabs, end };
+    : {
+        ...decodeDelimiter({ raw: text.slice(first, end), shouldStripTabs: stripTabs, readRegion }),
+        stripTabs,
+        end,
+      };
 }
