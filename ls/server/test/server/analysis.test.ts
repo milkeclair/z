@@ -90,10 +90,12 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         });
       }
 
+      const latest = `Version ${LastEditVersion}`;
+
       await expect
-        .poll(() => matchingRecords(parsed().slice(before.length), 'quiet_latest').length)
-        .toBe(1);
-      expect(parsed()).toContainEqual(expect.stringContaining(`Version ${LastEditVersion}`));
+        .poll(() => matchingRecords(parsed().slice(before.length), latest))
+        .toEqual([expect.stringContaining('quiet_latest')]);
+      expect(parsed().at(-1)).toContain(latest);
     });
   });
 
