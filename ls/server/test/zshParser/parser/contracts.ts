@@ -1,4 +1,4 @@
-import { appendItems, collectArray, numberRange } from '../../../src/util/collections';
+import { numberRange } from '../../../src/util/collections';
 import type { AstNode, FileNode } from '../../../src/zshParser/ast';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import type { Token } from '../../../src/zshParser/lexer';
@@ -53,7 +53,7 @@ export function astContractViolations(
     );
   }
 
-  const coverage = tokens.reduce(
+  const coverage = tokens.reduce<{ readonly cursor: number; readonly issues: readonly string[] }>(
     (previous, token) => {
       const valid =
         validRange(token.range) &&
@@ -62,10 +62,10 @@ export function astContractViolations(
 
       return {
         cursor: token.range.end.offset,
-        issues: valid ? previous.issues : appendItems(previous.issues, 'tokenCoverage'),
+        issues: valid ? previous.issues : previous.issues.concat('tokenCoverage'),
       };
     },
-    { cursor: 0, issues: collectArray<string>() },
+    { cursor: 0, issues: [] },
   );
   const comments = new Map(ast.comments.map((comment) => [comment.range.start.offset, comment]));
   const initial = coverage.issues.concat([
@@ -95,15 +95,15 @@ export function astContractViolations(
     ];
     const parts =
       node.kind === 'word'
-        ? node.parts.reduce(
+        ? node.parts.reduce<{ readonly offset: number; readonly issues: readonly string[] }>(
             (previous, part) => ({
               offset: part.range.end.offset,
               issues:
                 part.range.start.offset === previous.offset
                   ? previous.issues
-                  : appendItems(previous.issues, 'wordPartCoverage'),
+                  : previous.issues.concat('wordPartCoverage'),
             }),
-            { offset: node.range.start.offset, issues: collectArray<string>() },
+            { offset: node.range.start.offset, issues: [] },
           )
         : null;
     const word =

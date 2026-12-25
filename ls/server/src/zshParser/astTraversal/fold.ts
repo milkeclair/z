@@ -9,13 +9,13 @@ export type WalkOptions = {
   readonly includeRelated?: boolean;
 };
 
-type Visit = {
+export type NodeVisit = {
   readonly node: AstNode;
   readonly depth: number;
 };
 
 type Task =
-  | (Visit & { readonly kind: 'node' })
+  | (NodeVisit & { readonly kind: 'node' })
   | {
       readonly kind: 'children';
       readonly cursor: ChildCursor | null;
@@ -27,7 +27,10 @@ type FoldStep<Accumulator> = {
   readonly control?: WalkControl;
 };
 
-type FoldReducer<Accumulator> = (accumulator: Accumulator, visit: Visit) => FoldStep<Accumulator>;
+type FoldReducer<Accumulator> = (
+  accumulator: Accumulator,
+  visit: NodeVisit,
+) => FoldStep<Accumulator>;
 
 type FoldOperation<Accumulator> = {
   readonly initial: Accumulator;

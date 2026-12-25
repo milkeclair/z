@@ -19,7 +19,9 @@ export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
   }
 
   const owner = ownerFunction(snapshot, cursor);
-  const argument = owner && parameterArgument(owner, cursor);
+  const argument =
+    owner &&
+    parameterArgument({ definition: owner.definition, parameters: owner.info.args, cursor });
 
   return owner && argument
     ? {

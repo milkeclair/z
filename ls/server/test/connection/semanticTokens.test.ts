@@ -9,7 +9,7 @@ import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { appendItems, collectArray, numberRange } from '../../src/util/collections';
+import { numberRange } from '../../src/util/collections';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -49,7 +49,11 @@ function tokens(content: string) {
     readonly end: number;
   };
 
-  return numberRange(0, result.data.length, 5).reduce(
+  return numberRange(0, result.data.length, 5).reduce<{
+    readonly line: number;
+    readonly character: number;
+    readonly tokens: readonly Decoded[];
+  }>(
     (previous, index) => {
       const line = previous.line + result.data[index];
       const character = result.data[index]
@@ -67,7 +71,7 @@ function tokens(content: string) {
       return {
         line,
         character,
-        tokens: appendItems(previous.tokens, {
+        tokens: previous.tokens.concat({
           text: document.getText({
             start: { line, character },
             end: { line, character: character + length },
@@ -79,7 +83,7 @@ function tokens(content: string) {
         }),
       };
     },
-    { line: 0, character: 0, tokens: collectArray<Decoded>() },
+    { line: 0, character: 0, tokens: [] },
   ).tokens;
 }
 

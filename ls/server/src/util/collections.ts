@@ -9,17 +9,6 @@ export function produce<State>(state: State, update: (draft: Draft<State>) => vo
   return immer.produce(state, update);
 }
 
-export function collectArray<Value>(values: Iterable<Value> = []): readonly Value[] {
-  return Array.from(values);
-}
-
-export function appendItems<Value>(
-  values: readonly Value[],
-  ...added: readonly Value[]
-): readonly Value[] {
-  return [...values, ...added];
-}
-
 export function makeMap<Key, Value>(
   entries?: Iterable<readonly [Key, Value]>,
 ): ReadonlyMap<Key, Value> {
