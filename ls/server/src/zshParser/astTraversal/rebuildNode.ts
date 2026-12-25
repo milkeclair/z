@@ -5,12 +5,12 @@ import { commandRebuilders } from './rebuildCommand';
 function rebuildPipeline(node: PipelineNode, mapChild: ChildMapper): PipelineNode {
   return {
     ...node,
-    timing: node.timing ? mapChild(node.timing) : null,
-    modifier: node.modifier ? mapChild(node.modifier) : null,
-    first: mapChild(node.first),
+    timing: mapChild.optional(node.timing),
+    modifier: mapChild.optional(node.modifier),
+    first: mapChild.node(node.first),
     rest: node.rest.map((continuation) => ({
-      operator: mapChild(continuation.operator),
-      command: mapChild(continuation.command),
+      operator: mapChild.node(continuation.operator),
+      command: mapChild.node(continuation.command),
     })),
   };
 }
@@ -18,17 +18,17 @@ function rebuildPipeline(node: PipelineNode, mapChild: ChildMapper): PipelineNod
 function rebuildAssignment(node: AssignNode, mapChild: ChildMapper): AssignNode {
   return {
     ...node,
-    name: mapChild(node.name),
-    subscript: node.subscript ? mapChild(node.subscript) : null,
-    value: node.value ? mapChild(node.value) : null,
+    name: mapChild.node(node.name),
+    subscript: mapChild.optional(node.subscript),
+    value: mapChild.optional(node.value),
   };
 }
 
 function rebuildRedirect(node: RedirectNode, mapChild: ChildMapper): RedirectNode {
   return {
     ...node,
-    target: node.target ? mapChild(node.target) : null,
-    hereDocument: node.hereDocument ? mapChild(node.hereDocument) : null,
+    target: mapChild.optional(node.target),
+    hereDocument: mapChild.optional(node.hereDocument),
   };
 }
 
@@ -41,47 +41,47 @@ const rebuilders: NodeRebuilders = {
   ...commandRebuilders,
   file: (node, mapChild) => ({
     ...node,
-    body: mapChild(node.body),
-    eof: mapChild(node.eof),
-    comments: node.comments.map((comment) => mapChild(comment)),
+    body: mapChild.node(node.body),
+    eof: mapChild.node(node.eof),
+    comments: mapChild.list(node.comments),
   }),
-  list: (node, mapChild) => ({ ...node, items: node.items.map((item) => mapChild(item)) }),
+  list: (node, mapChild) => ({ ...node, items: mapChild.list(node.items) }),
   listItem: (node, mapChild) => ({
     ...node,
-    sublist: mapChild(node.sublist),
-    terminator: node.terminator ? mapChild(node.terminator) : null,
+    sublist: mapChild.node(node.sublist),
+    terminator: mapChild.optional(node.terminator),
   }),
   sublist: (node, mapChild) => ({
     ...node,
-    first: mapChild(node.first),
+    first: mapChild.node(node.first),
     rest: node.rest.map((continuation) => ({
-      operator: mapChild(continuation.operator),
-      pipeline: mapChild(continuation.pipeline),
+      operator: mapChild.node(continuation.operator),
+      pipeline: mapChild.node(continuation.pipeline),
     })),
   }),
   pipeline: rebuildPipeline,
   precommandModifier: (node, mapChild) => ({
     ...node,
-    options: node.options.map((option) => mapChild(option)),
+    options: mapChild.list(node.options),
   }),
-  commandName: (node, mapChild) => ({ ...node, word: mapChild(node.word) }),
-  option: (node, mapChild) => ({ ...node, value: node.value ? mapChild(node.value) : null }),
+  commandName: (node, mapChild) => ({ ...node, word: mapChild.node(node.word) }),
+  option: (node, mapChild) => ({ ...node, value: mapChild.optional(node.value) }),
   assign: rebuildAssignment,
-  variableValue: (node, mapChild) => ({ ...node, value: mapChild(node.value) }),
-  word: (node, mapChild) => ({ ...node, parts: node.parts.map((part) => mapChild(part)) }),
-  variableReference: (node, mapChild) => ({ ...node, name: mapChild(node.name) }),
+  variableValue: (node, mapChild) => ({ ...node, value: mapChild.node(node.value) }),
+  word: (node, mapChild) => ({ ...node, parts: mapChild.list(node.parts) }),
+  variableReference: (node, mapChild) => ({ ...node, name: mapChild.node(node.name) }),
   commandSubstitution: (node, mapChild) => ({
     ...node,
-    body: node.body ? mapChild(node.body) : null,
+    body: mapChild.optional(node.body),
   }),
   processSubstitution: (node, mapChild) => ({
     ...node,
-    body: node.body ? mapChild(node.body) : null,
+    body: mapChild.optional(node.body),
   }),
   redirect: rebuildRedirect,
   docBlock: (node, mapChild) => ({
     ...node,
-    comments: node.comments.map((comment) => mapChild(comment)),
+    comments: mapChild.list(node.comments),
   }),
   hereDocument: unchanged,
   comment: unchanged,

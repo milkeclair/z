@@ -3,9 +3,18 @@ import { isNodeKind } from './kind';
 
 type AstKind = AstNode['kind'];
 
-export type ChildMapper = <Kind extends AstKind>(
-  node: AstNodeByKind[Kind] & { readonly kind: Kind },
-) => AstNodeByKind[Kind];
+type NodeOf<Kind extends AstKind> = AstNodeByKind[Kind] & { readonly kind: Kind };
+
+/** 必須・任意・複数の子参照は、同じ変換済み参照の索引を使う。 */
+export type ChildMapper = {
+  readonly node: <Kind extends AstKind>(node: NodeOf<Kind>) => AstNodeByKind[Kind];
+  readonly optional: <Kind extends AstKind>(
+    node: NodeOf<Kind> | null,
+  ) => AstNodeByKind[Kind] | null;
+  readonly list: <Kind extends AstKind>(
+    nodes: readonly NodeOf<Kind>[],
+  ) => readonly AstNodeByKind[Kind][];
+};
 
 export type NodeRebuilders = {
   readonly [Kind in AstKind]: (
@@ -16,7 +25,7 @@ export type NodeRebuilders = {
 
 /** 変換済み参照の取得時にノード種別を確認する。未変換の子は元の参照を使う。 */
 export function childMapper(mapped: ReadonlyMap<AstNode, AstNode>): ChildMapper {
-  return (node) => {
+  function required<Kind extends AstKind>(node: NodeOf<Kind>): AstNodeByKind[Kind] {
     const result = mapped.get(node) ?? node;
 
     if (!isNodeKind(result, node.kind)) {
@@ -24,5 +33,11 @@ export function childMapper(mapped: ReadonlyMap<AstNode, AstNode>): ChildMapper 
     }
 
     return result;
+  }
+
+  return {
+    node: required,
+    optional: (node) => (node ? required(node) : null),
+    list: (nodes) => nodes.map((node) => required(node)),
   };
 }

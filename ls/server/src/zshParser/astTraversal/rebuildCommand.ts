@@ -26,7 +26,7 @@ function rebuildSemantic(
       ...semantic,
       source: {
         ...semantic.source,
-        target: semantic.source.target ? mapChild(semantic.source.target) : null,
+        target: mapChild.optional(semantic.source.target),
       },
     };
   }
@@ -35,9 +35,9 @@ function rebuildSemantic(
       ...semantic,
       declaration: {
         ...semantic.declaration,
-        options: semantic.declaration.options.map((option) => mapChild(option)),
-        assignments: semantic.declaration.assignments.map((assignment) => mapChild(assignment)),
-        names: semantic.declaration.names.map((variable) => mapChild(variable)),
+        options: mapChild.list(semantic.declaration.options),
+        assignments: mapChild.list(semantic.declaration.assignments),
+        names: mapChild.list(semantic.declaration.names),
       },
     };
   }
@@ -49,11 +49,11 @@ function rebuildSimpleCommand(node: SimpleCommandNode, mapChild: ChildMapper): S
     ...node,
     semantic: rebuildSemantic(node.semantic, mapChild),
     syntax: {
-      precommandModifiers: node.syntax.precommandModifiers.map((modifier) => mapChild(modifier)),
-      prefixAssignments: node.syntax.prefixAssignments.map((assignment) => mapChild(assignment)),
-      commandName: node.syntax.commandName ? mapChild(node.syntax.commandName) : null,
-      arguments: node.syntax.arguments.map((word) => mapChild(word)),
-      redirects: node.syntax.redirects.map((redirect) => mapChild(redirect)),
+      precommandModifiers: mapChild.list(node.syntax.precommandModifiers),
+      prefixAssignments: mapChild.list(node.syntax.prefixAssignments),
+      commandName: mapChild.optional(node.syntax.commandName),
+      arguments: mapChild.list(node.syntax.arguments),
+      redirects: mapChild.list(node.syntax.redirects),
     },
   };
 }
@@ -63,13 +63,13 @@ function rebuildFunctionDefinition(
   mapChild: ChildMapper,
 ): FunctionDefinitionNode {
   const { header, body, postBodyRedirects } = node.syntax;
-  const names = header.names.map((word) => mapChild(word));
+  const names = mapChild.list(header.names);
   const mappedHeader =
     header.form === 'functionKeyword'
       ? {
           ...header,
           names,
-          options: header.options.map((option) => mapChild(option)),
+          options: mapChild.list(header.options),
         }
       : { ...header, names };
 
@@ -77,28 +77,28 @@ function rebuildFunctionDefinition(
     ...node,
     syntax: {
       header: mappedHeader,
-      body: mapChild(body),
-      postBodyRedirects: postBodyRedirects.map((redirect) => mapChild(redirect)),
+      body: mapChild.node(body),
+      postBodyRedirects: mapChild.list(postBodyRedirects),
     },
-    leadingDoc: node.leadingDoc ? mapChild(node.leadingDoc) : null,
+    leadingDoc: mapChild.optional(node.leadingDoc),
   };
 }
 
 function rebuildGroupCommand(node: GroupCommandNode, mapChild: ChildMapper): GroupCommandNode {
   return {
     ...node,
-    body: mapChild(node.body),
-    always: node.always ? mapChild(node.always) : null,
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    body: mapChild.node(node.body),
+    always: mapChild.optional(node.always),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   };
 }
 
 function rebuildIfCommand(node: IfCommandNode, mapChild: ChildMapper): IfCommandNode {
   return {
     ...node,
-    branches: node.branches.map((branch) => mapChild(branch)),
-    elseBody: node.elseBody ? mapChild(node.elseBody) : null,
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    branches: mapChild.list(node.branches),
+    elseBody: mapChild.optional(node.elseBody),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   };
 }
 
@@ -112,24 +112,24 @@ function rebuildIteration<Node extends ForCommandNode | SelectCommandNode | Fore
       node.header.form === 'variables'
         ? {
             form: 'variables',
-            variables: node.header.variables.map((word) => mapChild(word)),
-            words: node.header.words?.map((word) => mapChild(word)) ?? null,
+            variables: mapChild.list(node.header.variables),
+            words: node.header.words ? mapChild.list(node.header.words) : null,
           }
         : {
             form: 'arithmetic',
-            arithmetic: mapChild(node.header.arithmetic),
+            arithmetic: mapChild.node(node.header.arithmetic),
           },
-    body: mapChild(node.body),
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    body: mapChild.node(node.body),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   };
 }
 
 function rebuildCaseCommand(node: CaseCommandNode, mapChild: ChildMapper): CaseCommandNode {
   return {
     ...node,
-    subject: node.subject ? mapChild(node.subject) : null,
-    arms: node.arms.map((arm) => mapChild(arm)),
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    subject: mapChild.optional(node.subject),
+    arms: mapChild.list(node.arms),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   };
 }
 
@@ -139,9 +139,9 @@ function rebuildConditionLoop<Node extends WhileCommandNode | UntilCommandNode>(
 ): Node {
   return {
     ...node,
-    condition: mapChild(node.condition),
-    body: mapChild(node.body),
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    condition: mapChild.node(node.condition),
+    body: mapChild.node(node.body),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   };
 }
 
@@ -154,15 +154,15 @@ export const commandRebuilders: Pick<NodeRebuilders, CommandTreeNode['kind']> = 
   groupCommand: rebuildGroupCommand,
   subshellCommand: (node, mapChild) => ({
     ...node,
-    body: mapChild(node.body),
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    body: mapChild.node(node.body),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   }),
-  alwaysClause: (node, mapChild) => ({ ...node, body: mapChild(node.body) }),
+  alwaysClause: (node, mapChild) => ({ ...node, body: mapChild.node(node.body) }),
   ifCommand: rebuildIfCommand,
   ifBranch: (node, mapChild) => ({
     ...node,
-    condition: mapChild(node.condition),
-    body: mapChild(node.body),
+    condition: mapChild.node(node.condition),
+    body: mapChild.node(node.body),
   }),
   whileCommand: rebuildConditionLoop,
   untilCommand: rebuildConditionLoop,
@@ -171,19 +171,19 @@ export const commandRebuilders: Pick<NodeRebuilders, CommandTreeNode['kind']> = 
   foreachCommand: rebuildIteration,
   repeatCommand: (node, mapChild) => ({
     ...node,
-    count: node.count ? mapChild(node.count) : null,
-    body: mapChild(node.body),
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    count: mapChild.optional(node.count),
+    body: mapChild.node(node.body),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   }),
   caseCommand: rebuildCaseCommand,
   caseArm: (node, mapChild) => ({
     ...node,
-    patterns: node.patterns.map((word) => mapChild(word)),
-    body: mapChild(node.body),
+    patterns: mapChild.list(node.patterns),
+    body: mapChild.node(node.body),
   }),
   opaqueCommand: (node, mapChild) => ({
     ...node,
-    postBodyRedirects: node.postBodyRedirects.map((redirect) => mapChild(redirect)),
+    postBodyRedirects: mapChild.list(node.postBodyRedirects),
   }),
   unknown: (node) => node,
 };

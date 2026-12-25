@@ -128,5 +128,5 @@ export function mapAst(file: FileNode, { transform, shouldVisit }: MapPlan): Fil
     return again(stack.next);
   });
 
-  return index.mapChild(file);
+  return index.mapChild.node(file);
 }
