@@ -20,13 +20,13 @@ type ParenthesesResult = ReadTransition<{
 
 export function readFunctionHeader(headerStart: ParseState): HeaderResult {
   if (isFunctionKeyword(currentToken(headerStart))) {
-    return readFunctionKeywordHeader(headerStart);
+    return readKeywordHeader(headerStart);
   } else {
-    return readShCompatibleHeader(headerStart);
+    return readShHeader(headerStart);
   }
 }
 
-function readFunctionKeywordHeader(keywordStart: ParseState): HeaderResult {
+function readKeywordHeader(keywordStart: ParseState): HeaderResult {
   const options = readHeaderNodes({
     startState: advanceState(keywordStart),
     accepts: isFunctionOption,
@@ -123,7 +123,7 @@ function readCloseParen(openState: ParseState, openParen: Token): ParenthesesRes
   }
 }
 
-function readShCompatibleHeader(nameStart: ParseState): HeaderResult {
+function readShHeader(nameStart: ParseState): HeaderResult {
   const names = readHeaderNodes({
     startState: nameStart,
     accepts: isHeaderName,
