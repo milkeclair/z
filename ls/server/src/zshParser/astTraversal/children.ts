@@ -1,6 +1,5 @@
-import { appendItems, collectArray } from '../../../util/collections';
-import { again, done, loop } from '../../../util/loop';
-import type { AstNode } from '..';
+import { again, done, loop } from '../../util/loop';
+import type { AstNode } from '../ast';
 
 export type ChildCursor = {
   readonly node: AstNode;
@@ -173,40 +172,6 @@ function relatedOnly(node: AstNode): ChildCursor | null {
 
 export function relatedChildCursor(node: AstNode): ChildCursor | null {
   return concat(syntaxChildCursor(node), () => relatedOnly(node));
-}
-
-function cursorArray(cursor: ChildCursor | null): readonly AstNode[] {
-  return loop<
-    {
-      readonly cursor: ChildCursor | null;
-      readonly nodes: ReadonlyArray<AstNode>;
-    },
-    readonly AstNode[]
-  >({ cursor, nodes: collectArray() }, (state) =>
-    state.cursor
-      ? again({ cursor: state.cursor.tail(), nodes: appendItems(state.nodes, state.cursor.node) })
-      : done(state.nodes),
-  );
-}
-
-export function* syntaxChildren(node: AstNode): Generator<AstNode> {
-  yield* cursorArray(syntaxChildCursor(node));
-}
-
-export function* withRelatedChildren(node: AstNode): Generator<AstNode> {
-  yield* cursorArray(relatedChildCursor(node));
-}
-
-export function forEachChild(node: AstNode, visit: (child: AstNode) => void): void {
-  loop<ChildCursor | null, void>(syntaxChildCursor(node), (cursor) => {
-    if (!cursor) {
-      return done(undefined);
-    }
-
-    visit(cursor.node);
-
-    return again(cursor.tail());
-  });
 }
 
 export function someChild(

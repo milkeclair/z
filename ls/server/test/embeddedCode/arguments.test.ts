@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { codeArguments } from '../../src/embeddedCode/arguments';
 import { createZshFileHydration } from '../../src/zshHydrator';
-import { findAll } from '../../src/zshParser/ast';
+import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 function createArgumentInput(documentation: string, call: string) {
   const file = createZshFileHydration({

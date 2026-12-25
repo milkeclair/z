@@ -1,5 +1,7 @@
-import type { FileNode, FunctionDefinitionNode, QueryContext } from '../zshParser/ast';
-import { createQueryContext, findAll } from '../zshParser/ast';
+import type { FileNode, FunctionDefinitionNode } from '../zshParser/ast';
+import { findAll } from '../zshParser/astTraversal/findAll';
+import type { QueryContext } from '../zshParser/astTraversal/query';
+import { createQueryContext } from '../zshParser/astTraversal/query';
 import type { LexerDiagnostic, Token } from '../zshParser/lexer';
 import { Lexer } from '../zshParser/lexer';
 import type { ParserDiagnostic } from '../zshParser/parser';

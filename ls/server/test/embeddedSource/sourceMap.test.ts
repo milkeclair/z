@@ -10,7 +10,7 @@ import {
 } from '../../src/embeddedSource/sourceMap';
 import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
-import { findAll } from '../../src/zshParser/ast';
+import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 describe('createCodeSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {

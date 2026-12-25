@@ -1,6 +1,6 @@
-import type { OperatorKind } from '../lexer';
-import type { BaseNode } from './base';
-import type { CommandNode } from './command';
+import type { OperatorKind } from '../../lexer';
+import type { CommandNode } from '../command';
+import type { BaseNode } from '../common/base';
 
 export type PipelineNode = BaseNode<'pipeline'> & {
   readonly timing: PipelineTimingNode | null;

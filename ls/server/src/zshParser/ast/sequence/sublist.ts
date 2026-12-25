@@ -1,5 +1,5 @@
-import type { OperatorKind } from '../lexer';
-import type { BaseNode } from './base';
+import type { OperatorKind } from '../../lexer';
+import type { BaseNode } from '../common/base';
 import type { PipelineNode } from './pipeline';
 
 export type SublistNode = BaseNode<'sublist'> & {

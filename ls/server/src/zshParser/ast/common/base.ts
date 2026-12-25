@@ -1,4 +1,4 @@
-import type { SourceRange } from '../source/location';
+import type { SourceRange } from '../../source/location';
 
 export type BaseNode<Kind extends string> = {
   readonly kind: Kind;

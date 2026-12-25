@@ -1,19 +1,13 @@
-import { produce } from '../../../util/collections';
-import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackValues } from '../../../util/stack';
-import type { AstNode } from '..';
+import { produce } from '../../util/collections';
+import { again, done, loop } from '../../util/loop';
+import { pushStack, type Stack } from '../../util/stack';
+import type { AstNode } from '../ast';
 import { type ChildCursor, relatedChildCursor, syntaxChildCursor } from './children';
 
 export type WalkControl = void | 'skip' | 'stop';
 
 export type WalkOptions = {
   readonly includeRelated?: boolean;
-};
-
-export type TraversalFrame = {
-  readonly node: AstNode;
-  readonly children: ChildCursor | null;
-  readonly depth: number;
 };
 
 type Task =
@@ -123,51 +117,4 @@ function foldNodes<State>(
             ),
     });
   });
-}
-
-export function walk(
-  root: AstNode,
-  visit: (node: AstNode, depth: number) => WalkControl,
-  options: WalkOptions = {},
-): void {
-  foldAst(
-    root,
-    undefined,
-    (_previous, node, depth) => ({ state: undefined, control: visit(node, depth) }),
-    options,
-  );
-}
-
-function hasKind<K extends AstNode['kind']>(
-  node: AstNode,
-  kind: K,
-): node is Extract<
-  AstNode,
-  {
-    readonly kind: K;
-  }
-> {
-  return node.kind === kind;
-}
-
-export function findAll<K extends AstNode['kind']>(
-  root: AstNode,
-  kind: K,
-  options: WalkOptions = {},
-): readonly Extract<
-  AstNode,
-  {
-    readonly kind: K;
-  }
->[] {
-  type Node = Extract<AstNode, { readonly kind: K }>;
-
-  const nodes = foldAst<Stack<Node> | null>(
-    root,
-    null,
-    (previous, node) => ({ state: hasKind(node, kind) ? pushStack(node, previous) : previous }),
-    options,
-  );
-
-  return Array.from(stackValues(nodes)).toReversed();
 }

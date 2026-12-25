@@ -7,7 +7,8 @@ Lexer、Parser、ASTのユーティリティは、Language Serverの接続から
 ```ts
 import { Lexer } from './lexer';
 import { Parser } from './parser';
-import { findAll, createQueryContext, locate } from './ast';
+import { findAll } from './astTraversal/findAll';
+import { createQueryContext, locate } from './astTraversal/query';
 
 const source = 'if ready; then helper() { print "$1" }; fi\n';
 const lexed = Lexer.tokenize(source, { sourceFile: 'example.zsh' });
@@ -35,13 +36,15 @@ for・select・foreachの`header`は変数と列挙値を持つ形式と、算�
 
 ## 探索と変換
 
-- syntaxChildrenとforEachChildは、直接所有する構文上の子ノードを列挙します。
+- `astTraversal/childNodes.ts`のsyntaxChildrenとforEachChildは、直接所有する構文上の子ノードを列挙します。
 - walkとfindAllは既定でその子ノードを辿ります。
 - includeRelatedを指定すると、コメント索引、先行するドキュメントブロック、semantic参照も辿ります。共有オブジェクトを訪問するのは1回です。
 - createQueryContextとlocateは、構文上の経路とコメント・ドキュメントの所有関係を区別します。先行コメントは関数の構文範囲より前に存在できます。
 - mapAstは変更された経路を新しい値で再構築し、共有参照を保ちます。返されたASTには新しい検索コンテキストを作成してください。
 
 walkのvisitorは、部分木を省略する'skip'、探索を終了する'stop'を返せます。深いASTの探索・変換・位置検索は明示的なフレームを使います。Parserの入れ子には上限があり、部分ASTとprocessing-limit診断を返します。コマンド・引数・パイプラインの横方向の列は反復処理します。
+
+公開する探索・変換の入口は`astTraversal/childNodes.ts`、`findAll.ts`、`fold.ts`、`walk.ts`、`query.ts`、`map.ts`です。内部の遅延カーソルを別の利用側へ公開しません。ソース位置の型と原文から範囲を計算する操作は`source/location.ts`と`source/rangeWithinText.ts`を公開契約とします。formeのmodules.publicにもこの入口を記述します。
 
 ## 実装の配置
 
@@ -50,8 +53,8 @@ walkのvisitorは、部分木を省略する'skip'、探索を終了する'stop'
 - `parser/command`: 単純コマンド、関数定義、複合コマンド、詳細を保持しない式。
 - `parser/word`: 単語の断片、引用、展開。
 - `ast/command`・`ast/word`: それぞれのノードの型。
-- `ast`直下の`file.ts`・`list.ts`・`listItem.ts`・`sublist.ts`・`pipeline.ts`: コマンド列の型。
+- `ast/file.ts`と`ast/sequence`: ファイルとコマンド列の型。`ast/common`と`ast/documentation`は構文全体の共通契約と関連コメントを扱います。
 
-AST上の親子関係と実装ディレクトリの深さを分け、コマンドの処理からParserの共通状態やASTの型を短いパスで参照できる構成にしています。利用側は`lexer`・`parser`・`ast`の公開エントリから使います。
+AST上の親子関係と実装ディレクトリの深さを分け、コマンドの処理からParserの共通状態やASTの型を短いパスで参照できる構成にしています。利用側は`lexer`・`parser`・`ast`の型契約と、`astTraversal`の探索・変換操作を利用します。
 
-`ast/traversal`では、`children.ts`が構文/関連辺、`walk.ts`が探索、`query.ts`が位置検索、`map.ts`が変換を担当します。`parser/command/compound`は条件分岐・case・反復の読取りを分け、共通の終端と回復はエントリ側で扱います。
+`astTraversal`では、`children.ts`が内部の構文/関連辺、`childNodes.ts`が直接の子ノードを利用するための公開操作、`fold.ts`が反復探索の実装、`walk.ts`と`findAll.ts`が各操作、`query.ts`が位置検索、`map.ts`が変換を担当します。`parser/command/compound`は条件分岐・case・反復の読取りを分け、共通の終端と回復はエントリ側で扱います。

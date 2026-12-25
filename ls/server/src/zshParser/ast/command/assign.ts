@@ -1,4 +1,4 @@
-import type { BaseNode } from '../base';
+import type { BaseNode } from '../common/base';
 import type { VariableNameNode, VariableValueNode, WordNode } from '../word';
 
 export type AssignNode = BaseNode<'assign'> & {

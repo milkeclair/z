@@ -17,7 +17,7 @@ import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { numberRange } from '../../src/util/collections';
 import { createZshFileHydration } from '../../src/zshHydrator';
-import { findAll } from '../../src/zshParser/ast';
+import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 

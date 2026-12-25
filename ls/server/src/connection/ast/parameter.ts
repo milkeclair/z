@@ -3,7 +3,7 @@ import type { FunctionTarget } from '../../refreshFunctions/target';
 import { literalWord } from '../../shellSemantics/literalWord';
 import { appendItems, collectArray } from '../../util/collections';
 import type { AstNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
-import { foldAst } from '../../zshParser/ast';
+import { foldAst } from '../../zshParser/astTraversal/fold';
 import type { Cursor } from './cursor';
 import { inside } from './cursor';
 

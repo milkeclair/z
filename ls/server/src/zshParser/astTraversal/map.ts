@@ -1,7 +1,7 @@
 import { castDraft } from 'immer';
-import { produce } from '../../../util/collections';
-import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack } from '../../../util/stack';
+import { produce } from '../../util/collections';
+import { again, done, loop } from '../../util/loop';
+import { pushStack, type Stack } from '../../util/stack';
 import type {
   AssignNode,
   AstNode,
@@ -17,7 +17,7 @@ import type {
   SelectCommandNode,
   SimpleCommandNode,
   SimpleCommandSemantic,
-} from '..';
+} from '../ast';
 import { type ChildCursor, relatedChildCursor, someChild } from './children';
 
 type NodeMap = ReadonlyMap<AstNode, () => AstNode>;

@@ -19,7 +19,7 @@ import type {
   SimpleCommandNode,
   WordNode,
 } from '../zshParser/ast';
-import { foldAst } from '../zshParser/ast';
+import { foldAst } from '../zshParser/astTraversal/fold';
 import { formatDiagnostics } from './format';
 import { moduleBuiltins } from './modules';
 import type { Diagnostics } from './type';

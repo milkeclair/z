@@ -1,6 +1,6 @@
-import type { OptionNode } from '../option';
 import type { VariableNameNode, WordNode } from '../word';
 import type { AssignNode } from './assign';
+import type { OptionNode } from './option';
 
 export type SimpleCommandSemantic =
   | {

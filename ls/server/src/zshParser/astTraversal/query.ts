@@ -1,6 +1,6 @@
-import { again, done, loop } from '../../../util/loop';
-import { lowerBound } from '../../../util/search';
-import { pushStack, type Stack } from '../../../util/stack';
+import { again, done, loop } from '../../util/loop';
+import { lowerBound } from '../../util/search';
+import { pushStack, type Stack } from '../../util/stack';
 import type {
   AstNode,
   CommandSubstitutionNode,
@@ -10,9 +10,15 @@ import type {
   FunctionDefinitionNode,
   ProcessSubstitutionNode,
   RedirectNode,
-} from '..';
-import { syntaxChildCursor } from './children';
-import { findAll, type TraversalFrame } from './walk';
+} from '../ast';
+import { type ChildCursor, syntaxChildCursor } from './children';
+import { findAll } from './findAll';
+
+type TraversalFrame = {
+  readonly node: AstNode;
+  readonly children: ChildCursor | null;
+  readonly depth: number;
+};
 
 type DocContext = {
   readonly docBlock: DocBlockNode;

@@ -5,7 +5,8 @@ import {
   documentationOf,
   hydrateAst,
 } from '../../src/zshHydrator';
-import { findAll, locate } from '../../src/zshParser/ast';
+import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import { locate } from '../../src/zshParser/astTraversal/query';
 
 describe('createZshFileHydration', () => {
   describe('一つのファイルへ情報を付加する場合', () => {

@@ -1,4 +1,3 @@
-export type { BaseNode } from './base';
 export type { CommandNode } from './command';
 export type {
   CaseArmNode,
@@ -21,6 +20,7 @@ export type {
 } from './command/function';
 export type { AlwaysClauseNode, GroupCommandNode } from './command/group';
 export type { OpaqueCommandNode, OpaqueCommandSyntax } from './command/opaque';
+export type { OptionNode } from './command/option';
 export type {
   AssignNode,
   CommandNameNode,
@@ -35,39 +35,26 @@ export type {
   SourceInfo,
 } from './command/simple';
 export type { SubshellCommandNode } from './command/subshell';
-export type { CommentNode } from './comment';
-export type { DelimiterRanges } from './delimiterRanges';
-export type { ParserDiagnosticKind } from './diagnostic';
-export type { DocBlockNode } from './docBlock';
-export type { EofNode } from './eof';
+export type { BaseNode } from './common/base';
+export type { DelimiterRanges } from './common/delimiterRanges';
+export type { ParserDiagnosticKind } from './common/diagnostic';
+export type { EofNode } from './common/eof';
+export type { UnknownNode } from './common/unknown';
+export type { CommentNode } from './documentation/comment';
+export type { DocBlockNode } from './documentation/docBlock';
 export type { FileNode } from './file';
-export type { ListNode } from './list';
-export type { ListItemNode, ListTerminatorNode, ListTerminatorType } from './listItem';
 export type { AstNode, AstNodeKind } from './node';
-export type { OptionNode } from './option';
+export type { HereDocumentNode, RedirectNode } from './redirect';
+export type { ListNode } from './sequence/list';
+export type { ListItemNode, ListTerminatorNode, ListTerminatorType } from './sequence/listItem';
 export type {
   PipelineContinuation,
   PipelineModifierNode,
   PipelineNode,
   PipelineOperatorNode,
   PipelineTimingNode,
-} from './pipeline';
-export type { HereDocumentNode, RedirectNode } from './redirect';
-export type { LogicalOperatorNode, SublistContinuation, SublistNode } from './sublist';
-export type { AstLocation, QueryContext, WalkControl, WalkOptions } from './traversal';
-export {
-  commentAt,
-  createQueryContext,
-  findAll,
-  foldAst,
-  forEachChild,
-  locate,
-  syntaxChildren,
-  walk,
-  withRelatedChildren,
-} from './traversal';
-export { mapAst } from './traversal/map';
-export type { UnknownNode } from './unknown';
+} from './sequence/pipeline';
+export type { LogicalOperatorNode, SublistContinuation, SublistNode } from './sequence/sublist';
 export type {
   ArithmeticExpansionNode,
   CommandSubstitutionNode,

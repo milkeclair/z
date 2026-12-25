@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { resolveFunction } from '../../src/functionResolution/resolve';
 import { projectFileFunctions } from '../../src/refreshFunctions/projection';
 import { createZshFileHydration } from '../../src/zshHydrator';
-import { findAll } from '../../src/zshParser/ast';
+import { findAll } from '../../src/zshParser/astTraversal/findAll';
 
 describe('resolveFunction', () => {
   describe('外側の埋め込みスコープから関数を解決する場合', () => {

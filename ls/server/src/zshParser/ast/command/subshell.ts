@@ -1,7 +1,7 @@
-import type { BaseNode } from '../base';
-import type { DelimiterRanges } from '../delimiterRanges';
-import type { ListNode } from '../list';
+import type { BaseNode } from '../common/base';
+import type { DelimiterRanges } from '../common/delimiterRanges';
 import type { RedirectNode } from '../redirect';
+import type { ListNode } from '../sequence/list';
 
 export type SubshellCommandNode = BaseNode<'subshellCommand'> & {
   readonly parentheses: DelimiterRanges;

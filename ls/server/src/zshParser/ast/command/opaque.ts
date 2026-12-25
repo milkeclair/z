@@ -1,5 +1,5 @@
-import type { BaseNode } from '../base';
-import type { DelimiterRanges } from '../delimiterRanges';
+import type { BaseNode } from '../common/base';
+import type { DelimiterRanges } from '../common/delimiterRanges';
 import type { RedirectNode } from '../redirect';
 
 export type OpaqueCommandSyntax = 'condition' | 'arithmetic';

@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { directivesOf, documentationOf, hydrateAst } from '../../src/zshHydrator/hydrate';
-import * as Ast from '../../src/zshParser/ast';
+import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import * as mapping from '../../src/zshParser/astTraversal/map';
 import { Lexer } from '../../src/zshParser/lexer';
 import { Parser } from '../../src/zshParser/parser';
 
@@ -9,7 +10,7 @@ describe('hydrateAst', () => {
     test('AST全体の変換を省き、元の参照を返す', () => {
       const source = 'print ok # 通常のコメント\n';
       const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
-      const mapAst = vi.spyOn(Ast, 'mapAst');
+      const mapAst = vi.spyOn(mapping, 'mapAst');
 
       try {
         const hydrated = hydrateAst(ast, source);
@@ -62,8 +63,8 @@ describe('hydrateAst', () => {
       const { ast } = Parser.parse(Lexer.tokenize(source).tokens);
 
       const hydrated = hydrateAst(ast, source);
-      const definition = Ast.findAll(hydrated, 'functionDefinition')[0];
-      const sourceCommand = Ast.findAll(hydrated, 'simpleCommand').find(
+      const definition = findAll(hydrated, 'functionDefinition')[0];
+      const sourceCommand = findAll(hydrated, 'simpleCommand').find(
         (command) => command.semantic.role === 'source',
       );
 
@@ -89,7 +90,7 @@ describe('hydrateAst', () => {
       const { ast, diagnostics } = Parser.parse(Lexer.tokenize(source).tokens);
 
       const hydrated = hydrateAst(ast, source);
-      const definition = Ast.findAll(hydrated, 'functionDefinition')[0];
+      const definition = findAll(hydrated, 'functionDefinition')[0];
 
       expect(diagnostics.length).toBeGreaterThan(0);
       expect(documentationOf(definition)?.description).toMatchObject([{ text: 'inner function' }]);

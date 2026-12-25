@@ -1,6 +1,6 @@
 import { appendItems, collectArray, numberRange } from '../../../src/util/collections';
 import type { AstNode, FileNode } from '../../../src/zshParser/ast';
-import { foldAst } from '../../../src/zshParser/ast';
+import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import type { Token } from '../../../src/zshParser/lexer';
 import type { SourcePosition, SourceRange } from '../../../src/zshParser/source/location';
 

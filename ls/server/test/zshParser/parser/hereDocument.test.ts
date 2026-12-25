@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { createQueryContext, findAll, locate } from '../../../src/zshParser/ast';
+import { findAll } from '../../../src/zshParser/astTraversal/findAll';
+import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
 import { Lexer } from '../../../src/zshParser/lexer';
 import { astContractViolations } from './contracts';
 import { parse, simpleCommandFromItem } from './helper';

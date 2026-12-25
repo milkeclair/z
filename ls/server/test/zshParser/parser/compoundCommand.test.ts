@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findAll } from '../../../src/zshParser/ast';
+import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { commandFromItem, parse } from './helper';
 
 describe('Parser.parse', () => {

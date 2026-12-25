@@ -1,10 +1,10 @@
-import type { BaseNode } from '../base';
-import type { DelimiterRanges } from '../delimiterRanges';
-import type { DocBlockNode } from '../docBlock';
-import type { OptionNode } from '../option';
+import type { BaseNode } from '../common/base';
+import type { DelimiterRanges } from '../common/delimiterRanges';
+import type { DocBlockNode } from '../documentation/docBlock';
 import type { RedirectNode } from '../redirect';
 import type { WordNode } from '../word';
 import type { CommandNode } from './index';
+import type { OptionNode } from './option';
 
 /** functionキーワード形式だけがオプションを持つ。 */
 export type FunctionHeader =

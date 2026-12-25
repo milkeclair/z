@@ -1,5 +1,5 @@
 import type { QuoteKind } from '../../lexer';
-import type { BaseNode } from '../base';
+import type { BaseNode } from '../common/base';
 import type { WordPartNode } from './part';
 
 export type WordNode = BaseNode<'word'> & {

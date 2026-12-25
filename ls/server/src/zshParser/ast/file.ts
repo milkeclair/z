@@ -1,7 +1,7 @@
-import type { BaseNode } from './base';
-import type { CommentNode } from './comment';
-import type { EofNode } from './eof';
-import type { ListNode } from './list';
+import type { BaseNode } from './common/base';
+import type { EofNode } from './common/eof';
+import type { CommentNode } from './documentation/comment';
+import type { ListNode } from './sequence/list';
 
 export type FileNode = BaseNode<'file'> & {
   readonly path: string;

@@ -4,7 +4,7 @@ import type { TokenType } from '../../protocol/semanticTokenTypes';
 import { appendItems, collectArray } from '../../util/collections';
 import { again, done, loop } from '../../util/loop';
 import type { AstNode } from '../../zshParser/ast';
-import { foldAst } from '../../zshParser/ast';
+import { foldAst } from '../../zshParser/astTraversal/fold';
 import type { SourceRange } from '../../zshParser/source/location';
 import type { Span } from './types';
 

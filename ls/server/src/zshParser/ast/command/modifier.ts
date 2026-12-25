@@ -1,5 +1,5 @@
-import type { BaseNode } from '../base';
-import type { OptionNode } from '../option';
+import type { BaseNode } from '../common/base';
+import type { OptionNode } from './option';
 
 export type PrecommandModifierType =
   'dash' | 'builtin' | 'command' | 'exec' | 'noglob' | 'nocorrect';

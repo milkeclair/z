@@ -6,7 +6,8 @@ import type {
   FileNode,
   FunctionDefinitionNode,
 } from '../zshParser/ast';
-import { findAll, mapAst } from '../zshParser/ast';
+import { findAll } from '../zshParser/astTraversal/findAll';
+import { mapAst } from '../zshParser/astTraversal/map';
 import type { ControlComment, HydrationOptions } from './directive';
 import { parseDirective } from './directive';
 import { type FunctionDocumentation, parseFunctionDocumentation } from './documentation';

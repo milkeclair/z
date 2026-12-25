@@ -38,9 +38,17 @@
       },
       "public": [
         "server/src/util/ioState.ts",
+        "server/src/zshParser/astTraversal/childNodes.ts",
+        "server/src/zshParser/astTraversal/findAll.ts",
+        "server/src/zshParser/astTraversal/fold.ts",
+        "server/src/zshParser/astTraversal/map.ts",
+        "server/src/zshParser/astTraversal/query.ts",
+        "server/src/zshParser/astTraversal/walk.ts",
+        "server/src/zshParser/lexer/hereDocument/index.ts",
         "server/src/zshParser/lexer/token/index.ts",
         "server/src/zshParser/lexer/token/quoteKind.ts",
-        "server/src/zshParser/lexer/hereDocument/index.ts"
+        "server/src/zshParser/source/location.ts",
+        "server/src/zshParser/source/rangeWithinText.ts"
       ]
     }
   }

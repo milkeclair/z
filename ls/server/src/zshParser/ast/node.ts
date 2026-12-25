@@ -2,6 +2,7 @@ import type { CaseArmNode, CompoundCommandNode, IfBranchNode } from './command/c
 import type { FunctionDefinitionNode } from './command/function';
 import type { AlwaysClauseNode, GroupCommandNode } from './command/group';
 import type { OpaqueCommandNode } from './command/opaque';
+import type { OptionNode } from './command/option';
 import type {
   AssignNode,
   CommandNameNode,
@@ -9,22 +10,21 @@ import type {
   SimpleCommandNode,
 } from './command/simple';
 import type { SubshellCommandNode } from './command/subshell';
-import type { CommentNode } from './comment';
-import type { DocBlockNode } from './docBlock';
-import type { EofNode } from './eof';
+import type { EofNode } from './common/eof';
+import type { UnknownNode } from './common/unknown';
+import type { CommentNode } from './documentation/comment';
+import type { DocBlockNode } from './documentation/docBlock';
 import type { FileNode } from './file';
-import type { ListNode } from './list';
-import type { ListItemNode, ListTerminatorNode } from './listItem';
-import type { OptionNode } from './option';
+import type { HereDocumentNode, RedirectNode } from './redirect';
+import type { ListNode } from './sequence/list';
+import type { ListItemNode, ListTerminatorNode } from './sequence/listItem';
 import type {
   PipelineModifierNode,
   PipelineNode,
   PipelineOperatorNode,
   PipelineTimingNode,
-} from './pipeline';
-import type { HereDocumentNode, RedirectNode } from './redirect';
-import type { LogicalOperatorNode, SublistNode } from './sublist';
-import type { UnknownNode } from './unknown';
+} from './sequence/pipeline';
+import type { LogicalOperatorNode, SublistNode } from './sequence/sublist';
 import type {
   ArithmeticExpansionNode,
   CommandSubstitutionNode,
