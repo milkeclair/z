@@ -4,13 +4,13 @@ import type {
   SignatureHelpParams,
   SignatureInformation,
 } from 'vscode-languageserver/node';
+import { calledFunction } from '../functionResolution/calledFunction';
 import { markdownContent } from '../protocol/markdown';
 import type { FunctionTarget } from '../refreshFunctions/target';
 import type { FunctionParameter } from '../zshHydrator';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import { cursorAt } from './ast/cursor';
-import { calledFunction } from './ast/functionContext';
 import { lookupLocation } from './ast/lookupLocation';
 import { argumentDisplay } from './functionDoc';
 import type { LanguageFeatureRequest } from './type';

@@ -1,9 +1,10 @@
+import { calledFunction } from '../functionResolution/calledFunction';
 import { markdownContent } from '../protocol/markdown';
 import type { FunctionTargets } from '../refreshFunctions/target';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
-import { calledFunction, ownerFunction } from './ast/functionContext';
+import { ownerFunction } from './ast/functionContext';
 import { lookupLocation } from './ast/lookupLocation';
 import { parameterArgument } from './ast/parameter';
 import { argumentMarkdown } from './functionDoc';
