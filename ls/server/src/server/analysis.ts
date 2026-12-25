@@ -31,7 +31,7 @@ function refreshAnalysis(context: ServerContext, request: RefreshRequest): void 
   const scope = currentScope(request.scope, current.watching.ready);
   const snapshot = refreshFunctionSnapshot({
     projectRoot: request.root,
-    documents,
+    documents: documents.all(),
     previous: current.analysis.snapshot,
     changedPaths: scope.kind === 'incremental' ? scope.changedPaths : undefined,
   });

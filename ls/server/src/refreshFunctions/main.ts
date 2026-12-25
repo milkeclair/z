@@ -1,4 +1,3 @@
-import type { TextDocuments } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { ZshHydrator } from '../zshHydrator';
 import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator';
@@ -27,7 +26,7 @@ export function createFunctionSnapshot(): FunctionSnapshot {
 type RefreshInput = {
   readonly projectRoot: string;
   readonly changedPaths?: readonly string[];
-  readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
+  readonly documents: readonly TextDocument[];
 };
 
 export function refreshFunctionSnapshot({
@@ -38,15 +37,14 @@ export function refreshFunctionSnapshot({
 }: RefreshInput & {
   readonly previous?: FunctionSnapshot;
 }): FunctionSnapshot {
-  const inputs = 'all' in documents ? documents.all() : documents;
   const hydrator = refreshZshHydrator({
     previous: previous.hydrator,
     projectRoot,
-    documents: inputs,
+    documents,
     changedPaths,
   });
   const open = documentSnapshots({
-    documents: inputs,
+    documents,
     project: hydrator,
     previous: previous.documents,
   });

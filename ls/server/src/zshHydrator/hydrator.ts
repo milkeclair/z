@@ -1,5 +1,4 @@
 import { castDraft, type Draft } from 'immer';
-import type { TextDocuments } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { produce } from '../util/produce';
 import type { HydrationOptions } from './directive';
@@ -7,9 +6,9 @@ import { hydrateDiskFile, statRegularFile } from './diskEntry';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrationEntry } from './entry';
 import {
-  collectOpenProjectDocuments,
   type DocumentInput,
   isTrackedDiskPath,
+  projectDocumentInputs,
   relativeProjectPath,
 } from './inputs';
 import { scanProject } from './scanProject';
@@ -32,7 +31,7 @@ type RefreshRequest = {
   readonly options?: HydrationOptions;
   readonly previous?: ZshHydrator;
   readonly projectRoot: string;
-  readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
+  readonly documents: readonly TextDocument[];
   // バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
   // 相対パスはprojectRootを基準に解決する。
   readonly changedPaths?: readonly string[];
@@ -52,7 +51,7 @@ export function refreshZshHydrator({
   const compatible =
     previous.projectRoot === projectRoot &&
     JSON.stringify(previous.options) === JSON.stringify(options);
-  const inputs = collectOpenProjectDocuments(projectRoot, documents);
+  const inputs = projectDocumentInputs(projectRoot, documents);
   const prior = compatible ? previous : { ...EmptyZshHydrator, options };
   const next =
     changedPaths !== undefined && compatible
