@@ -43,7 +43,7 @@ function createLanguageFeatureRequest(source: string, definitions = definition) 
     source.replace('¦', ''),
   );
   const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const documents = { get: (uri: string) => (uri === document.uri ? document : undefined) };
+  const documents = new Map([[document.uri, document]]);
   const params = { textDocument: { uri: document.uri }, position: document.positionAt(offset) };
 
   return {

@@ -147,9 +147,7 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(next.diagnostics.files.get(project.document.uri)).toBe(
         project.diagnostics.files.get(project.document.uri),
       );
-      const documents = {
-        get: (uri: string) => (uri === project.document.uri ? project.document : undefined),
-      };
+      const documents = new Map([[project.document.uri, project.document]]);
       const params = {
         textDocument: { uri: project.document.uri },
         position: { line: 0, character: 2 },
