@@ -1,15 +1,14 @@
 import { again, done, loop } from '../../util/loop';
+import { isDoubleEscape } from '../doubleQuoteEscape';
 import type { HereDocDelimiter } from '../hereDocument';
-import { doubleEscape } from '../wordQuotes';
+import { type ShellQuote, shellQuoteBoundary } from '../shellQuoteBoundary';
 import { decodeDelimiter } from './decodeDelimiter';
 import type { DelimiterKind } from './progress';
 import type { RegionReader } from './regionReader';
 
-type HeaderQuote = '' | "'" | '"' | '`' | 'ansi';
-
 type HeaderCursor = {
   readonly index: number;
-  readonly quote: HeaderQuote;
+  readonly quote: ShellQuote;
 };
 
 type HeaderInput = {
@@ -54,20 +53,6 @@ function expansionKind(text: string, cursor: HeaderCursor): DelimiterKind | null
   }
 }
 
-function quoteAfter(char: string, quote: HeaderQuote): HeaderQuote {
-  if (quote) {
-    const closer = quote === 'ansi' ? "'" : quote;
-
-    return char === closer ? '' : quote;
-  }
-
-  if (char === "'" || char === '"' || char === '`') {
-    return char;
-  }
-
-  return '';
-}
-
 /** 終端名の単語境界まで進み、引用や入れ子の構文が閉じていなければnullを返す。 */
 function headerWordEnd(input: HeaderInput, start: number): number | null {
   const { text, readRegion } = input;
@@ -89,20 +74,20 @@ function headerWordEnd(input: HeaderInput, start: number): number | null {
     }
 
     if (char === '\\' && quote !== "'") {
-      const width = quote === 'ansi' || !quote || doubleEscape(text[index + 1] ?? '') ? 2 : 1;
+      const width = quote === 'ansi' || !quote || isDoubleEscape(text[index + 1] ?? '') ? 2 : 1;
 
       return again({ ...cursor, index: index + width });
     }
 
-    if (!quote && char === '$' && text[index + 1] === "'") {
-      return again({ quote: 'ansi', index: index + 2 });
+    const boundary = shellQuoteBoundary({ raw: text, index, quote });
+
+    if (boundary) {
+      return again({ quote: boundary.quote, index: index + boundary.width });
     }
 
-    if (!quote && ' \t\r\n;|&()<>'.includes(char)) {
-      return done(index);
-    }
-
-    return again({ index: index + 1, quote: quoteAfter(char, quote) });
+    return !quote && ' \t\r\n;|&()<>'.includes(char)
+      ? done(index)
+      : again({ ...cursor, index: index + 1 });
   });
 }
 

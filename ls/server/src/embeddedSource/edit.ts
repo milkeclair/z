@@ -1,18 +1,17 @@
 import { again, done, loop } from '../util/loop';
+import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/staticQuoteBoundary';
 import type { SourceRange } from '../zshParser/source/location';
 import type { EmbeddedSource } from './embedding';
 import { codeRange } from './sourceMap';
 
-type Quote = '' | "'" | '"' | 'ansi';
-
 /** 編集位置までの引用状態を読み、外側の文字列へ挿入するときのescape方法を決める。 */
-function quoteAt(raw: string, end: number): Quote {
+function quoteAt(raw: string, end: number): StaticQuote {
   return loop<
     {
       readonly index: number;
-      readonly quote: Quote;
+      readonly quote: StaticQuote;
     },
-    Quote
+    StaticQuote
   >({ index: 0, quote: '' }, (state) => {
     const { index, quote } = state;
 
@@ -22,18 +21,17 @@ function quoteAt(raw: string, end: number): Quote {
 
     const char = raw[index];
 
-    if (!quote && char === '$' && raw[index + 1] === "'") {
-      return again({ index: index + 2, quote: 'ansi' });
-    }
-
     if (char === '\\' && quote !== "'") {
       return again({ index: index + 2, quote });
     }
 
-    const closed = quote && char === (quote === 'ansi' ? "'" : quote);
-    const opened = !quote && (char === "'" || char === '"');
+    const boundary = staticQuoteBoundary({ raw, index, quote });
 
-    return again({ index: index + 1, quote: closed ? '' : opened ? char : quote });
+    return again(
+      boundary
+        ? { index: index + boundary.width, quote: boundary.quote }
+        : { index: index + 1, quote },
+    );
   });
 }
 
@@ -42,14 +40,14 @@ function singleQuoted(text: string): string {
 }
 
 /** シェルへ評価させる文字を増やさず、元の引用方式に合わせて挿入する。 */
-function escaped(text: string, quote: Quote): string {
+function escaped(text: string, quote: StaticQuote): string {
   if (quote === "'") {
     return text.replaceAll("'", "'\\''");
   }
 
   if (quote === '"') {
     return [...text]
-      .map((char) => ('\\$"'.includes(char) || char.charCodeAt(0) === 96 ? `\\${char}` : char))
+      .map((char) => ('\\$"'.includes(char) || char === '`' ? `\\${char}` : char))
       .join('');
   }
 

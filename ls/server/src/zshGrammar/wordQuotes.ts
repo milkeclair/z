@@ -1,18 +1,12 @@
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
 import { ansiEscape } from './ansiEscape';
-
-const Backtick = '`';
-
-export function doubleEscape(char: string): boolean {
-  return '$"\\\n'.includes(char) || char === Backtick;
-}
-
-type ActiveQuote = '' | "'" | '"' | typeof Backtick | 'ansi';
+import { isDoubleEscape } from './doubleQuoteEscape';
+import { type ShellQuote, shellQuoteBoundary } from './shellQuoteBoundary';
 
 type WordQuoteProgress = {
   readonly index: number;
-  readonly quote: ActiveQuote;
+  readonly quote: ShellQuote;
   readonly value: string;
   readonly quoted: boolean;
   readonly bytes: Stack<number> | null;
@@ -56,7 +50,7 @@ function readWordBackslash(raw: string, current: WordQuoteProgress): WordQuotePr
   const char = raw[index];
   const next = raw[index + 1] ?? '';
 
-  if (!quote || doubleEscape(next)) {
+  if (!quote || isDoubleEscape(next)) {
     const continuation = next === '\n' || (next === '\r' && raw[index + 2] === '\n');
 
     return {
@@ -101,10 +95,6 @@ function readQuotedCharacter(
     }
   }
 
-  if (!quote && char === '$' && raw[index + 1] === "'") {
-    return { ...flushBytes(state), index: index + 2, quote: 'ansi', quoted: true };
-  }
-
   if (quote === 'ansi' && char === '\\') {
     return readAnsiWordEscape(raw, state);
   }
@@ -115,23 +105,17 @@ function readQuotedCharacter(
     return readWordBackslash(raw, current);
   }
 
-  if (quote && char === (quote === 'ansi' ? "'" : quote)) {
-    return {
-      ...current,
-      index: index + 1,
-      quote: '',
-      quoted: true,
-      value: current.value + (quote === Backtick ? char : ''),
-    };
-  }
+  const boundary = shellQuoteBoundary({ raw, index, quote });
 
-  if (!quote && (char === "'" || char === '"' || char === Backtick)) {
+  if (boundary) {
+    const preservesBacktick = quote === '`' || boundary.quote === '`';
+
     return {
       ...current,
-      index: index + 1,
-      quote: char,
+      index: index + boundary.width,
+      quote: boundary.quote,
       quoted: true,
-      value: current.value + (char === Backtick ? char : ''),
+      value: current.value + (preservesBacktick ? char : ''),
     };
   }
 

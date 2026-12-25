@@ -1,15 +1,14 @@
 import { again, done, loop } from '../util/loop';
 import { ansiEscape } from '../zshGrammar/ansiEscape';
-import { doubleEscape } from '../zshGrammar/wordQuotes';
+import { isDoubleEscape } from '../zshGrammar/doubleQuoteEscape';
+import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/staticQuoteBoundary';
 import type { WordNode } from '../zshParser/ast';
 import type { DecodedLiteral } from './literalTypes';
 import { type LiteralWriter, literalWriter } from './literalWriter';
 
-type Quote = '' | "'" | '"' | 'ansi';
-
 type LiteralCursor = {
   readonly index: number;
-  readonly quote: Quote;
+  readonly quote: StaticQuote;
 };
 
 type LiteralInput = {
@@ -54,7 +53,7 @@ function readBackslash({ raw, writer }: LiteralInput, cursor: LiteralCursor): Li
     return null;
   }
 
-  if (!quote || doubleEscape(next)) {
+  if (!quote || isDoubleEscape(next)) {
     if (raw.startsWith(CONTINUED_LF, index)) {
       return { ...cursor, index: index + CONTINUED_LF.length };
     }
@@ -86,28 +85,16 @@ function readCharacter(input: LiteralInput, cursor: LiteralCursor): LiteralCurso
     return null;
   }
 
-  if (!quote && char === '$' && raw[index + 1] === "'") {
-    writer.markEnd(index + 2);
-
-    return { index: index + 2, quote: 'ansi' };
-  }
-
   if (char === '\\' && quote !== "'") {
     return readBackslash(input, cursor);
   }
 
-  const closer = quote === 'ansi' ? "'" : quote;
+  const boundary = staticQuoteBoundary({ raw, index, quote });
 
-  if (quote && char === closer) {
-    writer.markEnd(index);
+  if (boundary) {
+    writer.markEnd(boundary.quote === '' ? index : index + boundary.width);
 
-    return { index: index + 1, quote: '' };
-  }
-
-  if (!quote && (char === "'" || char === '"')) {
-    writer.markEnd(index + 1);
-
-    return { index: index + 1, quote: char };
+    return { index: index + boundary.width, quote: boundary.quote };
   }
 
   writer.append({ text: char, source: { start: index, end: index + 1 } });
