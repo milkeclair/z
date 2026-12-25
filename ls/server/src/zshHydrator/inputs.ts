@@ -20,7 +20,7 @@ export function relativeProjectPath(projectRoot: string, filename: string): stri
     : null;
 }
 
-export function isTrackedDiskPath(relative: string): boolean {
+export function isScannablePath(relative: string): boolean {
   return !relative
     .split(path.sep)
     .some((segment) => segment === '.git' || segment === 'node_modules');

@@ -7,7 +7,7 @@ import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrationEntry } from './entry';
 import {
   type DocumentInput,
-  isTrackedDiskPath,
+  isScannablePath,
   projectDocumentInputs,
   relativeProjectPath,
 } from './inputs';
@@ -89,7 +89,7 @@ function reconcileDiskPath({
   readonly document: DocumentInput | undefined;
 }): void {
   if (document) {
-    if (isTrackedDiskPath(filename) && statRegularFile(document.absolutePath)) {
+    if (isScannablePath(filename) && statRegularFile(document.absolutePath)) {
       draft.diskPaths.add(filename);
     } else {
       draft.diskPaths.delete(filename);
@@ -98,7 +98,7 @@ function reconcileDiskPath({
     return;
   }
 
-  const entry = isTrackedDiskPath(filename)
+  const entry = isScannablePath(filename)
     ? hydrateDiskFile({
         cached: previous.files.get(filename),
         projectRoot: previous.projectRoot,
