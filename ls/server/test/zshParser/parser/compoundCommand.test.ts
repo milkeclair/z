@@ -467,6 +467,14 @@ describe('Parser.parse', () => {
         kind: 'ifCommand',
         raw: 'if [[ $x = y ]]; then echo ok; fi',
         keywords: { close: { start: { offset: 31 } } },
+        branches: [
+          {
+            keywords: {
+              open: { start: { offset: 0 }, end: { offset: 2 } },
+              close: { start: { offset: 17 }, end: { offset: 21 } },
+            },
+          },
+        ],
       });
     });
 

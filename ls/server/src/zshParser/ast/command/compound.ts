@@ -12,9 +12,8 @@ type CompoundNode<Kind extends string> = BaseNode<Kind> & {
 };
 
 export type IfBranchNode = BaseNode<'ifBranch'> & {
-  readonly keyword: SourceRange;
+  readonly keywords: DelimiterRanges;
   readonly condition: ListNode;
-  readonly thenKeyword: SourceRange | null;
   readonly body: ListNode;
 };
 

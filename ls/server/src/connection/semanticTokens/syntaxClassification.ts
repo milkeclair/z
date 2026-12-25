@@ -2,9 +2,8 @@ import { readDecimal } from '../../zshGrammar/decimal';
 import type {
   AstNode,
   AstNodeByKind,
-  CompoundCommandNode,
+  DelimiterRanges,
   FunctionDefinitionNode,
-  IfBranchNode,
   WordNode,
 } from '../../zshParser/ast';
 import type { SourceRange } from '../../zshParser/source/location';
@@ -40,14 +39,8 @@ function keywordSpans(ranges: readonly (SourceRange | null)[]): readonly Classif
   );
 }
 
-function compoundKeywords(node: Pick<CompoundCommandNode, 'keywords'>): readonly Classified[] {
+function delimitedKeywords(node: { readonly keywords: DelimiterRanges }): readonly Classified[] {
   return keywordSpans([node.keywords.open, node.keywords.close]);
-}
-
-function branchKeywords(
-  node: Pick<IfBranchNode, 'keyword' | 'thenKeyword'>,
-): readonly Classified[] {
-  return keywordSpans([node.keyword, node.thenKeyword]);
 }
 
 function variableSpan({ range }: Located): readonly Classified[] {
@@ -74,15 +67,15 @@ const classifiers: SyntaxClassifiers = {
   precommandModifier: keywordSpan,
   pipelineModifier: keywordSpan,
   pipelineTiming: keywordSpan,
-  ifCommand: compoundKeywords,
-  whileCommand: compoundKeywords,
-  untilCommand: compoundKeywords,
-  forCommand: compoundKeywords,
-  selectCommand: compoundKeywords,
-  foreachCommand: compoundKeywords,
-  repeatCommand: compoundKeywords,
-  caseCommand: compoundKeywords,
-  ifBranch: branchKeywords,
+  ifCommand: delimitedKeywords,
+  whileCommand: delimitedKeywords,
+  untilCommand: delimitedKeywords,
+  forCommand: delimitedKeywords,
+  selectCommand: delimitedKeywords,
+  foreachCommand: delimitedKeywords,
+  repeatCommand: delimitedKeywords,
+  caseCommand: delimitedKeywords,
+  ifBranch: delimitedKeywords,
   alwaysClause: ({ keyword }) => keywordSpans([keyword]),
 };
 

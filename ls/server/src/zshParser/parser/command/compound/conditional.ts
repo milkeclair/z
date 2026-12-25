@@ -29,9 +29,8 @@ export function readIfBody({
       {
         kind: 'ifBranch',
         range: { start: progress.keyword.range.start, end: body.node.range.end },
-        keyword: progress.keyword.range,
+        keywords: { open: progress.keyword.range, close: then.token?.range ?? null },
         condition: condition.node,
-        thenKeyword: then.token?.range ?? null,
         body: body.node,
       },
       progress.branches,

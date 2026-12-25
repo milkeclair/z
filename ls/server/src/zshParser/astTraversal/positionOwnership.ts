@@ -2,7 +2,6 @@ import type {
   AstNode,
   AstNodeByKind,
   CommandSubstitutionNode,
-  CompoundCommandNode,
   DelimiterRanges,
   ProcessSubstitutionNode,
   RedirectNode,
@@ -80,8 +79,8 @@ function delimiterScore(ranges: DelimiterRanges | null, offset: number): Positio
   return ranges ? (mark(ranges.open, offset) ?? mark(ranges.close, offset)) : null;
 }
 
-function compoundScore(
-  node: Pick<CompoundCommandNode, 'keywords'>,
+function keywordScore(
+  node: { readonly keywords: DelimiterRanges },
   offset: number,
 ): PositionScore | null {
   return delimiterScore(node.keywords, offset);
@@ -113,15 +112,15 @@ const ownedScores: OwnershipScorers = {
   groupCommand: (node, offset) => delimiterScore(node.braces, offset),
   subshellCommand: (node, offset) => delimiterScore(node.parentheses, offset),
   alwaysClause: (node, offset) => mark(node.keyword, offset),
-  ifBranch: (node, offset) => mark(node.keyword, offset) ?? mark(node.thenKeyword, offset),
-  ifCommand: compoundScore,
-  whileCommand: compoundScore,
-  untilCommand: compoundScore,
-  forCommand: compoundScore,
-  selectCommand: compoundScore,
-  foreachCommand: compoundScore,
-  repeatCommand: compoundScore,
-  caseCommand: compoundScore,
+  ifBranch: keywordScore,
+  ifCommand: keywordScore,
+  whileCommand: keywordScore,
+  untilCommand: keywordScore,
+  forCommand: keywordScore,
+  selectCommand: keywordScore,
+  foreachCommand: keywordScore,
+  repeatCommand: keywordScore,
+  caseCommand: keywordScore,
   caseArm: (node, offset) => mark(node.terminator?.range ?? null, offset),
   opaqueCommand: (node, offset) =>
     ownedSpan({
