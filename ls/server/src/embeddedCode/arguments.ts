@@ -1,5 +1,5 @@
-import { uncertainWord } from '../diagnostics/calls';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
+import { uncertainWord } from '../diagnostics/uncertainWord';
 import { type DecodedLiteral, decodeLiteral, literalValue } from '../embeddedSource/literal';
 import { namedKey } from '../shellSemantics/namedKey';
 import { appendItems, collectArray } from '../util/collections';

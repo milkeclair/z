@@ -52,4 +52,4 @@ ASTの所有関係、引数の契約、制御コメント、snapshotの再利用
 
 ## 実装の役割
 
-`facts.ts`で解析事実を集め、`commandResolution.ts`でシェルの名前と実行パスを解決します。`calls.ts`は関数参照・引数契約と診断を対応付け、`../diagnosticSnapshot/snapshot.ts`がファイル単位の報告と再利用を管理します。
+`facts.ts`で解析事実を集め、`commandResolution.ts`でシェルの名前と実行パスを解決します。`../functionResolution/resolveDefinition.ts`はローカル・外側・プロジェクトの関数定義を解決し、`argumentDiagnostics.ts`はその定義の引数契約を検証します。`calls.ts`は個々の呼び出しの結果を出現順に集約し、`../diagnosticSnapshot/snapshot.ts`がファイル単位の報告と再利用を管理します。

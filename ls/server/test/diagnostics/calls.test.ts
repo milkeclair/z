@@ -6,11 +6,15 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
+import { analyzeCalls } from '../../src/diagnostics/calls';
+import { emptyDeclarations } from '../../src/diagnostics/declarations';
 import { readShellEnvironment } from '../../src/diagnostics/environment';
+import { collectFileFacts } from '../../src/diagnostics/facts';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { createIoState } from '../../src/util/ioState';
+import { createZshFileHydration } from '../../src/zshHydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -475,6 +479,35 @@ describe('validateTextDocument', () => {
       const diagnostics = validateTextDocument(project);
 
       expect(semantic(diagnostics)).toEqual([]);
+    });
+  });
+});
+
+describe('analyzeCalls', () => {
+  describe('多数の呼び出しを解析する場合', () => {
+    test('1000件の診断と参照先を出現順に保持する', () => {
+      const count = 1000;
+      const file = createZshFileHydration({
+        sourceFile: 'sample.zsh',
+        file: 'sample.zsh',
+        content: `# $1: value\nhelper() { : }\n${'helper\n'.repeat(count)}`,
+      });
+      const commands = collectFileFacts(file.analysis).calls;
+      const result = analyzeCalls(createFunctionSnapshot(), file, commands, {
+        declarations: emptyDeclarations(),
+        environment: emptyShellEnvironment(),
+        projectRoot: '',
+      });
+
+      expect(result.targets.size).toBe(count);
+      expect([...result.targets.keys()]).toEqual(commands.slice(1));
+      expect([...result.targets.values()].every((target) => target === file.definitions[0])).toBe(
+        true,
+      );
+      expect(result.diagnostics).toHaveLength(count);
+      expect(result.diagnostics.map((diagnostic) => diagnostic.range.start.line)).toEqual(
+        commands.slice(1).map((command) => command.range.start.line),
+      );
     });
   });
 });

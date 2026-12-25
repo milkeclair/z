@@ -1,126 +1,23 @@
-import { resolveFunction } from '../functionResolution/resolve';
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import {
+  type CallScope,
+  createDefinitionResolver,
+  type TargetResolver,
+} from '../functionResolution/resolveDefinition';
 import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { functionCommand } from '../shellSemantics/functionCommand';
 import { literalWord } from '../shellSemantics/literalWord';
-import { namedKey } from '../shellSemantics/namedKey';
-import {
-  addValue,
-  appendItems,
-  collectArray,
-  makeMap,
-  makeSet,
-  mapValues,
-  setEntry,
-} from '../util/collections';
-import { DiagnosticSeverity } from '../vscode_type';
+import { pushStack, type Stack, stackValues } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
-import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
+import type { FunctionDefinitionNode, SimpleCommandNode } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
+import { argumentDiagnostics } from './argumentDiagnostics';
 import { isAliasReference, isKnownShellCommand, type ResolutionContext } from './commandResolution';
 import type { IgnoreControls } from './controls';
 import { ignored } from './controls';
-import { simpleParameter } from './facts';
 import type { Diagnostics } from './type';
-
-export function uncertainWord(word: WordNode, context: ResolutionContext): boolean {
-  const environment = context.environment;
-  const literal = literalWord(word);
-
-  if (literal !== null) {
-    if (
-      word.quoteKind === 'none' &&
-      (context.declarations.globalAliases.has(literal) ||
-        (environment.kind === 'available' && environment.symbols.globalAliases.has(literal)))
-    ) {
-      return true;
-    }
-
-    return word.quoteKind === 'none' && [...word.raw].some((char) => '*?[{~('.includes(char));
-  }
-
-  if (word.quoteKind !== 'double') {
-    return true;
-  }
-
-  return word.parts.some(
-    (part) =>
-      part.kind === 'parameterExpansion' &&
-      (simpleParameter(part.raw) === null || simpleParameter(part.raw) === '@'),
-  );
-}
-
-function argumentDiagnostics(
-  command: SimpleCommandNode,
-  definition: FunctionDefinitionNode,
-  context: ResolutionContext,
-  mapRange: (range: SourceRange) => SourceRange,
-): readonly Diagnostics[] {
-  const parameters = (documentationOf(definition)?.parameters ?? []).map(
-    ({ parameter }) => parameter,
-  );
-
-  if (!parameters.length || command.syntax.arguments.some((word) => uncertainWord(word, context))) {
-    return [];
-  }
-
-  const named = new Set(
-    parameters.filter((parameter) => parameter.kind === 'named').map((parameter) => parameter.name),
-  );
-  const supplied = command.syntax.arguments.reduce(
-    (current, word) => {
-      const key = namedKey(word);
-
-      return key && named.has(key)
-        ? { ...current, present: addValue(current.present, key) }
-        : { ...current, positional: current.positional + 1 };
-    },
-    { present: makeSet<string>(), positional: 0 },
-  );
-  const { present, positional } = supplied;
-  const range = protocolRange(mapRange(command.syntax.commandName?.range ?? command.range));
-  const missing = parameters.filter(
-    (parameter) =>
-      parameter.kind === 'positional' && !parameter.optional && parameter.position > positional,
-  );
-
-  const positionalDiagnostics: readonly Diagnostics[] = missing.length
-    ? [
-        {
-          severity: DiagnosticSeverity.Error,
-          code: 'missing-positional-argument',
-          range,
-          source: 'z-ls',
-          message:
-            'Missing required argument(s): ' +
-            missing
-              .map((parameter) => (parameter.kind === 'positional' ? `$${parameter.position}` : ''))
-              .join(', '),
-        },
-      ]
-    : [];
-  const namedDiagnostics = parameters.flatMap((parameter): readonly Diagnostics[] =>
-    parameter.kind === 'named' && !parameter.optional && !present.has(parameter.name)
-      ? [
-          {
-            severity: DiagnosticSeverity.Error,
-            code: 'missing-named-argument',
-            range,
-            source: 'z-ls',
-            message: `Missing required named argument: ${parameter.name}`,
-          },
-        ]
-      : [],
-  );
-
-  return [...positionalDiagnostics, ...namedDiagnostics];
-}
-
-export type CallScope = {
-  readonly file: ZshFileHydration;
-  readonly offset: number;
-};
+import { uncertainWord } from './uncertainWord';
 
 type CallAnalysisOptions = {
   readonly scopes?: readonly CallScope[];
@@ -133,46 +30,95 @@ type CallAnalysis = {
   readonly targets: ReadonlyMap<SimpleCommandNode, FunctionDefinitionNode>;
 };
 
-/** 埋め込みコードやworkspace外の定義はローカルに保ち、workspaceの参照先には追加しない。 */
-function localDefinitions(
-  snapshot: FunctionSnapshot,
-  file: ZshFileHydration,
-): ReadonlyMap<string, readonly FunctionDefinitionNode[]> {
-  if (snapshot.hydrator.files.get(file.file) === file) {
-    return new Map();
+type CommandAnalysis = {
+  readonly target: FunctionDefinitionNode | null;
+  readonly diagnostics: readonly Diagnostics[];
+};
+
+type AnalysisContext = {
+  readonly resolve: TargetResolver;
+  readonly resolution: ResolutionContext;
+  readonly mapRange: (range: SourceRange) => SourceRange;
+  readonly incomplete: boolean;
+  readonly ignores?: IgnoreControls;
+};
+
+/** 一つのcommandの解決と診断は、他のcommandの蓄積結果に依存しない。 */
+function analyzeCommand(
+  command: SimpleCommandNode,
+  context: AnalysisContext,
+): CommandAnalysis | null {
+  const word = command.syntax.commandName?.word;
+  const name = word && literalWord(word);
+
+  if (
+    !word ||
+    !name ||
+    (word.quoteKind === 'none' && word.raw.startsWith('=')) ||
+    uncertainWord(word, context.resolution)
+  ) {
+    return null;
   }
 
-  const grouped = file.definitions.reduce(
-    (groups, definition) =>
-      definition.syntax.header.names.reduce((previous, word) => {
-        const name = literalWord(word);
-
-        return name
-          ? setEntry(
-              previous,
-              name,
-              appendItems(previous.get(name) ?? collectArray<FunctionDefinitionNode>(), definition),
-            )
-          : previous;
-      }, groups),
-    makeMap<string, ReadonlyArray<FunctionDefinitionNode>>(),
+  const inspect = command.syntax.precommandModifiers.some(
+    (modifier) =>
+      modifier.type === 'command' &&
+      modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),
   );
 
-  return new Map(mapValues(grouped, (definitions) => definitions));
+  if (inspect || isAliasReference(name, word, context.resolution)) {
+    return null;
+  }
+
+  const allowsFunction = functionCommand(command);
+  const target = allowsFunction ? context.resolve(name, word.range.start.offset) : undefined;
+
+  if (target) {
+    const diagnostics = context.incomplete
+      ? []
+      : argumentDiagnostics({
+          command,
+          definition: target,
+          context: context.resolution,
+          mapRange: context.mapRange,
+        }).filter(
+          (diagnostic) =>
+            !context.ignores || !ignored(context.ignores, word.range.start.line, diagnostic.code),
+        );
+
+    return { target, diagnostics };
+  }
+
+  if (allowsFunction && context.resolution.declarations.autoloads.has(name)) {
+    return null;
+  }
+
+  const unknown =
+    isKnownShellCommand(name, command, context.resolution) === false &&
+    (!context.ignores || !ignored(context.ignores, word.range.start.line, 'undefined-command'));
+
+  return unknown
+    ? {
+        target: null,
+        diagnostics: [
+          {
+            severity: DiagnosticSeverity.Error,
+            code: 'undefined-command',
+            range: protocolRange(context.mapRange(word.range)),
+            source: 'z-ls',
+            message: `${name} is not defined in the project or shell environment.`,
+          },
+        ],
+      }
+    : null;
 }
 
-/** 既存の前方参照の動作を保ちながら、直前にある最も近い定義を優先する。 */
-function localDefinition(
-  definitions: ReadonlyMap<string, readonly FunctionDefinitionNode[]>,
-  name: string,
-  offset: number,
-) {
-  const candidates = definitions.get(name) ?? [];
+type ResolvedTarget = readonly [SimpleCommandNode, FunctionDefinitionNode];
 
-  return (
-    candidates.findLast((definition) => definition.range.start.offset <= offset) ?? candidates[0]
-  );
-}
+type AnalysisProgress = {
+  readonly diagnostics: Stack<readonly Diagnostics[]> | null;
+  readonly targets: Stack<ResolvedTarget> | null;
+};
 
 /** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
 export function analyzeCalls(
@@ -182,90 +128,41 @@ export function analyzeCalls(
   context: ResolutionContext,
   options: CallAnalysisOptions = {},
 ): CallAnalysis {
-  const local = localDefinitions(snapshot, file);
-  const scopes = (options.scopes ?? []).map((scope) => ({
-    ...scope,
-    definitions: localDefinitions(snapshot, scope.file),
-  }));
-  const origin = scopes.at(-1);
-  const mapRange = options.mapRange ?? ((range) => range);
-  const incomplete =
-    file.analysis.diagnostics.lexer.length > 0 || file.analysis.diagnostics.parser.length > 0;
-
-  const initial = {
-    diagnostics: collectArray<Diagnostics>(),
-    targets: makeMap<SimpleCommandNode, FunctionDefinitionNode>(),
+  const analysis: AnalysisContext = {
+    resolve: createDefinitionResolver({
+      files: snapshot.hydrator.files,
+      targets: snapshot.targets,
+      file,
+      scopes: options.scopes ?? [],
+    }),
+    resolution: context,
+    mapRange: options.mapRange ?? ((range) => range),
+    incomplete:
+      file.analysis.diagnostics.lexer.length > 0 || file.analysis.diagnostics.parser.length > 0,
+    ignores: options.ignores,
   };
-  const result = commands.reduce((previous, command) => {
-    const word = command.syntax.commandName?.word;
-    const name = word && literalWord(word);
+  const result = commands.reduce<AnalysisProgress>(
+    (previous, command) => {
+      const resolved = analyzeCommand(command, analysis);
 
-    if (
-      !word ||
-      !name ||
-      (word.quoteKind === 'none' && word.raw.startsWith('=')) ||
-      uncertainWord(word, context)
-    ) {
-      return previous;
-    }
+      if (!resolved) {
+        return previous;
+      }
 
-    const inspect = command.syntax.precommandModifiers.some(
-      (modifier) =>
-        modifier.type === 'command' &&
-        modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),
-    );
+      return {
+        diagnostics: resolved.diagnostics.length
+          ? pushStack(resolved.diagnostics, previous.diagnostics)
+          : previous.diagnostics,
+        targets: resolved.target
+          ? pushStack<ResolvedTarget>([command, resolved.target], previous.targets)
+          : previous.targets,
+      };
+    },
+    { diagnostics: null, targets: null },
+  );
 
-    if (inspect || isAliasReference(name, word, context)) {
-      return previous;
-    }
-
-    const inherited = scopes
-      .map((scope) => localDefinition(scope.definitions, name, scope.offset))
-      .find((target) => target !== undefined);
-    const target = functionCommand(command)
-      ? (localDefinition(local, name, word.range.start.offset) ??
-        inherited ??
-        resolveFunction(snapshot.targets, name, {
-          sourceFile: (origin?.file ?? file).sourceFile,
-          offset: origin?.offset ?? word.range.start.offset,
-        })?.definition)
-      : null;
-
-    if (target) {
-      const diagnostics = incomplete
-        ? previous.diagnostics
-        : previous.diagnostics.concat(
-            argumentDiagnostics(command, target, context, mapRange).filter(
-              (diagnostic) =>
-                !options.ignores ||
-                !ignored(options.ignores, word.range.start.line, diagnostic.code),
-            ),
-          );
-
-      return { diagnostics, targets: setEntry(previous.targets, command, target) };
-    }
-
-    if (context.declarations.autoloads.has(name) && functionCommand(command)) {
-      return previous;
-    }
-
-    const unknown =
-      isKnownShellCommand(name, command, context) === false &&
-      (!options.ignores || !ignored(options.ignores, word.range.start.line, 'undefined-command'));
-
-    return unknown
-      ? {
-          ...previous,
-          diagnostics: appendItems(previous.diagnostics, {
-            severity: DiagnosticSeverity.Error,
-            code: 'undefined-command',
-            range: protocolRange(mapRange(word.range)),
-            source: 'z-ls',
-            message: `${name} is not defined in the project or shell environment.`,
-          }),
-        }
-      : previous;
-  }, initial);
-
-  return { diagnostics: result.diagnostics, targets: new Map(result.targets) };
+  return {
+    diagnostics: Array.from(stackValues(result.diagnostics)).toReversed().flat(),
+    targets: new Map(Array.from(stackValues(result.targets)).toReversed()),
+  };
 }

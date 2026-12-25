@@ -1,4 +1,3 @@
-import type { CallScope } from '../diagnostics/calls';
 import { analyzeCalls } from '../diagnostics/calls';
 import type { ResolutionContext } from '../diagnostics/commandResolution';
 import type { IgnoreControls } from '../diagnostics/controls';
@@ -14,6 +13,7 @@ import {
   createCodeSourceMap,
   textLineStarts,
 } from '../embeddedSource/sourceMap';
+import type { CallScope } from '../functionResolution/resolveDefinition';
 import type { FunctionScope } from '../functionResolution/scope';
 import { protocolRange } from '../protocol/range';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
