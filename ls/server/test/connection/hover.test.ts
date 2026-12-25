@@ -479,19 +479,26 @@ describe('zHover', () => {
   });
 
   describe('名前付き引数の別名を解決する場合', () => {
-    test('named hashとz.arg.namedの直後のREPLY aliasを扱う', () => {
-      for (const body of [
-        'local value=$args[option]; print "$val¦ue"',
-        'z.arg.named option "$@" && local value=$REPLY; print "$val¦ue"',
-      ]) {
-        const { request } = fixture.prepare(`# $option: option docs\nowner() { ${body} }\n`);
+    test('named hashから取得した変数に引数の説明を表示する', () => {
+      const body = 'local value=$args[option]; print "$val¦ue"';
+      const { request } = fixture.prepare(`# $option: option docs\nowner() { ${body} }\n`);
 
-        const hover = zHover(request);
+      const hover = zHover(request);
 
-        expect(hover).toMatchObject({
-          contents: { value: expect.stringContaining('option docs') },
-        });
-      }
+      expect(hover).toMatchObject({
+        contents: { value: expect.stringContaining('option docs') },
+      });
+    });
+
+    test('z.arg.named直後のREPLYから取得した変数に引数の説明を表示する', () => {
+      const body = 'z.arg.named option "$@" && local value=$REPLY; print "$val¦ue"';
+      const { request } = fixture.prepare(`# $option: option docs\nowner() { ${body} }\n`);
+
+      const hover = zHover(request);
+
+      expect(hover).toMatchObject({
+        contents: { value: expect.stringContaining('option docs') },
+      });
     });
   });
 
