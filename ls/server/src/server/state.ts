@@ -1,5 +1,4 @@
 import type { Connection } from 'vscode-languageserver/node';
-import type { PendingAnalysis } from '../connection/analysis';
 import type { DiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { createDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import type { ShellEnvironment } from '../diagnostics/environment';
@@ -8,22 +7,38 @@ import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { createFunctionSnapshot } from '../refreshFunctions/main';
 import type { IoState } from '../util/ioState';
 import type { TextDocument, TextDocuments } from '../vscode_type';
+import type { PendingAnalysis } from './pendingAnalysis';
 
-type ServerState = {
+type AnalysisSnapshots = {
   readonly snapshot: FunctionSnapshot;
   readonly diagnosticSnapshot: DiagnosticSnapshot;
   readonly environment: ShellEnvironment;
-  readonly projectRoot: string;
+};
+
+type ClientSettings = {
   readonly workspaceRoot: string;
   readonly showPrivateFunctions: boolean;
   readonly supportsRefresh: boolean;
   readonly supportsWatchRegistration: boolean;
-  readonly watcherReady: boolean;
-  readonly stopped: boolean;
+};
+
+type FileWatching = {
+  readonly ready: boolean;
   readonly stopRescan: (() => void) | undefined;
-  readonly pendingAnalysis: PendingAnalysis | null;
-  readonly analysisTimer: ReturnType<typeof setTimeout> | undefined;
+};
+
+type AnalysisSchedule = {
+  readonly pending: PendingAnalysis | null;
+  readonly timer: ReturnType<typeof setTimeout> | undefined;
+};
+
+type ServerState = {
+  readonly analysis: AnalysisSnapshots;
+  readonly client: ClientSettings;
+  readonly watching: FileWatching;
+  readonly scheduled: AnalysisSchedule;
   readonly diagnosticsTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly stopped: boolean;
 };
 
 export type ServerContext = {
@@ -34,19 +49,20 @@ export type ServerContext = {
 
 export function createServerState(): ServerState {
   return {
-    snapshot: createFunctionSnapshot(),
-    diagnosticSnapshot: createDiagnosticSnapshot(),
-    environment: emptyShellEnvironment(),
-    projectRoot: '',
-    workspaceRoot: '',
-    showPrivateFunctions: false,
-    supportsRefresh: false,
-    supportsWatchRegistration: false,
-    watcherReady: false,
-    stopped: false,
-    stopRescan: undefined,
-    pendingAnalysis: null,
-    analysisTimer: undefined,
+    analysis: {
+      snapshot: createFunctionSnapshot(),
+      diagnosticSnapshot: createDiagnosticSnapshot(),
+      environment: emptyShellEnvironment(),
+    },
+    client: {
+      workspaceRoot: '',
+      showPrivateFunctions: false,
+      supportsRefresh: false,
+      supportsWatchRegistration: false,
+    },
+    watching: { ready: false, stopRescan: undefined },
+    scheduled: { pending: null, timer: undefined },
     diagnosticsTimer: undefined,
+    stopped: false,
   };
 }

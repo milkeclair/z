@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { startPeriodicRescan } from '../../src/connection/rescan';
+import { startPeriodicRescan } from '../../src/server/periodicRescan';
 
 afterEach(() => {
   vi.useRealTimers();

@@ -1,6 +1,6 @@
 import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFunctions/main';
-import { serverCapability } from '../serverCapability/main';
 import type { InitializeParams } from '../vscode_type';
+import { serverCapability } from './capability';
 import { projectRootFromSettings, workspaceProjectRoot } from './projectRoot';
 
 type ZLsSettings = {
@@ -73,7 +73,6 @@ export function zSettingsFromConfigurationNotification(value: unknown): ZLsSetti
 }
 
 export function zInitialize(params: InitializeParams): {
-  readonly projectRoot: string;
   readonly workspaceRoot: string;
   readonly snapshot: FunctionSnapshot;
   readonly settings: ZLsSettings;
@@ -85,7 +84,6 @@ export function zInitialize(params: InitializeParams): {
   const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [] });
 
   return {
-    projectRoot,
     workspaceRoot,
     snapshot,
     settings: settings,

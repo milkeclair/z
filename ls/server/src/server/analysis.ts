@@ -1,8 +1,8 @@
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { analysisDelay, queueAnalysis } from '../connection/analysis';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { refreshFunctionSnapshot } from '../refreshFunctions/main';
+import { analysisDelay, queueAnalysis } from './pendingAnalysis';
 import type { ServerContext } from './state';
 
 function localFilePaths(uris: readonly string[]): readonly string[] {
@@ -19,12 +19,14 @@ export function scheduleUriChanges(context: ServerContext, uris: readonly string
   scheduleAnalysis(context, localFilePaths(uris));
 }
 
+const diagnosticRefreshDelayMs = 500;
+
 function scheduleDiagnosticsRefresh(context: ServerContext): void {
   const { state, connection } = context;
 
   const current = state.read();
 
-  if (!current.supportsRefresh) {
+  if (!current.client.supportsRefresh) {
     return;
   }
 
@@ -34,13 +36,13 @@ function scheduleDiagnosticsRefresh(context: ServerContext): void {
     void connection.languages.diagnostics.refresh().catch((error: unknown) => {
       connection.console.warn(`Diagnostic refresh failed: ${String(error)}`);
     });
-  }, 500);
+  }, diagnosticRefreshDelayMs);
   state.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
 }
 
 function refreshAnalysis(
   context: ServerContext,
-  root = context.state.read().projectRoot,
+  root = context.state.read().analysis.snapshot.hydrator.projectRoot,
   changedPaths?: readonly string[],
 ): void {
   const { state, documents } = context;
@@ -49,15 +51,15 @@ function refreshAnalysis(
   const snapshot = refreshFunctionSnapshot({
     projectRoot: root,
     documents,
-    previous: current.snapshot,
-    changedPaths: current.watcherReady ? changedPaths : undefined,
+    previous: current.analysis.snapshot,
+    changedPaths: current.watching.ready ? changedPaths : undefined,
   });
   const diagnosticSnapshot = refreshDiagnosticSnapshot({
     snapshot,
-    environment: current.environment,
-    previous: current.diagnosticSnapshot,
+    environment: current.analysis.environment,
+    previous: current.analysis.diagnosticSnapshot,
   });
-  state.replace({ ...current, snapshot, diagnosticSnapshot, projectRoot: root });
+  state.replace({ ...current, analysis: { ...current.analysis, snapshot, diagnosticSnapshot } });
   scheduleDiagnosticsRefresh(context);
 }
 
@@ -65,15 +67,22 @@ export function flushAnalysis(context: ServerContext): void {
   const { state } = context;
 
   const current = state.read();
-  clearTimeout(current.analysisTimer);
-  state.update((previous) => ({ ...previous, analysisTimer: undefined }));
+  clearTimeout(current.scheduled.timer);
+  state.update((previous) => ({
+    ...previous,
+    scheduled: { ...previous.scheduled, timer: undefined },
+  }));
 
-  if (!current.pendingAnalysis) {
+  if (!current.scheduled.pending) {
     return;
   }
 
-  refreshAnalysis(context, current.projectRoot, current.pendingAnalysis.changedPaths);
-  state.update((previous) => ({ ...previous, pendingAnalysis: null }));
+  refreshAnalysis(
+    context,
+    current.analysis.snapshot.hydrator.projectRoot,
+    current.scheduled.pending.changedPaths,
+  );
+  state.update((previous) => ({ ...previous, scheduled: { pending: null, timer: undefined } }));
 }
 
 export function scheduleAnalysis(
@@ -90,11 +99,11 @@ export function scheduleAnalysis(
 
   const now = performance.now();
   const pendingAnalysis = queueAnalysis(
-    current.pendingAnalysis,
-    current.watcherReady ? changedPaths : undefined,
+    current.scheduled.pending,
+    current.watching.ready ? changedPaths : undefined,
     now,
   );
-  clearTimeout(current.analysisTimer);
+  clearTimeout(current.scheduled.timer);
   const timer = setTimeout(
     () => {
       try {
@@ -105,14 +114,20 @@ export function scheduleAnalysis(
     },
     analysisDelay(pendingAnalysis, now),
   );
-  state.replace({ ...current, pendingAnalysis, analysisTimer: timer });
+  state.replace({ ...current, scheduled: { pending: pendingAnalysis, timer } });
 }
 
-export function refreshAll(context: ServerContext, root = context.state.read().projectRoot): void {
+export function refreshAll(
+  context: ServerContext,
+  root = context.state.read().analysis.snapshot.hydrator.projectRoot,
+): void {
   const { state } = context;
 
-  clearTimeout(state.read().analysisTimer);
-  state.update((previous) => ({ ...previous, analysisTimer: undefined }));
+  clearTimeout(state.read().scheduled.timer);
+  state.update((previous) => ({
+    ...previous,
+    scheduled: { ...previous.scheduled, timer: undefined },
+  }));
   refreshAnalysis(context, root);
-  state.update((previous) => ({ ...previous, pendingAnalysis: null }));
+  state.update((previous) => ({ ...previous, scheduled: { pending: null, timer: undefined } }));
 }

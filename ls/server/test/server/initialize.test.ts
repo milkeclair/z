@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import { zInitialize } from '../../src/connection/initialize';
+import { zInitialize } from '../../src/server/initialize';
 import type { InitializeParams } from '../../src/vscode_type';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -36,7 +36,6 @@ describe('zInitialize', () => {
         initializationOptions: { zPath: legacy },
       });
 
-      expect(result.projectRoot).toBe(root);
       expect([...result.snapshot.targets.keys()]).toEqual(['greet']);
       expect(result.snapshot.hydrator.projectRoot).toBe(root);
       expect(result.serverCapabilities.capabilities.textDocumentSync).toMatchObject({ save: true });
@@ -45,9 +44,13 @@ describe('zInitialize', () => {
     test('rootUriと旧rootPathをローカルルートとして扱う', () => {
       const root = createLanguageFeatureRequest();
 
-      expect(initialize({ rootUri: pathToFileURL(root).href }).projectRoot).toBe(root);
-      expect(initialize({ rootPath: root }).projectRoot).toBe(root);
-      expect(initialize({ rootUri: 'untitled:root', rootPath: root }).projectRoot).toBe(root);
+      expect(initialize({ rootUri: pathToFileURL(root).href }).snapshot.hydrator.projectRoot).toBe(
+        root,
+      );
+      expect(initialize({ rootPath: root }).snapshot.hydrator.projectRoot).toBe(root);
+      expect(
+        initialize({ rootUri: 'untitled:root', rootPath: root }).snapshot.hydrator.projectRoot,
+      ).toBe(root);
     });
 
     test('workspaceのない既存クライアントは設定したzPathへフォールバックする', () => {
@@ -56,7 +59,7 @@ describe('zInitialize', () => {
       const result = initialize({ initializationOptions: { zPath: root } });
 
       expect(result.workspaceRoot).toBe('');
-      expect(result.projectRoot).toBe(root);
+      expect(result.snapshot.hydrator.projectRoot).toBe(root);
       expect([...result.snapshot.targets.keys()][0]).toBe('z.legacy');
     });
   });

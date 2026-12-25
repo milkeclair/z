@@ -7,9 +7,13 @@ import { createConnection, ProposedFeatures, TextDocument, TextDocuments } from 
 
 function currentLanguageState(context: ServerContext) {
   flushAnalysis(context);
-  const { snapshot, diagnosticSnapshot, showPrivateFunctions } = context.state.read();
+  const { analysis, client } = context.state.read();
 
-  return { snapshot, diagnosticSnapshot, showPrivateFunctions };
+  return {
+    snapshot: analysis.snapshot,
+    diagnosticSnapshot: analysis.diagnosticSnapshot,
+    showPrivateFunctions: client.showPrivateFunctions,
+  };
 }
 
 function startServer(): void {

@@ -1,3 +1,5 @@
+const rescanIntervalMs = 60_000;
+
 export function startPeriodicRescan(
   refresh: () => void,
   onError: (error: unknown) => void,
@@ -8,7 +10,7 @@ export function startPeriodicRescan(
     } catch (error: unknown) {
       onError(error);
     }
-  }, 60_000);
+  }, rescanIntervalMs);
   timer.unref();
 
   return () => clearInterval(timer);

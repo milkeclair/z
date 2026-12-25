@@ -1,23 +1,17 @@
 import type { DidChangeConfigurationParams, InitializeParams } from 'vscode-languageserver/node';
-import { zInitialize, zSettingsFromConfigurationNotification } from '../connection/initialize';
-import { projectRootFromSettings } from '../connection/projectRoot';
-import { startPeriodicRescan } from '../connection/rescan';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../diagnostics/environment';
 import { DidChangeWatchedFilesNotification } from '../vscode_type';
 import { flushAnalysis, refreshAll, scheduleAnalysis, scheduleUriChanges } from './analysis';
+import { zInitialize, zSettingsFromConfigurationNotification } from './initialize';
+import { startPeriodicRescan } from './periodicRescan';
+import { projectRootFromSettings } from './projectRoot';
 import type { ServerContext } from './state';
 
 async function initializeServer(context: ServerContext, params: InitializeParams) {
   const { state, connection } = context;
 
   const initialized = zInitialize(params);
-  state.update((previous) => ({
-    ...previous,
-    projectRoot: initialized.projectRoot,
-    workspaceRoot: initialized.workspaceRoot,
-    snapshot: initialized.snapshot,
-  }));
   const environment = await readShellEnvironment();
 
   if (environment.kind === 'unavailable') {
@@ -27,12 +21,21 @@ async function initializeServer(context: ServerContext, params: InitializeParams
   const current = state.read();
   state.replace({
     ...current,
-    environment,
-    diagnosticSnapshot: refreshDiagnosticSnapshot({ snapshot: current.snapshot, environment }),
-    showPrivateFunctions: initialized.settings.completion.showPrivateFunctions,
-    supportsRefresh: params.capabilities.workspace?.diagnostics?.refreshSupport === true,
-    supportsWatchRegistration:
-      params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true,
+    analysis: {
+      snapshot: initialized.snapshot,
+      environment,
+      diagnosticSnapshot: refreshDiagnosticSnapshot({
+        snapshot: initialized.snapshot,
+        environment,
+      }),
+    },
+    client: {
+      workspaceRoot: initialized.workspaceRoot,
+      showPrivateFunctions: initialized.settings.completion.showPrivateFunctions,
+      supportsRefresh: params.capabilities.workspace?.diagnostics?.refreshSupport === true,
+      supportsWatchRegistration:
+        params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true,
+    },
   });
 
   return initialized.serverCapabilities;
@@ -47,18 +50,18 @@ function startWatching(context: ServerContext) {
     return;
   }
 
-  current.stopRescan?.();
+  current.watching.stopRescan?.();
   const stopRescan = startPeriodicRescan(
     () => {
-      if (state.read().projectRoot) {
+      if (state.read().analysis.snapshot.hydrator.projectRoot) {
         refreshAll(context);
       }
     },
     (error) => connection.console.error(`Periodic rescan failed: ${String(error)}`),
   );
-  state.update((previous) => ({ ...previous, stopRescan }));
+  state.update((previous) => ({ ...previous, watching: { ...previous.watching, stopRescan } }));
 
-  if (current.supportsWatchRegistration) {
+  if (current.client.supportsWatchRegistration) {
     void connection.client
       .register(DidChangeWatchedFilesNotification.type, {
         watchers: [{ globPattern: '**/*.zsh' }],
@@ -71,8 +74,12 @@ function startWatching(context: ServerContext) {
         refreshAll(context);
         state.update((previous) => ({
           ...previous,
-          watcherReady:
-            previous.workspaceRoot !== '' && previous.projectRoot === previous.workspaceRoot,
+          watching: {
+            ...previous.watching,
+            ready:
+              previous.client.workspaceRoot !== '' &&
+              previous.analysis.snapshot.hydrator.projectRoot === previous.client.workspaceRoot,
+          },
         }));
       })
       .catch((error: unknown) =>
@@ -87,18 +94,24 @@ function applyConfiguration(context: ServerContext, params: DidChangeConfigurati
   const settings = zSettingsFromConfigurationNotification(params.settings);
   state.update((previous) => ({
     ...previous,
-    showPrivateFunctions: settings.completion.showPrivateFunctions,
+    client: { ...previous.client, showPrivateFunctions: settings.completion.showPrivateFunctions },
   }));
-  refreshAll(context, projectRootFromSettings(state.read().workspaceRoot, settings.zPath));
+  refreshAll(context, projectRootFromSettings(state.read().client.workspaceRoot, settings.zPath));
 }
 
 function stopServer(context: ServerContext) {
   const { state } = context;
 
   const current = state.read();
-  state.replace({ ...current, stopped: true, stopRescan: undefined, pendingAnalysis: null });
-  current.stopRescan?.();
-  clearTimeout(current.analysisTimer);
+  state.replace({
+    ...current,
+    stopped: true,
+    watching: { ready: false, stopRescan: undefined },
+    scheduled: { pending: null, timer: undefined },
+    diagnosticsTimer: undefined,
+  });
+  current.watching.stopRescan?.();
+  clearTimeout(current.scheduled.timer);
   clearTimeout(current.diagnosticsTimer);
 }
 

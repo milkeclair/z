@@ -17,6 +17,9 @@ export function queueAnalysis(
   };
 }
 
+const quietPeriodMs = 50;
+const maxWaitMs = 200;
+
 export function analysisDelay(pending: PendingAnalysis, now: number): number {
-  return Math.max(0, Math.min(50, pending.since + 200 - now));
+  return Math.max(0, Math.min(quietPeriodMs, pending.since + maxWaitMs - now));
 }
