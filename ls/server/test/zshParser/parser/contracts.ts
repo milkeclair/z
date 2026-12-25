@@ -1,7 +1,24 @@
-import type { AstNode, FileNode, WordNode } from '../../../src/zshParser/ast';
+import type {
+  AstNode,
+  FileNode,
+  FunctionDefinitionNode,
+  SimpleCommandNode,
+  WordNode,
+} from '../../../src/zshParser/ast';
 import { foldAst } from '../../../src/zshParser/astTraversal/fold';
 import type { Token } from '../../../src/zshParser/lexer';
 import type { SourcePosition, SourceRange } from '../../../src/zshParser/source/location';
+
+// 共通の検証では原文の範囲と、保持した文字列だけを参照する。
+type BasicNode = Pick<AstNode, 'kind' | 'range'> & {
+  readonly raw?: string;
+  readonly value?: unknown;
+};
+
+// 文書コメントの所有関係とsourceの参照を検証する対象。
+type ReferenceNode =
+  | Pick<FunctionDefinitionNode, 'kind' | 'leadingDoc'>
+  | Pick<SimpleCommandNode, 'kind' | 'semantic' | 'syntax'>;
 
 export function astContractViolations(
   ast: FileNode,
@@ -79,7 +96,7 @@ export function astContractViolations(
     issues.push('duplicateComment');
   }
 
-  function checkBasic(node: AstNode): void {
+  function checkBasic(node: BasicNode): void {
     if (!validRange(node.range)) {
       issues.push(`nodeRange:${node.kind}`);
     }
@@ -131,7 +148,7 @@ export function astContractViolations(
     }
   }
 
-  function checkReferences(node: AstNode): void {
+  function checkReferences(node: ReferenceNode): void {
     if (node.kind === 'functionDefinition' && node.leadingDoc) {
       for (const comment of node.leadingDoc.comments) {
         if (comments.get(comment.range.start.offset) !== comment) {
@@ -158,7 +175,9 @@ export function astContractViolations(
         checkWord(node);
       }
 
-      checkReferences(node);
+      if (node.kind === 'functionDefinition' || node.kind === 'simpleCommand') {
+        checkReferences(node);
+      }
 
       return { accumulator: previous };
     },
