@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { onTestFinished } from 'vitest';
 import { createLspClient } from './client';
+import { createProjectDirectory } from './projectDirectory';
 
-export function createObservedClient(root: string) {
+function createObservedClient(root: string) {
   const filename = path.join(root, 'parsed.jsonl');
   const preload = path.join(root, 'observe.cjs');
   fs.writeFileSync(filename, '');
@@ -28,4 +31,25 @@ export function createObservedClient(root: string) {
     client: createLspClient({ rejectWatchRegistration: false, preload }),
     parsed: () => fs.readFileSync(filename, 'utf8').split('\n').filter(Boolean),
   };
+}
+
+/** 実際に解析された内容を記録するfixture。最初の文書を解析済みにしてから返す。 */
+export async function openObservedProject({
+  content,
+  supportsRefresh,
+}: {
+  readonly content: string;
+  readonly supportsRefresh: boolean;
+}) {
+  const root = createProjectDirectory();
+  const filename = path.join(root, 'definitions.zsh');
+  const uri = pathToFileURL(filename).href;
+  fs.writeFileSync(filename, content);
+  const { client, parsed } = createObservedClient(root);
+  onTestFinished(client.close);
+  await client.initialize({ projectRoot: root, supportsRefresh });
+  await client.open(uri, content);
+  await client.items(uri);
+
+  return { client, parsed, root, uri };
 }
