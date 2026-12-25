@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parse, simpleCommandFromItem } from './helper';
 
 describe('Parser.parse', () => {
-  describe('意味分類を解析する場合', () => {
+  describe('sourceとdotを意味分類する場合', () => {
     test('sourceはsourceのsemanticを持つ', () => {
       const command = simpleCommandFromItem(parse('source somefile\n').ast.syntax.body.items[0]);
 
@@ -51,7 +51,9 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
 
+  describe('宣言コマンドを意味分類する場合', () => {
     test('localはdeclarationのsemanticを持つ', () => {
       const command = simpleCommandFromItem(
         parse('local somevar=$other name\n').ast.syntax.body.items[0],
