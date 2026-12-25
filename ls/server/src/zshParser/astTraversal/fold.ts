@@ -22,52 +22,76 @@ type Task =
       readonly depth: number;
     };
 
-type FoldStep<State> = {
-  readonly state: State;
+type FoldStep<Accumulator> = {
+  readonly accumulator: Accumulator;
   readonly control?: WalkControl;
 };
 
-type FoldProgress<State> = {
-  readonly result: State;
+type FoldReducer<Accumulator> = (
+  accumulator: Accumulator,
+  node: AstNode,
+  depth: number,
+) => FoldStep<Accumulator>;
+
+type FoldOperation<Accumulator> = {
+  readonly initial: Accumulator;
+  readonly reduce: FoldReducer<Accumulator>;
+};
+
+type FoldPlan<Accumulator> = FoldOperation<Accumulator> & WalkOptions;
+
+type FoldProgress<Accumulator> = {
+  readonly accumulator: Accumulator;
   readonly tasks: Stack<Task> | null;
 };
 
-export function foldAst<State>(
+/** 所有辺の走査方法と、初期値及び各ノードでの集約操作を区別する。 */
+export function foldAst<Accumulator>(
   root: AstNode,
-  initial: State,
-  reduce: (state: State, node: AstNode, depth: number) => FoldStep<State>,
-  options: WalkOptions = {},
-): State {
-  if (!options.includeRelated) {
-    return foldNodes(root, initial, reduce, syntaxChildCursor);
+  { includeRelated, ...operation }: FoldPlan<Accumulator>,
+): Accumulator {
+  if (!includeRelated) {
+    return foldNodes({ root, operation, childCursor: syntaxChildCursor });
   }
 
   // ASTをキーとして保持し、重複の判定でノード自体をdraftへ変換しない。
-  const result = produce({ seen: new Map<AstNode, true>(), read: () => initial }, (draft) => {
-    const value = foldNodes(root, initial, reduce, relatedChildCursor, draft.seen);
-    draft.read = () => value;
-  });
+  const result = produce(
+    { seen: new Map<AstNode, true>(), read: () => operation.initial },
+    (draft) => {
+      const value = foldNodes({
+        root,
+        operation,
+        childCursor: relatedChildCursor,
+        seen: draft.seen,
+      });
+      draft.read = () => value;
+    },
+  );
 
   return result.read();
 }
 
-function foldNodes<State>(
-  root: AstNode,
-  initial: State,
-  reduce: (state: State, node: AstNode, depth: number) => FoldStep<State>,
-  childCursor: (node: AstNode) => ChildCursor | null,
-  seen?: Map<AstNode, true>,
-): State {
-  const progress: FoldProgress<State> = {
-    result: initial,
+function foldNodes<Accumulator>({
+  root,
+  operation,
+  childCursor,
+  seen,
+}: {
+  readonly root: AstNode;
+  readonly operation: FoldOperation<Accumulator>;
+  readonly childCursor: (node: AstNode) => ChildCursor | null;
+  readonly seen?: Map<AstNode, true>;
+}): Accumulator {
+  const progress: FoldProgress<Accumulator> = {
+    accumulator: operation.initial,
     tasks: pushStack({ kind: 'node', node: root, depth: 0 }),
   };
 
-  return loop<FoldProgress<State>, State>(progress, (state) => {
-    const stack = state.tasks;
+  return loop<FoldProgress<Accumulator>, Accumulator>(progress, (current) => {
+    const stack = current.tasks;
 
     if (!stack) {
-      return done(state.result);
+      return done(current.accumulator);
     }
 
     const task = stack.value;
@@ -78,7 +102,7 @@ function foldNodes<State>(
 
       return cursor
         ? again({
-            ...state,
+            ...current,
             tasks: pushStack<Task>(
               { kind: 'node', node: cursor.node, depth: task.depth },
               pushStack<Task>(
@@ -87,23 +111,23 @@ function foldNodes<State>(
               ),
             ),
           })
-        : again({ ...state, tasks: remaining });
+        : again({ ...current, tasks: remaining });
     }
 
     if (seen?.has(task.node)) {
-      return again({ ...state, tasks: remaining });
+      return again({ ...current, tasks: remaining });
     }
 
-    const result = reduce(state.result, task.node, task.depth);
+    const result = operation.reduce(current.accumulator, task.node, task.depth);
 
     if (result.control === 'stop') {
-      return done(result.state);
+      return done(result.accumulator);
     }
 
     seen?.set(task.node, true);
 
     return again({
-      result: result.state,
+      accumulator: result.accumulator,
       tasks:
         result.control === 'skip'
           ? remaining

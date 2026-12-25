@@ -317,9 +317,12 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
     declarations: emptyDeclarations(),
   };
 
-  const facts = foldAst(analysis.ast, initial, (previous, node, depth) => ({
-    state: collectNodeFacts(analysis.diagnostics, previous, node, depth),
-  }));
+  const facts = foldAst(analysis.ast, {
+    initial,
+    reduce: (previous, node, depth) => ({
+      accumulator: collectNodeFacts(analysis.diagnostics, previous, node, depth),
+    }),
+  });
 
   const base: readonly Diagnostics[] = [
     ...formatDiagnostics(analysis),

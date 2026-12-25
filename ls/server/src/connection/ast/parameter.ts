@@ -147,15 +147,14 @@ function aliasArgument(
     readonly ancestors: ReadonlyArray<AstNode>;
   };
 
-  return foldAst<AliasState>(
-    target.definition.syntax.body,
-    { result: null, ancestors: collectArray() },
-    (previous, node, depth) => {
+  return foldAst<AliasState>(target.definition.syntax.body, {
+    initial: { result: null, ancestors: collectArray() },
+    reduce: (previous, node, depth) => {
       const ancestors = appendItems(previous.ancestors.slice(0, depth), node);
-      const state = { ...previous, ancestors };
+      const aliasProgress = { ...previous, ancestors };
 
       if (node.range.start.offset >= cursor.offset || node.kind === 'functionDefinition') {
-        return { state, control: 'skip' };
+        return { accumulator: aliasProgress, control: 'skip' };
       }
 
       const scoped =
@@ -165,11 +164,11 @@ function aliasArgument(
         node.kind === 'processSubstitution';
 
       if (scoped && !allowed.has(node)) {
-        return { state, control: 'skip' };
+        return { accumulator: aliasProgress, control: 'skip' };
       }
 
       if (node.kind !== 'simpleCommand') {
-        return { state };
+        return { accumulator: aliasProgress };
       }
 
       const declaration = node.semantic.role === 'declaration' ? node.semantic.declaration : null;
@@ -191,16 +190,16 @@ function aliasArgument(
         return assignment.operator === '=' && !assignment.subscript
           ? argumentByName(target, key)
           : null;
-      }, state.result);
+      }, aliasProgress.result);
 
       return {
-        state: {
+        accumulator: {
           ancestors,
           result: declaration?.names.some((variable) => variable.value === name) ? null : result,
         },
       };
     },
-  ).result;
+  }).result;
 }
 
 export function parameterArgument(

@@ -59,15 +59,16 @@ describe('mapAst', () => {
 
       expect(result.diagnostics).toEqual([]);
       const transformed = mapAst(result.ast, (node) => ({ ...node, transformed: true }));
-      const count = foldAst(result.ast, 0, (total) => ({ state: total + 1 }), {
+      const count = foldAst(result.ast, {
+        initial: 0,
+        reduce: (total) => ({ accumulator: total + 1 }),
         includeRelated: true,
       });
-      const changed = foldAst(
-        transformed,
-        0,
-        (total, node) => ({ state: total + ('transformed' in node ? 1 : 0) }),
-        { includeRelated: true },
-      );
+      const changed = foldAst(transformed, {
+        initial: 0,
+        reduce: (total, node) => ({ accumulator: total + ('transformed' in node ? 1 : 0) }),
+        includeRelated: true,
+      });
 
       expect(changed).toBe(count);
       expect(findAll(transformed, 'functionDefinition')[0].leadingDoc?.comments[0]).toBe(

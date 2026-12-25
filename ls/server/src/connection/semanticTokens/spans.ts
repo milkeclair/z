@@ -126,24 +126,27 @@ function syntaxSpans(program: CodeProgram, maxSpans: number): Progress {
     words: collectArray(),
     remaining: program.embedding.decoded.literal.text.length * 8,
   };
-  const syntax = foldAst(program.document.parsed.analysis.ast, initial, (state, node) => {
-    const classified = classify(state, node, program, maxSpans);
-    const opening =
-      'keywords' in node ? node.keywords.open : 'keyword' in node ? node.keyword : null;
-    const keyword = opening
-      ? add(classified, opening, 'keyword', 20, program, maxSpans)
-      : classified;
-    const closed =
-      'keywords' in node && node.keywords.close
-        ? add(keyword, node.keywords.close, 'keyword', 20, program, maxSpans)
-        : keyword;
+  const syntax = foldAst(program.document.parsed.analysis.ast, {
+    initial,
+    reduce: (rendering, node) => {
+      const classified = classify(rendering, node, program, maxSpans);
+      const opening =
+        'keywords' in node ? node.keywords.open : 'keyword' in node ? node.keyword : null;
+      const keyword = opening
+        ? add(classified, opening, 'keyword', 20, program, maxSpans)
+        : classified;
+      const closed =
+        'keywords' in node && node.keywords.close
+          ? add(keyword, node.keywords.close, 'keyword', 20, program, maxSpans)
+          : keyword;
 
-    return {
-      state:
-        'thenKeyword' in node && node.thenKeyword
-          ? add(closed, node.thenKeyword, 'keyword', 20, program, maxSpans)
-          : closed,
-    };
+      return {
+        accumulator:
+          'thenKeyword' in node && node.thenKeyword
+            ? add(closed, node.thenKeyword, 'keyword', 20, program, maxSpans)
+            : closed,
+      };
+    },
   });
 
   return syntax;

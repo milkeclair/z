@@ -136,7 +136,9 @@ export function astContractViolations(
     return [...basic, ...word, ...docs, ...semantic];
   }
 
-  return foldAst(ast, initial, (previous, node) => ({ state: previous.concat(nodeIssues(node)) }), {
+  return foldAst(ast, {
+    initial,
+    reduce: (previous, node) => ({ accumulator: previous.concat(nodeIssues(node)) }),
     includeRelated: true,
   });
 }

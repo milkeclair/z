@@ -10,12 +10,13 @@ export function findAll<K extends AstNode['kind']>(
 ): readonly AstNodeByKind[K][] {
   type Node = AstNodeByKind[K];
 
-  const nodes = foldAst<Stack<Node> | null>(
-    root,
-    null,
-    (previous, node) => ({ state: isNodeKind(node, kind) ? pushStack(node, previous) : previous }),
-    options,
-  );
+  const nodes = foldAst<Stack<Node> | null>(root, {
+    initial: null,
+    reduce: (previous, node) => ({
+      accumulator: isNodeKind(node, kind) ? pushStack(node, previous) : previous,
+    }),
+    ...options,
+  });
 
   return Array.from(stackValues(nodes)).toReversed();
 }

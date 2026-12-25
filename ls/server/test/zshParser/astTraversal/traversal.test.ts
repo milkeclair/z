@@ -32,15 +32,15 @@ describe('AST traversal', () => {
 
     test('構文と関連参照を区別し、共有ノードを一回だけ訪問する', () => {
       const file = parse('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
-      const syntax = foldAst<readonly AstNode[]>(file, [], (nodes, node) => ({
-        state: [...nodes, node],
-      }));
-      const related = foldAst<readonly AstNode[]>(
-        file,
-        [],
-        (nodes, node) => ({ state: [...nodes, node] }),
-        { includeRelated: true },
-      );
+      const syntax = foldAst<readonly AstNode[]>(file, {
+        initial: [],
+        reduce: (nodes, node) => ({ accumulator: [...nodes, node] }),
+      });
+      const related = foldAst<readonly AstNode[]>(file, {
+        initial: [],
+        reduce: (nodes, node) => ({ accumulator: [...nodes, node] }),
+        includeRelated: true,
+      });
 
       expect(syntax.filter((node) => node.kind === 'comment')).toEqual([]);
       expect(
@@ -83,21 +83,27 @@ describe('AST traversal', () => {
     test('skipとstopで探索範囲を制御する', () => {
       const file = parse('helper() { print inner }\nprint outer\n').ast;
       const observed = vi.fn<(value: string) => void>();
-      foldAst(file, undefined, (state, node) => {
-        if (node.kind === 'functionDefinition') {
-          return { state, control: 'skip' };
-        }
+      foldAst(file, {
+        initial: undefined,
+        reduce: (accumulator, node) => {
+          if (node.kind === 'functionDefinition') {
+            return { accumulator, control: 'skip' };
+          }
 
-        if (node.kind === 'word') {
-          observed(node.raw);
-        }
+          if (node.kind === 'word') {
+            observed(node.raw);
+          }
 
-        return { state };
+          return { accumulator };
+        },
       });
 
       expect(observed.mock.calls.map(([value]) => value)).toEqual(['print', 'outer']);
       const visitor = vi.fn<() => 'stop'>(() => 'stop');
-      foldAst(file, undefined, (state) => ({ state, control: visitor() }));
+      foldAst(file, {
+        initial: undefined,
+        reduce: (accumulator) => ({ accumulator, control: visitor() }),
+      });
 
       expect(visitor).toHaveBeenCalledTimes(1);
     });
