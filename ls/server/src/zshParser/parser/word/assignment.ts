@@ -1,8 +1,7 @@
 import { readAssignmentSyntax } from '../../../zshGrammar/assignment';
-import type { AssignNode, VariableValueNode, WordNode } from '../../ast';
+import type { AssignNode, VariableNameNode, VariableValueNode, WordNode } from '../../ast';
 import { rangeWithinText } from '../../source/rangeWithinText';
 import { sliceWord } from './slice';
-import { variableNameNode } from './variableName';
 
 export function assignmentFromWord(word: WordNode): AssignNode | null {
   const parts = readAssignmentSyntax(word.raw);
@@ -10,10 +9,11 @@ export function assignmentFromWord(word: WordNode): AssignNode | null {
   if (!parts) {
     return null;
   } else {
-    const name = variableNameNode({
+    const name: VariableNameNode = {
+      kind: 'variableName',
       value: word.raw.slice(parts.target.name.start, parts.target.name.end),
       range: rangeWithinText({ range: word.range, text: word.raw }, parts.target.name),
-    });
+    };
     const subscript = parts.target.subscript
       ? sliceWord({ word, ...parts.target.subscript })
       : null;

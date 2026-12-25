@@ -1,8 +1,11 @@
 import { readDecimal } from '../../../../zshGrammar/decimal';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import { readVariableName } from '../../../../zshGrammar/variableName';
-import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
-import { variableNameNode } from '../variableName';
+import type {
+  ProcessSubstitutionNode,
+  VariableNameNode,
+  VariableReferenceNode,
+} from '../../../ast';
 import { createExpansionNode, type ExpansionNodeKind } from './expansionNode';
 import type { ActiveQuote, ExpansionReadResult, IndexedWordSource } from './types';
 
@@ -137,10 +140,11 @@ function readVariableReference(
   if (nameEnd === null) {
     return null;
   } else {
-    const name = variableNameNode({
+    const name: VariableNameNode = {
+      kind: 'variableName',
       value: text.slice(nameStart, nameEnd),
       range: rangeAt(nameStart, nameEnd),
-    });
+    };
 
     return {
       node: {
