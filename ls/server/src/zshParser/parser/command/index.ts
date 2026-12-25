@@ -67,13 +67,16 @@ function parseCommandInside({
   const token = currentToken(current);
 
   if (token.kind === 'eof') {
-    return createUnknownCommand(current, token, 'Unexpected EOF in command');
+    return createUnknownCommand(current, { message: 'Unexpected EOF in command' });
   } else if (isOperator(token, 'rightBrace') || isOperator(token, 'rightParen')) {
-    return createUnknownCommand(current, token, `Unexpected token in command: ${token.value}`, {
+    return createUnknownCommand(current, {
+      message: `Unexpected token in command: ${token.value}`,
       consume: false,
     });
   } else if (isCommandBoundary(token)) {
-    return createUnknownCommand(current, token, `Unexpected token in command: ${token.value}`);
+    return createUnknownCommand(current, {
+      message: `Unexpected token in command: ${token.value}`,
+    });
   } else if (isFunctionDefinitionStart(current)) {
     return parseFunctionDefinition({
       startState: current,
