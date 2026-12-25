@@ -10,6 +10,30 @@ export type LiteralWriter = {
   readonly finish: (isUnterminated: boolean) => DecodedLiteral | null;
 };
 
+/** UTF-8のコードポイントごとに、元のANSIバイト列が占める範囲を対応付ける。 */
+function appendDecodedBytes(
+  bytes: readonly EncodedByte[],
+  append: LiteralWriter['append'],
+): boolean {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      Uint8Array.from(bytes.map((encoded) => encoded.value)),
+    );
+    Iterator.from(text).reduce((byteOffset, char) => {
+      const width = Buffer.byteLength(char, 'utf8');
+      const first = bytes[byteOffset];
+      const last = bytes[byteOffset + width - 1];
+      append({ text: char, source: { start: first.start, end: last.end } });
+
+      return byteOffset + width;
+    }, 0);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 一回の復号に閉じた出力。文字列と元のUTF-16範囲を同じ操作で追加する。 */
 export function literalWriter(): LiteralWriter {
   const output: {
@@ -23,15 +47,11 @@ export function literalWriter(): LiteralWriter {
   function append({ text, source }: { readonly text: string; readonly source: SourceSpan }): void {
     chunks.push(text);
 
-    if (text.length === 1) {
+    for (const unit of text) {
       spans.push({ ...source });
-    } else {
-      for (const unit of text) {
-        // 非BMP文字は二つのUTF-16コード単位を持つ。
-        if (unit.length === 2) {
-          spans.push({ ...source });
-        }
 
+      // 非BMP文字は二つのUTF-16コード単位を持つ。
+      if (unit.length === 2) {
         spans.push({ ...source });
       }
     }
@@ -44,29 +64,13 @@ export function literalWriter(): LiteralWriter {
   }
 
   function flushBytes(): boolean {
-    if (!bytes.length) {
-      return true;
-    }
-
-    try {
-      const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-        Uint8Array.from(bytes.map((encoded) => encoded.value)),
-      );
-      Iterator.from(text).reduce((byteOffset, char) => {
-        const width = Buffer.byteLength(char, 'utf8');
-        const first = bytes[byteOffset];
-        const last = bytes[byteOffset + width - 1];
-        append({ text: char, source: { start: first.start, end: last.end } });
-
-        return byteOffset + width;
-      }, 0);
-
-      bytes.length = 0;
-
-      return true;
-    } catch {
+    if (bytes.length && !appendDecodedBytes(bytes, append)) {
       return false;
     }
+
+    bytes.length = 0;
+
+    return true;
   }
 
   function markEnd(end: number): void {
