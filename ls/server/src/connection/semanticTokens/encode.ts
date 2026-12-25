@@ -12,11 +12,16 @@ type Encoded = {
 };
 
 function encodeSpan(
-  document: TextDocument,
-  content: string,
-  span: Span,
-  initial: Encoded,
-  encodedTokens: number[],
+  {
+    document,
+    content,
+    encodedTokens,
+  }: {
+    readonly document: TextDocument;
+    readonly content: string;
+    readonly encodedTokens: number[];
+  },
+  { span, initial }: { readonly span: Span; readonly initial: Encoded },
 ): Encoded {
   return loop<
     {
@@ -75,7 +80,10 @@ export function encodeSpans(document: TextDocument, spans: readonly Span[]): rea
 
       return again({
         index: encodingProgress.index + 1,
-        encoded: encodeSpan(document, content, span, encodingProgress.encoded, encodedTokens),
+        encoded: encodeSpan(
+          { document, content, encodedTokens },
+          { span, initial: encodingProgress.encoded },
+        ),
       });
     });
   });
