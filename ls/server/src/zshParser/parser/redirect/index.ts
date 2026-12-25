@@ -6,7 +6,7 @@ import type { Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
-import { isProcessSubstitutionStart } from '../boundary/processSubstitutionStart';
+import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import type { ReadWord, RedirectOwner } from '../readers';
 import { advanceState, currentToken } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
@@ -26,7 +26,7 @@ export function isRedirectStart(cursor: ParseState): boolean {
   const token = currentToken(cursor);
 
   return (
-    !isProcessSubstitutionStart(cursor.source.tokens, cursor.index) &&
+    !startsProcessSubstitution(cursor.source.tokens, cursor.index) &&
     (isOperator(token, 'redirect') || startsFdRedirect(cursor))
   );
 }
@@ -117,7 +117,7 @@ export function readRedirectNode(cursor: ParseState, readWord: ReadWord): Redire
 
   if (
     targetToken.kind === 'word' ||
-    isProcessSubstitutionStart(afterOperator.source.tokens, afterOperator.index)
+    startsProcessSubstitution(afterOperator.source.tokens, afterOperator.index)
   ) {
     const isHereDoc = operator.value === '<<' || operator.value === '<<-';
     const target = isHereDoc ? readDelimiter(afterOperator) : readWord(afterOperator);

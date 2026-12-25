@@ -4,7 +4,7 @@ import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
 import { findDelimitedTokenEnd } from '../../../source/delimitedTokenEnd';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
-import { isProcessSubstitutionStart } from '../../boundary/processSubstitutionStart';
+import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
 import { expansionEndAfterWord } from './expansion';
 
 type TokenReadResult = {
@@ -25,7 +25,7 @@ function readWordSegment(source: TokenTextSource, index: number): TokenSegment |
     return null;
   }
 
-  if (isProcessSubstitutionStart(tokens, index)) {
+  if (startsProcessSubstitution(tokens, index)) {
     const end =
       findDelimitedTokenEnd({
         source,
@@ -118,8 +118,7 @@ export function readWordTokens({
     const previous = tokens[segment.nextIndex - 1];
     const next = tokens[segment.nextIndex];
     const adjacent = previous && next && areAdjacentTokens(previous, next);
-    const continued =
-      next?.kind === 'word' || isProcessSubstitutionStart(tokens, segment.nextIndex);
+    const continued = next?.kind === 'word' || startsProcessSubstitution(tokens, segment.nextIndex);
 
     return !segment.finished && adjacent && continued
       ? again(segment.nextIndex)

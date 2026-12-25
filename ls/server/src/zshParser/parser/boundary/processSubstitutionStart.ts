@@ -2,7 +2,7 @@ import type { Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import { isOperator } from '../../token';
 
-export function isProcessSubstitutionStart(tokens: readonly Token[], index: number): boolean {
+export function startsProcessSubstitution(tokens: readonly Token[], index: number): boolean {
   const token = tokens[index];
   const next = tokens[index + 1];
 

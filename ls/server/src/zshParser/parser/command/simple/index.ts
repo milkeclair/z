@@ -5,8 +5,8 @@ import type { Token } from '../../../lexer';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isCommandBoundary } from '../../boundary/command';
-import { isParenthesizedWordStart } from '../../boundary/parenthesizedWordStart';
-import { isProcessSubstitutionStart } from '../../boundary/processSubstitutionStart';
+import { startsParenthesizedWord } from '../../boundary/parenthesizedWordStart';
+import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
 import type { ReadWord } from '../../readers';
 import { isRedirectStart, readRedirectNode } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
@@ -94,9 +94,9 @@ function readCommandPart(
 
   if (
     token.kind === 'word' ||
-    isProcessSubstitutionStart(current.parseState.source.tokens, current.parseState.index) ||
+    startsProcessSubstitution(current.parseState.source.tokens, current.parseState.index) ||
     (current.collected.commandName !== null &&
-      isParenthesizedWordStart(current.parseState.source, current.parseState.index))
+      startsParenthesizedWord(current.parseState.source, current.parseState.index))
   ) {
     return readCommandWord(current, readWord);
   }

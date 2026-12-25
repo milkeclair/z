@@ -6,7 +6,7 @@ import type {
   PrecommandModifierType,
   WordNode,
 } from '../../../../ast';
-import { isProcessSubstitutionStart } from '../../../boundary/processSubstitutionStart';
+import { startsProcessSubstitution } from '../../../boundary/processSubstitutionStart';
 import { optionFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
 import { advanceState, currentToken } from '../../../state/cursor';
@@ -141,7 +141,7 @@ function readOptionValue(valueStart: ParseState, readWord: ReadWord): NodeResult
 
   if (
     valueToken.kind === 'word' ||
-    isProcessSubstitutionStart(valueState.source.tokens, valueState.index)
+    startsProcessSubstitution(valueState.source.tokens, valueState.index)
   ) {
     return readWord(valueState);
   } else {
