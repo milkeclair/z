@@ -53,11 +53,12 @@ describe('syntaxDiagnostics', () => {
         documentation: [],
       };
 
+      const embeddingLine = 3;
       const result = syntaxDiagnostics(diagnostics, {
         controls: { matches: isQuoteIgnored },
         mapRange: (value) => ({
-          start: { ...value.start, line: value.start.line + 3 },
-          end: { ...value.end, line: value.end.line + 3 },
+          start: { ...value.start, line: value.start.line + embeddingLine },
+          end: { ...value.end, line: value.end.line + embeddingLine },
         }),
       });
 
@@ -67,7 +68,10 @@ describe('syntaxDiagnostics', () => {
           code: 'missingClosingBrace',
           severity: DiagnosticSeverity.Error,
           message: 'brace',
-          range: { start: { line: 3, character: 1 }, end: { line: 3, character: 2 } },
+          range: {
+            start: { line: embeddingLine, character: 1 },
+            end: { line: embeddingLine, character: 2 },
+          },
         },
       ]);
     });

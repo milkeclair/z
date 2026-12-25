@@ -113,13 +113,11 @@ describe('refreshDiagnosticSnapshot', () => {
 
     test('説明文と位置の変更をhover/定義へ反映しながらcaller診断を再利用する', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
-      const next = refreshDefinition({
-        project,
-        text: original.replace(
-          '# Original docs',
-          '# Edited documentation\n# Additional explanation',
-        ),
-      });
+      const editedSource = original.replace(
+        '# Original docs',
+        '# Edited documentation\n# Additional explanation',
+      );
+      const next = refreshDefinition({ project, text: editedSource });
 
       expect(next.diagnostics.files.get(project.textDocument.uri)).toBe(
         project.diagnostics.files.get(project.textDocument.uri),
@@ -137,7 +135,13 @@ describe('refreshDiagnosticSnapshot', () => {
       });
       const definition = zDefinition({ params, documents, snapshot: next.snapshot });
 
-      expect(definition?.range.start.line).toBe(4);
+      const definitionLine =
+        editedSource.slice(0, editedSource.indexOf('greet()')).split('\n').length - 1;
+
+      expect(definition).toMatchObject({
+        uri: project.definitionUri,
+        range: { start: { line: definitionLine, character: 0 } },
+      });
       parity(next);
     });
 

@@ -255,11 +255,18 @@ describe('validateTextDocument', () => {
 
   describe('moduleが読み込まれていない場合', () => {
     test('読み込み宣言のないmodule builtinは未定義として残す', () => {
-      const project = fixture.prepare('zpty\nzselect\nsysread\nzsystem\n');
+      const commands = ['zpty', 'zselect', 'sysread', 'zsystem'];
+      const project = fixture.prepare(`${commands.join('\n')}\n`);
+      const expected = [];
 
-      const diagnostics = validateTextDocument(project);
+      for (const command of commands) {
+        expected.push({
+          code: 'undefined-command',
+          message: `${command} is not defined in the project or shell environment.`,
+        });
+      }
 
-      expect(semantic(diagnostics)).toHaveLength(4);
+      expect(semantic(validateTextDocument(project))).toMatchObject(expected);
     });
 
     test('アンロード指定を読み込み宣言にしない', () => {
@@ -500,7 +507,8 @@ describe('validateTextDocument', () => {
       });
 
       expect(semantic(diagnostics2)).toEqual([]);
-      fs.chmodSync(path.join(project.root, 'tool'), 0o644);
+      const nonExecutableMode = 0o644;
+      fs.chmodSync(path.join(project.root, 'tool'), nonExecutableMode);
       const unavailable = refreshDiagnosticSnapshot({ snapshot: project.snapshot, environment });
 
       const diagnostics3 = validateTextDocument({
