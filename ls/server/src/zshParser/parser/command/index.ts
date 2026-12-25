@@ -49,7 +49,7 @@ export function parseCommand(
 
   const result = parseCommandInside({
     ...input,
-    startState: { ...commandStart, nesting: nesting.state },
+    startState: { ...commandStart, nesting: nesting.next },
   });
 
   return { node: result.node, nextState: { ...result.nextState, nesting: commandStart.nesting } };

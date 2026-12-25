@@ -4,10 +4,11 @@ import { ZeroPosition } from '../../source/location';
 import { createTokenTextIndex } from '../../source/tokenTextIndex';
 import { createCommentContext } from '../comment';
 import { createHereDocumentIndex } from './hereDocuments';
-import { DefaultNestingLimit } from './nesting';
 import type { ParseState, ParseStateOptions } from './types';
 
 const Empty = '';
+
+const DefaultNestingLimit = 64;
 
 export function createParseState(
   tokens: readonly Token[],
