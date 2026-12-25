@@ -11,8 +11,8 @@ import type {
   WordNode,
 } from '../../../../ast';
 import { rangeWithinText } from '../../../../source/rangeWithinText';
-import { createVariableNameNode } from '../../../word/variableName';
-import { createAssignNodeFromWord } from '../assign';
+import { variableNameNode } from '../../../word/variableName';
+import { assignmentFromWord } from '../assign';
 
 const Empty = '';
 const Dash = '-';
@@ -66,7 +66,7 @@ function declarationArgument(word: WordNode): OptionNode | AssignNode | Variable
   if (word.raw.startsWith(Dash) && word.raw !== Dash) {
     return { kind: 'option', range: word.range, name: word.raw, value: null };
   } else if (readVariableName(word.raw) === word.raw.length) {
-    return createVariableNameNode({
+    return variableNameNode({
       value: word.raw,
       range: rangeWithinText(
         { range: word.range, text: word.raw },
@@ -74,7 +74,7 @@ function declarationArgument(word: WordNode): OptionNode | AssignNode | Variable
       ),
     });
   } else {
-    return createAssignNodeFromWord(word);
+    return assignmentFromWord(word);
   }
 }
 

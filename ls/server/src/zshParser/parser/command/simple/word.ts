@@ -2,7 +2,7 @@ import { pushStack } from '../../../../util/stack';
 import type { CommandNameNode, WordNode } from '../../../ast';
 import type { ReadWord } from '../../readers';
 import { currentToken } from '../../state/cursor';
-import { createAssignNodeFromWord } from './assign';
+import { assignmentFromWord } from './assign';
 import { findModifier, readModifier } from './modifier';
 import type { SimpleCommandAccumulator } from './types';
 
@@ -43,7 +43,7 @@ export function readCommandWord(
   }
 
   const word = readWord(parseState);
-  const assignment = createAssignNodeFromWord(word.node);
+  const assignment = assignmentFromWord(word.node);
 
   if (assignment) {
     return {
@@ -60,11 +60,11 @@ export function readCommandWord(
       ...accumulator,
       parseState: word.nextState,
       syntaxEndIndex: word.nextState.index,
-      collected: { ...collected, commandName: createCommandNameNode(word.node) },
+      collected: { ...collected, commandName: commandNameNode(word.node) },
     };
   }
 }
 
-function createCommandNameNode(word: WordNode): CommandNameNode {
+function commandNameNode(word: WordNode): CommandNameNode {
   return { kind: 'commandName', range: word.range, value: word.raw, word };
 }

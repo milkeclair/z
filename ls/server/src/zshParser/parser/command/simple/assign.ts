@@ -1,23 +1,23 @@
 import type { AssignNode, VariableValueNode, WordNode } from '../../../ast';
 import { rangeWithinText } from '../../../source/rangeWithinText';
 import { readAssignmentSyntax } from '../../word/assignmentPrefix';
-import { createWordNodeFromWordSlice } from '../../word/slice';
-import { createVariableNameNode } from '../../word/variableName';
+import { sliceWord } from '../../word/slice';
+import { variableNameNode } from '../../word/variableName';
 
-export function createAssignNodeFromWord(word: WordNode): AssignNode | null {
+export function assignmentFromWord(word: WordNode): AssignNode | null {
   const parts = readAssignmentSyntax(word.raw);
 
   if (!parts) {
     return null;
   } else {
-    const name = createVariableNameNode({
+    const name = variableNameNode({
       value: word.raw.slice(parts.target.name.start, parts.target.name.end),
       range: rangeWithinText({ range: word.range, text: word.raw }, parts.target.name),
     });
     const subscript = parts.target.subscript
-      ? createWordNodeFromWordSlice({ word, ...parts.target.subscript })
+      ? sliceWord({ word, ...parts.target.subscript })
       : null;
-    const value = createVariableValueNode({ word, ...parts.value });
+    const value = assignmentValue({ word, ...parts.value });
 
     return {
       kind: 'assign',
@@ -29,7 +29,7 @@ export function createAssignNodeFromWord(word: WordNode): AssignNode | null {
   }
 }
 
-function createVariableValueNode({
+function assignmentValue({
   word,
   start,
   end,
@@ -38,7 +38,7 @@ function createVariableValueNode({
   readonly start: number;
   readonly end: number;
 }): VariableValueNode {
-  const value = createWordNodeFromWordSlice({
+  const value = sliceWord({
     word,
     start,
     end,

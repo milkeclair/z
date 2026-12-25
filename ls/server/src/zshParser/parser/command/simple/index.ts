@@ -13,7 +13,7 @@ import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState } from '../../state/types';
-import { createSimpleCommandSemantic } from './semantic';
+import { classifySimpleCommand } from './semantic';
 import type { CollectedSyntax, SimpleCommandAccumulator } from './types';
 import { readCommandWord } from './word';
 
@@ -50,7 +50,7 @@ export function parseSimpleCommand(
         syntax.redirects,
       ),
       syntax,
-      semantic: createSimpleCommandSemantic(syntax),
+      semantic: classifySimpleCommand(syntax),
     },
     nextState: accumulator.parseState,
   };

@@ -3,7 +3,7 @@ import { delimitedEnd } from '../../../../zshGrammar/delimiters';
 import { readVariableName } from '../../../../zshGrammar/variableName';
 import type { ProcessSubstitutionNode, VariableReferenceNode } from '../../../ast';
 import { createExpansionNode, type ExpansionNodeKind } from '../expansionNode';
-import { createVariableNameNode } from '../variableName';
+import { variableNameNode } from '../variableName';
 import type { ActiveQuote, ExpansionReadResult, IndexedWordSource } from './types';
 
 type ExpansionInput = {
@@ -137,7 +137,7 @@ function readVariableReference(
   if (nameEnd === null) {
     return null;
   } else {
-    const name = createVariableNameNode({
+    const name = variableNameNode({
       value: text.slice(nameStart, nameEnd),
       range: rangeAt(nameStart, nameEnd),
     });

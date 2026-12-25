@@ -50,7 +50,7 @@ function wordHints(tokens: readonly Token[]): WordHints {
   };
 }
 
-export function createCompositeWordNode(tokens: readonly Token[]): WordNode {
+export function compositeWord(tokens: readonly Token[]): WordNode {
   const raw = tokens.map((token) => token.value).join('');
   const { quoteKind, literalEnds, processStarts } = wordHints(tokens);
   const range = rangeFromTokens(tokens);

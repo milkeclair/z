@@ -1,7 +1,7 @@
 import type { VariableNameNode } from '../../ast';
 import type { SourceRange } from '../../source/location';
 
-export function createVariableNameNode({
+export function variableNameNode({
   value,
   range,
 }: {

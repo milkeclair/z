@@ -13,7 +13,7 @@ import { appendDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import type { ParseSubstitution } from '../readers';
 import { advanceState } from '../state/cursor';
 import type { NodeResult, ParseState } from '../state/types';
-import { createCompositeWordNode } from './composite/node';
+import { compositeWord } from './composite/node';
 import { readWordTokens } from './composite/token';
 import { createWordNode } from './single';
 
@@ -99,9 +99,7 @@ export function readWordNode(
 ): NodeResult<WordNode> {
   const result = readWordTokens({ source: wordStart.source, index: wordStart.index });
   const syntax =
-    result.tokens.length === 1
-      ? createWordNode(result.tokens[0])
-      : createCompositeWordNode(result.tokens);
+    result.tokens.length === 1 ? createWordNode(result.tokens[0]) : compositeWord(result.tokens);
   const parsed = syntax.parts.reduce<{
     readonly parts: Stack<WordPartNode> | null;
     readonly comments: CommentContext;
