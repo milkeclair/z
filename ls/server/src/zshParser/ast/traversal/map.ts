@@ -241,11 +241,17 @@ function rebuildIteration(
 ): AstNode {
   return {
     ...node,
-    variables: node.variables.map((word) => getMappedNode(mapped, word, 'word')),
-    words: node.words?.map((word) => getMappedNode(mapped, word, 'word')) ?? null,
-    arithmetic: node.arithmetic
-      ? getMappedNode(mapped, node.arithmetic, 'arithmeticExpansion')
-      : null,
+    header:
+      node.header.form === 'variables'
+        ? {
+            form: 'variables',
+            variables: node.header.variables.map((word) => getMappedNode(mapped, word, 'word')),
+            words: node.header.words?.map((word) => getMappedNode(mapped, word, 'word')) ?? null,
+          }
+        : {
+            form: 'arithmetic',
+            arithmetic: getMappedNode(mapped, node.header.arithmetic, 'arithmeticExpansion'),
+          },
     body: getMappedNode(mapped, node.body, 'list'),
     postBodyRedirects: node.postBodyRedirects.map((redirect) =>
       getMappedNode(mapped, redirect, 'redirect'),

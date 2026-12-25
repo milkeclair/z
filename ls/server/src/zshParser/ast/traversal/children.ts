@@ -89,9 +89,9 @@ export function syntaxChildCursor(node: AstNode): ChildCursor | null {
     case 'selectCommand':
     case 'foreachCommand':
       return many(
-        fromArray(node.variables),
-        fromArray(node.words ?? []),
-        one(node.arithmetic),
+        node.header.form === 'variables'
+          ? many(fromArray(node.header.variables), fromArray(node.header.words ?? []))
+          : one(node.header.arithmetic),
         one(node.body),
         fromArray(node.postBodyRedirects),
       );

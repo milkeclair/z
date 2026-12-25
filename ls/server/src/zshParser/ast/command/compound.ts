@@ -32,10 +32,19 @@ export type WhileCommandNode = ConditionLoop<'whileCommand'>;
 
 export type UntilCommandNode = ConditionLoop<'untilCommand'>;
 
+export type IterationHeader =
+  | {
+      readonly form: 'arithmetic';
+      readonly arithmetic: ArithmeticExpansionNode;
+    }
+  | {
+      readonly form: 'variables';
+      readonly variables: readonly WordNode[];
+      readonly words: readonly WordNode[] | null;
+    };
+
 type Iteration<Kind extends string> = CompoundNode<Kind> & {
-  readonly variables: readonly WordNode[];
-  readonly words: readonly WordNode[] | null;
-  readonly arithmetic: ArithmeticExpansionNode | null;
+  readonly header: IterationHeader;
   readonly body: ListNode;
 };
 

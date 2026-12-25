@@ -12,9 +12,6 @@ import type {
 export type CompoundContents =
   | Pick<IfCommandNode, 'kind' | 'branches' | 'elseBody'>
   | Pick<WhileCommandNode | UntilCommandNode, 'kind' | 'condition' | 'body'>
-  | Pick<
-      ForCommandNode | SelectCommandNode | ForeachCommandNode,
-      'kind' | 'variables' | 'words' | 'arithmetic' | 'body'
-    >
+  | Pick<ForCommandNode | SelectCommandNode | ForeachCommandNode, 'kind' | 'header' | 'body'>
   | Pick<RepeatCommandNode, 'kind' | 'count' | 'body'>
   | Pick<CaseCommandNode, 'kind' | 'subject' | 'arms'>;

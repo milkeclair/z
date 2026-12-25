@@ -8,6 +8,7 @@ export type {
   ForeachCommandNode,
   IfBranchNode,
   IfCommandNode,
+  IterationHeader,
   RepeatCommandNode,
   SelectCommandNode,
   UntilCommandNode,

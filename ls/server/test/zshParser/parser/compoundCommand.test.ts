@@ -13,11 +13,11 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
 
-      if (command.kind !== 'forCommand') {
-        throw new Error('for required');
+      if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
+        throw new Error('arithmetic for required');
       }
 
-      expect(command.arithmetic?.raw).toBe(`((i=${expression}; i<4; i++))`);
+      expect(command.header.arithmetic.raw).toBe(`((i=${expression}; i<4; i++))`);
     });
 
     test('三段の算術括弧をforヘッダの終端と区別する', () => {
@@ -29,11 +29,11 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
 
-      if (command.kind !== 'forCommand') {
-        throw new Error('for required');
+      if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
+        throw new Error('arithmetic for required');
       }
 
-      expect(command.arithmetic?.raw).toBe(`((i=${expression}; i<4; i++))`);
+      expect(command.header.arithmetic.raw).toBe(`((i=${expression}; i<4; i++))`);
     });
 
     test('repeatの回数不足を診断する', () => {
@@ -79,11 +79,11 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
 
-      if (command.kind !== 'forCommand') {
-        throw new Error('for required');
+      if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
+        throw new Error('arithmetic for required');
       }
 
-      expect(command.arithmetic?.raw).toBe('((i=(1+(2)); i<4; i++))');
+      expect(command.header.arithmetic.raw).toBe('((i=(1+(2)); i<4; i++))');
       expect(findAll(command.body, 'simpleCommand')[0].syntax.commandName?.value).toBe('print');
     });
 
@@ -113,12 +113,12 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
 
-      if (command.kind !== 'forCommand') {
-        throw new Error('for command required');
+      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
+        throw new Error('variable for command required');
       }
 
-      expect(command.variables).toHaveLength(1);
-      expect(command.words?.length).toBeGreaterThan(0);
+      expect(command.header.variables).toHaveLength(1);
+      expect(command.header.words?.length).toBeGreaterThan(0);
     });
 
     test('inという名前のループ変数を保持する', () => {
@@ -129,12 +129,12 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
 
-      if (command.kind !== 'forCommand') {
-        throw new Error('for command required');
+      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
+        throw new Error('variable for command required');
       }
 
-      expect(command.variables).toHaveLength(1);
-      expect(command.words?.length).toBeGreaterThan(0);
+      expect(command.header.variables).toHaveLength(1);
+      expect(command.header.words?.length).toBeGreaterThan(0);
     });
 
     test('括弧で囲んだ列挙値を保持する', () => {
@@ -145,12 +145,36 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       const command = commandFromItem(result.ast.body.items[0]);
 
-      if (command.kind !== 'forCommand') {
-        throw new Error('for command required');
+      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
+        throw new Error('variable for command required');
       }
 
-      expect(command.variables).toHaveLength(1);
-      expect(command.words?.length).toBeGreaterThan(0);
+      expect(command.header.variables).toHaveLength(1);
+      expect(command.header.words?.length).toBeGreaterThan(0);
+    });
+
+    test('列挙値の指定がないforヘッダを保持する', () => {
+      const result = parse('for item; do :; done');
+      expect(result.diagnostics).toEqual([]);
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
+        throw new Error('variable for command required');
+      }
+
+      expect(command.header.words).toBeNull();
+    });
+
+    test('空の列挙値を明示したforヘッダを保持する', () => {
+      const result = parse('for item in; do :; done');
+      expect(result.diagnostics).toEqual([]);
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
+        throw new Error('variable for command required');
+      }
+
+      expect(command.header.words).toEqual([]);
     });
 
     test('repeatのdo形式が未終端なら構文診断を返す', () => {

@@ -1,6 +1,6 @@
 import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
-import type { ArithmeticExpansionNode, WordNode } from '../../../ast';
+import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
 import { delimitedEnd } from '../../../lexer/delimiter';
 import { isOperator } from '../../../lexer/token';
 import type { ParserContext } from '../../context';
@@ -19,36 +19,28 @@ import { findLineBoundaryIndex, findOperatorEndIndex } from '../opaque/scan';
 import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
 
-type LoopHeader = {
+type IterationHeaderResult = {
   readonly state: ParseState;
-  readonly variables: readonly WordNode[];
-  readonly words: readonly WordNode[] | null;
-  readonly arithmetic: ArithmeticExpansionNode | null;
-  readonly count: WordNode | null;
+  readonly header: IterationHeader;
 };
 
-function headerAt(state: ParseState): LoopHeader {
-  return { state, variables: [], words: null, arithmetic: null, count: null };
-}
-
-function readRepeatHeader(state: ParseState): LoopHeader {
+function readRepeatHeader(state: ParseState): NodeResult<WordNode | null> {
   if (isWordStart(state)) {
-    const count = readWordNode(state);
-
-    return { ...headerAt(count.state), count: count.node };
+    return readWordNode(state);
   }
 
-  return headerAt(
-    addDiagnostic({
+  return {
+    node: null,
+    state: addDiagnostic({
       state,
       kind: 'unexpectedToken',
       message: 'Expected repeat count',
       tokens: [currentToken(state)],
     }),
-  );
+  };
 }
 
-function readArithmeticHeader(state: ParseState): LoopHeader {
+function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   const start = state.index;
   const end = findOperatorEndIndex({
     tokens: state.tokens,
@@ -78,17 +70,15 @@ function readArithmeticHeader(state: ParseState): LoopHeader {
   const invalid = end !== null && arithmeticSeparatorCount(arithmetic.raw.slice(2, -2)) !== 2;
 
   return {
-    ...headerAt(
-      invalid
-        ? addDiagnostic({
-            state: current,
-            kind: 'unexpectedToken',
-            message: 'Arithmetic for requires two clause separators',
-            tokens,
-          })
-        : current,
-    ),
-    arithmetic,
+    state: invalid
+      ? addDiagnostic({
+          state: current,
+          kind: 'unexpectedToken',
+          message: 'Arithmetic for requires two clause separators',
+          tokens,
+        })
+      : current,
+    header: { form: 'arithmetic', arithmetic },
   };
 }
 
@@ -156,7 +146,7 @@ function readValues(state: ParseState): {
   });
 }
 
-function readVariableHeader(state: ParseState, syntax: string): LoopHeader {
+function readVariableHeader(state: ParseState, syntax: string): IterationHeaderResult {
   const variables = readVariables(state);
   const current =
     variables.variables.length === 0
@@ -168,10 +158,12 @@ function readVariableHeader(state: ParseState, syntax: string): LoopHeader {
         })
       : variables.state;
   const token = currentToken(current);
-  const base = { ...headerAt(current), variables: variables.variables };
 
   if (!isWord(token, 'in') && !isOperator(token, 'leftParen') && syntax !== 'foreach') {
-    return base;
+    return {
+      state: current,
+      header: { form: 'variables', variables: variables.variables, words: null },
+    };
   }
 
   const values = readValues(skipTrivia(advanceState(current)));
@@ -180,44 +172,42 @@ function readVariableHeader(state: ParseState, syntax: string): LoopHeader {
       ? advanceState(values.state)
       : values.state;
 
-  return { ...base, state: next, words: values.words };
+  return {
+    state: next,
+    header: { form: 'variables', variables: variables.variables, words: values.words },
+  };
 }
 
 export function readIterationBody(
   state: ParseState,
   context: ParserContext,
-  syntax: string,
+  syntax: 'for' | 'select' | 'foreach' | 'repeat',
   closeWord: string,
 ): NodeResult<CompoundContents> {
   const current = skipTrivia(state);
-  const header =
-    syntax === 'repeat'
-      ? readRepeatHeader(current)
-      : isOperator(currentToken(current), 'arithmeticStart')
-        ? readArithmeticHeader(current)
-        : readVariableHeader(current, syntax);
-  const terms = skipCommandTerm(header.state);
-  const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').state;
-  const body = context.parseNestedList(ready, endAt(closeWord));
 
-  if (syntax !== 'for' && syntax !== 'select' && syntax !== 'foreach') {
+  if (syntax === 'repeat') {
+    const count = readRepeatHeader(current);
+    const ready = takeKeyword(skipCommandTerm(count.state), 'do').state;
+    const body = context.parseNestedList(ready, endAt(closeWord));
+
     return {
-      node: { kind: 'repeatCommand', count: header.count, body: body.node },
+      node: { kind: 'repeatCommand', count: count.node, body: body.node },
       state: body.state,
     };
   }
 
+  const iteration = isOperator(currentToken(current), 'arithmeticStart')
+    ? readArithmeticHeader(current)
+    : readVariableHeader(current, syntax);
+  const terms = skipCommandTerm(iteration.state);
+  const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').state;
+  const body = context.parseNestedList(ready, endAt(closeWord));
   const kind =
     syntax === 'for' ? 'forCommand' : syntax === 'select' ? 'selectCommand' : 'foreachCommand';
 
   return {
-    node: {
-      kind,
-      variables: header.variables,
-      words: header.words,
-      arithmetic: header.arithmetic,
-      body: body.node,
-    },
+    node: { kind, header: iteration.header, body: body.node },
     state: body.state,
   };
 }

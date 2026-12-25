@@ -146,8 +146,13 @@ function readCompoundContents(
       return readConditionalLoopBody(state, context, 'untilCommand');
     case 'case':
       return readCaseBody(state, context);
-    default:
+    case 'for':
+    case 'select':
+    case 'foreach':
+    case 'repeat':
       return readIterationBody(state, context, open.value, closeWord);
+    default:
+      throw new Error('Expected compound command keyword');
   }
 }
 
