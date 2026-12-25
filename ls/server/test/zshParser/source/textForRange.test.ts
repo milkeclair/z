@@ -12,23 +12,32 @@ function range(start: number, end: number) {
 describe('textForRange', () => {
   describe('原文の一部分を復元する場合', () => {
     test('両端が字句の途中でも指定された文字だけを返す', () => {
-      const { tokens } = Lexer.tokenize('print value');
+      const prefix = 'pr';
+      const selection = 'int val';
+      const { tokens } = Lexer.tokenize(`${prefix}${selection}ue`);
 
-      expect(textForRange(tokens, range(2, 9))).toBe('int val');
+      expect(textForRange(tokens, range(prefix.length, prefix.length + selection.length))).toBe(
+        selection,
+      );
     });
 
     test('改行と絵文字をUTF-16の範囲で復元する', () => {
-      const content = 'print 😀\r\nnext';
-      const { tokens } = Lexer.tokenize(content);
+      const prefix = 'print ';
+      const selection = '😀\r\nne';
+      const { tokens } = Lexer.tokenize(`${prefix}${selection}xt`);
 
-      expect(textForRange(tokens, range(6, 12))).toBe('😀\r\nne');
+      expect(textForRange(tokens, range(prefix.length, prefix.length + selection.length))).toBe(
+        selection,
+      );
     });
 
     test('空の範囲と文書末尾を空文字列として扱う', () => {
       const content = 'print value';
       const { tokens } = Lexer.tokenize(content);
 
-      expect(textForRange(tokens, range(3, 3))).toBe('');
+      const midToken = 'pri'.length;
+
+      expect(textForRange(tokens, range(midToken, midToken))).toBe('');
       expect(textForRange(tokens, range(content.length, content.length))).toBe('');
     });
   });

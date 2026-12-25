@@ -6,7 +6,7 @@ describe('indexTextRanges', () => {
     test('開始位置が文書の途中でもUTF-16の座標を返す', () => {
       const rangeAt = indexTextRanges({ offset: 10, line: 4, character: 5 }, 'A🌸B');
 
-      expect(rangeAt(1, 3)).toEqual({
+      expect(rangeAt('A'.length, 'A🌸'.length)).toEqual({
         start: { offset: 11, line: 4, character: 6 },
         end: { offset: 13, line: 4, character: 8 },
       });
@@ -15,11 +15,11 @@ describe('indexTextRanges', () => {
     test('CRLF、CR、LFが混在しても行と列を取得する', () => {
       const rangeAt = indexTextRanges({ offset: 10, line: 4, character: 5 }, 'a\r\nb\rc\nd');
 
-      expect(rangeAt(3, 7)).toEqual({
+      expect(rangeAt('a\r\n'.length, 'a\r\nb\rc\n'.length)).toEqual({
         start: { offset: 13, line: 5, character: 0 },
         end: { offset: 17, line: 7, character: 0 },
       });
-      expect(rangeAt(5, 6)).toEqual({
+      expect(rangeAt('a\r\nb\r'.length, 'a\r\nb\rc'.length)).toEqual({
         start: { offset: 15, line: 6, character: 0 },
         end: { offset: 16, line: 6, character: 1 },
       });
@@ -28,7 +28,7 @@ describe('indexTextRanges', () => {
     test('CRLFの途中の範囲も接頭辞の座標として取得する', () => {
       const rangeAt = indexTextRanges({ offset: 10, line: 4, character: 5 }, 'A\r\nB');
 
-      expect(rangeAt(2, 3)).toEqual({
+      expect(rangeAt('A\r'.length, 'A\r\n'.length)).toEqual({
         start: { offset: 12, line: 5, character: 0 },
         end: { offset: 13, line: 5, character: 0 },
       });
