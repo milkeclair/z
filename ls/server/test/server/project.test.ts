@@ -8,8 +8,6 @@ import {
   ConfigurationRequest,
   DidChangeConfigurationNotification,
   DidChangeWatchedFilesNotification,
-  DidCloseTextDocumentNotification,
-  DidSaveTextDocumentNotification,
   DocumentDiagnosticRequest,
   FileChangeType,
   HoverRequest,
@@ -303,9 +301,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         const extra = path.join(root, 'extra.zsh');
         fs.writeFileSync(extra, 'z.extra() { : }\n');
         fs.writeFileSync(definition, 'z.saved() { : }\n');
-        await client.connection.sendNotification(DidSaveTextDocumentNotification.type, {
-          textDocument: { uri: definitionUri },
-        });
+        await client.save(definitionUri);
         await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
           changes: [{ uri: pathToFileURL(extra).href, type: FileChangeType.Created }],
         });
@@ -316,9 +312,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
           { label: 'z.live' },
         ]);
 
-        await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
-          textDocument: { uri: definitionUri },
-        });
+        await client.closeDocument(definitionUri);
 
         expect(await client.items(callerUri)).toMatchObject([
           { label: 'z.extra' },
@@ -482,9 +476,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
         expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.writeFileSync(definition, 'z.saved() { : }\n');
-        await client.connection.sendNotification(DidSaveTextDocumentNotification.type, {
-          textDocument: { uri },
-        });
+        await client.save(uri);
 
         expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
         fs.unlinkSync(definition);
@@ -496,9 +488,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         });
 
         expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
-        await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
-          textDocument: { uri },
-        });
+        await client.closeDocument(uri);
 
         expect(await client.items(caller)).toEqual([]);
       } finally {

@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
   DidChangeConfigurationNotification,
-  DidCloseTextDocumentNotification,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
 import { createPeriodicClient } from './periodicClient';
@@ -76,9 +75,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
         await expect.poll(ticks).toBeGreaterThan(before);
         expect(await client.items(caller)).toMatchObject([{ label: 'z.live' }]);
-        await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
-          textDocument: { uri },
-        });
+        await client.closeDocument(uri);
 
         expect(await client.items(caller)).toMatchObject([{ label: 'z.saved' }]);
       } finally {

@@ -6,8 +6,6 @@ import {
   CompletionResolveRequest,
   DefinitionRequest,
   DidChangeWatchedFilesNotification,
-  DidCloseTextDocumentNotification,
-  DidSaveTextDocumentNotification,
   DocumentDiagnosticRequest,
   FileChangeType,
   HoverRequest,
@@ -203,9 +201,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         changes: [{ uri: pathToFileURL(watched).href, type: FileChangeType.Created }],
       });
       await client.edit(uri, { content: 'greet_live() { : }\n' });
-      await client.connection.sendNotification(DidSaveTextDocumentNotification.type, {
-        textDocument: { uri },
-      });
+      await client.save(uri);
       const watchPrefix = 'watch_';
       await client.edit(caller, { content: watchPrefix });
 
@@ -214,9 +210,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       ]);
       await client.edit(uri, { content: 'greet_pending() { : }\n' });
       fs.writeFileSync(filename, 'greet_disk() { : }\n');
-      await client.connection.sendNotification(DidCloseTextDocumentNotification.type, {
-        textDocument: { uri },
-      });
+      await client.closeDocument(uri);
       await client.edit(caller, { content: GreetPrefix });
 
       expect(await client.items(caller, GreetPrefix.length)).toMatchObject([

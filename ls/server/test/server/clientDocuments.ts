@@ -2,7 +2,9 @@ import type { CompletionItem, ProtocolConnection } from 'vscode-languageserver/n
 import {
   CompletionRequest,
   DidChangeTextDocumentNotification,
+  DidCloseTextDocumentNotification,
   DidOpenTextDocumentNotification,
+  DidSaveTextDocumentNotification,
 } from 'vscode-languageserver/node';
 import { CompletionFixture } from './completionFixture';
 import { LspTimeout } from './timeouts';
@@ -31,6 +33,17 @@ export function clientDocuments(connection: ProtocolConnection) {
         contentChanges: [{ text: content }],
       });
       versions.set(uri, next);
+    },
+    async save(uri: string) {
+      await connection.sendNotification(DidSaveTextDocumentNotification.type, {
+        textDocument: { uri },
+      });
+    },
+    async closeDocument(uri: string) {
+      await connection.sendNotification(DidCloseTextDocumentNotification.type, {
+        textDocument: { uri },
+      });
+      versions.delete(uri);
     },
     async items(uri: string, character = 2): Promise<CompletionItem[]> {
       const result = await LspTimeout.request(
