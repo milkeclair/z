@@ -3,6 +3,7 @@ import type {
   CaseArmNode,
   CaseCommandNode,
   CommandNode,
+  CompoundCommandNode,
   ForCommandNode,
   ForeachCommandNode,
   FunctionDefinitionNode,
@@ -95,12 +96,19 @@ function rebuildGroupCommand(node: GroupCommandNode, mapChild: ChildMapper): Gro
   };
 }
 
+function rebuildOuterSyntax(
+  syntax: CompoundCommandNode['outerSyntax'],
+  mapChild: ChildMapper,
+): CompoundCommandNode['outerSyntax'] {
+  return { ...syntax, postBodyRedirects: mapChild.list(syntax.postBodyRedirects) };
+}
+
 function rebuildIfCommand(node: IfCommandNode, mapChild: ChildMapper): IfCommandNode {
   return {
     ...node,
     branches: mapChild.list(node.branches),
     elseBody: mapChild.optional(node.elseBody),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   };
 }
 
@@ -122,7 +130,7 @@ function rebuildIteration<Node extends ForCommandNode | SelectCommandNode | Fore
             arithmetic: mapChild.node(node.header.arithmetic),
           },
     body: mapChild.node(node.body),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   };
 }
 
@@ -131,7 +139,7 @@ function rebuildCaseCommand(node: CaseCommandNode, mapChild: ChildMapper): CaseC
     ...node,
     subject: mapChild.optional(node.subject),
     arms: mapChild.list(node.arms),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   };
 }
 
@@ -143,7 +151,7 @@ function rebuildConditionLoop<Node extends WhileCommandNode | UntilCommandNode>(
     ...node,
     condition: mapChild.node(node.condition),
     body: mapChild.node(node.body),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   };
 }
 
@@ -175,7 +183,7 @@ export const commandRebuilders: Pick<NodeRebuilders, CommandTreeNode['kind']> = 
     ...node,
     count: mapChild.optional(node.count),
     body: mapChild.node(node.body),
-    postBodyRedirects: mapChild.list(node.postBodyRedirects),
+    outerSyntax: rebuildOuterSyntax(node.outerSyntax, mapChild),
   }),
   caseCommand: rebuildCaseCommand,
   caseArm: (node, mapChild) => ({

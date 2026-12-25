@@ -5,10 +5,15 @@ import type { RedirectNode } from '../redirect';
 import type { ListNode } from '../sequence/list';
 import type { ArithmeticExpansionNode, WordNode } from '../word';
 
-type CompoundNode<Kind extends string> = BaseNode<Kind> & {
+/** 外側の開始・終端語と後置リダイレクトは、本体の構文から独立して読む。 */
+type OuterSyntax = {
   readonly raw: string;
   readonly keywords: DelimiterRanges;
   readonly postBodyRedirects: readonly RedirectNode[];
+};
+
+type CompoundNode<Kind extends string> = BaseNode<Kind> & {
+  readonly outerSyntax: OuterSyntax;
 };
 
 export type IfBranchNode = BaseNode<'ifBranch'> & {

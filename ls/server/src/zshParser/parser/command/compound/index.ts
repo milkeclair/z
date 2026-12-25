@@ -39,7 +39,7 @@ export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundC
 
   const result = parseCompoundWithin(input, rule);
 
-  if (result.node.keywords.close !== null || result.nextState.stopped) {
+  if (result.node.outerSyntax.keywords.close !== null || result.nextState.stopped) {
     return result;
   }
 
@@ -134,12 +134,14 @@ function parseShortRepeat(
     node: {
       kind: 'repeatCommand',
       range,
-      raw:
-        range.end.offset === headerRange.end.offset
-          ? tokens.map((token) => token.value).join('')
-          : textForRange(startState.source.tokens, range),
-      keywords: { open: keyword.range, close: null },
-      postBodyRedirects: post.redirects,
+      outerSyntax: {
+        raw:
+          range.end.offset === headerRange.end.offset
+            ? tokens.map((token) => token.value).join('')
+            : textForRange(startState.source.tokens, range),
+        keywords: { open: keyword.range, close: null },
+        postBodyRedirects: post.redirects,
+      },
       count: count.node,
       body: listFromCommand(result.node),
     },
@@ -170,12 +172,14 @@ function parseCompoundWithin(
   const range = enclosingRange(headerRange, post.redirects);
   const base = {
     range,
-    raw:
-      range.end.offset === headerRange.end.offset
-        ? tokens.map((token) => token.value).join('')
-        : textForRange(startState.source.tokens, range),
-    keywords: { open: open.range, close: close.token?.range ?? null },
-    postBodyRedirects: post.redirects,
+    outerSyntax: {
+      raw:
+        range.end.offset === headerRange.end.offset
+          ? tokens.map((token) => token.value).join('')
+          : textForRange(startState.source.tokens, range),
+      keywords: { open: open.range, close: close.token?.range ?? null },
+      postBodyRedirects: post.redirects,
+    },
   };
 
   return { node: { ...base, ...contents.node }, nextState: post.nextState };

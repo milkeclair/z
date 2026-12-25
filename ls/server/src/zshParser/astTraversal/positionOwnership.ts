@@ -2,6 +2,7 @@ import type {
   AstNode,
   AstNodeByKind,
   CommandSubstitutionNode,
+  CompoundCommandNode,
   DelimiterRanges,
   ProcessSubstitutionNode,
   RedirectNode,
@@ -86,6 +87,13 @@ function keywordScore(
   return delimiterScore(node.keywords, offset);
 }
 
+function compoundScore(
+  node: Pick<CompoundCommandNode, 'outerSyntax'>,
+  offset: number,
+): PositionScore | null {
+  return keywordScore(node.outerSyntax, offset);
+}
+
 type SyntaxKind = AstNode['kind'];
 type OwnershipScorers = {
   readonly [Kind in SyntaxKind]: (
@@ -113,14 +121,14 @@ const ownedScores: OwnershipScorers = {
   subshellCommand: (node, offset) => delimiterScore(node.parentheses, offset),
   alwaysClause: (node, offset) => mark(node.keyword, offset),
   ifBranch: keywordScore,
-  ifCommand: keywordScore,
-  whileCommand: keywordScore,
-  untilCommand: keywordScore,
-  forCommand: keywordScore,
-  selectCommand: keywordScore,
-  foreachCommand: keywordScore,
-  repeatCommand: keywordScore,
-  caseCommand: keywordScore,
+  ifCommand: compoundScore,
+  whileCommand: compoundScore,
+  untilCommand: compoundScore,
+  forCommand: compoundScore,
+  selectCommand: compoundScore,
+  foreachCommand: compoundScore,
+  repeatCommand: compoundScore,
+  caseCommand: compoundScore,
   caseArm: (node, offset) => mark(node.terminator?.range ?? null, offset),
   opaqueCommand: (node, offset) =>
     ownedSpan({

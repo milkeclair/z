@@ -272,7 +272,7 @@ describe('Parser.parse', () => {
       expect(command.branches[0].condition.items).toHaveLength(1);
       expect(command.branches[1].body.items).toHaveLength(1);
       expect(command.elseBody?.items).toHaveLength(1);
-      expect(command.postBodyRedirects[0].target?.raw).toBe('out');
+      expect(command.outerSyntax.postBodyRedirects[0].target?.raw).toBe('out');
       expect(
         findAll(result.ast, 'functionDefinition').map((node) => node.syntax.header.names[0].raw),
       ).toEqual(['first', 'second', 'third']);
@@ -393,7 +393,7 @@ describe('Parser.parse', () => {
 
       const count = findAll(command.count, 'commandSubstitution')[0];
       const group = findAll(command.body, 'groupCommand')[0];
-      const target = command.postBodyRedirects[0].target;
+      const target = command.outerSyntax.postBodyRedirects[0].target;
 
       expect(count.raw).toBe('$(print 2)');
 
@@ -465,8 +465,10 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'ifCommand',
-        raw: 'if [[ $x = y ]]; then echo ok; fi',
-        keywords: { close: { start: { offset: 31 } } },
+        outerSyntax: {
+          raw: 'if [[ $x = y ]]; then echo ok; fi',
+          keywords: { close: { start: { offset: 31 } } },
+        },
         branches: [
           {
             keywords: {
@@ -486,15 +488,17 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(command).toMatchObject({
         kind: 'whileCommand',
-        raw: 'while read line; do echo $line; done <<< "$names"',
-        postBodyRedirects: [
-          {
-            operator: '<<<',
-            target: {
-              raw: '"$names"',
+        outerSyntax: {
+          raw: 'while read line; do echo $line; done <<< "$names"',
+          postBodyRedirects: [
+            {
+              operator: '<<<',
+              target: {
+                raw: '"$names"',
+              },
             },
-          },
-        ],
+          ],
+        },
       });
       expect(result.ast.body.items[0]?.terminator?.type).toBe('newline');
     });
@@ -507,7 +511,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(command).toMatchObject({
         kind: 'whileCommand',
-        postBodyRedirects: [],
+        outerSyntax: { postBodyRedirects: [] },
       });
     });
 
@@ -520,15 +524,15 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(3);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: 'ifCommand',
-        raw: 'if true; then echo fi; fi',
+        outerSyntax: { raw: 'if true; then echo fi; fi' },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'whileCommand',
-        raw: 'while true; do echo done; done',
+        outerSyntax: { raw: 'while true; do echo done; done' },
       });
       expect(commandFromItem(result.ast.body.items[2])).toMatchObject({
         kind: 'caseCommand',
-        raw: 'case x in x) echo esac;; esac',
+        outerSyntax: { raw: 'case x in x) echo esac;; esac' },
       });
     });
 
@@ -539,7 +543,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({
         kind: 'forCommand',
-        keywords: { close: { start: { offset: 45 } } },
+        outerSyntax: { keywords: { close: { start: { offset: 45 } } } },
       });
     });
 
@@ -550,7 +554,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: 'ifCommand',
-        keywords: { close: null },
+        outerSyntax: { keywords: { close: null } },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'functionDefinition',
@@ -577,9 +581,11 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
-        raw: `${source} >output`,
-        keywords: { close: { start: { offset: source.length - end.length } } },
-        postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        outerSyntax: {
+          raw: `${source} >output`,
+          keywords: { close: { start: { offset: source.length - end.length } } },
+          postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
@@ -601,9 +607,11 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
-        raw: `${source} >output`,
-        keywords: { close: { start: { offset: source.length - end.length } } },
-        postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        outerSyntax: {
+          raw: `${source} >output`,
+          keywords: { close: { start: { offset: source.length - end.length } } },
+          postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
@@ -625,9 +633,11 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
-        raw: `${source} >output`,
-        keywords: { close: { start: { offset: source.length - end.length } } },
-        postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        outerSyntax: {
+          raw: `${source} >output`,
+          keywords: { close: { start: { offset: source.length - end.length } } },
+          postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
@@ -649,9 +659,11 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(2);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${syntax}Command`,
-        raw: `${source} >output`,
-        keywords: { close: { start: { offset: source.length - end.length } } },
-        postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        outerSyntax: {
+          raw: `${source} >output`,
+          keywords: { close: { start: { offset: source.length - end.length } } },
+          postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
+        },
       });
       expect(commandFromItem(result.ast.body.items[1])).toMatchObject({
         kind: 'simpleCommand',
@@ -671,7 +683,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
-        raw: source,
+        outerSyntax: { raw: source },
       });
     });
 
@@ -684,7 +696,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
-        raw: source,
+        outerSyntax: { raw: source },
       });
     });
 
@@ -697,7 +709,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
-        raw: source,
+        outerSyntax: { raw: source },
       });
     });
 
@@ -710,7 +722,7 @@ describe('Parser.parse', () => {
       expect(result.ast.body.items).toHaveLength(1);
       expect(commandFromItem(result.ast.body.items[0])).toMatchObject({
         kind: `${source.split(' ')[0]}Command`,
-        raw: source,
+        outerSyntax: { raw: source },
       });
     });
   });

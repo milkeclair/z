@@ -44,7 +44,7 @@ function pairCursor<T>(
 }
 
 function conditionLoopChildren(node: WhileCommandNode | UntilCommandNode): ChildCursor | null {
-  return childCursor(node.condition, node.body, node.postBodyRedirects);
+  return childCursor(node.condition, node.body, node.outerSyntax.postBodyRedirects);
 }
 
 function iterationChildren(
@@ -55,7 +55,7 @@ function iterationChildren(
       ? childCursor(node.header.variables, node.header.words ?? [])
       : node.header.arithmetic,
     node.body,
-    node.postBodyRedirects,
+    node.outerSyntax.postBodyRedirects,
   );
 }
 
@@ -108,15 +108,16 @@ const syntaxReaders: ChildReaders = {
   groupCommand: (node) => childCursor(node.body, node.always, node.postBodyRedirects),
   alwaysClause: (node) => childCursor(node.body),
   subshellCommand: (node) => childCursor(node.body, node.postBodyRedirects),
-  ifCommand: (node) => childCursor(node.branches, node.elseBody, node.postBodyRedirects),
+  ifCommand: (node) =>
+    childCursor(node.branches, node.elseBody, node.outerSyntax.postBodyRedirects),
   ifBranch: (node) => childCursor(node.condition, node.body),
   whileCommand: conditionLoopChildren,
   untilCommand: conditionLoopChildren,
   forCommand: iterationChildren,
   selectCommand: iterationChildren,
   foreachCommand: iterationChildren,
-  repeatCommand: (node) => childCursor(node.count, node.body, node.postBodyRedirects),
-  caseCommand: (node) => childCursor(node.subject, node.arms, node.postBodyRedirects),
+  repeatCommand: (node) => childCursor(node.count, node.body, node.outerSyntax.postBodyRedirects),
+  caseCommand: (node) => childCursor(node.subject, node.arms, node.outerSyntax.postBodyRedirects),
   caseArm: (node) => childCursor(node.patterns, node.body),
   opaqueCommand: (node) => childCursor(node.postBodyRedirects),
   precommandModifier: (node) => childCursor(node.options),

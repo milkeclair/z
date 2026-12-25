@@ -2,6 +2,7 @@ import { readDecimal } from '../../zshGrammar/decimal';
 import type {
   AstNode,
   AstNodeByKind,
+  CompoundCommandNode,
   DelimiterRanges,
   FunctionDefinitionNode,
   WordNode,
@@ -43,6 +44,10 @@ function delimitedKeywords(node: { readonly keywords: DelimiterRanges }): readon
   return keywordSpans([node.keywords.open, node.keywords.close]);
 }
 
+function compoundKeywords(node: Pick<CompoundCommandNode, 'outerSyntax'>): readonly Classified[] {
+  return delimitedKeywords(node.outerSyntax);
+}
+
 function variableSpan({ range }: Located): readonly Classified[] {
   return [{ range, type: 'variable', priority: priorities.variable }];
 }
@@ -67,14 +72,14 @@ const classifiers: SyntaxClassifiers = {
   precommandModifier: keywordSpan,
   pipelineModifier: keywordSpan,
   pipelineTiming: keywordSpan,
-  ifCommand: delimitedKeywords,
-  whileCommand: delimitedKeywords,
-  untilCommand: delimitedKeywords,
-  forCommand: delimitedKeywords,
-  selectCommand: delimitedKeywords,
-  foreachCommand: delimitedKeywords,
-  repeatCommand: delimitedKeywords,
-  caseCommand: delimitedKeywords,
+  ifCommand: compoundKeywords,
+  whileCommand: compoundKeywords,
+  untilCommand: compoundKeywords,
+  forCommand: compoundKeywords,
+  selectCommand: compoundKeywords,
+  foreachCommand: compoundKeywords,
+  repeatCommand: compoundKeywords,
+  caseCommand: compoundKeywords,
   ifBranch: delimitedKeywords,
   alwaysClause: ({ keyword }) => keywordSpans([keyword]),
 };
