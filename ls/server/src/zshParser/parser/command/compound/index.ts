@@ -104,8 +104,7 @@ function listFromCommand(command: CommandNode): ListNode {
           first: {
             kind: 'pipeline',
             range,
-            timing: null,
-            modifier: null,
+            prefix: null,
             first: command,
             rest: [],
           },

@@ -31,8 +31,7 @@ function wrapGroup(command: CommandNode): GroupCommandNode {
             first: {
               kind: 'pipeline',
               range,
-              timing: null,
-              modifier: null,
+              prefix: null,
               rest: [],
               first: command,
             },

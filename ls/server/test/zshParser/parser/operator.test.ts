@@ -58,6 +58,7 @@ describe('Parser.parse', () => {
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
+      expect(sublist.first.prefix).toBeNull();
       expect(sublist.first.rest).toMatchObject([
         { operator: { type: 'pipe' } },
         { operator: { type: 'pipeErr' } },
@@ -72,7 +73,7 @@ describe('Parser.parse', () => {
       const result = parse('! coproc foo\n');
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
-      expect(sublist.first.modifier?.type).toBe('bang');
+      expect(sublist.first.prefix?.modifier?.type).toBe('bang');
       expect(result.diagnostics).toMatchObject([
         {
           kind: 'unexpectedToken',
@@ -90,10 +91,10 @@ describe('Parser.parse', () => {
       const sublist = sublistFromItem(result.ast.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
-      expect(sublist.first.timing).toMatchObject({
+      expect(sublist.first.prefix?.timing).toMatchObject({
         kind: 'pipelineTiming',
       });
-      expect(sublist.first.modifier?.type).toBe('bang');
+      expect(sublist.first.prefix?.modifier?.type).toBe('bang');
       expect(
         sublist.first.first.kind === 'simpleCommand'
           ? sublist.first.first.syntax.commandName?.value

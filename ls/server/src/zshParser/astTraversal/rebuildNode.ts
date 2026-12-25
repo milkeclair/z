@@ -5,8 +5,12 @@ import { commandRebuilders } from './rebuildCommand';
 function rebuildPipeline(node: PipelineNode, mapChild: ChildMapper): PipelineNode {
   return {
     ...node,
-    timing: mapChild.optional(node.timing),
-    modifier: mapChild.optional(node.modifier),
+    prefix: node.prefix
+      ? {
+          timing: mapChild.optional(node.prefix.timing),
+          modifier: mapChild.optional(node.prefix.modifier),
+        }
+      : null,
     first: mapChild.node(node.first),
     rest: node.rest.map((continuation) => ({
       operator: mapChild.node(continuation.operator),

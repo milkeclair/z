@@ -106,7 +106,7 @@ describe('mapAst', () => {
         'end',
         '{ print inner } always { print cleanup }',
         '(print inner)',
-        'echo $(print value) | cat <(print input) >output && print done',
+        'time ! echo $(print value) | cat <(print input) >output && print done',
       ].join('\n');
       const result = parse(source);
 

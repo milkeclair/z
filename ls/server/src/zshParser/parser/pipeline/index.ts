@@ -41,8 +41,10 @@ export function parsePipeline({
     node: {
       kind: 'pipeline',
       range: { start: range.start, end: laterPosition(range.end, rest.end) },
-      timing: timing.timing,
-      modifier: modifier.modifier,
+      prefix:
+        timing.timing || modifier.modifier
+          ? { timing: timing.timing, modifier: modifier.modifier }
+          : null,
       first: command.node,
       rest: rest.rest,
     },

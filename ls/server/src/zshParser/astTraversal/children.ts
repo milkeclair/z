@@ -85,8 +85,8 @@ const syntaxReaders: ChildReaders = {
     ),
   pipeline: (node) =>
     childCursor(
-      node.timing,
-      node.modifier,
+      node.prefix?.timing,
+      node.prefix?.modifier,
       node.first,
       continuationPairs(node.rest, (item) => [item.operator, item.command]),
     ),
