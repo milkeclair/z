@@ -7,7 +7,6 @@ import type {
 import { calledFunction } from '../functionResolution/calledFunction';
 import { markdownContent } from '../protocol/markdown';
 import type { FunctionTarget } from '../refreshFunctions/target';
-import type { FunctionParameter } from '../zshHydrator';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import { cursorAt } from './ast/cursor';
@@ -15,29 +14,24 @@ import { lookupLocation } from './ast/lookupLocation';
 import { parameterLabel } from './parameterLabel';
 import type { LanguageFeatureRequest } from './type';
 
-function signatureToken(arg: FunctionParameter): string {
-  const token = parameterLabel(arg, 'call');
-
-  return arg.optional ? `[${token}]` : token;
-}
-
-function parameterInformation(arg: FunctionParameter): ParameterInformation {
-  return {
-    label: parameterLabel(arg, 'call'),
-    documentation: markdownContent(arg.description),
-  };
-}
-
 function signatureInformation(
   target: Pick<FunctionTarget, 'name' | 'info'>,
   index: number,
 ): SignatureInformation {
   const func = target.info;
+  const tokens = [target.name];
+  const parameters: ParameterInformation[] = [];
+
+  for (const parameter of func.args) {
+    const label = parameterLabel(parameter, 'call');
+    tokens.push(parameter.optional ? `[${label}]` : label);
+    parameters.push({ label, documentation: markdownContent(parameter.description) });
+  }
 
   return {
-    label: [target.name, ...func.args.map(signatureToken)].join(' '),
+    label: tokens.join(' '),
     documentation: markdownContent(func.documentation.description),
-    parameters: func.args.map(parameterInformation),
+    parameters,
     activeParameter: index,
   };
 }

@@ -50,6 +50,33 @@ describe('zSignatureHelp', () => {
     });
   });
 
+  describe('署名と個々の引数情報を組み立てる場合', () => {
+    test('任意の引数は署名でのみ角括弧を付け、個別表示の順序も維持する', () => {
+      const definitions = [
+        '# $1 [code]: first',
+        "# $2? [code | 'skip']: second",
+        '# $behavior?: named',
+        'helper() { : }',
+      ].join('\n');
+      const { request } = fixture.prepare('helper ¦', definitions);
+
+      const signature = zSignatureHelp(request);
+
+      expect(signature).toMatchObject({
+        signatures: [
+          {
+            label: "helper $1 [code] [$2 [code | 'skip']] [behavior=]",
+            parameters: [
+              { label: '$1 [code]', documentation: { value: 'first' } },
+              { label: "$2 [code | 'skip']", documentation: { value: 'second' } },
+              { label: 'behavior=', documentation: { value: 'named' } },
+            ],
+          },
+        ],
+      });
+    });
+  });
+
   describe('位置引数を選ぶ場合', () => {
     test('最初の位置引数を入力中は第1引数を選ぶ', () => {
       const source = 'greet ¦';
