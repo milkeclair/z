@@ -1,4 +1,4 @@
-import { DocumentRevision } from '../documentRevision';
+import { DocumentRevision } from '../util/documentRevision';
 import type { HydrationOptions } from './directive';
 import type { DocumentFingerprint, ZshHydrationEntry } from './entry';
 import { hydrateZshFile } from './fileHydration';

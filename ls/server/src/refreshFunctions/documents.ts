@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import { DocumentRevision } from '../documentRevision';
+import { DocumentRevision } from '../util/documentRevision';
 import { localFilePath } from '../util/localFilePath';
 import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import { hydrateZshFile } from '../zshHydrator/fileHydration';

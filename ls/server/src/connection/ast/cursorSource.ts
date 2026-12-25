@@ -1,9 +1,9 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import { DocumentRevision } from '../../documentRevision';
 import type { CodeProgram } from '../../embeddedCode/program';
 import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { DocumentSnapshots } from '../../refreshFunctions/documents';
 import type { FunctionTargets } from '../../refreshFunctions/target';
+import { DocumentRevision } from '../../util/documentRevision';
 import type { ZshFileHydration } from '../../zshHydrator/fileHydration';
 
 export type CursorRequest = {

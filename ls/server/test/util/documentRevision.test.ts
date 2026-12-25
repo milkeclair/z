@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { DocumentRevision } from '../src/documentRevision';
+import { DocumentRevision } from '../../src/util/documentRevision';
 
 describe('DocumentRevision', () => {
   describe('開いている文書の版と内容を取得する場合', () => {

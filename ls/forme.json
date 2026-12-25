@@ -15,7 +15,8 @@
     "modules": {
       "public": [
         "server/src/zshHydrator/documentationOf.ts",
-        "server/src/zshHydrator/directivesOf.ts"
+        "server/src/zshHydrator/directivesOf.ts",
+        "server/src/util/documentRevision.ts"
       ],
       "boundaries": {
         "server/src/zshParser/lexer/tokenize/context": {
@@ -84,7 +85,7 @@
           "why": "ASTの所有辺と関連参照の探索・位置検索・共有参照を維持する変換を提供し、構文ノードの定義・構文解析・個々のLSP機能から共通に利用するため。"
         },
         "server/src/util": {
-          "why": "Zshの構文やLSPの型に依存しない反復・検索・連結列・文字処理・入出力境界の参照操作を共用する。個別の解析規則と状態管理は呼び出す側が所有するため。"
+          "why": "Zshの構文やLSPの型に依存しない反復・検索・連結列・文字処理・文書版の照合・入出力境界の参照操作を共用する。個別の解析規則と状態管理は呼び出す側が所有するため。"
         },
         "server/src/zshParser/lexer/scan": {
           "why": "走査を終了する条件と一回の状態遷移を分離し、文字位置の移動・単語・字句領域の読取りで同じ停止契約を利用するため。"

@@ -1,4 +1,4 @@
-import type { DocumentRevision } from '../documentRevision';
+import type { DocumentRevision } from '../util/documentRevision';
 import type { ZshFileHydration } from './fileHydration';
 
 export type DiskFingerprint = {
