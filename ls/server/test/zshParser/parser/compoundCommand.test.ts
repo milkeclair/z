@@ -331,6 +331,46 @@ describe('Parser.parse', () => {
       ).toBe(true);
     });
 
+    test('短縮repeatの回数・always句・後置redirectで再帰的な解析を維持する', () => {
+      const source = 'repeat $(print 2) { print x } always { print cleanup } >$(print out)';
+      const result = parse(source);
+      const command = commandFromItem(result.ast.body.items[0]);
+
+      expect(result.diagnostics).toEqual([]);
+
+      if (command.kind !== 'repeatCommand') {
+        throw new Error('repeat command required');
+      }
+
+      if (!command.count) {
+        throw new Error('repeat count required');
+      }
+
+      const count = findAll(command.count, 'commandSubstitution')[0];
+      const group = findAll(command.body, 'groupCommand')[0];
+      const target = command.postBodyRedirects[0].target;
+
+      expect(count.raw).toBe('$(print 2)');
+      if (!count.body) {
+        throw new Error('count substitution body required');
+      }
+
+      expect(findAll(count.body, 'simpleCommand')[0].syntax.commandName?.value).toBe('print');
+      expect(group.always?.body.kind).toBe('groupCommand');
+      expect(target?.raw).toBe('$(print out)');
+
+      if (!target) {
+        throw new Error('redirect target required');
+      }
+
+      const substitution = findAll(target, 'commandSubstitution')[0];
+      if (!substitution.body) {
+        throw new Error('redirect substitution body required');
+      }
+
+      expect(findAll(substitution.body, 'simpleCommand')[0].syntax.arguments[0].raw).toBe('out');
+    });
+
     test('caseの複数patternと各終端を区別する', () => {
       const result = parse('case "$x" in a|b) print one ;& c) print two ;| *) print end ;; esac');
 

@@ -1,5 +1,6 @@
 import type { OpaqueCommandNode } from '../../../ast';
 import { isOperator } from '../../../lexer/token';
+import type { ReadWord } from '../../context';
 import { enclosingRange, rangeFromTokens, textForRange } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
@@ -9,9 +10,11 @@ import { findLineBoundaryIndex, findOperatorEndIndex } from './scan';
 export function parseOpaqueCommandIfStart({
   state,
   readPostBodyRedirects,
+  readWord,
 }: {
   readonly state: ParseState;
   readonly readPostBodyRedirects: boolean;
+  readonly readWord: ReadWord;
 }): NodeResult<OpaqueCommandNode> | null {
   const open = currentToken(state);
 
@@ -41,7 +44,7 @@ export function parseOpaqueCommandIfStart({
       : advanceState(state, endIndex - state.index + 1);
   const post =
     endIndex !== null && readPostBodyRedirects
-      ? readPostCommandRedirects(next)
+      ? readPostCommandRedirects(next, readWord)
       : { state: next, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
 

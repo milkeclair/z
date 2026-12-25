@@ -6,7 +6,7 @@ import { parseListItem } from '../listItem';
 import { rangeFromTokens } from '../range';
 import type { NodeResult, ParseState } from '../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
-import { listTerminatorType } from './terminator';
+import { listTerminatorType } from '../boundary';
 import type { ListEnd } from './types';
 
 type ListItemsResult = {
@@ -14,16 +14,7 @@ type ListItemsResult = {
   readonly state: ParseState;
 };
 
-export function parseList(state: ParseState, isEnd: ListEnd): NodeResult<ListNode> {
-  const context: ParserContext = {
-    parseNestedList: (nestedState, nestedEnd) =>
-      parseListWithContext(nestedState, nestedEnd, context),
-  };
-
-  return parseListWithContext(state, isEnd, context);
-}
-
-function parseListWithContext(
+export function parseList(
   state: ParseState,
   isEnd: ListEnd,
   context: ParserContext,

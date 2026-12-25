@@ -1,5 +1,5 @@
 import type { ListTerminatorNode, ListTerminatorType } from '../../ast';
-import { listTerminatorType } from '../list/terminator';
+import { listTerminatorType } from '../boundary';
 import type { NodeResult, ParseState } from '../state';
 import { advanceState, currentToken } from '../state';
 

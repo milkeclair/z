@@ -1,14 +1,19 @@
 import { appendItems, collectArray } from '../../../../util/collections';
-import type { ListNode, WordNode, WordPartNode } from '../../../ast';
-import type { SourceRange } from '../../../lexer';
+import type {
+  CommandSubstitutionNode,
+  ListNode,
+  ProcessSubstitutionNode,
+  WordNode,
+  WordPartNode,
+} from '../../../ast';
 import { Lexer } from '../../../lexer';
 import { type CommentContext, mergeComments } from '../../comment';
+import type { ParseSubstitution } from '../../context';
 import type { ParserDiagnostic } from '../../diagnostic';
-import { parseWithContext } from '../../parse';
 import { rangeWithinText } from '../../range';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState } from '../../state';
-import { createWordNode } from '..';
+import { createWordNode } from '../single';
 import { createCompositeWordNode } from './node';
 import { readWordTokens } from './token';
 
@@ -19,15 +24,16 @@ type BodyResult = {
 };
 
 function readSubstitutionBody(
-  raw: string,
-  range: SourceRange,
-  state: ParseState,
-  comments: CommentContext,
+  part: CommandSubstitutionNode | ProcessSubstitutionNode,
+  source: Pick<ParseState, 'sourceFile' | 'nesting' | 'comments'>,
+  parseSubstitution: ParseSubstitution,
 ): BodyResult {
+  const { raw, range } = part;
+  const { sourceFile, nesting, comments } = source;
   const prefix = raw.charCodeAt(0) === 96 ? 1 : 2;
   const closed = raw.endsWith(prefix === 1 ? String.fromCharCode(96) : ')');
   const content = raw.slice(prefix, closed ? -1 : undefined);
-  const lexed = Lexer.tokenize(content, { sourceFile: state.sourceFile });
+  const lexed = Lexer.tokenize(content, { sourceFile });
   const tokens = lexed.tokens.map((token) => {
     const translatedRange = rangeWithinText(
       range,
@@ -50,16 +56,16 @@ function readSubstitutionBody(
     }
   });
 
-  const parsed = parseWithContext(tokens, {
-    sourceFile: state.sourceFile,
+  const parsed = parseSubstitution(tokens, {
+    sourceFile,
     comments,
-    nesting: { depth: state.nesting.depth + 1, limit: state.nesting.limit },
+    nesting: { depth: nesting.depth + 1, limit: nesting.limit },
   });
   const lexical = lexed.diagnostics.map(
     (diagnostic): ParserDiagnostic => ({
       kind: 'unexpectedToken',
       message: diagnostic.message,
-      sourceFile: state.sourceFile,
+      sourceFile,
       range: rangeWithinText(
         range,
         raw,
@@ -74,7 +80,7 @@ function readSubstitutionBody(
         {
           kind: 'missingClosingParen',
           message: 'Missing substitution closing parenthesis',
-          sourceFile: state.sourceFile,
+          sourceFile,
           range,
         },
       ];
@@ -86,7 +92,10 @@ function readSubstitutionBody(
   };
 }
 
-export function readWordNode(state: ParseState): NodeResult<WordNode> {
+export function readWordNode(
+  state: ParseState,
+  parseSubstitution: ParseSubstitution,
+): NodeResult<WordNode> {
   const result = readWordTokens({ tokens: state.tokens, index: state.index, collected: [] });
   const syntax =
     result.tokens.length === 1
@@ -98,7 +107,11 @@ export function readWordNode(state: ParseState): NodeResult<WordNode> {
         return { ...previous, parts: appendItems(previous.parts, part) };
       }
 
-      const body = readSubstitutionBody(part.raw, part.range, state, previous.comments);
+      const body = readSubstitutionBody(
+        part,
+        { sourceFile: state.sourceFile, nesting: state.nesting, comments: previous.comments },
+        parseSubstitution,
+      );
 
       return {
         parts: appendItems(previous.parts, { ...part, body: body.body }),

@@ -2,18 +2,17 @@ import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../lexer/token';
-import type { ParserContext } from '../../context';
+import type { ParserContext, ReadWord } from '../../context';
 import type { NodeResult, ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { readWordNode } from '../../word/composite';
 import { endAt, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
 
-function readSubject(state: ParseState): NodeResult<WordNode | null> {
+function readSubject(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
   const current = skipTrivia(state);
 
   return isWordStart(current)
-    ? readWordNode(current)
+    ? readWord(current)
     : {
         node: null,
         state: addDiagnostic({
@@ -25,7 +24,10 @@ function readSubject(state: ParseState): NodeResult<WordNode | null> {
       };
 }
 
-function readPatterns(state: ParseState): {
+function readPatterns(
+  state: ParseState,
+  readWord: ReadWord,
+): {
   readonly patterns: readonly WordNode[];
   readonly state: ParseState;
 } {
@@ -44,7 +46,7 @@ function readPatterns(state: ParseState): {
       return done({ patterns: progress.patterns, state: progress.current });
     }
 
-    const word = isWordStart(progress.current) ? readWordNode(progress.current) : null;
+    const word = isWordStart(progress.current) ? readWord(progress.current) : null;
 
     return again({
       current: skipTrivia(word?.state ?? advanceState(progress.current)),
@@ -55,7 +57,10 @@ function readPatterns(state: ParseState): {
 
 function readCaseArm(state: ParseState, context: ParserContext): NodeResult<CaseArmNode> {
   const open = currentToken(state);
-  const patterns = readPatterns(isOperator(open, 'leftParen') ? advanceState(state) : state);
+  const patterns = readPatterns(
+    isOperator(open, 'leftParen') ? advanceState(state) : state,
+    context.readWord,
+  );
   const diagnosed =
     patterns.patterns.length === 0
       ? addDiagnostic({
@@ -98,7 +103,7 @@ export function readCaseBody(
   state: ParseState,
   context: ParserContext,
 ): NodeResult<CompoundContents> {
-  const subject = readSubject(state);
+  const subject = readSubject(state, context.readWord);
   const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.state), 'in').state);
   const initial = { current: afterIn, arms: collectArray<CaseArmNode>() };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {

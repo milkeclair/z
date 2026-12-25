@@ -3,11 +3,11 @@ import { again, done, loop } from '../../../util/loop';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { SourceRange, Token } from '../../lexer';
 import { isOperator } from '../../lexer/token';
+import type { ReadWord } from '../context';
 import { areAdjacentTokens } from '../range';
 import type { NodeResult, ParseState } from '../state';
 import { addDiagnostic, advanceState, currentToken, skipInlineTrivia } from '../state';
-import { readWordNode } from '../word/composite';
-import { isProcessSubstitutionStart } from '../word/composite/token';
+import { isProcessSubstitutionStart } from '../word';
 
 type RedirectsReadResult = {
   readonly redirects: readonly RedirectNode[];
@@ -27,7 +27,10 @@ export function isRedirectStart(state: ParseState): boolean {
   );
 }
 
-export function readPostCommandRedirects(state: ParseState): RedirectsReadResult {
+export function readPostCommandRedirects(
+  state: ParseState,
+  readWord: ReadWord,
+): RedirectsReadResult {
   const initial = { current: state, redirects: collectArray<RedirectNode>() };
 
   return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
@@ -37,7 +40,7 @@ export function readPostCommandRedirects(state: ParseState): RedirectsReadResult
       return done({ redirects: progress.redirects, state: progress.current });
     }
 
-    const result = readRedirectNode(candidate);
+    const result = readRedirectNode(candidate, readWord);
 
     return again({
       current: result.state,
@@ -46,7 +49,7 @@ export function readPostCommandRedirects(state: ParseState): RedirectsReadResult
   });
 }
 
-export function readRedirectNode(state: ParseState): RedirectReadResult {
+export function readRedirectNode(state: ParseState, readWord: ReadWord): RedirectReadResult {
   const fd = readRedirectFd(state);
   const operator = fd ? currentToken(advanceState(state)) : currentToken(state);
   const operatorLength = fd ? 2 : 1;
@@ -62,7 +65,7 @@ export function readRedirectNode(state: ParseState): RedirectReadResult {
     const target =
       operator.value === '<<' || operator.value === '<<-'
         ? readHereDocumentDelimiter(afterOperator)
-        : readWordNode(afterOperator);
+        : readWord(afterOperator);
     const nextState = target.state;
     const bodyToken =
       operator.value === '<<' || operator.value === '<<-'

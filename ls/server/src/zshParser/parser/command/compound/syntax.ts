@@ -2,7 +2,7 @@ import type { ListNode } from '../../../ast';
 import type { Token } from '../../../lexer';
 import type { ParseState } from '../../state';
 import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { isProcessSubstitutionStart } from '../../word/composite/token';
+import { isProcessSubstitutionStart } from '../../word';
 
 export function isWordStart(state: ParseState): boolean {
   return (

@@ -6,6 +6,7 @@ import type {
 } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../lexer/token';
+import type { ReadWord } from '../../context';
 import { enclosingRange, rangeFromTokens } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
@@ -22,9 +23,11 @@ export { isFunctionDefinitionStart };
 export function parseFunctionDefinition({
   state,
   parseBodyCommand,
+  readWord,
 }: {
   readonly state: ParseState;
   readonly parseBodyCommand: ParseCommand;
+  readonly readWord: ReadWord;
 }): NodeResult<FunctionDefinitionNode> {
   const startState = skipTrivia(state);
   const startIndex = startState.index;
@@ -33,7 +36,7 @@ export function parseFunctionDefinition({
     state: skipCommandTerm(headerResult.state),
     parseBodyCommand,
   });
-  const postBodyRedirects = readPostCommandRedirects(body.state);
+  const postBodyRedirects = readPostCommandRedirects(body.state, readWord);
 
   const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
   const functionRange = enclosingRange(rangeFromTokens(tokens, body.node.range), [

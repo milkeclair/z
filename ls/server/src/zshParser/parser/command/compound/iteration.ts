@@ -3,7 +3,7 @@ import { again, done, loop } from '../../../../util/loop';
 import type { ArithmeticExpansionNode, IterationHeader, WordNode } from '../../../ast';
 import { delimitedEnd } from '../../../lexer/delimiter';
 import { isOperator } from '../../../lexer/token';
-import type { ParserContext } from '../../context';
+import type { ParserContext, ReadWord } from '../../context';
 import { rangeFromTokens } from '../../range';
 import type { NodeResult, ParseState } from '../../state';
 import {
@@ -14,7 +14,6 @@ import {
   skipTrivia,
   tokenSlice,
 } from '../../state';
-import { readWordNode } from '../../word/composite';
 import { findLineBoundaryIndex, findOperatorEndIndex } from '../opaque/scan';
 import { endAt, isWord, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
 import type { CompoundContents } from './types';
@@ -24,9 +23,9 @@ type IterationHeaderResult = {
   readonly header: IterationHeader;
 };
 
-function readRepeatHeader(state: ParseState): NodeResult<WordNode | null> {
+function readRepeatHeader(state: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
   if (isWordStart(state)) {
-    return readWordNode(state);
+    return readWord(state);
   }
 
   return {
@@ -82,7 +81,10 @@ function readArithmeticHeader(state: ParseState): IterationHeaderResult {
   };
 }
 
-function readVariables(state: ParseState): {
+function readVariables(
+  state: ParseState,
+  readWord: ReadWord,
+): {
   readonly state: ParseState;
   readonly variables: readonly WordNode[];
 } {
@@ -104,7 +106,7 @@ function readVariables(state: ParseState): {
       return done({ state: progress.current, variables: progress.names });
     }
 
-    const word = readWordNode(progress.current);
+    const word = readWord(progress.current);
 
     return again({
       current: skipInlineTrivia(word.state),
@@ -113,7 +115,10 @@ function readVariables(state: ParseState): {
   });
 }
 
-function readValues(state: ParseState): {
+function readValues(
+  state: ParseState,
+  readWord: ReadWord,
+): {
   readonly state: ParseState;
   readonly words: readonly WordNode[];
 } {
@@ -137,7 +142,7 @@ function readValues(state: ParseState): {
       return done({ state: progress.current, words: progress.words });
     }
 
-    const word = isWordStart(progress.current) ? readWordNode(progress.current) : null;
+    const word = isWordStart(progress.current) ? readWord(progress.current) : null;
 
     return again({
       current: word ? skipInlineTrivia(word.state) : advanceState(progress.current),
@@ -146,8 +151,12 @@ function readValues(state: ParseState): {
   });
 }
 
-function readVariableHeader(state: ParseState, syntax: string): IterationHeaderResult {
-  const variables = readVariables(state);
+function readVariableHeader(
+  state: ParseState,
+  syntax: string,
+  readWord: ReadWord,
+): IterationHeaderResult {
+  const variables = readVariables(state, readWord);
   const current =
     variables.variables.length === 0
       ? addDiagnostic({
@@ -166,7 +175,7 @@ function readVariableHeader(state: ParseState, syntax: string): IterationHeaderR
     };
   }
 
-  const values = readValues(skipTrivia(advanceState(current)));
+  const values = readValues(skipTrivia(advanceState(current)), readWord);
   const next =
     isOperator(token, 'leftParen') && isOperator(currentToken(values.state), 'rightParen')
       ? advanceState(values.state)
@@ -187,7 +196,7 @@ export function readIterationBody(
   const current = skipTrivia(state);
 
   if (syntax === 'repeat') {
-    const count = readRepeatHeader(current);
+    const count = readRepeatHeader(current, context.readWord);
     const ready = takeKeyword(skipCommandTerm(count.state), 'do').state;
     const body = context.parseNestedList(ready, endAt(closeWord));
 
@@ -199,7 +208,7 @@ export function readIterationBody(
 
   const iteration = isOperator(currentToken(current), 'arithmeticStart')
     ? readArithmeticHeader(current)
-    : readVariableHeader(current, syntax);
+    : readVariableHeader(current, syntax, context.readWord);
   const terms = skipCommandTerm(iteration.state);
   const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').state;
   const body = context.parseNestedList(ready, endAt(closeWord));

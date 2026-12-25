@@ -69,12 +69,8 @@ function parseCommandInside({
   } else if (isFunctionDefinitionStart(current)) {
     return parseFunctionDefinition({
       state: current,
-      parseBodyCommand: (bodyState) =>
-        parseCommand({
-          state: bodyState,
-          context,
-          readPostBodyRedirects: false,
-        }),
+      parseBodyCommand: (bodyState) => context.parseNestedCommand(bodyState, false),
+      readWord: context.readWord,
     });
   } else if (isOperator(token, 'leftBrace')) {
     return parseGroupCommand({
@@ -94,12 +90,13 @@ function parseCommandInside({
     const opaqueCommand = parseOpaqueCommandIfStart({
       state: current,
       readPostBodyRedirects,
+      readWord: context.readWord,
     });
 
     if (opaqueCommand) {
       return opaqueCommand;
     } else {
-      return parseSimpleCommand(current);
+      return parseSimpleCommand(current, context.readWord);
     }
   }
 }

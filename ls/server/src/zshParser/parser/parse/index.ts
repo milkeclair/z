@@ -1,5 +1,7 @@
 import type { FileNode } from '../../ast';
 import type { Token } from '../../lexer';
+import { parseCommand } from '../command';
+import type { ParserContext } from '../context';
 import type { ParserDiagnostic } from '../diagnostic';
 import { createEofNode } from '../eof';
 import { parseList } from '../list';
@@ -7,6 +9,7 @@ import { rangeFromTokens } from '../range';
 import type { ParseOptions } from '../state';
 import { createParseState } from '../state';
 import type { ParseStateOptions } from '../state/types';
+import { readWordNode } from '../word';
 
 export type ParseResult = {
   readonly ast: FileNode;
@@ -18,12 +21,15 @@ export function parse(tokens: readonly Token[], options: ParseOptions = {}): Par
   return parseWithContext(tokens, options);
 }
 
-export function parseWithContext(
-  tokens: readonly Token[],
-  options: ParseStateOptions,
-): ParseResult {
+function parseWithContext(tokens: readonly Token[], options: ParseStateOptions): ParseResult {
   const state = createParseState(tokens, options);
-  const bodyResult = parseList(state, isFileEnd);
+  const context: ParserContext = {
+    parseNestedList: (nestedState, isEnd) => parseList(nestedState, isEnd, context),
+    parseNestedCommand: (nestedState, readPostBodyRedirects) =>
+      parseCommand({ state: nestedState, readPostBodyRedirects, context }),
+    readWord: (wordState) => readWordNode(wordState, parseWithContext),
+  };
+  const bodyResult = context.parseNestedList(state, isFileEnd);
   const eof = createEofNode(bodyResult.state.eof);
   const allTokens = bodyResult.state.tokens;
   const fileRange = rangeFromTokens(allTokens, eof.range);

@@ -5,8 +5,6 @@ import { enclosingRange, rangeFromTokens, textForRange } from '../../range';
 import { readPostCommandRedirects } from '../../redirect';
 import type { NodeResult, ParseState } from '../../state';
 import { advanceState, currentToken, skipTrivia, tokenSlice } from '../../state';
-import { readWordNode } from '../../word/composite';
-import { parseCommand } from '..';
 import { findLineBoundaryIndex } from '../opaque/scan';
 import { readCaseBody } from './case';
 import { readConditionalLoopBody, readIfBody } from './conditional';
@@ -34,7 +32,7 @@ export function parseCompoundCommand({
     syntax === 'if' ? 'fi' : syntax === 'case' ? 'esac' : syntax === 'foreach' ? 'end' : 'done';
 
   if (syntax === 'repeat' && isWordStart(skipTrivia(advanceState(state)))) {
-    const count = readWordNode(skipTrivia(advanceState(state)));
+    const count = context.readWord(skipTrivia(advanceState(state)));
 
     if (!isWord(currentToken(skipCommandTerm(count.state)), 'do')) {
       return parseShortRepeat(state, context, readPostBodyRedirects);
@@ -99,14 +97,10 @@ function parseShortRepeat(
   redirects: boolean,
 ): NodeResult<CompoundCommandNode> {
   const keyword = currentToken(state);
-  const count = readWordNode(skipTrivia(advanceState(state)));
-  const result = parseCommand({
-    state: skipTrivia(count.state),
-    context,
-    readPostBodyRedirects: false,
-  });
+  const count = context.readWord(skipTrivia(advanceState(state)));
+  const result = context.parseNestedCommand(skipTrivia(count.state), false);
   const post = redirects
-    ? readPostCommandRedirects(result.state)
+    ? readPostCommandRedirects(result.state, context.readWord)
     : { state: result.state, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
 
@@ -166,7 +160,7 @@ function parseCompoundWithin(
   const contents = readCompoundContents(advanceState(state), context, open, closeWord);
   const close = takeKeyword(contents.state, closeWord);
   const post = redirects
-    ? readPostCommandRedirects(close.state)
+    ? readPostCommandRedirects(close.state, context.readWord)
     : { state: close.state, redirects: [] };
   const tokens = tokenSlice(post.state, state.index, post.state.index);
 

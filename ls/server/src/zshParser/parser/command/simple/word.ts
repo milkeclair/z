@@ -1,7 +1,7 @@
 import { pushStack } from '../../../../util/stack';
 import type { CommandNameNode, WordNode } from '../../../ast';
 import type { Token } from '../../../lexer';
-import { readWordNode } from '../../word/composite';
+import type { ReadWord } from '../../context';
 import { createAssignNodeFromWord } from './assign';
 import { precommandModifierType, readPrecommandModifierNode } from './modifier';
 import type { SimpleCommandAccumulator } from './types';
@@ -9,11 +9,12 @@ import type { SimpleCommandAccumulator } from './types';
 export function readCommandWord(
   accumulator: SimpleCommandAccumulator,
   token: Token,
+  readWord: ReadWord,
 ): SimpleCommandAccumulator {
   const { collected, state } = accumulator;
 
   if (collected.commandName) {
-    const word = readWordNode(state);
+    const word = readWord(state);
 
     return {
       ...accumulator,
@@ -26,7 +27,7 @@ export function readCommandWord(
   const modifierType = precommandModifierType(token.value);
 
   if (modifierType && (modifierType !== 'nocorrect' || collected.precommandModifiers === null)) {
-    const modifier = readPrecommandModifierNode(state, modifierType);
+    const modifier = readPrecommandModifierNode(state, modifierType, readWord);
 
     return {
       ...accumulator,
@@ -39,7 +40,7 @@ export function readCommandWord(
     };
   }
 
-  const word = readWordNode(state);
+  const word = readWord(state);
   const assignment = createAssignNodeFromWord(word.node);
 
   if (assignment) {

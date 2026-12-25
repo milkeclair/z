@@ -2,11 +2,11 @@ import { appendItems, collectArray, numberRange } from '../../../../../util/coll
 import { again, done, loop } from '../../../../../util/loop';
 import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
 import type { Token } from '../../../../lexer';
+import type { ReadWord } from '../../../context';
 import { createOptionNodeFromToken } from '../../../option';
 import type { NodeResult, ParseState } from '../../../state';
 import { advanceState, currentToken, skipInlineTrivia } from '../../../state';
-import { readWordNode } from '../../../word/composite';
-import { isProcessSubstitutionStart } from '../../../word/composite/token';
+import { isProcessSubstitutionStart } from '../../../word';
 
 const Dash = '-';
 
@@ -29,12 +29,13 @@ export function precommandModifierType(value: string): PrecommandModifierType | 
 export function readPrecommandModifierNode(
   state: ParseState,
   type: PrecommandModifierType,
+  readWord: ReadWord,
 ): NodeResult<PrecommandModifierNode> {
   const token = currentToken(state);
   const result = readPrecommandOptions({
     state: advanceState(state),
     type,
-    options: [],
+    readWord,
   });
 
   return {
@@ -56,17 +57,17 @@ type OptionsResult = {
 function readPrecommandOptions({
   state,
   type,
-  options,
+  readWord,
 }: {
   readonly state: ParseState;
   readonly type: PrecommandModifierType;
-  readonly options: readonly OptionNode[];
+  readonly readWord: ReadWord;
 }): OptionsResult {
-  const initial = { current: state, options: collectArray(options) };
+  const initial = { current: state, options: collectArray<OptionNode>() };
 
   return loop<typeof initial, OptionsResult>(initial, (progress) => {
     const candidate = skipInlineTrivia(progress.current);
-    const option = createPrecommandOption(type, currentToken(candidate), candidate);
+    const option = createPrecommandOption(type, currentToken(candidate), candidate, readWord);
 
     return option
       ? again({ current: option.state, options: appendItems(progress.options, option.node) })
@@ -78,6 +79,7 @@ function createPrecommandOption(
   type: PrecommandModifierType,
   token: Token,
   state: ParseState,
+  readWord: ReadWord,
 ): NodeResult<OptionNode> | null {
   if (token.kind !== 'word') {
     return null;
@@ -87,7 +89,7 @@ function createPrecommandOption(
       state: advanceState(state),
     };
   } else if (type === 'exec' && isExecValueOption(token.value)) {
-    return createExecValueOption(token, state);
+    return createExecValueOption(token, state, readWord);
   } else if (type === 'exec' && isExecFlagOption(token.value)) {
     return {
       node: createOptionNodeFromToken(token, null),
@@ -98,7 +100,11 @@ function createPrecommandOption(
   }
 }
 
-function createExecValueOption(token: Token, state: ParseState): NodeResult<OptionNode> {
+function createExecValueOption(
+  token: Token,
+  state: ParseState,
+  readWord: ReadWord,
+): NodeResult<OptionNode> {
   const valueState = skipInlineTrivia(advanceState(state));
   const valueToken = currentToken(valueState);
 
@@ -106,7 +112,7 @@ function createExecValueOption(token: Token, state: ParseState): NodeResult<Opti
     valueToken.kind === 'word' ||
     isProcessSubstitutionStart(valueState.tokens, valueState.index)
   ) {
-    const value = readWordNode(valueState);
+    const value = readWord(valueState);
 
     return {
       node: createOptionNodeFromToken(token, value.node),

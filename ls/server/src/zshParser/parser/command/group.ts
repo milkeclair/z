@@ -13,7 +13,6 @@ import {
   skipTrivia,
   tokenSlice,
 } from '../state';
-import { parseCommand } from './index';
 import { skipCommandTerm } from './term';
 
 export function parseGroupCommand({
@@ -39,7 +38,7 @@ export function parseGroupCommand({
       readPostBodyRedirects,
     });
     const postBodyRedirects = readPostBodyRedirects
-      ? readPostCommandRedirects(always.state)
+      ? readPostCommandRedirects(always.state, context.readWord)
       : {
           redirects: [],
           state: always.state,
@@ -116,11 +115,7 @@ function readAlwaysClause({
         state,
       };
     } else {
-      const body = parseCommand({
-        state: bodyState,
-        context,
-        readPostBodyRedirects,
-      });
+      const body = context.parseNestedCommand(bodyState, readPostBodyRedirects);
 
       if (body.node.kind !== 'groupCommand' && body.node.kind !== 'unknown') {
         throw new Error('Expected group or partial unknown for always body');

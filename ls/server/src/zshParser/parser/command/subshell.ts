@@ -25,7 +25,7 @@ export function parseSubshellCommand({
   if (isOperator(closeToken, 'rightParen')) {
     const nextState = advanceState(closeState);
     const postBodyRedirects = readPostBodyRedirects
-      ? readPostCommandRedirects(nextState)
+      ? readPostCommandRedirects(nextState, context.readWord)
       : {
           redirects: [],
           state: nextState,
