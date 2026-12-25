@@ -38,41 +38,57 @@ function matchFragment(
   return offset !== null && delimiter.startsWith(text, offset) ? offset + text.length : null;
 }
 
+const CONTINUED_LF = '\\\n';
+const CONTINUED_CRLF = '\\\r\n';
+const ESCAPED_BACKSLASH = '\\\\';
+
+/** 非引用の本文では、改行継続を除き、対になったバックスラッシュを一度に読む。 */
+function unquotedEscape(
+  text: string,
+  index: number,
+): { readonly width: number; readonly text: string } | null {
+  if (text.startsWith(CONTINUED_LF, index)) {
+    return { width: CONTINUED_LF.length, text: '' };
+  }
+
+  if (text.startsWith(CONTINUED_CRLF, index)) {
+    return { width: CONTINUED_CRLF.length, text: '' };
+  }
+
+  return text.startsWith(ESCAPED_BACKSLASH, index)
+    ? { width: ESCAPED_BACKSLASH.length, text: ESCAPED_BACKSLASH }
+    : null;
+}
+
 function logicalLine({ text, start, rules }: HereDocInput): LogicalLine {
   return loop<LogicalLine, LogicalLine>(
     { index: start, delimiterOffset: 0, physicalStart: true },
-    (state) => {
-      const { index, delimiterOffset } = state;
+    (progress) => {
+      const { index, delimiterOffset } = progress;
 
       if (index >= text.length) {
-        return done(state);
+        return done(progress);
       }
 
       const char = text[index];
 
-      if (state.physicalStart && rules.stripTabs && char === '\t') {
-        return again({ ...state, index: index + 1 });
+      if (progress.physicalStart && rules.stripTabs && char === '\t') {
+        return again({ ...progress, index: index + 1 });
       }
 
-      const current = { ...state, physicalStart: false };
+      const current = { ...progress, physicalStart: false };
 
-      if (!rules.quoted && char === '\\') {
-        const next = text[index + 1];
+      const escaped = !rules.quoted && char === '\\' ? unquotedEscape(text, index) : null;
 
-        if (next === '\n' || (next === '\r' && text[index + 2] === '\n')) {
-          return again({ ...current, index: index + (next === '\n' ? 2 : 3) });
-        }
-
-        if (next === '\\') {
-          return again({
-            ...current,
-            index: index + 2,
-            delimiterOffset: matchFragment(rules.delimiter, {
-              offset: delimiterOffset,
-              text: '\\\\',
-            }),
-          });
-        }
+      if (escaped) {
+        return again({
+          ...current,
+          index: index + escaped.width,
+          delimiterOffset: matchFragment(rules.delimiter, {
+            offset: delimiterOffset,
+            text: escaped.text,
+          }),
+        });
       }
 
       return char === '\r' || char === '\n'
@@ -89,6 +105,14 @@ function logicalLine({ text, start, rules }: HereDocInput): LogicalLine {
   );
 }
 
+function afterLineBreak(text: string, index: number): number {
+  if (text.startsWith('\r\n', index)) {
+    return index + '\r\n'.length;
+  }
+
+  return index < text.length ? index + 1 : index;
+}
+
 /** 本文を複製せず、論理的な終端行に対応する物理的な範囲を見つける。 */
 export function hereDocEnd(input: HereDocInput): {
   readonly start: number;
@@ -102,12 +126,7 @@ export function hereDocEnd(input: HereDocInput): {
     }
 
     const line = logicalLine({ text, start: index, rules });
-    const next =
-      text[line.index] === '\r' && text[line.index + 1] === '\n'
-        ? line.index + 2
-        : line.index < text.length
-          ? line.index + 1
-          : line.index;
+    const next = afterLineBreak(text, line.index);
 
     return line.delimiterOffset === rules.delimiter.length
       ? done({ start: index, end: next })
