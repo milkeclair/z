@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { scheduleDiagnosticsRefresh } from '../../src/server/diagnosticRefresh';
 
+const RefreshDelayMs = 500;
+const InterveningAnalysisMs = 400;
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -18,9 +21,9 @@ describe('scheduleDiagnosticsRefresh', () => {
         onDispatch,
         warn,
       });
-      await vi.advanceTimersByTimeAsync(400);
+      await vi.advanceTimersByTimeAsync(InterveningAnalysisMs);
       scheduleDiagnosticsRefresh({ previousTimer: firstTimer, notify, onDispatch, warn });
-      await vi.advanceTimersByTimeAsync(499);
+      await vi.advanceTimersByTimeAsync(RefreshDelayMs - 1);
 
       expect(notify).not.toHaveBeenCalled();
       expect(onDispatch).not.toHaveBeenCalled();
@@ -44,7 +47,7 @@ describe('scheduleDiagnosticsRefresh', () => {
         warn,
       });
       clearTimeout(timer);
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(RefreshDelayMs);
 
       expect(vi.getTimerCount()).toBe(0);
       expect(notify).not.toHaveBeenCalled();
@@ -61,7 +64,7 @@ describe('scheduleDiagnosticsRefresh', () => {
       const warn = vi.fn();
 
       scheduleDiagnosticsRefresh({ previousTimer: undefined, notify, onDispatch, warn });
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(RefreshDelayMs);
 
       expect(onDispatch).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -69,7 +72,7 @@ describe('scheduleDiagnosticsRefresh', () => {
       );
 
       scheduleDiagnosticsRefresh({ previousTimer: undefined, notify, onDispatch, warn });
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(RefreshDelayMs);
 
       expect(notify).toHaveBeenCalledTimes(2);
       expect(onDispatch).toHaveBeenCalledTimes(2);
