@@ -2,7 +2,7 @@ import type { SourcePosition } from '../../../../source/location';
 import type { QuoteKind } from '../../../../token';
 import type { LexerDiagnostic } from '../../../diagnostic';
 
-export function createUnclosedQuoteDiagnostic({
+export function unclosedQuoteDiagnostic({
   sourceFile,
   start,
   end,

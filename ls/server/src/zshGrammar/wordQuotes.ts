@@ -24,7 +24,7 @@ function flushBytes(quoteProgress: WordQuoteProgress): WordQuoteProgress {
   return { ...quoteProgress, value: quoteProgress.value + text, bytes: null };
 }
 
-function readAnsiWordEscape(raw: string, quoteProgress: WordQuoteProgress): WordQuoteProgress {
+function readAnsiEscape(raw: string, quoteProgress: WordQuoteProgress): WordQuoteProgress {
   const { index } = quoteProgress;
   const escaped = ansiEscape(raw, index);
 
@@ -97,7 +97,7 @@ function readQuotedCharacter(
   }
 
   if (quote === 'ansi' && char === '\\') {
-    return readAnsiWordEscape(raw, quoteProgress);
+    return readAnsiEscape(raw, quoteProgress);
   }
 
   const current = flushBytes(quoteProgress);

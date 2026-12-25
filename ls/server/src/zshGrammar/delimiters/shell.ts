@@ -24,7 +24,7 @@ function nextCases(shell: ShellContext, word: string): ShellContext['cases'] {
   return cases;
 }
 
-function readConditionOrArithmetic(text: string, progress: ActiveProgress): DelimiterStep | null {
+function readExpressionDelimiter(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
   const frame = progress.frames.value;
 
@@ -185,7 +185,7 @@ function readShellWord(text: string, progress: ActiveProgress): DelimiterStep {
 
 export function readShellSyntax(text: string, progress: ActiveProgress): DelimiterStep {
   return (
-    readConditionOrArithmetic(text, progress) ??
+    readExpressionDelimiter(text, progress) ??
     readParenthesis(text, progress) ??
     readShellSeparator(text, progress) ??
     readShellWord(text, progress)

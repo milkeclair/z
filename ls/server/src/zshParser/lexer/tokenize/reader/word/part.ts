@@ -2,7 +2,7 @@ import type { SourcePosition } from '../../../../source/location';
 import { mergeQuoteKinds } from '../../../../token/quoteKind';
 import { advanceCursor, current, position } from '../../../cursor';
 import { readQuote } from '../quote';
-import { createUnclosedQuoteDiagnostic } from './diagnostic';
+import { unclosedQuoteDiagnostic } from './diagnostic';
 import type { WordState } from './state';
 
 function readQuotedPart({
@@ -27,7 +27,7 @@ function readQuotedPart({
       ...nextProgress,
       diagnostics: [
         ...progress.diagnostics,
-        createUnclosedQuoteDiagnostic({
+        unclosedQuoteDiagnostic({
           sourceFile,
           start: quoteStart,
           end: position(quotedPart.cursor),
