@@ -2,7 +2,7 @@ import { again } from '../../util/loop';
 import type { ActiveProgress, DelimiterStep } from './progress';
 import { close, move, open } from './progress';
 
-const backtick = String.fromCharCode(96);
+const backtick = '`';
 
 function readQuoteBoundary(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
@@ -51,11 +51,28 @@ function readSubstitutionStart(text: string, progress: ActiveProgress): Delimite
   return null;
 }
 
+/** プロセス置換は算術式やパターンの括弧と区別する。 */
+function startsProcessSubstitution(text: string, progress: ActiveProgress): boolean {
+  const { index } = progress;
+  const { kind } = progress.frames.value;
+
+  if (text[index + 1] !== '(' || kind === 'arithmetic' || kind === 'patternParen') {
+    return false;
+  }
+
+  const char = text[index];
+
+  return (
+    char === '<' ||
+    char === '>' ||
+    (char === '=' && (index === 0 || ' =\t\r\n('.includes(text[index - 1])))
+  );
+}
+
 function readNestedRegion(text: string, progress: ActiveProgress): DelimiterStep | null {
   const { index } = progress;
   const frame = progress.frames.value;
   const char = text[index];
-  const next = text[index + 1];
 
   if (frame.kind === 'double') {
     return again(
@@ -65,18 +82,11 @@ function readNestedRegion(text: string, progress: ActiveProgress): DelimiterStep
     );
   }
 
-  if (
-    next === '(' &&
-    frame.kind !== 'arithmetic' &&
-    frame.kind !== 'patternParen' &&
-    (char === '<' ||
-      char === '>' ||
-      (char === '=' && (index === 0 || ' =\t\r\n('.includes(text[index - 1]))))
-  ) {
+  if (startsProcessSubstitution(text, progress)) {
     return again(open(progress, { kind: 'paren', width: 2 }));
   }
 
-  if (char === '$' && next === "'") {
+  if (char === '$' && text[index + 1] === "'") {
     return again(open(progress, { kind: 'dollarSingle', width: 2 }));
   }
 
