@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
-import type { StringLiteralNode, WordNode, WordPartNode } from '../../ast';
+import type { WordNode, WordPartNode } from '../../ast';
 import type { SourceRange } from '../../source/location';
 import { rangeWithinText } from '../../source/rangeWithinText';
 
@@ -53,16 +53,17 @@ function sliceWordParts({
       return done(stackInsertionOrder(current.parts));
     }
 
-    const length = partRawText(part).length;
+    const raw = partRawText(part);
     const sliced = sliceWordPart({
       part,
+      raw,
       start: Math.max(start, current.offset) - current.offset,
-      end: Math.min(end, current.offset + length) - current.offset,
+      end: Math.min(end, current.offset + raw.length) - current.offset,
     });
 
     return again({
       index: current.index + 1,
-      offset: current.offset + length,
+      offset: current.offset + raw.length,
       parts: sliced ? pushStack(sliced, current.parts) : current.parts,
     });
   });
@@ -70,31 +71,25 @@ function sliceWordParts({
 
 function sliceWordPart({
   part,
+  raw,
   start,
   end,
 }: {
   readonly part: WordPartNode;
+  readonly raw: string;
   readonly start: number;
   readonly end: number;
 }): WordPartNode | null {
-  const raw = partRawText(part);
-
   if (end <= start) {
     return null;
   } else if (start === 0 && end === raw.length) {
     return part;
-  } else if (part.kind === 'stringLiteral') {
-    return {
-      kind: 'stringLiteral',
-      range: rangeWithinText({ range: part.range, text: part.value }, { start, end }),
-      value: part.value.slice(start, end),
-    };
   } else {
     return {
       kind: 'stringLiteral',
       range: rangeWithinText({ range: part.range, text: raw }, { start, end }),
       value: raw.slice(start, end),
-    } satisfies StringLiteralNode;
+    };
   }
 }
 

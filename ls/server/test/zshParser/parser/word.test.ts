@@ -319,6 +319,25 @@ describe('Parser.parse', () => {
       expect(partsRaw(resultAssignment.value?.value.parts ?? [])).toBe('($log $failed $compact)');
     });
 
+    test('代入の添字と値は元の単語で確定した展開ノードを共有する', () => {
+      const command = simpleCommandFromItem(
+        parse('local hash[$key]=$value').ast.syntax.body.items[0],
+      );
+
+      if (command.semantic.role !== 'declaration') {
+        throw new Error('declarationではありません');
+      }
+
+      const [assignment] = command.semantic.declaration.assignments;
+      const [argument] = command.syntax.arguments;
+      const [, key, , value] = argument.parts;
+
+      expect(key).toMatchObject({ kind: 'variableReference', name: { value: 'key' } });
+      expect(value).toMatchObject({ kind: 'variableReference', name: { value: 'value' } });
+      expect(assignment.target.subscript?.parts[0]).toBe(key);
+      expect(assignment.value?.value.parts[0]).toBe(value);
+    });
+
     test('prefixの配列代入はcommandNameの前に保持する', () => {
       const result = parse('args=($@) echo ok\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
