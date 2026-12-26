@@ -1,3 +1,4 @@
+import { skipLineContinuations } from '../../../zshGrammar/lineContinuations';
 import type {
   CommandSubstitutionNode,
   ListNode,
@@ -34,7 +35,7 @@ function readSubstitutionBody(
   const { sourceFile, nesting, comments, parseSubstitution } = source;
 
   const usesBacktick = raw.startsWith('`');
-  const prefix = usesBacktick ? 1 : 2;
+  const prefix = usesBacktick ? 1 : skipLineContinuations(raw, 1) + 1;
   const closed = raw.endsWith(usesBacktick ? '`' : ')');
   const content = raw.slice(prefix, closed ? -1 : undefined);
 

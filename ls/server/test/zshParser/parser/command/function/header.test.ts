@@ -119,6 +119,10 @@ describe('readFunctionHeader', () => {
       expectUnrecognized('print $( )');
     });
 
+    test('行継続を挟む置換もヘッダーにしない', () => {
+      expectUnrecognized('print $\\\n()');
+    });
+
     test('単語に隣接するコマンド置換をヘッダーにしない', () => {
       expectUnrecognized('print prefix$()');
     });

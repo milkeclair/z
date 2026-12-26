@@ -1,4 +1,5 @@
 import type { DelimiterKind } from '../../../zshGrammar/delimiters';
+import { skipLineContinuations } from '../../../zshGrammar/lineContinuations';
 import type { OperatorKind, Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 
@@ -16,11 +17,13 @@ function delimiterForOperator(kind: OperatorKind): DelimiterKind | null {
 }
 
 function activeDollarSuffix(raw: string): boolean {
-  if (!raw.endsWith('$')) {
+  const dollar = raw.lastIndexOf('$');
+
+  if (dollar < 0 || skipLineContinuations(raw, dollar + 1) !== raw.length) {
     return false;
   }
 
-  const backslashes = raw.slice(0, -1).match(/\\+$/u)?.[0].length ?? 0;
+  const backslashes = raw.slice(0, dollar).match(/\\+$/u)?.[0].length ?? 0;
 
   return backslashes % 2 === 0;
 }

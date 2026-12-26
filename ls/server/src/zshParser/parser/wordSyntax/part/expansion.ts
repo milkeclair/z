@@ -6,7 +6,8 @@ import type {
   VariableNameNode,
   VariableReferenceNode,
 } from '../../../ast';
-import { createExpansionNode, type ExpansionNodeKind } from './expansionNode';
+import { type DelimitedSyntax, readDelimitedSyntax } from './delimitedSyntax';
+import { createExpansionNode } from './expansionNode';
 import type { ActiveQuote, ExpansionReadResult, IndexedWordSource } from './types';
 
 type ExpansionInput = {
@@ -16,55 +17,7 @@ type ExpansionInput = {
   readonly quote: ActiveQuote;
 };
 
-type DelimitedSyntax = {
-  readonly kind: ExpansionNodeKind | 'processSubstitution';
-  readonly delimiter: 'backtick' | 'paren' | 'brace' | 'arithmetic';
-  readonly delimiterStart: number;
-};
-
-type ExpansionPrefix = {
-  readonly text: string;
-  readonly index: number;
-  readonly quote: ActiveQuote;
-  readonly processStarts?: ReadonlySet<number>;
-};
-
 const SpecialParameterChars = new Set(['@', '*', '?', '!', '$', '-']);
-
-/** 展開の開始部だけを判断し、終端の探索やAST生成とは分離する。 */
-function delimitedSyntax(prefix: ExpansionPrefix): DelimitedSyntax | null {
-  const { text, index } = prefix;
-  const char = text[index];
-  const next = text[index + 1];
-
-  if (char === '`') {
-    return { kind: 'commandSubstitution', delimiter: 'backtick', delimiterStart: index };
-  } else if (isProcessPrefix(prefix)) {
-    return { kind: 'processSubstitution', delimiter: 'paren', delimiterStart: index + 1 };
-  } else if (char !== '$') {
-    return null;
-  } else if (next === '{') {
-    return { kind: 'parameterExpansion', delimiter: 'brace', delimiterStart: index + 1 };
-  } else if (next === '(' && text[index + 2] === '(') {
-    return { kind: 'arithmeticExpansion', delimiter: 'arithmetic', delimiterStart: index + 1 };
-  } else if (next === '(') {
-    return { kind: 'commandSubstitution', delimiter: 'paren', delimiterStart: index + 1 };
-  } else {
-    return null;
-  }
-}
-
-function isProcessPrefix({ text, index, quote, processStarts }: ExpansionPrefix): boolean {
-  return (
-    quote === 'none' &&
-    ['<', '>', '='].includes(text[index]) &&
-    text[index + 1] === '(' &&
-    (text[index] !== '=' ||
-      index === 0 ||
-      text[index - 1] === '=' ||
-      Boolean(processStarts?.has(index)))
-  );
-}
 
 export function readExpansion({
   source,
@@ -72,7 +25,7 @@ export function readExpansion({
   index,
   quote,
 }: ExpansionInput): ExpansionReadResult | null {
-  const syntax = delimitedSyntax({ text: source.text, index, quote, processStarts });
+  const syntax = readDelimitedSyntax({ text: source.text, index, quote, processStarts });
 
   if (syntax) {
     return readDelimited({ source, index, syntax });

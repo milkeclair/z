@@ -45,6 +45,10 @@ describe('dollarExpansionKind', () => {
       expect(dollarExpansionKind(tokenPair('$', Paren), 0)).toBe('paren');
     });
 
+    test('行継続の後の括弧も隣接する展開にする', () => {
+      expect(dollarExpansionKind(tokenPair('$\\\n', Paren), 0)).toBe('paren');
+    });
+
     test('算術展開の括弧を認識する', () => {
       expect(dollarExpansionKind(tokenPair('$', { value: '((', kind: 'arithmeticStart' }), 0)).toBe(
         'arithmetic',
