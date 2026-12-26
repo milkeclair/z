@@ -4,7 +4,7 @@ import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
 import { commandFromItem, simpleCommandFromItem } from '../parser/helper';
-import { graphSummary } from './graphSummary';
+import { graphNodes } from './graphNodes';
 
 function identity<Node>(node: Node): Node {
   return node;
@@ -12,6 +12,10 @@ function identity<Node>(node: Node): Node {
 
 function markTransformed<Node extends object>(node: Node): Node & { transformed: true } {
   return { ...node, transformed: true };
+}
+
+function hasMarker(node: object): boolean {
+  return 'transformed' in node;
 }
 
 function markConfigWord(node: WordNode): WordNode {
@@ -150,11 +154,12 @@ describe('mapAst', () => {
       const transformed = mapAst(result.ast, {
         transform: markTransformed,
       });
-      const before = graphSummary(result.ast);
-      const after = graphSummary(transformed);
+      const before = graphNodes(result.ast);
+      const after = graphNodes(transformed);
 
-      expect(before.transformed).toBe(0);
-      expect(after).toEqual({ count: before.count, transformed: before.count });
+      expect(before.some(hasMarker)).toBe(false);
+      expect(after).toHaveLength(before.length);
+      expect(after.every(hasMarker)).toBe(true);
       expect(firstDefinition(transformed).leadingDoc?.comments[0]).toBe(transformed.comments[0]);
       expect('transformed' in result.ast).toBe(false);
     });

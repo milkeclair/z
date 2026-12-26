@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { AstNode } from '../../../src/zshParser/ast';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { parseSource } from '../../support/parseSource';
+import { graphNodes } from './graphNodes';
 
 const CountRelated = {
   initial: 0,
@@ -79,7 +80,7 @@ describe('foldAst', () => {
 
     test('走査中に別の走査を開始しても訪問済み参照を共有しない', () => {
       const file = parseSource('source config.zsh\n# docs\nhelper() { : }\n').ast;
-      const expected = foldAst(file, CountRelated);
+      const expected = graphNodes(file).length;
 
       const actual = foldAst<VisitCounts>(file, {
         initial: { outer: 0, nested: null },

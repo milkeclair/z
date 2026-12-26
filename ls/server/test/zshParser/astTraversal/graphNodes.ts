@@ -1,8 +1,8 @@
 /** 実際のASTオブジェクトの所有・共有関係から、変換対象の全ノードを独立に確認する。 */
-export function graphSummary(root: object) {
+export function graphNodes(root: object): readonly object[] {
   const pending: object[] = [root];
   const visited = new Set<object>();
-  const summary = { count: 0, transformed: 0 };
+  const nodes: object[] = [];
 
   for (const value of pending) {
     if (visited.has(value)) {
@@ -12,8 +12,7 @@ export function graphSummary(root: object) {
     visited.add(value);
 
     if ('kind' in value && 'range' in value) {
-      summary.count += 1;
-      summary.transformed += 'transformed' in value ? 1 : 0;
+      nodes.push(value);
     }
 
     for (const child of Object.values(value)) {
@@ -23,5 +22,5 @@ export function graphSummary(root: object) {
     }
   }
 
-  return summary;
+  return nodes;
 }

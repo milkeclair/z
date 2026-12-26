@@ -1,29 +1,15 @@
 import { describe, expect, test, vi } from 'vitest';
-import type { AstNode, CommandNode, FileNode, GroupCommandNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
+import { commandFromItem } from '../parser/helper';
+import { deeplyGroupedFile } from './deeplyGroupedFile';
+import { graphNodes } from './graphNodes';
 
-/** コマンドを一段の group・list・listItem・sublist・pipeline で包む。 */
-function wrapGroup(command: CommandNode): GroupCommandNode {
-  const range = command.range;
-  const pipeline = { kind: 'pipeline' as const, range, prefix: null, rest: [], first: command };
-  const sublist = { kind: 'sublist' as const, range, rest: [], first: pipeline };
-  const item = { kind: 'listItem' as const, range, terminator: null, sublist };
-
-  return {
-    kind: 'groupCommand',
-    range,
-    outerSyntax: { braces: { open: range, close: range }, postBodyRedirects: [] },
-    always: null,
-    body: { kind: 'list', range, items: [item] },
-  };
-}
-
-function collectNode(nodes: readonly AstNode[], { node }: NodeVisit) {
+function collectNode(nodes: readonly NodeVisit['node'][], { node }: NodeVisit) {
   return { accumulator: [...nodes, node] };
 }
 
@@ -38,38 +24,6 @@ function collectOutsideFunctions(words: readonly string[], { node }: NodeVisit) 
 
 function stopImmediately(count: number) {
   return { accumulator: count + 1, control: 'stop' as const };
-}
-
-/** 実際の構文木のコマンドを、指定した深さのgroupで包む。 */
-function deeplyGroupedFile(nestingDepth: number): FileNode {
-  const sample = parseSource('echo ok').ast;
-  const first = sample.syntax.body.items[0];
-
-  if (first.sublist.kind !== 'sublist') {
-    throw new Error('sublist required');
-  }
-
-  const initialCommand: CommandNode = first.sublist.first.first;
-  const command = Array.from({ length: nestingDepth }).reduce<CommandNode>(
-    wrapGroup,
-    initialCommand,
-  );
-
-  return {
-    ...sample,
-    syntax: {
-      ...sample.syntax,
-      body: {
-        ...sample.syntax.body,
-        items: [
-          {
-            ...first,
-            sublist: { ...first.sublist, first: { ...first.sublist.first, first: command } },
-          },
-        ],
-      },
-    },
-  };
 }
 
 describe('AST traversal', () => {
@@ -87,7 +41,7 @@ describe('AST traversal', () => {
     test('複数heredocの演算子とそれぞれの終端の所有者を検索する', () => {
       const source = 'cat <<A <<B\none\nA\ntwo\nB\n';
       const file = parseSource(source).ast;
-      const redirects = findAll(file, 'redirect');
+      const redirects = requireFirstCommand(file.syntax.body).syntax.redirects;
       const query = createQueryContext(file);
 
       expect(locate(query, source.indexOf('<<B'))?.node).toBe(redirects[1]);
@@ -103,7 +57,7 @@ describe('AST traversal', () => {
       expect(locate(query, 2)).toMatchObject({
         kind: 'comment',
         node: file.comments[0],
-        target: findAll(file, 'functionDefinition')[0],
+        target: commandFromItem(file.syntax.body.items[0]),
       });
       const location = locate(query, source.indexOf('name') + 1);
 
@@ -123,30 +77,41 @@ describe('AST traversal', () => {
       expect(locate(query, source.length + 1)).toBeNull();
     });
   });
+});
 
+describe('AST traversal', () => {
   describe('共有参照と走査範囲を制御する場合', () => {
     test('構文と関連参照を区別し、共有ノードを一回だけ訪問する', () => {
       const file = parseSource('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
-      const syntax = foldAst<readonly AstNode[]>(file, {
+      const syntax = foldAst<readonly NodeVisit['node'][]>(file, {
         initial: [],
         reduce: collectNode,
       });
-      const related = foldAst<readonly AstNode[]>(file, {
+      const related = foldAst<readonly NodeVisit['node'][]>(file, {
         initial: [],
         reduce: collectNode,
         includeRelated: true,
       });
 
       expect(syntax).not.toContainEqual(expect.objectContaining({ kind: 'comment' }));
-      const argument = requireFirstCommand(file.syntax.body).syntax.arguments[0];
+      const command = requireFirstCommand(file.syntax.body);
+      const argument = command.syntax.arguments[0];
+
+      if (command.semantic.role !== 'source') {
+        throw new Error('source command required');
+      }
+
+      expect(command.semantic.source.target).toBe(argument);
 
       expect(argument.raw).toBe('config.zsh');
       expect(related).toContain(argument);
-      expect(
-        related.filter((node) => node.kind === 'word' && node.raw === 'config.zsh'),
-      ).toHaveLength(1);
+      expect(new Set(related)).toEqual(new Set(graphNodes(file)));
       expect(new Set(related).size).toBe(related.length);
-      const definition = findAll(file, 'functionDefinition')[0];
+      const definition = commandFromItem(file.syntax.body.items[1]);
+
+      if (definition.kind !== 'functionDefinition') {
+        throw new Error('function definition required');
+      }
 
       expect(definition.leadingDoc?.comments[0]).toBe(file.comments[0]);
       expect(related).toContain(file.comments[0]);
@@ -167,7 +132,9 @@ describe('AST traversal', () => {
       expect(stop).toHaveBeenCalledTimes(1);
     });
   });
+});
 
+describe('AST traversal', () => {
   describe('深い構文木の走査を行う場合', () => {
     test('1万段のASTでwalk、map、位置検索をスタックに依存せず実行する', () => {
       const nestingDepth = 10000;
