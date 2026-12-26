@@ -2,7 +2,7 @@ import type { FunctionBodyNode, FunctionDefinitionNode } from '../../../ast';
 import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
-import type { ReadCommand, ReadWord } from '../../readers';
+import type { CommandReaders } from '../../readers';
 import { readTrailingRedirects } from '../../redirect';
 import { currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
@@ -13,26 +13,26 @@ import { startsFunctionDefinition } from './detect';
 import { leadingDocBlock } from './docBlock';
 import { readFunctionHeader } from './header';
 
-export { startsFunctionDefinition };
-
+/** 関数定義の開始として認識できた場合だけ、ヘッダと本体を解析する。 */
 export function parseFunctionDefinition({
   startState,
-  parseBodyCommand,
-  readWord,
+  context,
 }: ReadInput<{
-  readonly parseBodyCommand: ReadCommand;
-  readonly readWord: ReadWord;
-}>): NodeResult<FunctionDefinitionNode> {
-  const functionStart = skipTrivia(startState);
-  const startIndex = functionStart.index;
-  const headerResult = readFunctionHeader(functionStart);
+  readonly context: Pick<CommandReaders, 'parseNestedCommand' | 'readWord'>;
+}>): NodeResult<FunctionDefinitionNode> | null {
+  if (!startsFunctionDefinition(startState)) {
+    return null;
+  }
+
+  const startIndex = startState.index;
+  const headerResult = readFunctionHeader(startState);
   const body = readFunctionBody({
     startState: skipCommandTerm(headerResult.nextState),
-    parseBodyCommand,
+    parseNestedCommand: context.parseNestedCommand,
   });
   const postBodyRedirects = readTrailingRedirects({
     startState: body.nextState,
-    readWord,
+    readWord: context.readWord,
     owner: 'command',
   });
 
@@ -65,9 +65,9 @@ export function parseFunctionDefinition({
 
 function readFunctionBody({
   startState,
-  parseBodyCommand,
+  parseNestedCommand,
 }: ReadInput<{
-  readonly parseBodyCommand: ReadCommand;
+  readonly parseNestedCommand: CommandReaders['parseNestedCommand'];
 }>): NodeResult<FunctionBodyNode> {
   const current = skipTrivia(startState);
   const token = currentToken(current);
@@ -83,6 +83,6 @@ function readFunctionBody({
       }),
     };
   } else {
-    return parseBodyCommand(current);
+    return parseNestedCommand(current, 'enclosing');
   }
 }

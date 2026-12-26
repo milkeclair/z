@@ -8,7 +8,7 @@ import { enterNesting } from '../state/nesting';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ReadInput } from '../state/types';
 import { parseCompoundCommand } from './compound';
-import { parseFunctionDefinition, startsFunctionDefinition } from './function';
+import { parseFunctionDefinition } from './function';
 import { parseGroupCommand } from './group';
 import { parseOpaqueCommand } from './opaque';
 import { parseSimpleCommand } from './simple';
@@ -77,12 +77,26 @@ function parseCommandInside({
     return createUnknownCommand(current, {
       message: `Unexpected token in command: ${token.value}`,
     });
-  } else if (startsFunctionDefinition(current)) {
-    return parseFunctionDefinition({
-      startState: current,
-      parseBodyCommand: (bodyState) => context.parseNestedCommand(bodyState, 'enclosing'),
-      readWord: context.readWord,
-    });
+  } else {
+    return parseValidStart({ startState: current, context, redirectOwner });
+  }
+}
+
+/** コマンドの開始が可能な位置で、より具体的な構文から順に試す。 */
+function parseValidStart({
+  startState,
+  context,
+  redirectOwner,
+}: ReadInput<{
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
+}>): NodeResult<CommandNode> {
+  const current = startState;
+  const token = currentToken(current);
+  const definition = parseFunctionDefinition({ startState: current, context });
+
+  if (definition) {
+    return definition;
   } else if (isOperator(token, 'leftBrace')) {
     return parseGroupCommand({
       startState: current,
