@@ -81,8 +81,32 @@ function messages(revision: DiagnosticState, uri: string): string[] {
   return revision.diagnostics.files.get(uri)?.items.map((item) => item.message) ?? [];
 }
 
+// 宣言の契約が変われば、未編集の呼び出し元の報告とIDを作り直す。
+function expectCallerInvalidation({
+  before,
+  after,
+  caller,
+}: {
+  readonly before: string;
+  readonly after: string;
+  readonly caller: string;
+}): void {
+  const project = fixture.prepare(caller, { definitions: before });
+  const uri = project.textDocument.uri;
+  const previous = project.diagnostics.files.get(uri);
+
+  const next = refreshDefinition({ project, text: after });
+  const report = next.diagnostics.files.get(uri);
+
+  expect(previous).toBeDefined();
+  expect(report).toBeDefined();
+  expect(report).not.toBe(previous);
+  expect(report?.resultId).not.toBe(previous?.resultId);
+  parity(next);
+}
+
 describe('refreshDiagnosticSnapshot', () => {
-  describe('関数の引数仕様を比較する場合', () => {
+  describe('引数仕様を変更しない定義編集の場合', () => {
     test('本文編集で宣言位置が動いても未編集callerを再利用し、変更ファイルの使用状況は更新する', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
       const spy = vi.spyOn(calls, 'analyzeCalls');
@@ -152,160 +176,85 @@ describe('refreshDiagnosticSnapshot', () => {
       });
       parity(next);
     });
+  });
 
+  describe('引数仕様を変更する場合', () => {
     test('位置番号の変更で呼び出し元を再診断する', () => {
-      const before = '# $1: first\ngreet() { print "$1" }\n';
-      const after = '# $2: second\ngreet() { print "$2" }\n';
-      const caller = 'greet one\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '# $1: first\ngreet() { print "$1" }\n',
+        after: '# $2: second\ngreet() { print "$2" }\n',
+        caller: 'greet one\n',
+      });
     });
 
     test('必須から任意への変更で呼び出し元を再診断する', () => {
-      const before = '# $2: second\ngreet() { print "$2" }\n';
-      const after = '# $2?: second\ngreet() { print "$2" }\n';
-      const caller = 'greet one\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '# $2: second\ngreet() { print "$2" }\n',
+        after: '# $2?: second\ngreet() { print "$2" }\n',
+        caller: 'greet one\n',
+      });
     });
 
     test('名前付き引数名の変更で呼び出し元を再診断する', () => {
-      const before = '# $option: value\ngreet() { print "$option" }\n';
-      const after = '# $other: value\ngreet() { print "$other" }\n';
-      const caller = 'greet option=value\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '# $option: value\ngreet() { print "$option" }\n',
+        after: '# $other: value\ngreet() { print "$other" }\n',
+        caller: 'greet option=value\n',
+      });
     });
 
     test('引数種類の変更で呼び出し元を再診断する', () => {
-      const before = '# $1: first\ngreet() { print "$1" }\n';
-      const after = '# $option: value\ngreet() { print "$option" }\n';
-      const caller = 'greet one\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '# $1: first\ngreet() { print "$1" }\n',
+        after: '# $option: value\ngreet() { print "$option" }\n',
+        caller: 'greet one\n',
+      });
     });
 
     test('可変長引数の変更で呼び出し元を再診断する', () => {
-      const before = '# $@: all\ngreet() { print "$@" }\n';
-      const after = '# $*: all\ngreet() { print "$*" }\n';
-      const caller = 'greet\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '# $@: all\ngreet() { print "$@" }\n',
+        after: '# $*: all\ngreet() { print "$*" }\n',
+        caller: 'greet\n',
+      });
     });
 
     test('引数宣言の順序変更で呼び出し元を再診断する', () => {
-      const before = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
-      const after = '# $2: second\n# $1: first\ngreet() { print "$1" "$2" }\n';
-      const caller = 'greet\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n',
+        after: '# $2: second\n# $1: first\ngreet() { print "$1" "$2" }\n',
+        caller: 'greet\n',
+      });
     });
+  });
 
+  describe('呼び出せる関数の集合が変わる場合', () => {
     test('関数名の変更で呼び出し元を再診断する', () => {
-      const before = 'greet() { : }\n';
-      const after = 'renamed() { : }\n';
-      const caller = 'greet\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: 'greet() { : }\n',
+        after: 'renamed() { : }\n',
+        caller: 'greet\n',
+      });
     });
 
     test('関数の追加で呼び出し元を再診断する', () => {
-      const before = '';
-      const after = 'greet() { : }\n';
-      const caller = 'greet\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: '',
+        after: 'greet() { : }\n',
+        caller: 'greet\n',
+      });
     });
 
     test('関数の削除で呼び出し元を再診断する', () => {
-      const before = 'greet() { : }\n';
-      const after = '';
-      const caller = 'greet\n';
-
-      const project = fixture.prepare(caller, { definitions: before });
-      const next = refreshDefinition({ project, text: after });
-
-      expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
-      expect(next.diagnostics.files.get(project.textDocument.uri)?.resultId).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri)?.resultId,
-      );
-      parity(next);
+      expectCallerInvalidation({
+        before: 'greet() { : }\n',
+        after: '',
+        caller: 'greet\n',
+      });
     });
+  });
 
+  describe('関数の解決順序が変わる場合', () => {
     test('同名定義の順序変更で解決先の引数仕様を再評価する', () => {
       const first = '# $1: first\ngreet() { print "$1" }\n';
       const second = '# $2: second\ngreet() { print "$2" }\n';
@@ -360,7 +309,9 @@ describe('refreshDiagnosticSnapshot', () => {
       );
       parity(moved);
     });
+  });
 
+  describe('定義の所属するファイルが変わる場合', () => {
     test('引数仕様が同じでも候補URIの変更では再診断する', () => {
       const environment = fixture.environment();
 
@@ -391,7 +342,9 @@ describe('refreshDiagnosticSnapshot', () => {
       );
       parity(next);
     });
+  });
 
+  describe('シェルの宣言と実行環境が変わる場合', () => {
     test('alias/autoloadコンテキストの変化を再診断へ反映する', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
       const alias = refreshDefinition({ project, text: `alias greet='print value'\n${original}` });
@@ -430,7 +383,9 @@ describe('refreshDiagnosticSnapshot', () => {
       );
       expect(next.files.get(project.textDocument.uri)?.items).toEqual([]);
     });
+  });
 
+  describe('連続編集で古い契約が残らない場合', () => {
     test('引数仕様を変えて元に戻してもfresh結果と一致し、過去targetsを保持しない', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
       const changed = refreshDefinition({
