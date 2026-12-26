@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { FileNode, WordNode } from '../../../src/zshParser/ast';
-import { findAll } from '../../../src/zshParser/astTraversal/findAll';
-import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
+import { commandFromItem, simpleCommandFromItem } from '../parser/helper';
+import { graphSummary } from './graphSummary';
 
 function identity<Node>(node: Node): Node {
   return node;
@@ -40,18 +40,41 @@ function transformSharedWord(original: FileNode, shared: WordNode) {
   return { result, visits, nested };
 }
 
-function wordWithRaw(words: readonly WordNode[], raw: string): WordNode | undefined {
-  return words.find((word) => word.raw === raw);
+function firstDefinition(file: Pick<FileNode, 'syntax'>) {
+  const command = commandFromItem(file.syntax.body.items[0]);
+
+  if (command.kind !== 'functionDefinition') {
+    throw new Error('function definition required');
+  }
+
+  return command;
 }
 
-function relatedCount(marker?: 'transformed') {
-  return {
-    initial: 0,
-    reduce: (count: number, { node }: NodeVisit) => ({
-      accumulator: count + (marker === undefined || marker in node ? 1 : 0),
-    }),
-    includeRelated: true,
-  };
+function definitionArgument(file: Pick<FileNode, 'syntax'>): WordNode {
+  const { body } = firstDefinition(file).syntax;
+
+  if (body.kind !== 'groupCommand') {
+    throw new Error('group body required');
+  }
+
+  return requireFirstCommand(body.body).syntax.arguments[0];
+}
+
+/** 探索境界の外側で呼ばれた変換を記録する。 */
+function mapOutsideDefinition(original: FileNode, definition: ReturnType<typeof firstDefinition>) {
+  const visits: WordNode[] = [];
+  const mapped = mapAst(original, {
+    transform: {
+      word: (word): WordNode => {
+        visits.push(word);
+
+        return markTransformed(word);
+      },
+    },
+    shouldVisit: (node) => node !== definition,
+  });
+
+  return { mapped, visits };
 }
 
 describe('mapAst', () => {
@@ -79,7 +102,7 @@ describe('mapAst', () => {
 
     test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
       const original = parseSource('source config.zsh').ast;
-      const shared = wordWithRaw(findAll(original, 'word'), 'config.zsh');
+      const shared = requireFirstCommand(original.syntax.body).syntax.arguments[0];
 
       if (!shared) {
         throw new Error('shared config word required');
@@ -90,13 +113,15 @@ describe('mapAst', () => {
       expect(visits).toEqual([shared]);
       expect(nested).toHaveLength(1);
       expect(nested[0]).toBe(original);
-      expect(wordWithRaw(findAll(result, 'word'), 'config.zsh')).toMatchObject({
+      expect(requireFirstCommand(result.syntax.body).syntax.arguments[0]).toMatchObject({
         transformed: true,
       });
       expect(shared).not.toHaveProperty('transformed');
     });
   });
+});
 
+describe('mapAst', () => {
   describe('すべての関連辺を変換する場合', () => {
     test('コマンド・置換・文書・意味情報のすべてを再構築する', () => {
       const source = [
@@ -125,34 +150,34 @@ describe('mapAst', () => {
       const transformed = mapAst(result.ast, {
         transform: markTransformed,
       });
-      const count = foldAst(result.ast, relatedCount());
-      const changed = foldAst(transformed, relatedCount('transformed'));
+      const before = graphSummary(result.ast);
+      const after = graphSummary(transformed);
 
-      expect(changed).toBe(count);
-      expect(foldAst(transformed, relatedCount())).toBe(count);
-      expect(foldAst(result.ast, relatedCount('transformed'))).toBe(0);
-      expect(findAll(transformed, 'functionDefinition')[0].leadingDoc?.comments[0]).toBe(
-        transformed.comments[0],
-      );
+      expect(before.transformed).toBe(0);
+      expect(after).toEqual({ count: before.count, transformed: before.count });
+      expect(firstDefinition(transformed).leadingDoc?.comments[0]).toBe(transformed.comments[0]);
       expect('transformed' in result.ast).toBe(false);
     });
   });
+});
 
+describe('mapAst', () => {
   describe('探索範囲を制限する場合', () => {
     test('探索対象外の部分木は元の参照を保持する', () => {
       const original = parseSource('helper() { print inner }\nprint outer').ast;
-      const definition = findAll(original, 'functionDefinition')[0];
+      const definition = firstDefinition(original);
 
-      const mapped = mapAst(original, {
-        transform: { word: markTransformed },
-        shouldVisit: (node) => node !== definition,
+      const { mapped, visits } = mapOutsideDefinition(original, definition);
+      const outer = simpleCommandFromItem(original.syntax.body.items[1]);
+
+      expect(visits).toEqual([outer.syntax.commandName?.word, outer.syntax.arguments[0]]);
+
+      expect(firstDefinition(mapped)).toBe(definition);
+      expect(definitionArgument(mapped)).toBe(definitionArgument(original));
+      expect(simpleCommandFromItem(mapped.syntax.body.items[1]).syntax.arguments[0]).toMatchObject({
+        raw: 'outer',
+        transformed: true,
       });
-
-      expect(findAll(mapped, 'functionDefinition')[0]).toBe(definition);
-      expect(wordWithRaw(findAll(mapped, 'word'), 'inner')).toBe(
-        wordWithRaw(findAll(original, 'word'), 'inner'),
-      );
-      expect(wordWithRaw(findAll(mapped, 'word'), 'outer')).toMatchObject({ transformed: true });
     });
   });
 
