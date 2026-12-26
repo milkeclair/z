@@ -1,13 +1,14 @@
-import type { SourceRange } from '../../lexer';
-import type { BaseNode } from '../base';
+import type { BaseNode } from '../common/base';
+import type { DelimiterRanges } from '../common/delimiterRanges';
 import type { RedirectNode } from '../redirect';
 
-export type OpaqueCommandSyntax = 'condition' | 'arithmetic';
+type OpaqueCommandSyntax = 'condition' | 'arithmetic';
 
 export type OpaqueCommandNode = BaseNode<'opaqueCommand'> & {
   readonly syntax: OpaqueCommandSyntax;
-  readonly raw: string;
-  readonly open: SourceRange;
-  readonly close: SourceRange | null;
-  readonly postBodyRedirects: readonly RedirectNode[];
+  readonly outerSyntax: {
+    readonly raw: string;
+    readonly delimiters: DelimiterRanges;
+    readonly postBodyRedirects: readonly RedirectNode[];
+  };
 };

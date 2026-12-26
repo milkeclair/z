@@ -41,6 +41,21 @@ describe('disjoint', () => {
 
       expect(disjoint(spans)).toEqual([spans[0]]);
     });
+    test('複数の境界が同じ位置にある場合も終了した範囲を除く', () => {
+      const sharedBoundary = 4;
+      const spans: readonly Span[] = [
+        { start: 0, end: sharedBoundary, type: 'string', priority: 10 },
+        { start: sharedBoundary, end: 6, type: 'function', priority: 20 },
+        { start: sharedBoundary, end: 8, type: 'variable', priority: 10 },
+      ];
+
+      expect(disjoint(spans)).toEqual([
+        spans[0],
+        spans[1],
+        { start: 6, end: 8, type: 'variable', priority: 10 },
+      ]);
+      expect(spans[2].start).toBe(sharedBoundary);
+    });
   });
 
   describe('隣接する範囲を返す場合', () => {

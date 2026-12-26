@@ -1,32 +1,47 @@
-import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { MarkupKind } from '../vscode_type';
-import { activeArgument, argumentAt, calledFunction, ownerFunction } from './ast/context';
+import { calledFunction } from '../functionResolution/calledFunction';
+import { markdownContent } from '../protocol/markdown';
+import type { FunctionTargets } from '../refreshFunctions/target';
+import type { FunctionParameter } from '../zshHydrator/contracts';
+import { CallArgument } from './ast/callArgument';
+import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
+import { ownerFunction } from './ast/functionContext';
+import { lookupLocation } from './ast/lookupLocation';
 import { parameterArgument } from './ast/parameter';
-import { argumentMarkdown } from './functionDoc';
+import { parameterLabel } from './parameterLabel';
 
-export function zArgumentHover(snapshot: FunctionSnapshot, cursor: Cursor) {
-  const target = calledFunction(snapshot, cursor);
-  const active = target && argumentAt(cursor) && activeArgument(target, cursor);
+function argumentMarkdown(name: string, argument: FunctionParameter): string {
+  const header = `\`${name} ${parameterLabel(argument, 'call')}\``;
+
+  return argument.description ? `${header}\n\n${argument.description}` : header;
+}
+
+export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) {
+  const command = callAt(cursor.syntax.path);
+  const site = command ? CallArgument.siteAt(command, cursor.offset) : null;
+  const target =
+    site?.current &&
+    calledFunction({
+      projectTargets,
+      syntax: site.command.syntax,
+      location: lookupLocation(cursor),
+    });
+  const active = target && site && CallArgument.active(target.info.args, site);
 
   if (target && active) {
     return {
-      contents: {
-        kind: MarkupKind.Markdown,
-        value: argumentMarkdown(target.info, active.argument, target.info.documentation),
-      },
+      contents: markdownContent(argumentMarkdown(target.name, active.argument)),
     };
   }
 
-  const owner = ownerFunction(snapshot, cursor);
-  const argument = owner && parameterArgument(owner, cursor);
+  const owner = ownerFunction(projectTargets, cursor);
+  const argument =
+    owner &&
+    parameterArgument({ body: owner.definition.syntax.body, parameters: owner.info.args, cursor });
 
   return owner && argument
     ? {
-        contents: {
-          kind: MarkupKind.Markdown,
-          value: argumentMarkdown(owner.info, argument, owner.info.documentation),
-        },
+        contents: markdownContent(argumentMarkdown(owner.name, argument)),
       }
     : null;
 }

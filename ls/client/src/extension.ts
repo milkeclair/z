@@ -1,21 +1,23 @@
 import path from 'node:path';
-import { workspace, type ExtensionContext } from 'vscode';
+import { type ExtensionContext, workspace } from 'vscode';
 import {
   LanguageClient,
-  TransportKind,
   type LanguageClientOptions,
   type NodeModule,
   type ServerOptions,
+  TransportKind,
 } from 'vscode-languageclient/node';
 
-function createClientLifecycle(activeClient?: LanguageClient) {
+function createClientLifecycle() {
+  const active: { client?: LanguageClient } = {};
+
   return {
     start(client: LanguageClient): void {
-      activeClient = client;
+      active.client = client;
       void client.start();
     },
     stop() {
-      return activeClient?.stop();
+      return active.client?.stop();
     },
   };
 }
@@ -49,7 +51,6 @@ function createClientOptions(): LanguageClientOptions {
     documentSelector: [{ scheme: 'file', language: 'shellscript' }],
     synchronize: {
       fileEvents: workspace.createFileSystemWatcher('**/*.{zsh}'),
-      configurationSection: 'z-ls',
     },
     initializationOptions: {
       zPath: configuration.get<string>('zPath'),

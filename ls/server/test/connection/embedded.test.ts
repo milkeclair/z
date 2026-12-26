@@ -1,24 +1,20 @@
-import { numberRange } from '../../src/util/collections';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { commandInsertion } from '../../src/connection/ast/word';
 import { zCompletion } from '../../src/connection/completion';
 import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
-import { emptyShellEnvironment } from '../../src/diagnostics/environment';
-import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
-import { decodeLiteral, literalValue } from '../../src/embeddedCode/literal';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { literalWord } from '../../src/refreshFunctions/word';
-import { createZshFileHydration } from '../../src/zshHydrator';
-import { findAll } from '../../src/zshParser/ast';
+import { literalWord } from '../../src/shellSemantics/literalWord';
 import { Lexer } from '../../src/zshParser/lexer';
+import { analyzeFixture } from '../support/analyzeFixture';
+import { decodeCodeFixture } from '../support/decodeCodeFixture';
+import { hydrateFixture } from '../support/hydrateFixture';
+import { markedDocument } from '../support/markedDocument';
+import { requireFirstCommand } from '../support/requireFirstCommand';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -38,278 +34,198 @@ const definitions = [
   '',
 ].join('\n');
 
-function createLanguageFeatureRequest(
+function prepareEmbeddedRequest(
   source: string,
-  outside = false,
-  extraDefinitions: readonly string[] = [],
+  {
+    location = 'project',
+    extraDefinitions = [],
+  }: {
+    readonly location?: 'project' | 'outside';
+    readonly extraDefinitions?: readonly string[];
+  } = {},
 ) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-code-provider-'));
-  temporaryDirectories.track(root);
+  const root = temporaryDirectories.create('z-code-provider-');
   const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
   fs.writeFileSync(path.join(root, 'definition.zsh'), definitions + extraDefinitions.join('\n'));
-  const offset = source.indexOf('¦');
+  const sourceFile =
+    location === 'outside'
+      ? path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`)
+      : path.join(root, 'caller.zsh');
+  const { document, offset } = markedDocument(source, pathToFileURL(sourceFile).href);
+  const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
+  const programsFor = (uri: string) => diagnostics.files.get(uri)?.codePrograms ?? [];
 
-  if (offset < 0) {
-    throw new Error('cursor required');
-  }
+  const programs = programsFor(document.uri);
 
-  const sourceFile = outside
-    ? path.join(path.dirname(root), path.basename(root) + '-outside.zsh')
-    : path.join(root, 'caller.zsh');
-  const document = TextDocument.create(
-    pathToFileURL(sourceFile).href,
-    'shellscript',
-    1,
-    source.replace('¦', ''),
-  );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
-  const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
-  const documents = { get: (uri: string) => (uri === document.uri ? document : undefined) };
+  const documents = new Map([[document.uri, document]]);
   const params = { textDocument: { uri: document.uri }, position: document.positionAt(offset) };
 
   return {
+    request: { snapshot, programs, params, documents, showPrivateFunctions: true },
     document,
-    snapshot,
-    programs,
     definitionUri,
-    params,
-    documents,
-    showPrivateFunctions: true,
+    programsFor,
   };
 }
 
+function completionByLabel(items: ReturnType<typeof zCompletion>, label: string) {
+  return items?.find((item) => item.label === label);
+}
+
+/** 補完編集を実際に元文書へ適用し、引用の外側と復号されたコードを再解析する。 */
+function insertedCommand(source: string) {
+  const { request, document } = prepareEmbeddedRequest(source);
+  const item = completionByLabel(zCompletion(request), 'hello world');
+
+  if (!item?.textEdit || !('range' in item.textEdit)) {
+    throw new Error('edit expected');
+  }
+
+  const edited = TextDocument.applyEdits(document, [item.textEdit]);
+  const outer = hydrateFixture({ file: 'x', content: edited });
+  const word = requireFirstCommand(outer.analysis.ast.syntax.body).syntax.arguments[0];
+  const inner = hydrateFixture({ file: 'x', content: decodeCodeFixture(word).text });
+  const command = requireFirstCommand(inner.analysis.ast.syntax.body);
+
+  if (!command.syntax.commandName) {
+    throw new Error('command expected');
+  }
+
+  return {
+    lexerDiagnostics: outer.analysis.diagnostics.lexer,
+    name: literalWord(command.syntax.commandName.word),
+  };
+}
+
+/** 各階層で補完後の原文を再解析して、意図しない展開や字句診断がないことを確認する。 */
+function decodeEditedLayer(source: string): string {
+  const file = hydrateFixture({ file: 'x', content: source });
+
+  expect(file.analysis.diagnostics.lexer).toEqual([]);
+  const argument = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
+
+  return decodeCodeFixture(argument).text;
+}
+
+/** 二重に埋め込まれたコードに補完を適用し、特殊文字が展開に変化しないことを確かめる。 */
+function expectNestedInsertion(name: string, declaration: string): void {
+  const { request, document } = prepareEmbeddedRequest('run_code code="run_code code=\'¦\'"', {
+    extraDefinitions: [`function ${declaration} { : }\n`],
+  });
+  const item = completionByLabel(zCompletion(request), name);
+
+  if (!item?.textEdit || !('range' in item.textEdit)) {
+    throw new Error(`edit expected: ${name}`);
+  }
+
+  const initial = TextDocument.applyEdits(document, [item.textEdit]);
+  const text = decodeEditedLayer(decodeEditedLayer(initial));
+  const file = hydrateFixture({ file: 'x', content: text });
+  const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
+
+  if (!word) {
+    throw new Error('command expected');
+  }
+
+  expect(literalWord(word)).toBe(name);
+}
+
+// 引用や埋め込みの深さによらず、元文書のカーソル直前の部分語だけを置換する。
+function expectEmbeddedReplacement(source: string): void {
+  const { request, document, programsFor } = prepareEmbeddedRequest(source);
+  const prefix = 'gr';
+  const end = source.indexOf('¦');
+  const start = end - prefix.length;
+
+  const item = completionByLabel(zCompletion(request), 'greet');
+
+  expect(item).toMatchObject({
+    textEdit: {
+      newText: 'greet',
+      range: { start: document.positionAt(start), end: document.positionAt(end) },
+    },
+  });
+
+  if (!item?.textEdit || !('range' in item.textEdit)) {
+    throw new Error('edit expected');
+  }
+
+  expect(document.getText().slice(start, end)).toBe(prefix);
+  const resolved = zCompletionResolve(item, { snapshot: request.snapshot, programsFor });
+
+  expect(resolved.documentation).toMatchObject({ value: expect.stringContaining('Greeting') });
+}
+
+// 空のコード引数でも、カーソルがコードの開始位置なら候補を提示する。
+function expectEmbeddedCandidate(source: string): void {
+  const { request } = prepareEmbeddedRequest(source);
+
+  const completion = zCompletion(request);
+
+  expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+}
+
+// 静的なコードとして確定できない位置では補完を行わない。
+function expectNoCompletion(source: string): void {
+  const { request } = prepareEmbeddedRequest(source);
+
+  const completion = zCompletion(request);
+
+  expect(completion).toEqual([]);
+}
+
 describe('zCompletion', () => {
-  describe('コード引数内を編集する場合', () => {
+  describe('元文書のコード内の単語を置換する場合', () => {
     test('単引用のコード内を元文書へ補完する', () => {
-      const source = "run_code code='gr¦'";
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code='gr¦'");
     });
 
     test('二重引用のコード内を元文書へ補完する', () => {
-      const source = 'run_code code="gr¦"';
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement('run_code code="gr¦"');
     });
 
     test('ANSI引用のコード内を元文書へ補完する', () => {
-      const source = "run_code code=$'gr¦'";
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code=$'gr¦'");
     });
 
     test('閉じていない単引用のコード内を補完する', () => {
-      const source = "run_code code='gr¦";
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code='gr¦");
     });
 
     test('閉じていない二重引用のコード内を補完する', () => {
-      const source = 'run_code code="gr¦';
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement('run_code code="gr¦');
     });
 
     test('閉じていないANSI引用のコード内を補完する', () => {
-      const source = "run_code code=$'gr¦";
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code=$'gr¦");
     });
 
     test('引数全体を引用したコード内を補完する', () => {
-      const source = "run_code 'code=gr¦'";
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code 'code=gr¦'");
     });
 
     test('入れ子のコード引数内を補完する', () => {
-      const source = 'run_code code="run_code code=\'gr¦\'"';
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement('run_code code="run_code code=\'gr¦\'"');
     });
 
     test('日本語と絵文字を含む複数行のコード内を補完する', () => {
-      const source = "print 日本😀; run_code code='print value\ngr¦'";
-
-      const request = createLanguageFeatureRequest(source);
-      const item = zCompletion(request)?.find((item) => item.label === 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = request.document.offsetAt(item.textEdit.range.start);
-      const end = request.document.offsetAt(item.textEdit.range.end);
-
-      expect(request.document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("print 日本😀; run_code code='print value\ngr¦'");
     });
+  });
 
+  describe('空のコードを入力する場合', () => {
     test('空のコード文字列から候補を返す', () => {
-      const source = "run_code code='¦'";
-
-      const request = createLanguageFeatureRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expectEmbeddedCandidate("run_code code='¦'");
     });
 
     test('引用符を入力した直後から候補を返す', () => {
-      const source = "run_code code='¦";
-
-      const request = createLanguageFeatureRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion?.map((item) => item.label)).toContain('greet');
+      expectEmbeddedCandidate("run_code code='¦");
     });
+  });
 
+  describe('コード内の定義情報を解決する場合', () => {
     test('コード内のhover・署名・定義を通常の関数へ接続する', () => {
-      const request = createLanguageFeatureRequest("run_code code='gr¦eet value'");
+      const { request, definitionUri } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
 
       const hover = zHover(request);
 
@@ -318,8 +234,8 @@ describe('zCompletion', () => {
       });
       const definition = zDefinition(request);
 
-      expect(definition?.uri).toBe(request.definitionUri);
-      const request2 = createLanguageFeatureRequest("run_code code='greet ¦'");
+      expect(definition?.uri).toBe(definitionUri);
+      const { request: request2 } = prepareEmbeddedRequest("run_code code='greet ¦'");
 
       const signature = zSignatureHelp(request2);
 
@@ -331,100 +247,49 @@ describe('zCompletion', () => {
 
     test('内側の定義を補完・解決し、元の文字列位置へ定義ジャンプする', () => {
       const source = "run_code code='inner() { : }; in¦ner'";
-      const request = createLanguageFeatureRequest(source);
+      const { request, document } = prepareEmbeddedRequest(source);
 
       const completion = zCompletion(request);
 
-      expect(completion?.map((item) => item.label)).toContain('inner');
+      expect(completion).toContainEqual(expect.objectContaining({ label: 'inner' }));
       const definition = zDefinition(request);
 
       expect(definition).toMatchObject({
-        uri: request.document.uri,
+        uri: document.uri,
         range: { start: { line: 0, character: source.indexOf('inner') } },
       });
-      const request2 = createLanguageFeatureRequest(source.replace('in¦ner', 'inner') + '\nin¦ner');
+      const { request: request2 } = prepareEmbeddedRequest(
+        `${source.replace('in¦ner', 'inner')}\nin¦ner`,
+      );
 
       const definition2 = zDefinition(request2);
 
       expect(definition2).toBeNull();
     });
+  });
 
-    test('外側の引用符へ安全に文字列を挿入する', () => {
-      for (const source of [
-        "run_code code='hello¦'",
-        'run_code code="hello¦"',
-        "run_code code=$'hello¦'",
-        "run_code code='hel'lo¦",
-        'run_code code=hello¦',
-      ]) {
-        const request = createLanguageFeatureRequest(source);
-        const item = zCompletion(request)?.find((item) => item.label === 'hello world');
-
-        if (!item?.textEdit || !('range' in item.textEdit)) {
-          throw new Error('edit expected');
-        }
-
-        const edited = TextDocument.applyEdits(request.document, [item.textEdit]);
-        const outer = createZshFileHydration({ sourceFile: 'x', file: 'x', content: edited });
-
-        expect(outer.lexerDiagnostics).toEqual([]);
-        const word = findAll(outer.ast, 'simpleCommand')[0].arguments[0];
-        const decoded = decodeLiteral(word);
-
-        if (!decoded) {
-          throw new Error('literal expected');
-        }
-
-        const inner = createZshFileHydration({
-          sourceFile: 'x',
-          file: 'x',
-          content: literalValue(decoded, 5).text,
-        });
-        const command = findAll(inner.ast, 'simpleCommand')[0];
-
-        if (!command.commandName) {
-          throw new Error('command expected');
-        }
-
-        expect(literalWord(command.commandName.word)).toBe('hello world');
-      }
-    });
-
+  describe('コードとして解析しない位置の場合', () => {
     test('通常の文字列ではコード補完を行わない', () => {
-      const source = "print 'gr¦'";
-
-      const request = createLanguageFeatureRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCompletion("print 'gr¦'");
     });
 
     test('許可値の途中ではコード補完を行わない', () => {
-      const source = "run_code code='no¦op'";
-
-      const request = createLanguageFeatureRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCompletion("run_code code='no¦op'");
     });
 
     test('変数展開の途中ではコード補完を行わない', () => {
-      const source = 'run_code code="$gr¦"';
-
-      const request = createLanguageFeatureRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCompletion('run_code code="$gr¦"');
     });
+  });
 
+  describe('解析済みの埋め込みASTを参照する場合', () => {
     test('編集中の要求で同じ埋め込みASTを再利用する', () => {
-      const request = createLanguageFeatureRequest("run_code code='gr¦eet value'");
+      const { request } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
       const spy = vi.spyOn(Lexer, 'tokenize');
 
-      for (const _attempt of numberRange(0, 5)) {
+      const requestCount = 5;
+
+      for (const _attempt of Array.from({ length: requestCount })) {
         zCompletion(request);
         zHover(request);
         zDefinition(request);
@@ -435,91 +300,114 @@ describe('zCompletion', () => {
     });
   });
 
+  describe('引用形式に合わせて補完テキストを挿入する場合', () => {
+    test('単引用の内部へ安全に挿入する', () => {
+      const source = "run_code code='hello¦'";
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('二重引用の内部へ安全に挿入する', () => {
+      const source = 'run_code code="hello¦"';
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('ANSI引用の内部へ安全に挿入する', () => {
+      const source = "run_code code=$'hello¦'";
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('引用と通常文字が連続する単語へ安全に挿入する', () => {
+      const source = "run_code code='hel'lo¦";
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+
+    test('引用されていない単語へ安全に挿入する', () => {
+      const source = 'run_code code=hello¦';
+
+      const result = insertedCommand(source);
+
+      expect(result.lexerDiagnostics).toEqual([]);
+      expect(result.name).toBe('hello world');
+    });
+  });
+
   describe('内側と外側のコードを保持する場合', () => {
     test('workspace外の文書にある定義を、そのコード内だけで解決する', () => {
-      const request = createLanguageFeatureRequest(
+      const { request, document, programsFor } = prepareEmbeddedRequest(
         "outside_only() { : }; run_code code='out¦side_only'",
-        true,
+        { location: 'outside' },
       );
 
       expect(request.snapshot.targets.has('outside_only')).toBe(false);
-      const item = zCompletion(request)?.find((item) => item.label === 'outside_only');
+      const item = completionByLabel(zCompletion(request), 'outside_only');
 
       expect(item).toBeDefined();
       const definition = zDefinition(request);
 
-      expect(definition?.uri).toBe(request.document.uri);
+      expect(definition?.uri).toBe(document.uri);
 
       if (!item) {
         throw new Error('outside completion required');
       }
 
       expect(
-        zCompletionResolve(item, request.snapshot, request.programs).documentation,
+        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
       ).toBeDefined();
     });
 
-    test('複数段の引用でも特殊文字を実行可能な展開へ変えず挿入する', () => {
-      const names = [
-        "a'b",
-        'a"b',
-        'a\\b',
-        '$value',
-        '$(never-run)',
-        String.fromCharCode(96) + 'never-run' + String.fromCharCode(96),
-      ];
-
-      for (const name of names) {
-        const extra = ['function ' + commandInsertion(name) + ' { : }\n'];
-        const request = createLanguageFeatureRequest(
-          'run_code code="run_code code=\'¦\'"',
-          false,
-          extra,
-        );
-        const item = zCompletion(request)?.find((item) => item.label === name);
-
-        if (!item?.textEdit || !('range' in item.textEdit)) {
-          throw new Error('edit expected: ' + name);
-        }
-
-        const initial = TextDocument.applyEdits(request.document, [item.textEdit]);
-        const text = numberRange(0, 2).reduce((previous) => {
-          const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content: previous });
-
-          expect(file.lexerDiagnostics).toEqual([]);
-          const argument = findAll(file.ast, 'simpleCommand')[0].arguments[0];
-          const decoded = decodeLiteral(argument);
-
-          if (!decoded) {
-            throw new Error('outer expansion introduced: ' + name);
-          }
-
-          return literalValue(decoded, 5).text;
-        }, initial);
-        const file = createZshFileHydration({ sourceFile: 'x', file: 'x', content: text });
-        const word = findAll(file.ast, 'simpleCommand')[0].commandName?.word;
-
-        if (!word) {
-          throw new Error('command expected');
-        }
-
-        expect(literalWord(word)).toBe(name);
-      }
-    });
-
     test('物理的に複数行になる補完編集やカーソルを含まない範囲を返さない', () => {
-      const request = createLanguageFeatureRequest(
-        'run_code code="gr' + String.fromCharCode(92) + '\nee¦t"',
-      );
+      const { request } = prepareEmbeddedRequest(`run_code code="gr\\\nee¦t"`);
 
       const completion = zCompletion(request);
 
       expect(completion).toEqual([]);
-      const request2 = createLanguageFeatureRequest("run_code code='gr''¦'");
+      const { request: request2 } = prepareEmbeddedRequest("run_code code='gr''¦'");
 
       const completion2 = zCompletion(request2);
 
       expect(completion2).toEqual([]);
+    });
+  });
+
+  describe('複数段の引用で特殊文字を実行可能な展開にしない場合', () => {
+    test('単引用符を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion("a'b", "'a'\\''b'");
+    });
+
+    test('二重引用符を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('a"b', "'a\"b'");
+    });
+
+    test('バックスラッシュを含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('a\\b', "'a\\b'");
+    });
+
+    test('変数展開を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('$value', "'$value'");
+    });
+
+    test('コマンド置換を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('$(never-run)', "'$(never-run)'");
+    });
+
+    test('バッククォートを含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('`never-run`', "'`never-run`'");
     });
   });
 });

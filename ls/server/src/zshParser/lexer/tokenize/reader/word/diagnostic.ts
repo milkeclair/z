@@ -1,8 +1,8 @@
+import type { SourcePosition } from '../../../../source/location';
+import type { QuoteKind } from '../../../../token';
 import type { LexerDiagnostic } from '../../../diagnostic';
-import { createLexerDiagnostic } from '../../../diagnostic';
-import type { QuoteKind, SourcePosition } from '../../../token';
 
-export function createUnclosedQuoteDiagnostic({
+export function unclosedQuoteDiagnostic({
   sourceFile,
   start,
   end,
@@ -13,12 +13,11 @@ export function createUnclosedQuoteDiagnostic({
   readonly end: SourcePosition;
   readonly quote: QuoteKind;
 }): LexerDiagnostic {
-  return createLexerDiagnostic({
+  return {
     kind: 'unclosedQuote',
     message: `Unclosed ${quote} quote.`,
     sourceFile,
-    start,
-    end,
+    range: { start, end },
     quoteKind: quote,
-  });
+  };
 }

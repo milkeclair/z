@@ -1,30 +1,31 @@
 import type { PipelineTimingNode } from '../../ast';
-import type { ParseState } from '../state';
-import { advanceState, currentToken, skipTrivia } from '../state';
+import { bareWordText } from '../boundary/bareWord';
+import { advanceState, currentToken } from '../state/cursor';
+import { skipTrivia } from '../state/trivia';
+import type { ParseState, ReadTransition } from '../state/types';
 
 const Time = 'time';
 
-type PipelineTimingResult = {
+type PipelineTimingResult = ReadTransition<{
   readonly timing: PipelineTimingNode | null;
-  readonly state: ParseState;
-};
+}>;
 
-export function readPipelineTiming(state: ParseState): PipelineTimingResult {
-  const current = skipTrivia(state);
+export function readPipelineTiming(startState: ParseState): PipelineTimingResult {
+  const current = skipTrivia(startState);
   const token = currentToken(current);
 
-  if (token.kind === 'word' && !token.quoted && token.value === Time) {
+  if (bareWordText(token) === Time) {
     return {
       timing: {
         kind: 'pipelineTiming',
         range: token.range,
       },
-      state: advanceState(current),
+      nextState: advanceState(current),
     };
   } else {
     return {
       timing: null,
-      state: current,
+      nextState: current,
     };
   }
 }

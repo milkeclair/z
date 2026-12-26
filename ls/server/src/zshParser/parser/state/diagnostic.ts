@@ -1,35 +1,37 @@
 import type { ParserDiagnosticKind } from '../../ast';
 import type { Token } from '../../lexer';
-import { createParserDiagnostic } from '../diagnostic';
-import { rangeFromTokens } from '../range';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { appendDiagnostics } from '../diagnostic';
 import { currentToken } from './cursor';
 import type { ParseState } from './types';
 
 export function addDiagnostic({
-  state,
+  parseState,
   kind,
   message,
   tokens,
 }: {
-  readonly state: ParseState;
+  readonly parseState: ParseState;
   readonly kind: ParserDiagnosticKind;
   readonly message: string;
   readonly tokens: readonly Token[];
 }): ParseState {
-  if (state.stopped) {
-    return state;
+  if (parseState.stopped) {
+    return parseState;
   }
 
   return {
-    ...state,
-    diagnostics: [
-      ...state.diagnostics,
-      createParserDiagnostic({
-        kind,
-        message,
-        sourceFile: state.sourceFile,
-        range: rangeFromTokens(tokens, currentToken(state).range),
-      }),
-    ],
+    ...parseState,
+    observations: {
+      ...parseState.observations,
+      diagnostics: appendDiagnostics(parseState.observations.diagnostics, [
+        {
+          kind,
+          message,
+          sourceFile: parseState.source.sourceFile,
+          range: rangeFromTokens(tokens, currentToken(parseState).range),
+        },
+      ]),
+    },
   };
 }

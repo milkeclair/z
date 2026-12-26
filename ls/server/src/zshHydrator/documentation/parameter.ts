@@ -1,30 +1,41 @@
-import { horizontalWhitespaceEnd, textWhileEnd } from '../../util/text';
+import { horizontalWhitespaceEnd } from '../../util/horizontalWhitespaceEnd';
+import { readDecimal } from '../../zshGrammar/decimal';
+import { readVariableName } from '../../zshGrammar/variableName';
 import type { CommentNode } from '../../zshParser/ast';
-import { rangeWithinText } from '../../zshParser/parser/range';
-import { commentPayload } from '../directive';
-import { parseCodeParameterType } from './parameterType';
+import { rangeWithinText } from '../../zshParser/source/rangeWithinText';
+import { commentPayload } from '../comment';
+import { parseCodeType } from './parameterType';
 import type { ParameterDoc } from './types';
 
-function isDigit(char: string): boolean {
-  return char >= '0' && char <= '9';
-}
-
-function isNameStart(char: string): boolean {
-  return char === '_' || (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z');
-}
-
 function parameterMarkerEnd(text: string, first: string): number | null {
-  if (isDigit(first)) {
-    return textWhileEnd(text, 1, isDigit);
-  }
-
   if (first === '@' || first === '*') {
     return 2;
   }
 
-  return isNameStart(first)
-    ? textWhileEnd(text, 2, (char) => isNameStart(char) || isDigit(char))
-    : null;
+  return readDecimal(text, { start: 1 }) ?? readVariableName(text, { start: 1 });
+}
+
+type ParameterIdentity =
+  | { readonly kind: 'positional'; readonly position: number }
+  | { readonly kind: 'rest'; readonly name: '@' | '*' }
+  | { readonly kind: 'named'; readonly name: string };
+
+function parameterIdentity(name: string): ParameterIdentity | null {
+  if (readDecimal(name) === name.length) {
+    const position = Number(name);
+
+    if (!Number.isSafeInteger(position) || position < 1) {
+      return null;
+    }
+
+    return { kind: 'positional', position };
+  }
+
+  if (name === '@' || name === '*') {
+    return { kind: 'rest', name };
+  }
+
+  return { kind: 'named', name };
 }
 
 export function parseParameter(comment: CommentNode): ParameterDoc | null {
@@ -45,46 +56,25 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
   const name = text.slice(1, markerEnd);
   const optional = text[markerEnd] === '?';
   const beforeType = horizontalWhitespaceEnd(text, markerEnd + (optional ? 1 : 0));
-  const annotation = text[beforeType] === '[' ? parseCodeParameterType(text, beforeType) : null;
+  const annotation = text[beforeType] === '[' ? parseCodeType(text, beforeType) : null;
   const cursor = annotation ? horizontalWhitespaceEnd(text, annotation.end) : beforeType;
 
   if (text[cursor] !== ':') {
     return null;
   }
 
-  const valueType: 'code' | undefined = annotation ? 'code' : undefined;
-  const base = {
-    ...(valueType
-      ? {
-          valueType,
-          ...(annotation?.literalValues.length ? { literalValues: annotation.literalValues } : {}),
-        }
-      : {}),
+  const syntax = {
     range: comment.range,
     raw: comment.text,
+    markerRange: rangeWithinText(comment, { start: payload.start, end: payload.start + markerEnd }),
+  };
+  const details = {
     optional,
     description: text.slice(cursor + 1).trim(),
-    markerRange: rangeWithinText(
-      comment.range,
-      comment.text,
-      payload.start,
-      payload.start + markerEnd,
-    ),
+    code: annotation?.literalValues ?? null,
   };
 
-  if (isDigit(first)) {
-    const position = Number(name);
+  const identity = parameterIdentity(name);
 
-    if (!Number.isSafeInteger(position) || position < 1) {
-      return null;
-    }
-
-    return { ...base, kind: 'positionalParameterDoc', position };
-  }
-
-  if (first === '@' || first === '*') {
-    return { ...base, kind: 'restParameterDoc', parameter: first };
-  }
-
-  return { ...base, kind: 'namedParameterDoc', name };
+  return identity ? { syntax, parameter: { ...details, ...identity } } : null;
 }

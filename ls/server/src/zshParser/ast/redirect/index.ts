@@ -1,4 +1,4 @@
-import type { BaseNode } from '../base';
+import type { BaseNode } from '../common/base';
 import type { WordNode } from '../word';
 import type { HereDocumentNode } from './hereDocument';
 

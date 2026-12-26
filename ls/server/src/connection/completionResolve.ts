@@ -1,41 +1,61 @@
-import type { CodeProgram } from '../embeddedCode';
+import type { CompletionItem } from 'vscode-languageserver/node';
+import type { CodeProgram } from '../embeddedCode/program';
+import { markdownContent } from '../protocol/markdown';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { targetRange } from '../refreshFunctions/target';
-import { CompletionItem, MarkupKind } from '../vscode_type';
-import { commentToMarkDown } from './hook';
+import { functionMarkdown } from './functionDoc';
+import type { CompletionReference } from './type';
+
+function completionReference(value: unknown): CompletionReference | null {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('uri' in value) ||
+    typeof value.uri !== 'string' ||
+    !('name' in value) ||
+    typeof value.name !== 'string' ||
+    !('offset' in value) ||
+    typeof value.offset !== 'number' ||
+    !Number.isSafeInteger(value.offset) ||
+    value.offset < 0
+  ) {
+    return null;
+  }
+
+  return {
+    uri: value.uri,
+    name: value.name,
+    offset: value.offset,
+    ...('local' in value && value.local === true ? { local: true } : {}),
+  };
+}
 
 export function zCompletionResolve(
   result: CompletionItem,
-  snapshot: FunctionSnapshot,
-  programs: readonly CodeProgram[] = [],
+  {
+    snapshot,
+    programsFor = () => [],
+  }: {
+    readonly snapshot: Pick<FunctionSnapshot, 'documents' | 'targets'>;
+    readonly programsFor?: (uri: string) => readonly CodeProgram[];
+  },
 ): CompletionItem {
-  const data: unknown = result.data;
+  const reference = completionReference(result.data);
 
-  if (
-    typeof data !== 'object' ||
-    data === null ||
-    !('uri' in data) ||
-    typeof data.uri !== 'string' ||
-    !('name' in data) ||
-    typeof data.name !== 'string' ||
-    !('offset' in data) ||
-    typeof data.offset !== 'number'
-  ) {
+  if (!reference) {
     return result;
   }
 
-  const name = data.name;
-  const uri = data.uri;
-  const offset = data.offset;
-  const local = 'local' in data && data.local === true;
+  const { name, uri, offset, local } = reference;
+  const document = local ? snapshot.documents.get(uri) : undefined;
   const candidates = local
     ? [
-        ...(snapshot.documents.get(uri)?.targets?.get(name) ?? []),
-        ...programs.flatMap((program) => program.targets.get(name) ?? []),
-      ].filter((target) => target.uri === uri)
-    : snapshot.targets.get(name)?.filter((target) => target.uri === uri);
+        ...(document?.kind === 'local' ? (document.targets.get(name) ?? []) : []),
+        ...programsFor(uri).flatMap((program) => program.scope.targets.get(name) ?? []),
+      ].filter((target) => target.location.uri === uri)
+    : snapshot.targets.get(name)?.filter((target) => target.location.uri === uri);
+
   const target =
-    candidates?.find((candidate) => targetRange(candidate).start.offset === offset) ??
+    candidates?.find((candidate) => candidate.location.range.start.offset === offset) ??
     (local ? undefined : candidates?.[0]);
 
   if (!target) {
@@ -44,10 +64,7 @@ export function zCompletionResolve(
 
   return {
     ...result,
-    detail: target.info.file + ':' + target.info.line,
-    documentation: {
-      kind: MarkupKind.Markdown,
-      value: commentToMarkDown(target.info.documentation, target.name, target.info.args),
-    },
+    detail: `${target.location.displayPath}:${target.location.range.start.line + 1}`,
+    documentation: markdownContent(functionMarkdown(target.name, target.info)),
   };
 }

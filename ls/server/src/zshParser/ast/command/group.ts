@@ -1,15 +1,17 @@
-import type { SourceRange } from '../../lexer';
-import type { BaseNode } from '../base';
-import type { ListNode } from '../list';
+import type { SourceRange } from '../../source/location';
+import type { BaseNode } from '../common/base';
+import type { DelimiterRanges } from '../common/delimiterRanges';
+import type { UnknownNode } from '../common/unknown';
 import type { RedirectNode } from '../redirect';
-import type { UnknownNode } from '../unknown';
+import type { ListNode } from '../sequence/list';
 
 export type GroupCommandNode = BaseNode<'groupCommand'> & {
-  readonly openBrace: SourceRange;
+  readonly outerSyntax: {
+    readonly braces: DelimiterRanges;
+    readonly postBodyRedirects: readonly RedirectNode[];
+  };
   readonly body: ListNode;
-  readonly closeBrace: SourceRange | null;
   readonly always: AlwaysClauseNode | null;
-  readonly postBodyRedirects: readonly RedirectNode[];
 };
 
 export type AlwaysClauseNode = BaseNode<'alwaysClause'> & {
