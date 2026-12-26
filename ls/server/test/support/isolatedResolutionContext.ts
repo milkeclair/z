@@ -1,11 +1,11 @@
-import { emptyDeclarations } from '../../src/diagnostics/declarations';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
+import type { ResolutionContext } from '../../src/diagnostics/resolutionContext';
+import { declarationFixture } from './declarationFixture';
 
 /** プロジェクトの宣言やシェル環境の取得に依存しない関数解決の入力。 */
-export function isolatedResolutionContext() {
+export function isolatedResolutionContext(): ResolutionContext {
   return {
-    declarations: emptyDeclarations(),
-    environment: emptyShellEnvironment(),
+    declarations: declarationFixture(),
+    environment: { kind: 'unavailable', reason: 'not-started' },
     projectRoot: '',
   };
 }

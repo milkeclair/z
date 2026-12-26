@@ -7,6 +7,7 @@ import {
   mergeDeclarations,
   sameDeclarations,
 } from '../../src/diagnostics/declarations';
+import { declarationFixture } from '../support/declarationFixture';
 
 describe('emptyDeclarations', () => {
   describe('空の宣言を生成する場合', () => {
@@ -27,8 +28,8 @@ describe('emptyDeclarations', () => {
 describe('mergeDeclarations', () => {
   describe('親とローカルの宣言を結合する場合', () => {
     test('ローカルに追加された名前を親と分けて保持する', () => {
-      const parent = { ...emptyDeclarations(), aliases: new Set(['first']) };
-      const local = { ...emptyDeclarations(), aliases: new Set(['second']) };
+      const parent = { ...declarationFixture(), aliases: new Set(['first']) };
+      const local = { ...declarationFixture(), aliases: new Set(['second']) };
 
       const merged = mergeDeclarations(parent, local);
 
@@ -39,8 +40,8 @@ describe('mergeDeclarations', () => {
     });
 
     test('ローカルが親の部分集合なら既存の記号表を共有する', () => {
-      const parent = { ...emptyDeclarations(), aliases: new Set(['first', 'second']) };
-      const local = { ...emptyDeclarations(), aliases: new Set(['second']) };
+      const parent = { ...declarationFixture(), aliases: new Set(['first', 'second']) };
+      const local = { ...declarationFixture(), aliases: new Set(['second']) };
 
       const merged = mergeDeclarations(parent, local);
 
@@ -52,15 +53,15 @@ describe('mergeDeclarations', () => {
 describe('sameDeclarations', () => {
   describe('宣言の同値性を判断する場合', () => {
     test('順序の異なる同じ名前の集合は同値とする', () => {
-      const first = { ...emptyDeclarations(), autoloads: new Set(['a', 'b']) };
-      const second = { ...emptyDeclarations(), autoloads: new Set(['b', 'a']) };
+      const first = { ...declarationFixture(), autoloads: new Set(['a', 'b']) };
+      const second = { ...declarationFixture(), autoloads: new Set(['b', 'a']) };
 
       expect(sameDeclarations(first, second)).toBe(true);
     });
 
     test('異なる種類の名前が一致しても同値としない', () => {
-      const first = { ...emptyDeclarations(), aliases: new Set(['a']) };
-      const second = { ...emptyDeclarations(), globalAliases: new Set(['a']) };
+      const first = { ...declarationFixture(), aliases: new Set(['a']) };
+      const second = { ...declarationFixture(), globalAliases: new Set(['a']) };
 
       expect(sameDeclarations(first, second)).toBe(false);
     });
@@ -103,12 +104,12 @@ describe('combineDeclarations', () => {
   describe('複数ファイルの宣言を集約する場合', () => {
     test('各記号表の出現順を保持し、元のファイルの記号表を変更しない', () => {
       const first = {
-        ...emptyDeclarations(),
+        ...declarationFixture(),
         aliases: new Set(['common', 'first']),
         autoloads: new Set(['first']),
       };
       const second = {
-        ...emptyDeclarations(),
+        ...declarationFixture(),
         aliases: new Set(['second', 'common']),
         globalAliases: new Set(['common']),
       };
