@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { collectDiagnostics } from '../../../../src/zshParser/parser/diagnostic';
 import { addDiagnostic } from '../../../../src/zshParser/parser/state/diagnostic';
 import { parseStateFixture } from '../../../support/parseStateFixture';
 
@@ -21,14 +20,32 @@ describe('addDiagnostic', () => {
         tokens: [tokens[2]],
       });
 
-      expect(collectDiagnostics(initial.observations.diagnostics)).toEqual([]);
-      expect(collectDiagnostics(first.observations.diagnostics)).toMatchObject([
-        { message: 'first', range: tokens[0].range },
-      ]);
-      expect(collectDiagnostics(second.observations.diagnostics)).toMatchObject([
-        { message: 'first', sourceFile: 'example.zsh', range: tokens[0].range },
-        { message: 'second', sourceFile: 'example.zsh', range: tokens[2].range },
-      ]);
+      const firstLog = first.observations.diagnostics;
+
+      expect(initial.observations.diagnostics).toBeNull();
+      expect(firstLog).toEqual({
+        value: [
+          {
+            kind: 'unexpectedToken',
+            message: 'first',
+            sourceFile: 'example.zsh',
+            range: tokens[0].range,
+          },
+        ],
+        next: null,
+      });
+      expect(second.observations.diagnostics).toEqual({
+        value: [
+          {
+            kind: 'missingTerminator',
+            message: 'second',
+            sourceFile: 'example.zsh',
+            range: tokens[2].range,
+          },
+        ],
+        next: firstLog,
+      });
+      expect(second.observations.diagnostics?.next).toBe(firstLog);
     });
 
     test('解析停止後は診断を追加せず状態を共有する', () => {
