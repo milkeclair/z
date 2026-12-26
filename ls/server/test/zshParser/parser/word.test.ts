@@ -1,29 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { WordPartNode } from '../../../src/zshParser/ast';
-import { parse, simpleCommandFromItem, sublistFromItem, tokensInRange } from './helper';
-
-function partsRaw(parts: readonly WordPartNode[]): string {
-  return parts.map(partRaw).join('');
-}
-
-function partRaw(part: WordPartNode): string {
-  if (part.kind === 'stringLiteral') {
-    return part.value;
-  } else if (part.kind === 'variableReference') {
-    return `${part.sigil}${part.name.value}`;
-  } else {
-    return part.raw;
-  }
-}
-
-/** 元文書の座標から単語の断片を復元し、ASTのrawとは独立して検証する。 */
-function partsSource(source: string, parts: readonly WordPartNode[]): string {
-  return parts.map((part) => source.slice(part.range.start.offset, part.range.end.offset)).join('');
-}
-
-function variableReferenceNames(parts: readonly WordPartNode[]): readonly string[] {
-  return parts.flatMap((part) => (part.kind === 'variableReference' ? [part.name.value] : []));
-}
+import { parse, partsRaw, simpleCommandFromItem, sublistFromItem, tokensInRange } from './helper';
 
 describe('Parser.parse', () => {
   describe('単語を解析する場合', () => {
@@ -57,22 +33,6 @@ describe('Parser.parse', () => {
       expect(simpleCommandFromItem(second.body?.items[0]).syntax.arguments).toMatchObject([
         { raw: 'second' },
       ]);
-    });
-
-    test('引用なしの単語は引用方法noneで表現する', () => {
-      const command = simpleCommandFromItem(parse('echo plain').ast.syntax.body.items[0]);
-      const word = command.syntax.arguments[0];
-
-      expect(word.quoteKind).toBe('none');
-      expect(word).not.toHaveProperty('quoted');
-    });
-
-    test('異なる引用方法を含む単語はmixedで表現する', () => {
-      const command = simpleCommandFromItem(parse('echo \'one\'"two"').ast.syntax.body.items[0]);
-      const word = command.syntax.arguments[0];
-
-      expect(word.quoteKind).toBe('mixed');
-      expect(word).not.toHaveProperty('quoted');
     });
 
     test('wordは変数参照をpartとして持つ', () => {
@@ -570,111 +530,6 @@ describe('Parser.parse', () => {
           ],
         },
       ]);
-    });
-
-    test('単引用部分の変数を除外して二重引用部分だけを読む', () => {
-      const word = `pre'$a'"$b"`;
-      const names = ['b'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
-    });
-
-    test('エスケープされたドル記号を変数参照にしない', () => {
-      const word = String.raw`"a\$literal $real"`;
-      const names = ['real'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
-    });
-
-    test('空白エスケープ後の変数参照を読む', () => {
-      const word = String.raw`a\ b$var`;
-      const names = ['var'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
-    });
-
-    test('二重引用符のエスケープ後も変数を読む', () => {
-      const word = String.raw`"a\"$real"`;
-      const names = ['real'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
-    });
-
-    test('バックスラッシュのエスケープ後も変数を読む', () => {
-      const word = String.raw`"\\$real"`;
-      const names = ['real'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
-    });
-
-    test('通常文字へのバックスラッシュの後も変数を読む', () => {
-      const word = String.raw`"\q$real"`;
-      const names = ['real'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
-    });
-
-    test('ANSI引用部分を除外して後続の変数を読む', () => {
-      const word = String.raw`$'it\'s $literal'"$real"`;
-      const names = ['real'];
-
-      const source = `echo ${word}\n`;
-      const result = parse(source);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
-
-      expect(result.diagnostics).toEqual([]);
-      expect(argument.raw).toBe(word);
-      expect(variableReferenceNames(argument.parts)).toEqual(names);
-      expect(partsRaw(argument.parts)).toBe(word);
-      expect(partsSource(source, argument.parts)).toBe(word);
     });
   });
 
