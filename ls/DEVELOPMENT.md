@@ -34,6 +34,15 @@ z-lsはVS Code拡張であり、サーバーの内部処理は外部向けのラ
 
 プロセス・接続・タイマー等のI/Oは境界で扱います。解析は値を受け取り結果を返す関数で構成し、共有する解析結果は読み取り専用とします。索引や集約の構築に限って局所的な更新を行います。
 
+### モジュール間の参照
+
+`forme.json` の `modules.public` は、サーバー内で他のモジュールから呼び出せる処理をファイル単位で指定します。クラスの解析と編集支援では次の入口を使います。
+
+- `findAll` と `mapAst` で構文木を探索・変換し、`literalWord` と `namedKey` で静的に読める引数を解釈します。
+- `hydrateAst` で情報を付加した構文木から、`classesFromAst` で索引を構築し、`classInformationOf` と `classMethodAt` で宣言とメソッドの範囲を参照します。
+- `analyzeCalls` で呼び出しを解決し、`sameClassFiles` で診断に使う宣言を再利用できるか判断します。
+- サーバーは `zCompletion`、`zDefinition`、`validateTextDocument` を通して補完・定義移動・文書診断の要求に応答します。
+
 ## テスト
 
 `server/test`は対象の実装に対応する位置に配置します。関数・条件・振る舞いをdescribeとtestで固定的に宣言し、入力の準備、対象の実行、結果の検証を区別します。
