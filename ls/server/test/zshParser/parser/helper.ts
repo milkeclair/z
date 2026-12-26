@@ -79,3 +79,17 @@ function partRaw(part: WordPartNode): string {
     return part.raw;
   }
 }
+
+/** 複合コマンドの本体として単独のprintを期待する構文モデル。 */
+export const PrintBody = {
+  kind: 'list',
+  items: [
+    {
+      sublist: {
+        first: {
+          first: { kind: 'simpleCommand', syntax: { commandName: { value: 'print' } } },
+        },
+      },
+    },
+  ],
+};

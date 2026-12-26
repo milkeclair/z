@@ -1,18 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, simpleCommandFromItem } from './helper';
-
-const PrintBody = {
-  kind: 'list',
-  items: [
-    {
-      sublist: {
-        first: {
-          first: { kind: 'simpleCommand', syntax: { commandName: { value: 'print' } } },
-        },
-      },
-    },
-  ],
-};
+import { commandFromItem, PrintBody, parse, simpleCommandFromItem } from './helper';
 
 describe('Parser.parse', () => {
   describe('複合コマンドを解析する場合', () => {
@@ -24,24 +11,6 @@ describe('Parser.parse', () => {
         kind: 'simpleCommand',
         syntax: { commandName: { value: "'foreach'" } },
       });
-    });
-
-    test('複数の反復変数と列挙値を原文順に保持する', () => {
-      const result = parse('for first second in alpha beta gamma; do :; done');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(result.diagnostics).toEqual([]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
-        throw new Error('variable for required');
-      }
-
-      expect(command.header.variables).toMatchObject([{ raw: 'first' }, { raw: 'second' }]);
-      expect(command.header.words).toMatchObject([
-        { raw: 'alpha' },
-        { raw: 'beta' },
-        { raw: 'gamma' },
-      ]);
     });
 
     test('複数のelif条件を出現順に保持する', () => {
@@ -66,38 +35,6 @@ describe('Parser.parse', () => {
       }
 
       expect(conditionArguments).toEqual(['first', 'second', 'third']);
-    });
-
-    test('二段の算術括弧をforヘッダの終端と区別する', () => {
-      const expression = '((1)+2)';
-
-      const source = `for ((i=${expression}; i<4; i++)); do :; done`;
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
-        throw new Error('arithmetic for required');
-      }
-
-      expect(command.header.arithmetic.raw).toBe(`((i=${expression}; i<4; i++))`);
-    });
-
-    test('三段の算術括弧をforヘッダの終端と区別する', () => {
-      const expression = '(((1)+2))';
-
-      const source = `for ((i=${expression}; i<4; i++)); do :; done`;
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
-        throw new Error('arithmetic for required');
-      }
-
-      expect(command.header.arithmetic.raw).toBe(`((i=${expression}; i<4; i++))`);
     });
 
     test('repeatの回数不足を診断する', () => {
@@ -156,139 +93,6 @@ describe('Parser.parse', () => {
       );
     });
 
-    test('算術forの区切りがない場合を診断する', () => {
-      const source = 'for ((i=1)); do :; done';
-
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-    });
-
-    test('算術forの区切りが一つだけの場合を診断する', () => {
-      const source = 'for ((i=1; i<3)); do :; done';
-
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-    });
-
-    test('算術forの区切りは置換内や括弧内のセミコロンと区別する', () => {
-      const source = 'for ((i=$(print 0; print 1); i<3; i++)); do :; done';
-
-      expect(parse(source).diagnostics).toEqual([]);
-    });
-
-    test('算術forは通常の括弧を含むヘッダ全体を保持する', () => {
-      const source = 'for ((i=(1+(2)); i<4; i++)); do print "$i"; done';
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
-        throw new Error('arithmetic for required');
-      }
-
-      expect(command.header.arithmetic.raw).toBe('((i=(1+(2)); i<4; i++))');
-      expect(command.body).toMatchObject(PrintBody);
-    });
-
-    test('forの変数不足を診断する', () => {
-      const source = 'for ; do :; done';
-
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-    });
-
-    test('selectの変数不足を診断する', () => {
-      const source = 'select ; do :; done';
-
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-    });
-
-    test('foreachの変数不足を診断する', () => {
-      const source = 'foreach (one two)\n:\nend';
-
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
-    });
-
-    test('doという名前のループ変数を保持する', () => {
-      const source = 'for do in one; do print "$do"; done';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
-        throw new Error('variable for command required');
-      }
-
-      expect(command.header.variables).toHaveLength(1);
-      expect(command.header.words?.length).toBeGreaterThan(0);
-    });
-
-    test('inという名前のループ変数を保持する', () => {
-      const source = 'for in in one; do print "$in"; done';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
-        throw new Error('variable for command required');
-      }
-
-      expect(command.header.variables).toHaveLength(1);
-      expect(command.header.words?.length).toBeGreaterThan(0);
-    });
-
-    test('括弧で囲んだ列挙値を保持する', () => {
-      const source = 'for item (one two); do print "$item"; done';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
-        throw new Error('variable for command required');
-      }
-
-      expect(command.header.variables).toHaveLength(1);
-      expect(command.header.words?.length).toBeGreaterThan(0);
-    });
-
-    test('列挙値の指定がないforヘッダを保持する', () => {
-      const result = parse('for item; do :; done');
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
-        throw new Error('variable for command required');
-      }
-
-      expect(command.header.words).toBeNull();
-    });
-
-    test('空の列挙値を明示したforヘッダを保持する', () => {
-      const result = parse('for item in; do :; done');
-      expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      if (command.kind !== 'forCommand' || command.header.form !== 'variables') {
-        throw new Error('variable for command required');
-      }
-
-      expect(command.header.words).toEqual([]);
-    });
-
     test('repeatのdo形式が未終端なら構文診断を返す', () => {
       expect(parse('repeat 3 do print x').diagnostics).toMatchObject([
         { kind: 'missingCompoundEnd' },
@@ -331,58 +135,6 @@ describe('Parser.parse', () => {
         { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'second' }] } } },
         { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'third' }] } } },
       ]);
-    });
-
-    test('通常forの本体を構造として保持する', () => {
-      const source = 'for item in one "two three"; do print "$item"; done';
-      const kind = 'forCommand';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
-        kind,
-        body: PrintBody,
-      });
-    });
-
-    test('算術forの本体を構造として保持する', () => {
-      const source = 'for ((i=0; i<3; i++)); do print "$i"; done';
-      const kind = 'forCommand';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
-        kind,
-        body: PrintBody,
-      });
-    });
-
-    test('selectの本体を構造として保持する', () => {
-      const source = 'select item in one two; do print "$item"; done';
-      const kind = 'selectCommand';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
-        kind,
-        body: PrintBody,
-      });
-    });
-
-    test('foreachの本体を構造として保持する', () => {
-      const source = 'foreach item (one two)\nprint "$item"\nend';
-      const kind = 'foreachCommand';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
-        kind,
-        body: PrintBody,
-      });
     });
 
     test('do形式のrepeat本体を構造として保持する', () => {
@@ -611,17 +363,6 @@ describe('Parser.parse', () => {
         { kind: 'whileCommand', outerSyntax: { raw: 'while true; do echo done; done' } },
         { kind: 'caseCommand', outerSyntax: { raw: 'case x in x) echo esac;; esac' } },
       ]);
-    });
-
-    test('算術forのヘッダ内でcomment化した文字列があってもdoneまで読む', () => {
-      const result = parse(`for (( i=1; i<=\${#str}; i++ )); do\n  echo $i\ndone\n`);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(command).toMatchObject({
-        kind: 'forCommand',
-        outerSyntax: { keywords: { close: { start: { offset: 45 } } } },
-      });
     });
 
     test('未終端のreserved commandは次の行の関数定義を吸い込まない', () => {
