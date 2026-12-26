@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { numberedInputs, parse, simpleCommandFromItem, sublistFromItem } from './helper';
+import { numberedInputs } from '../../support/numberedInputs';
+import { parse, simpleCommandFromItem, sublistFromItem } from './helper';
 
 const INPUT_TIMEOUT_MS = 20_000;
 

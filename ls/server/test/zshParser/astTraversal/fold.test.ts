@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { AstNode } from '../../../src/zshParser/ast';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
-import { parse } from '../parser/helper';
+import { parseSource } from '../../support/parseSource';
 
 const CountRelated = {
   initial: 0,
@@ -55,7 +55,7 @@ function skipConfigChildren(nodes: readonly AstNode[], { node }: NodeVisit) {
 describe('foldAst', () => {
   describe('関連参照を含む構文探索を行う場合', () => {
     test('訪問したノードとその深さを同じ訪問情報として返す', () => {
-      const file = parse('print hello').ast;
+      const file = parseSource('print hello').ast;
 
       const visits = foldAst<readonly NodeVisit[]>(file, {
         initial: [],
@@ -68,7 +68,7 @@ describe('foldAst', () => {
     });
 
     test('入れ子の途中で停止した時は外側の兄弟を訪問しない', () => {
-      const file = parse('helper() { print inner }\nprint outer').ast;
+      const file = parseSource('helper() { print inner }\nprint outer').ast;
       const words = foldAst<readonly string[]>(file, {
         initial: [],
         reduce: stopAtInner,
@@ -78,7 +78,7 @@ describe('foldAst', () => {
     });
 
     test('走査中に別の走査を開始しても訪問済み参照を共有しない', () => {
-      const file = parse('source config.zsh\n# docs\nhelper() { : }\n').ast;
+      const file = parseSource('source config.zsh\n# docs\nhelper() { : }\n').ast;
       const expected = foldAst(file, CountRelated);
 
       const actual = foldAst<VisitCounts>(file, {
@@ -91,7 +91,7 @@ describe('foldAst', () => {
     });
 
     test('skipした共有ノードを関連参照から再訪問しない', () => {
-      const file = parse('source config.zsh').ast;
+      const file = parseSource('source config.zsh').ast;
 
       const visited = foldAst<readonly AstNode[]>(file, {
         initial: [],

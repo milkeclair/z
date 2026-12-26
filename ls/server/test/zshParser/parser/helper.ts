@@ -52,19 +52,6 @@ export function tokensInRange(tokens: readonly Token[], range: SourceRange): rea
   );
 }
 
-/** 順序を比較できる、名前が連番の入力を作る。 */
-export function numberedInputs({
-  prefix,
-  count,
-  suffix = '',
-}: {
-  readonly prefix: string;
-  readonly count: number;
-  readonly suffix?: string;
-}): string[] {
-  return Array.from(Array.from({ length: count }).keys(), (index) => `${prefix}${index}${suffix}`);
-}
-
 /** 単語の各構文ノードが保持する表記からrawを復元する。 */
 export function partsRaw(parts: readonly WordPartNode[]): string {
   return parts.map(partRaw).join('');

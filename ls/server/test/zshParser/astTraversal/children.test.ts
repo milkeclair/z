@@ -3,13 +3,14 @@ import {
   relatedChildCursor,
   syntaxChildCursor,
 } from '../../../src/zshParser/astTraversal/children';
-import { parse, simpleCommandFromItem, sublistFromItem } from '../parser/helper';
+import { parseSource } from '../../support/parseSource';
+import { requireFirstCommand } from '../../support/requireFirstCommand';
 
 describe('syntaxChildCursor', () => {
   describe('sourceの構文上の子を取得する場合', () => {
     test('意味情報からの関連参照を含めず出現順に取得する', () => {
-      const parsed = parse('source lib.zsh');
-      const command = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      const parsed = parseSource('source lib.zsh');
+      const command = requireFirstCommand(parsed.ast.syntax.body);
 
       const first = syntaxChildCursor(command);
       const second = first?.tail();
@@ -21,7 +22,13 @@ describe('syntaxChildCursor', () => {
   });
   describe('pipelineの構文上の子を取得する場合', () => {
     test('先頭のcommandとoperator・後続commandを出現順に取得する', () => {
-      const pipeline = sublistFromItem(parse('print a | cat').ast.syntax.body.items[0]).first;
+      const sublist = parseSource('print a | cat').ast.syntax.body.items[0]?.sublist;
+
+      if (sublist?.kind !== 'sublist') {
+        throw new Error('pipeline sublist required');
+      }
+
+      const pipeline = sublist.first;
 
       const first = syntaxChildCursor(pipeline);
       const second = first?.tail();
@@ -36,7 +43,7 @@ describe('syntaxChildCursor', () => {
 
   describe('子を持たないノードの場合', () => {
     test('EOFでは構文上の子を返さない', () => {
-      const file = parse('print ok').ast;
+      const file = parseSource('print ok').ast;
 
       expect(syntaxChildCursor(file.syntax.eof)).toBeNull();
     });
@@ -46,8 +53,8 @@ describe('syntaxChildCursor', () => {
 describe('relatedChildCursor', () => {
   describe('sourceの関連参照も取得する場合', () => {
     test('意味情報の参照先は構文側の引数と同じオブジェクトとして保持する', () => {
-      const parsed = parse('source lib.zsh');
-      const command = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      const parsed = parseSource('source lib.zsh');
+      const command = requireFirstCommand(parsed.ast.syntax.body);
 
       const first = relatedChildCursor(command);
       const second = first?.tail();
@@ -61,7 +68,7 @@ describe('relatedChildCursor', () => {
   });
   describe('文書の関連参照を取得する場合', () => {
     test('文書の構文上の子に続いてコメントを返す', () => {
-      const file = parse('# comment\nprint ok').ast;
+      const file = parseSource('# comment\nprint ok').ast;
 
       const first = relatedChildCursor(file);
       const second = first?.tail();

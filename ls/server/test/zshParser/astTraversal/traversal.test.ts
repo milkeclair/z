@@ -4,7 +4,8 @@ import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
-import { parse, simpleCommandFromItem } from '../parser/helper';
+import { parseSource } from '../../support/parseSource';
+import { requireFirstCommand } from '../../support/requireFirstCommand';
 
 /** コマンドを一段の group・list・listItem・sublist・pipeline で包む。 */
 function wrapGroup(command: CommandNode): GroupCommandNode {
@@ -41,7 +42,7 @@ function stopImmediately(count: number) {
 
 /** 実際の構文木のコマンドを、指定した深さのgroupで包む。 */
 function deeplyGroupedFile(nestingDepth: number): FileNode {
-  const sample = parse('echo ok').ast;
+  const sample = parseSource('echo ok').ast;
   const first = sample.syntax.body.items[0];
 
   if (first.sublist.kind !== 'sublist') {
@@ -75,7 +76,7 @@ describe('AST traversal', () => {
   describe('構文木を探索する場合', () => {
     test('heredocのrangeが重なる後続コマンドを検索する', () => {
       const source = 'cat <<EOF; [[ -n x ]]\nbody\nEOF\n';
-      const query = createQueryContext(parse(source).ast);
+      const query = createQueryContext(parseSource(source).ast);
 
       expect(locate(query, source.indexOf('-n'))).toMatchObject({
         kind: 'syntax',
@@ -85,7 +86,7 @@ describe('AST traversal', () => {
 
     test('複数heredocの演算子とそれぞれの終端の所有者を検索する', () => {
       const source = 'cat <<A <<B\none\nA\ntwo\nB\n';
-      const file = parse(source).ast;
+      const file = parseSource(source).ast;
       const redirects = findAll(file, 'redirect');
       const query = createQueryContext(file);
 
@@ -96,7 +97,7 @@ describe('AST traversal', () => {
 
     test('leading doc、構文の最深ノード、EOFを検索する', () => {
       const source = '# docs\nhelper() { print "$name" }\n';
-      const file = parse(source).ast;
+      const file = parseSource(source).ast;
       const query = createQueryContext(file);
 
       expect(locate(query, 2)).toMatchObject({
@@ -125,7 +126,7 @@ describe('AST traversal', () => {
 
   describe('共有参照と走査範囲を制御する場合', () => {
     test('構文と関連参照を区別し、共有ノードを一回だけ訪問する', () => {
-      const file = parse('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
+      const file = parseSource('source config.zsh\n# docs\nhelper() { print "$name" }\n').ast;
       const syntax = foldAst<readonly AstNode[]>(file, {
         initial: [],
         reduce: collectNode,
@@ -137,7 +138,7 @@ describe('AST traversal', () => {
       });
 
       expect(syntax).not.toContainEqual(expect.objectContaining({ kind: 'comment' }));
-      const argument = simpleCommandFromItem(file.syntax.body.items[0]).syntax.arguments[0];
+      const argument = requireFirstCommand(file.syntax.body).syntax.arguments[0];
 
       expect(argument.raw).toBe('config.zsh');
       expect(related).toContain(argument);
@@ -152,7 +153,7 @@ describe('AST traversal', () => {
     });
 
     test('skipとstopで探索範囲を制御する', () => {
-      const file = parse('helper() { print inner }\nprint outer\n').ast;
+      const file = parseSource('helper() { print inner }\nprint outer\n').ast;
       const observed = foldAst<readonly string[]>(file, {
         initial: [],
         reduce: collectOutsideFunctions,

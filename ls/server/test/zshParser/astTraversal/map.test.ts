@@ -3,7 +3,8 @@ import type { FileNode, WordNode } from '../../../src/zshParser/ast';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
-import { commandFromItem, parse } from '../parser/helper';
+import { parseSource } from '../../support/parseSource';
+import { requireFirstCommand } from '../../support/requireFirstCommand';
 
 function identity<Node>(node: Node): Node {
   return node;
@@ -56,20 +57,16 @@ function relatedCount(marker?: 'transformed') {
 describe('mapAst', () => {
   describe('共有する構文木の参照を変換する場合', () => {
     test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
-      const original = parse('source config.zsh').ast;
+      const original = parseSource('source config.zsh').ast;
       const transformed = mapAst(original, {
         transform: {
           word: markConfigWord,
         },
       });
-      const command = commandFromItem(transformed.syntax.body.items[0]);
-      const before = commandFromItem(original.syntax.body.items[0]);
+      const command = requireFirstCommand(transformed.syntax.body);
+      const before = requireFirstCommand(original.syntax.body);
 
-      if (
-        command.kind !== 'simpleCommand' ||
-        command.semantic.role !== 'source' ||
-        before.kind !== 'simpleCommand'
-      ) {
+      if (command.semantic.role !== 'source') {
         throw new Error('source command required');
       }
 
@@ -81,7 +78,7 @@ describe('mapAst', () => {
     });
 
     test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
-      const original = parse('source config.zsh').ast;
+      const original = parseSource('source config.zsh').ast;
       const shared = wordWithRaw(findAll(original, 'word'), 'config.zsh');
 
       if (!shared) {
@@ -122,7 +119,7 @@ describe('mapAst', () => {
         '(print inner)',
         'time ! echo $(print value) | cat <(print input) >output && print done',
       ].join('\n');
-      const result = parse(source);
+      const result = parseSource(source);
 
       expect(result.diagnostics).toEqual([]);
       const transformed = mapAst(result.ast, {
@@ -143,7 +140,7 @@ describe('mapAst', () => {
 
   describe('探索範囲を制限する場合', () => {
     test('探索対象外の部分木は元の参照を保持する', () => {
-      const original = parse('helper() { print inner }\nprint outer').ast;
+      const original = parseSource('helper() { print inner }\nprint outer').ast;
       const definition = findAll(original, 'functionDefinition')[0];
 
       const mapped = mapAst(original, {
@@ -161,7 +158,7 @@ describe('mapAst', () => {
 
   describe('不正な変換を拒否する場合', () => {
     test('変換でノード種別を変更できない', () => {
-      const original = parse('print value').ast;
+      const original = parseSource('print value').ast;
 
       expect(() =>
         mapAst(original, {
