@@ -36,7 +36,11 @@ async function openProviderProject() {
   fs.writeFileSync(filename, InitialDefinition);
   const client = createLspClient();
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh: true });
+  await client.initialize({
+    projectRoot: root,
+    supportsRefresh: true,
+    supportsWatchRegistration: true,
+  });
   await client.documents.open(uri, InitialDefinition);
   await client.documents.open(caller, 'greet one\n');
   await client.documents.completions(caller, 'greet'.length);
@@ -54,6 +58,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { client, parsed, root, uri } = await openObservedProject({
         content: 'greet_old() { : }\n',
         supportsRefresh: true,
+        supportsWatchRegistration: true,
       });
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       await client.documents.open(caller, GreetPrefix);

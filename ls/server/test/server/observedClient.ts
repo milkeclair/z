@@ -37,9 +37,11 @@ function createObservedClient(root: string) {
 export async function openObservedProject({
   content,
   supportsRefresh,
+  supportsWatchRegistration = false,
 }: {
   readonly content: string;
   readonly supportsRefresh: boolean;
+  readonly supportsWatchRegistration?: boolean;
 }) {
   const root = createProjectDirectory();
   const filename = path.join(root, 'definitions.zsh');
@@ -47,7 +49,7 @@ export async function openObservedProject({
   fs.writeFileSync(filename, content);
   const { client, parsed } = createObservedClient(root);
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh });
+  await client.initialize({ projectRoot: root, supportsRefresh, supportsWatchRegistration });
   await client.documents.open(uri, content);
   await client.documents.completions(uri);
 

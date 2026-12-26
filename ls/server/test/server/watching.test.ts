@@ -10,12 +10,12 @@ import { LspTimeout } from './timeouts';
 
 /** 差分監視を利用できない時も編集を契機にディスクの追加・削除が反映される契約。 */
 async function expectFallbackScan({
-  supportsRefresh,
+  supportsWatchRegistration,
   includeWorkspace,
   rejectWatchRegistration,
   expectedRegistrations,
 }: {
-  readonly supportsRefresh: boolean;
+  readonly supportsWatchRegistration: boolean;
   readonly includeWorkspace: boolean;
   readonly rejectWatchRegistration: boolean;
   readonly expectedRegistrations: readonly string[];
@@ -29,7 +29,12 @@ async function expectFallbackScan({
   const editedPrefix = 'gree';
 
   try {
-    await client.initialize({ projectRoot: root, supportsRefresh, includeWorkspace });
+    await client.initialize({
+      projectRoot: root,
+      supportsRefresh: true,
+      supportsWatchRegistration,
+      includeWorkspace,
+    });
     await client.documents.open(caller, originalPrefix);
     await client.documents.completions(caller, originalPrefix.length);
     fs.writeFileSync(added, 'greet() { : }\n');
@@ -57,7 +62,11 @@ async function openWatchedCaller() {
   const client = createLspClient();
 
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh: true });
+  await client.initialize({
+    projectRoot: root,
+    supportsRefresh: true,
+    supportsWatchRegistration: true,
+  });
   await client.documents.open(caller, 'z.');
   await client.documents.completions(caller);
 
@@ -71,7 +80,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('差分監視を利用できない場合', () => {
     test('watcher未対応なら文書編集時に全走査する', async () => {
       await expectFallbackScan({
-        supportsRefresh: false,
+        supportsWatchRegistration: false,
         includeWorkspace: true,
         rejectWatchRegistration: false,
         expectedRegistrations: [],
@@ -80,7 +89,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
     test('watcher登録を拒否されたら文書編集時に全走査する', async () => {
       await expectFallbackScan({
-        supportsRefresh: true,
+        supportsWatchRegistration: true,
         includeWorkspace: true,
         rejectWatchRegistration: true,
         expectedRegistrations: ['workspace/didChangeWatchedFiles'],
@@ -89,7 +98,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
     test('workspaceがなければ文書編集時に全走査する', async () => {
       await expectFallbackScan({
-        supportsRefresh: true,
+        supportsWatchRegistration: true,
         includeWorkspace: false,
         rejectWatchRegistration: false,
         expectedRegistrations: ['workspace/didChangeWatchedFiles'],

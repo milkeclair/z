@@ -9,6 +9,7 @@ import { LspTimeout } from './timeouts';
 type InitializeClientOptions = {
   projectRoot: string;
   supportsRefresh: boolean;
+  supportsWatchRegistration?: boolean;
   supportsConfiguration?: boolean;
   includeWorkspace?: boolean;
 };
@@ -29,6 +30,7 @@ export function createLspClient(options: LspClientOptions = {}) {
     async initialize({
       projectRoot: root,
       supportsRefresh: refreshSupport,
+      supportsWatchRegistration: watchRegistration = false,
       includeWorkspace: workspace = true,
       supportsConfiguration: hasConfiguration = false,
     }: InitializeClientOptions) {
@@ -38,7 +40,7 @@ export function createLspClient(options: LspClientOptions = {}) {
         workspaceFolders: workspace ? [{ name: 'fixture', uri: pathToFileURL(root).href }] : null,
         capabilities: {
           workspace: {
-            didChangeWatchedFiles: { dynamicRegistration: refreshSupport },
+            didChangeWatchedFiles: { dynamicRegistration: watchRegistration },
             configuration: hasConfiguration,
             didChangeConfiguration: { dynamicRegistration: hasConfiguration },
             diagnostics: { refreshSupport },

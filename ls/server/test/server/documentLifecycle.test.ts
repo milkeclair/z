@@ -26,7 +26,11 @@ async function openLiveProject() {
   const client = createLspClient();
 
   onTestFinished(client.close);
-  const initialized = await client.initialize({ projectRoot: root, supportsRefresh: true });
+  const initialized = await client.initialize({
+    projectRoot: root,
+    supportsRefresh: true,
+    supportsWatchRegistration: true,
+  });
 
   expect(initialized.capabilities.textDocumentSync).toMatchObject({ save: true });
   await client.documents.open(callerUri, 'z.');
