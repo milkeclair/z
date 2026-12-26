@@ -1,23 +1,24 @@
 import { again, done, loop } from '../../../util/loop';
 import type { PipelineModifierNode } from '../../ast';
 import type { Token } from '../../lexer';
-import type { ParseState } from '../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../state';
+import { advanceState, currentToken } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
+import { skipTrivia } from '../state/trivia';
+import type { ParseState, ReadTransition } from '../state/types';
 
-type PipelineModifierResult = {
+type PipelineModifierResult = ReadTransition<{
   readonly modifier: PipelineModifierNode | null;
-  readonly state: ParseState;
-};
+}>;
 
-export function readPipelineModifier(state: ParseState): PipelineModifierResult {
-  const current = skipTrivia(state);
+export function readPipelineModifier(startState: ParseState): PipelineModifierResult {
+  const current = skipTrivia(startState);
   const token = currentToken(current);
   const type = pipelineModifierType(token);
 
   if (!type) {
     return {
       modifier: null,
-      state: current,
+      nextState: current,
     };
   } else {
     return {
@@ -26,13 +27,13 @@ export function readPipelineModifier(state: ParseState): PipelineModifierResult 
         range: token.range,
         type,
       },
-      state: skipExtraPipelineModifiers(advanceState(current)),
+      nextState: skipAdditionalModifiers(advanceState(current)),
     };
   }
 }
 
-function skipExtraPipelineModifiers(state: ParseState): ParseState {
-  return loop(skipTrivia(state), (current) => {
+function skipAdditionalModifiers(modifierEnd: ParseState): ParseState {
+  return loop(skipTrivia(modifierEnd), (current) => {
     const token = currentToken(current);
 
     return pipelineModifierType(token)
@@ -40,9 +41,9 @@ function skipExtraPipelineModifiers(state: ParseState): ParseState {
           skipTrivia(
             advanceState(
               addDiagnostic({
-                state: current,
+                parseState: current,
                 kind: 'unexpectedToken',
-                message: 'Multiple pipeline modifiers are not allowed: ' + token.value,
+                message: `Multiple pipeline modifiers are not allowed: ${token.value}`,
                 tokens: [token],
               }),
             ),

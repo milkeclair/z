@@ -1,46 +1,49 @@
-import type {
-  CommandNode,
-  FunctionBodyNode,
-  FunctionDefinitionNode,
-  UnknownNode,
-} from '../../../ast';
-import type { Token } from '../../../lexer';
-import { enclosingRange, rangeFromTokens } from '../../range';
-import { readPostCommandRedirects } from '../../redirect';
-import type { NodeResult, ParseState } from '../../state';
-import { addDiagnostic, currentToken, skipTrivia, tokenSlice } from '../../state';
-import { skipCommandTerm } from '../term';
-import { isFunctionDefinitionStart } from './detect';
-import { createLeadingDocBlock } from './docBlock';
+import type { FunctionBodyNode, FunctionDefinitionNode } from '../../../ast';
+import { enclosingRange } from '../../../source/enclosingRange';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
+import { isOperator } from '../../../token';
+import type { CommandReaders } from '../../readers';
+import { readTrailingRedirects } from '../../redirect';
+import { currentToken, tokenSlice } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipCommandTerm } from '../../state/skipCommandTerm';
+import { skipTrivia } from '../../state/trivia';
+import type { NodeResult, ReadInput } from '../../state/types';
+import { leadingDocBlock } from './docBlock';
 import { readFunctionHeader } from './header';
 
-type ParseCommand = (state: ParseState) => NodeResult<CommandNode>;
-
-export { isFunctionDefinitionStart };
-
+/** 関数定義の開始として認識できた場合だけ、ヘッダと本体を解析する。 */
 export function parseFunctionDefinition({
-  state,
-  parseBodyCommand,
-}: {
-  readonly state: ParseState;
-  readonly parseBodyCommand: ParseCommand;
-}): NodeResult<FunctionDefinitionNode> {
-  const startState = skipTrivia(state);
+  startState,
+  context,
+}: ReadInput<{
+  readonly context: Pick<CommandReaders, 'parseNestedCommand' | 'readWord'>;
+}>): NodeResult<FunctionDefinitionNode> | null {
+  const headerResult = readFunctionHeader(startState);
+
+  if (!headerResult) {
+    return null;
+  }
+
   const startIndex = startState.index;
-  const header = readFunctionHeader(startState);
   const body = readFunctionBody({
-    state: skipCommandTerm(header.state),
-    parseBodyCommand,
+    startState: skipCommandTerm(headerResult.nextState),
+    parseNestedCommand: context.parseNestedCommand,
   });
-  const postBodyRedirects = readPostCommandRedirects(body.state);
-  const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
+  const postBodyRedirects = readTrailingRedirects({
+    startState: body.nextState,
+    readWord: context.readWord,
+    owner: 'command',
+  });
+
+  const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
   const functionRange = enclosingRange(rangeFromTokens(tokens, body.node.range), [
     body.node,
     ...postBodyRedirects.redirects,
   ]);
-  const leadingDoc = createLeadingDocBlock({
-    context: postBodyRedirects.state.comments,
-    tokens: postBodyRedirects.state.tokens,
+  const leadingDoc = leadingDocBlock({
+    context: postBodyRedirects.nextState.observations.comments,
+    tokens: postBodyRedirects.nextState.source.tokens,
     targetIndex: startIndex,
     targetRange: functionRange,
   });
@@ -49,50 +52,37 @@ export function parseFunctionDefinition({
     node: {
       kind: 'functionDefinition',
       range: functionRange,
-      form: header.form,
-      options: header.options,
-      names: header.names,
-      openParen: header.openParen,
-      closeParen: header.closeParen,
-      body: body.node,
-      postBodyRedirects: postBodyRedirects.redirects,
+      syntax: {
+        header: headerResult.header,
+        body: body.node,
+        postBodyRedirects: postBodyRedirects.redirects,
+      },
       leadingDoc,
     },
-    state: postBodyRedirects.state,
+    nextState: postBodyRedirects.nextState,
   };
 }
 
 function readFunctionBody({
-  state,
-  parseBodyCommand,
-}: {
-  readonly state: ParseState;
-  readonly parseBodyCommand: ParseCommand;
-}): NodeResult<FunctionBodyNode> {
-  const current = skipTrivia(state);
+  startState,
+  parseNestedCommand,
+}: ReadInput<{
+  readonly parseNestedCommand: CommandReaders['parseNestedCommand'];
+}>): NodeResult<FunctionBodyNode> {
+  const current = skipTrivia(startState);
   const token = currentToken(current);
 
-  if (token.kind === 'eof' || token.kind === 'newline' || token.operatorKind === 'semicolon') {
-    return createMissingFunctionBody(current, token);
+  if (token.kind === 'eof' || token.kind === 'newline' || isOperator(token, 'semicolon')) {
+    return {
+      node: { kind: 'unknown', range: token.range, reason: 'missingFunctionBody' },
+      nextState: addDiagnostic({
+        parseState: current,
+        kind: 'missingFunctionBody',
+        message: 'Missing function body',
+        tokens: [token],
+      }),
+    };
   } else {
-    return parseBodyCommand(current);
+    return parseNestedCommand(current, 'enclosing');
   }
-}
-
-function createMissingFunctionBody(state: ParseState, token: Token): NodeResult<UnknownNode> {
-  const diagnosed = addDiagnostic({
-    state,
-    kind: 'missingFunctionBody',
-    message: 'Missing function body',
-    tokens: [token],
-  });
-
-  return {
-    node: {
-      kind: 'unknown',
-      range: token.range,
-      reason: 'missingFunctionBody',
-    },
-    state: diagnosed,
-  };
 }

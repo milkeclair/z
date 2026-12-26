@@ -1,14 +1,15 @@
-import type { FileNode } from '../../ast';
+import type { EofNode, FileNode } from '../../ast';
 import type { Token } from '../../lexer';
-import type { ParserDiagnostic } from '../diagnostic';
-import { createEofNode } from '../eof';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { parseCommand } from '../command';
+import { collectDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import { parseList } from '../list';
-import { rangeFromTokens } from '../range';
-import type { ParseOptions } from '../state';
-import { createParseState } from '../state';
-import type { ParseStateOptions } from '../state/types';
+import type { CommandReaders, ReadCommand } from '../readers';
+import { createParseState } from '../state/create';
+import type { ParseOptions, ParseStateOptions } from '../state/types';
+import { readWordNode } from '../word';
 
-export type ParseResult = {
+type ParseResult = {
   readonly ast: FileNode;
   readonly tokens: readonly Token[];
   readonly diagnostics: readonly ParserDiagnostic[];
@@ -18,31 +19,35 @@ export function parse(tokens: readonly Token[], options: ParseOptions = {}): Par
   return parseWithContext(tokens, options);
 }
 
-export function parseWithContext(
-  tokens: readonly Token[],
-  options: ParseStateOptions,
-): ParseResult {
-  const state = createParseState(tokens, options);
-  const bodyResult = parseList(state, isFileEnd);
-  const eof = createEofNode(bodyResult.state.eof);
-  const allTokens = bodyResult.state.tokens;
+function parseWithContext(tokens: readonly Token[], options: ParseStateOptions): ParseResult {
+  const rootState = createParseState(tokens, options);
+  const readCommand: ReadCommand = (commandState) =>
+    parseCommand({ startState: commandState, context, redirectOwner: 'command' });
+  const context: CommandReaders = {
+    parseNestedList: (nestedState, isEnd) =>
+      parseList({ startState: nestedState, isEnd, readCommand }),
+    parseNestedCommand: (nestedState, redirectOwner) =>
+      parseCommand({ startState: nestedState, redirectOwner, context }),
+    readWord: (wordState) => readWordNode(wordState, parseWithContext),
+  };
+  const bodyResult = context.parseNestedList(rootState, isFileEnd);
+  const eof: EofNode = { kind: 'eof', range: bodyResult.nextState.source.eof.range };
+
+  const allTokens = bodyResult.nextState.source.tokens;
   const fileRange = rangeFromTokens(allTokens, eof.range);
 
   return {
     ast: {
       kind: 'file',
       range: fileRange,
-      path: options.path ?? state.sourceFile,
-      body: bodyResult.node,
-      comments: bodyResult.state.comments.comments,
-      eof,
+      path: options.path ?? rootState.source.sourceFile,
+      syntax: { body: bodyResult.node, eof },
+      comments: bodyResult.nextState.observations.comments.comments,
     },
     tokens: allTokens,
-    diagnostics: bodyResult.state.diagnostics,
+    diagnostics: collectDiagnostics(bodyResult.nextState.observations.diagnostics),
   };
 }
-
-export type { ParseOptions, ParserDiagnostic };
 
 function isFileEnd(token: Token): boolean {
   return token.kind === 'eof';

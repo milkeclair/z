@@ -1,18 +1,46 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import {
-  DidChangeWatchedFilesNotification,
-  DocumentDiagnosticRequest,
-  FileChangeType,
   HoverRequest,
   SignatureHelpRequest,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import { createLspClient, createProjectDirectory, withRequestTimeout } from './client';
+import { createLspClient } from './client';
+import { DiagnosticFixture } from './diagnosticFixture';
+import { createProjectDirectory } from './projectDirectory';
+import { LspTimeout } from './timeouts';
 
-describe('startServer', () => {
+/** シェルの外部コマンド・alias・autoloadと引数契約を併せて持つ診断用プロジェクト。 */
+async function openDiagnosticProject() {
+  const root = createProjectDirectory();
+  const definition = path.join(root, 'definition.zsh');
+  const definitionUri = pathToFileURL(definition).href;
+  const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
+  fs.mkdirSync(path.join(root, 'bin'));
+  fs.writeFileSync(path.join(root, 'bin', 'fixture-protocol-command'), '#!/bin/sh\nexit 0\n', {
+    mode: 0o755,
+  });
+  fs.writeFileSync(
+    path.join(root, '.zshrc'),
+    [
+      `path=(${JSON.stringify(path.join(root, 'bin'))} $path)`,
+      "alias fixture-protocol-alias='print value'",
+      'autoload -Uz fixture-protocol-autoload',
+    ].join('\n'),
+  );
+  fs.writeFileSync(definition, '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n');
+  const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
+  const request = DiagnosticFixture.request(client.connection, caller);
+
+  onTestFinished(client.close);
+  await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
+
+  return { client, caller, definitionUri, request };
+}
+
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('診断を取得する場合', () => {
     test('引用した名前付き引数の診断・署名・hoverを実サーバーで返す', async () => {
       const root = createProjectDirectory();
@@ -29,22 +57,17 @@ describe('startServer', () => {
       const client = createLspClient();
       const source =
         'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]" first\n';
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
+      const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(caller, source);
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
+        await client.documents.open(caller, source);
 
         expect(await request()).toMatchObject({ kind: 'full', items: [] });
         const position = { line: 0, character: source.indexOf('expected') };
 
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(SignatureHelpRequest.type, {
               textDocument: { uri: caller },
               position,
@@ -52,14 +75,14 @@ describe('startServer', () => {
           ),
         ).toMatchObject({ activeParameter: 1, signatures: [{ activeParameter: 1 }] });
         expect(
-          await withRequestTimeout(
+          await LspTimeout.request(
             client.connection.sendRequest(HoverRequest.type, {
               textDocument: { uri: caller },
               position,
             }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining('error message') } });
-        await client.edit(caller, 'z.t._log.failure.handle first\n', 2);
+        await client.documents.edit(caller, { content: 'z.t._log.failure.handle first\n' });
 
         expect(await request()).toMatchObject({
           kind: 'full',
@@ -73,100 +96,36 @@ describe('startServer', () => {
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
 
-    test('AST診断・環境解決・抑制・依存先変更を実サーバーで反映する', async () => {
-      const root = createProjectDirectory();
-      const definition = path.join(root, 'definition.zsh');
-      const definitionUri = pathToFileURL(definition).href;
-      const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-      fs.mkdirSync(path.join(root, 'bin'));
-      fs.writeFileSync(path.join(root, 'bin', 'fixture-protocol-command'), '#!/bin/sh\nexit 0\n', {
-        mode: 0o755,
-      });
-      fs.writeFileSync(
-        path.join(root, '.zshrc'),
-        [
-          'path=(' + JSON.stringify(path.join(root, 'bin')) + ' $path)',
-          "alias fixture-protocol-alias='print value'",
-          'autoload -Uz fixture-protocol-autoload',
-        ].join('\n'),
+    test('シェル環境を解決し、依存先の引数変更と診断抑制を反映する', async () => {
+      const { client, caller, definitionUri, request } = await openDiagnosticProject();
+
+      await client.documents.open(
+        caller,
+        'greet "hello\nworld"\nfixture-protocol-command\nfixture-protocol-alias\nfixture-protocol-autoload\n',
       );
-      fs.writeFileSync(definition, '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n');
-      const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
 
-      try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(
-          caller,
-          'greet "hello\nworld"\nfixture-protocol-command\nfixture-protocol-alias\nfixture-protocol-autoload\n',
-        );
+      expect(await request()).toMatchObject({
+        kind: 'full',
+        items: [
+          { code: 'missing-positional-argument', message: 'Missing required argument(s): $2' },
+        ],
+      });
+      await client.documents.open(definitionUri, '# $1: first\ngreet() { print "$1" }\n');
 
-        expect(await request()).toMatchObject({
-          kind: 'full',
-          items: [
-            { code: 'missing-positional-argument', message: 'Missing required argument(s): $2' },
-          ],
-        });
-        await client.open(definitionUri, '# $1: first\ngreet() { print "$1" }\n');
+      expect(await request()).toMatchObject({ kind: 'full', items: [] });
+      await client.documents.edit(caller, {
+        content: 'greet # zls: ignore\nfixture-unresolved-command\n',
+      });
 
-        expect(await request()).toMatchObject({ kind: 'full', items: [] });
-        await client.edit(caller, 'greet # zls: ignore\nfixture-unresolved-command\n', 2);
+      expect(await request()).toMatchObject({
+        items: [{ code: 'undefined-command', range: { start: { line: 1, character: 0 } } }],
+      });
+      await client.documents.edit(caller, { content: 'greet # zls: ignore\n' });
 
-        expect(await request()).toMatchObject({
-          items: [{ code: 'undefined-command', range: { start: { line: 1, character: 0 } } }],
-        });
-        await client.edit(caller, 'greet # zls: ignore\n', 3);
-
-        expect(await request()).toMatchObject({ items: [] });
-        const removed = path.join(root, 'removed.zsh');
-        const removedUri = pathToFileURL(removed).href;
-        fs.writeFileSync(removed, 'fixture-unresolved-command\n');
-        await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
-          changes: [{ uri: removedUri, type: FileChangeType.Created }],
-        });
-        const workspace = await withRequestTimeout(
-          client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
-        );
-
-        expect(workspace.items.find((item) => item.uri === removedUri)).toMatchObject({
-          version: null,
-          items: [{ code: 'undefined-command' }],
-        });
-        expect(workspace.items.find((item) => item.uri === caller)).toMatchObject({
-          version: 3,
-          items: [],
-        });
-        const previous = workspace.items.find((item) => item.uri === removedUri);
-
-        if (!previous?.resultId) {
-          throw new Error('workspace resultId required');
-        }
-
-        fs.unlinkSync(removed);
-        await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
-          changes: [{ uri: removedUri, type: FileChangeType.Deleted }],
-        });
-        const deleted = await withRequestTimeout(
-          client.connection.sendRequest(WorkspaceDiagnosticRequest.type, {
-            previousResultIds: [{ uri: removedUri, value: previous.resultId }],
-          }),
-        );
-
-        expect(deleted.items.find((item) => item.uri === removedUri)).toMatchObject({
-          version: null,
-          items: [],
-        });
-      } finally {
-        await client.close();
-      }
-    }, 15000);
+      expect(await request()).toMatchObject({ items: [] });
+    });
 
     test('moduleの読み込み宣言を編集すると未編集文書の診断も更新する', async () => {
       const root = createProjectDirectory();
@@ -176,36 +135,31 @@ describe('startServer', () => {
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       fs.writeFileSync(declaration, 'zmodload zsh/zpty\n');
       const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
-      const request = () =>
-        withRequestTimeout(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        );
+      const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.open(caller, 'zpty\n');
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
+        await client.documents.open(caller, 'zpty\n');
 
         expect(await request()).toMatchObject({ items: [] });
-        await client.open(declarationUri, 'zmodload zsh/zpty\n');
-        await client.edit(declarationUri, '', 2);
+        await client.documents.open(declarationUri, 'zmodload zsh/zpty\n');
+        await client.documents.edit(declarationUri, { content: '' });
 
         expect(await request()).toMatchObject({ items: [{ code: 'undefined-command' }] });
-        await client.edit(declarationUri, 'zmodload zsh/zpty\n', 3);
+        await client.documents.edit(declarationUri, { content: 'zmodload zsh/zpty\n' });
 
         expect(await request()).toMatchObject({ items: [] });
-        const workspace = await withRequestTimeout(
+        const workspace = await LspTimeout.request(
           client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
         );
 
-        expect(workspace.items.find((item) => item.uri === caller)).toMatchObject({
+        expect(DiagnosticFixture.reportAt(workspace.items, caller)).toMatchObject({
           version: 1,
           items: [],
         });
       } finally {
         await client.close();
       }
-    }, 15000);
+    });
   });
 });

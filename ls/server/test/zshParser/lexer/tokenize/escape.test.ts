@@ -1,39 +1,33 @@
 import { describe, expect, test } from 'vitest';
-import { tokenSummaries } from './helper';
-
-function wordSummaries(input: string) {
-  return tokenSummaries(input)
-    .filter((token) => token.kind === 'word')
-    .map((token) => ({
-      value: token.value,
-      quoted: token.quoted,
-      quoteKind: token.quoteKind,
-    }));
-}
+import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
   describe('エスケープを読み取る場合', () => {
     test('エスケープされた空白はword内に残す', () => {
-      expect(wordSummaries('a\\ b')).toEqual([
-        { value: 'a\\ b', quoted: true, quoteKind: 'backslash' },
+      expect(tokenize('a\\ b').tokens).toMatchObject([
+        { kind: 'word', value: 'a\\ b', quoteKind: 'backslash' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('エスケープされたハッシュはcommentにしない', () => {
-      expect(wordSummaries('\\#x')).toEqual([
-        { value: '\\#x', quoted: true, quoteKind: 'backslash' },
+      expect(tokenize('\\#x').tokens).toMatchObject([
+        { kind: 'word', value: '\\#x', quoteKind: 'backslash' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('エスケープされたoperatorはoperatorにしない', () => {
-      expect(wordSummaries('\\;')).toEqual([
-        { value: '\\;', quoted: true, quoteKind: 'backslash' },
+      expect(tokenize('\\;').tokens).toMatchObject([
+        { kind: 'word', value: '\\;', quoteKind: 'backslash' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('末尾のバックスラッシュもwordとして返す', () => {
-      expect(wordSummaries('abc\\')).toEqual([
-        { value: 'abc\\', quoted: true, quoteKind: 'backslash' },
+      expect(tokenize('abc\\').tokens).toMatchObject([
+        { kind: 'word', value: 'abc\\', quoteKind: 'backslash' },
+        { kind: 'eof', value: '' },
       ]);
     });
   });

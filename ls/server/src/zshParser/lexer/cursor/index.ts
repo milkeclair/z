@@ -1,31 +1,21 @@
-import { SpecialCharacters } from '../character';
-import { scan } from '../scan';
-import type { SourcePosition } from '../token';
+import { advancePosition } from '../../source/advancePosition';
+import { advanceTextPosition } from '../../source/advanceTextPosition';
+import { type SourcePosition, ZeroPosition } from '../../source/location';
 
 export type Cursor = {
   readonly text: string;
   readonly position: SourcePosition;
 };
 
-type AdvanceResult = {
-  readonly value: string;
+export type ReadResult<Value> = {
+  readonly value: Value;
   readonly cursor: Cursor;
-};
-
-type AdvanceState = {
-  readonly cursor: Cursor;
-  readonly remaining: number;
-  readonly accumulatedText: string;
 };
 
 export function createCursor(text: string): Cursor {
   return {
     text,
-    position: {
-      offset: 0,
-      line: 0,
-      character: 0,
-    },
+    position: ZeroPosition,
   };
 }
 
@@ -38,7 +28,7 @@ export function position(cursor: Cursor): SourcePosition {
 }
 
 export function current(cursor: Cursor): string {
-  return cursor.text[cursor.position.offset] ?? SpecialCharacters.empty;
+  return cursor.text[cursor.position.offset] ?? '';
 }
 
 export function startsWith(cursor: Cursor, value: string): boolean {
@@ -46,48 +36,38 @@ export function startsWith(cursor: Cursor, value: string): boolean {
 }
 
 function advanceOne(cursor: Cursor, char: string): Cursor {
-  const nextChar = cursor.text[cursor.position.offset + 1] ?? SpecialCharacters.empty;
-  const newLine =
-    char === SpecialCharacters.lineFeed ||
-    (char === SpecialCharacters.carriageReturn && nextChar !== SpecialCharacters.lineFeed);
+  const nextChar = cursor.text[cursor.position.offset + 1] ?? '';
 
   return {
     text: cursor.text,
-    position: {
-      offset: cursor.position.offset + 1,
-      line: newLine ? cursor.position.line + 1 : cursor.position.line,
-      character: newLine ? 0 : cursor.position.character + 1,
-    },
+    position: advancePosition(cursor.position, { character: char, nextCharacter: nextChar }),
   };
 }
 
-function advanceDone(state: AdvanceState): boolean {
-  return state.remaining <= 0 || eof(state.cursor);
-}
+export function advanceCursor(cursor: Cursor, length = 1): Cursor {
+  if (length <= 0 || eof(cursor)) {
+    return cursor;
+  }
 
-function advanceStep(state: AdvanceState): AdvanceState {
-  const char = current(state.cursor);
+  if (length === 1) {
+    return advanceOne(cursor, current(cursor));
+  }
+
+  const end = Number.isFinite(length)
+    ? Math.min(cursor.text.length, cursor.position.offset + Math.ceil(length))
+    : cursor.text.length;
 
   return {
-    cursor: advanceOne(state.cursor, char),
-    remaining: state.remaining - 1,
-    accumulatedText: state.accumulatedText + char,
+    text: cursor.text,
+    position: advanceTextPosition({ text: cursor.text, position: cursor.position, end }),
   };
 }
 
-export function advance(cursor: Cursor, length = 1): AdvanceResult {
-  const result = scan({
-    state: {
-      cursor,
-      remaining: length,
-      accumulatedText: SpecialCharacters.empty,
-    },
-    done: advanceDone,
-    step: advanceStep,
-  });
+export function advance(cursor: Cursor, length = 1): ReadResult<string> {
+  const end = advanceCursor(cursor, length);
 
   return {
-    value: result.accumulatedText,
-    cursor: result.cursor,
+    value: cursor.text.slice(cursor.position.offset, end.position.offset),
+    cursor: end,
   };
 }

@@ -1,90 +1,101 @@
 import { describe, expect, test } from 'vitest';
-import { findAll } from '../../../src/zshParser/ast';
-import { parse, simpleCommandFromItem } from './helper';
+import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
+
+const InputWord = {
+  raw: '<(print x)',
+  parts: [
+    { kind: 'processSubstitution', raw: '<(print x)', direction: 'input', body: printBody('x') },
+  ],
+};
+
+// 置換本体のリダイレクトにヒアドキュメントが属することを確認するための期待値。
+function hereDocBody(content: string) {
+  return {
+    items: [
+      {
+        sublist: {
+          first: {
+            first: {
+              kind: 'simpleCommand',
+              syntax: {
+                commandName: { value: 'cat' },
+                redirects: [
+                  { operator: '<<', target: { raw: 'EOF' }, hereDocument: { raw: content } },
+                ],
+              },
+            },
+          },
+        },
+      },
+    ],
+  };
+}
+
+const FileSubstitution = {
+  kind: 'processSubstitution',
+  raw: '=(cat <<EOF\n) literal\nEOF\n)',
+  direction: 'file',
+  body: hereDocBody(') literal\n'),
+};
+
+function expectFileSubstitution(gap: string): void {
+  const source = `items=(${gap}=(cat <<EOF\n) literal\nEOF\n))\n`;
+  const result = parse(source);
+
+  expect(result.diagnostics).toEqual([]);
+  expect(result.ast.syntax.body.items).toHaveLength(1);
+  const assignments = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
+    .prefixAssignments;
+
+  expect(assignments).toMatchObject([
+    {
+      target: { name: { value: 'items' } },
+      value: {
+        value: {
+          parts: [
+            { kind: 'stringLiteral', value: `(${gap}` },
+            FileSubstitution,
+            { kind: 'stringLiteral', value: ')' },
+          ],
+        },
+      },
+    },
+  ]);
+}
+
+function expectHeaderSubstitution(source: string, expected: object): void {
+  const result = parse(source);
+
+  expect(result.diagnostics).toEqual([]);
+  expect(result.ast.syntax.body.items).toHaveLength(1);
+  expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject(expected);
+}
+
+function expectArgumentSubstitution(raw: string, direction: 'input' | 'output' | 'file'): void {
+  const result = parse(`cat ${raw}`);
+
+  expect(result.diagnostics).toEqual([]);
+  expect(result.ast.syntax.body.items).toHaveLength(1);
+  const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+
+  expect(argument).toMatchObject({
+    raw,
+    parts: [{ kind: 'processSubstitution', raw, direction, body: printBody('x') }],
+  });
+}
 
 describe('Parser.parse', () => {
-  describe('プロセス置換を解析する場合', () => {
+  describe('配列内で置換を解析する場合', () => {
     test('空白の後のファイル置換を配列要素として保持する', () => {
-      const gap = ' ';
-
-      const source = 'items=(' + gap + '=(cat <<EOF\n) literal\nEOF\n))\n';
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'hereDocument')[0]?.raw).toBe(') literal\n');
+      expectFileSubstitution(' ');
     });
 
     test('タブの後のファイル置換を配列要素として保持する', () => {
-      const gap = '\t';
-
-      const source = 'items=(' + gap + '=(cat <<EOF\n) literal\nEOF\n))\n';
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'hereDocument')[0]?.raw).toBe(') literal\n');
+      expectFileSubstitution('\t');
     });
 
     test('改行の後のファイル置換を配列要素として保持する', () => {
-      const gap = '\n';
-
-      const source = 'items=(' + gap + '=(cat <<EOF\n) literal\nEOF\n))\n';
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'hereDocument')[0]?.raw).toBe(') literal\n');
-    });
-
-    test('forの列挙値をプロセス置換として読む', () => {
-      const source = 'for item in <(print x); do :; done';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'processSubstitution')[0].body?.items).toHaveLength(1);
-    });
-
-    test('selectの列挙値をプロセス置換として読む', () => {
-      const source = 'select item in <(print x); do :; done';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'processSubstitution')[0].body?.items).toHaveLength(1);
-    });
-
-    test('foreachの列挙値をプロセス置換として読む', () => {
-      const source = 'foreach item (<(print x))\n:\nend';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'processSubstitution')[0].body?.items).toHaveLength(1);
-    });
-
-    test('caseの比較対象をプロセス置換として読む', () => {
-      const source = 'case <(print x) in *) :;; esac';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'processSubstitution')[0].body?.items).toHaveLength(1);
-    });
-
-    test('repeatの回数をプロセス置換として読む', () => {
-      const source = 'repeat <(print x) do :; done';
-
-      const result = parse(source);
-
-      expect(result.diagnostics).toEqual([]);
-      expect(findAll(result.ast, 'processSubstitution')).toHaveLength(1);
-      expect(findAll(result.ast, 'processSubstitution')[0].body?.items).toHaveLength(1);
+      expectFileSubstitution('\n');
     });
 
     test('配列中の置換にも独立したcommandの字句状態を持つ', () => {
@@ -92,98 +103,81 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.ast.comments.map((node) => node.text)).toEqual(['# after']);
-      expect(findAll(result.ast, 'hereDocument')[0].raw).toBe(') literal # $fake\n');
-    });
+      expect(result.ast.comments).toMatchObject([{ text: '# after' }]);
+      expect(result.ast.syntax.body.items).toHaveLength(1);
+      const assignments = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
+        .prefixAssignments;
 
-    test('入力プロセス置換の本体を保持する', () => {
-      const raw = '<(print x)';
-      const direction = 'input';
-
-      const result = parse('cat ' + raw);
-
-      expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
-
-      expect(argument).toMatchObject({
-        raw,
-        parts: [
-          {
-            kind: 'processSubstitution',
-            raw,
-            direction,
-            body: {
-              items: [
+      expect(assignments).toMatchObject([
+        {
+          target: { name: { value: 'items' } },
+          value: {
+            value: {
+              parts: [
+                { kind: 'stringLiteral', value: '(' },
                 {
-                  sublist: {
-                    first: { first: { kind: 'simpleCommand', commandName: { value: 'print' } } },
-                  },
+                  kind: 'processSubstitution',
+                  raw: '<(cat <<EOF\n) literal # $fake\nEOF\n)',
+                  direction: 'input',
+                  body: hereDocBody(') literal # $fake\n'),
                 },
+                { kind: 'stringLiteral', value: ')' },
               ],
             },
           },
-        ],
+        },
+      ]);
+    });
+  });
+
+  describe('複合コマンドのヘッダで置換を読む場合', () => {
+    test('forの列挙値をプロセス置換として読む', () => {
+      expectHeaderSubstitution('for item in <(print x); do :; done', {
+        kind: 'forCommand',
+        header: { form: 'variables', words: [InputWord] },
       });
+    });
+
+    test('selectの列挙値をプロセス置換として読む', () => {
+      expectHeaderSubstitution('select item in <(print x); do :; done', {
+        kind: 'selectCommand',
+        header: { form: 'variables', words: [InputWord] },
+      });
+    });
+
+    test('foreachの列挙値をプロセス置換として読む', () => {
+      expectHeaderSubstitution('foreach item (<(print x))\n:\nend', {
+        kind: 'foreachCommand',
+        header: { form: 'variables', words: [InputWord] },
+      });
+    });
+
+    test('caseの比較対象をプロセス置換として読む', () => {
+      expectHeaderSubstitution('case <(print x) in *) :;; esac', {
+        kind: 'caseCommand',
+        subject: InputWord,
+      });
+    });
+
+    test('repeatの回数をプロセス置換として読む', () => {
+      expectHeaderSubstitution('repeat <(print x) do :; done', {
+        kind: 'repeatCommand',
+        count: InputWord,
+      });
+    });
+  });
+
+  describe('置換の種類と本体を解析する場合', () => {
+    test('入力プロセス置換の本体を保持する', () => {
+      expectArgumentSubstitution('<(print x)', 'input');
     });
 
     test('出力プロセス置換の本体を保持する', () => {
-      const raw = '>(print x)';
-      const direction = 'output';
-
-      const result = parse('cat ' + raw);
-
-      expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
-
-      expect(argument).toMatchObject({
-        raw,
-        parts: [
-          {
-            kind: 'processSubstitution',
-            raw,
-            direction,
-            body: {
-              items: [
-                {
-                  sublist: {
-                    first: { first: { kind: 'simpleCommand', commandName: { value: 'print' } } },
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      });
+      expectArgumentSubstitution('>(print x)', 'output');
     });
 
     test('ファイル置換の本体を保持する', () => {
-      const raw = '=(print x)';
-      const direction = 'file';
-
-      const result = parse('cat ' + raw);
-
-      expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.body.items[0]).arguments[0];
-
-      expect(argument).toMatchObject({
-        raw,
-        parts: [
-          {
-            kind: 'processSubstitution',
-            raw,
-            direction,
-            body: {
-              items: [
-                {
-                  sublist: {
-                    first: { first: { kind: 'simpleCommand', commandName: { value: 'print' } } },
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      });
+      expectArgumentSubstitution('=(print x)', 'file');
     });
   });
 });

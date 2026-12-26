@@ -1,6 +1,7 @@
-import type { CodeProgram } from '../embeddedCode';
+import type { TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
+import type { CodeProgram } from '../embeddedCode/program';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import type { TextDocument, TextDocuments } from '../vscode_type';
 
 export type LanguageFeatureRequest<Params> = {
   readonly params: Params;
@@ -14,4 +15,11 @@ export type HoverContent = {
     kind: 'markdown';
     value: string;
   };
+};
+
+export type CompletionReference = {
+  readonly uri: string;
+  readonly name: string;
+  readonly offset: number;
+  readonly local?: true;
 };

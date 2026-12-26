@@ -1,20 +1,24 @@
-import type { SourceRange } from '../../lexer';
-import type { BaseNode } from '../base';
-import type { ListNode } from '../list';
+import type { SourceRange } from '../../source/location';
+import type { BaseNode } from '../common/base';
+import type { DelimiterRanges } from '../common/delimiterRanges';
 import type { RedirectNode } from '../redirect';
+import type { ListNode } from '../sequence/list';
 import type { ArithmeticExpansionNode, WordNode } from '../word';
 
-type CompoundNode<Kind extends string> = BaseNode<Kind> & {
+/** 外側の開始・終端語と後置リダイレクトは、本体の構文から独立して読む。 */
+type OuterSyntax = {
   readonly raw: string;
-  readonly keyword: SourceRange;
-  readonly close: SourceRange | null;
+  readonly keywords: DelimiterRanges;
   readonly postBodyRedirects: readonly RedirectNode[];
 };
 
+type CompoundNode<Kind extends string> = BaseNode<Kind> & {
+  readonly outerSyntax: OuterSyntax;
+};
+
 export type IfBranchNode = BaseNode<'ifBranch'> & {
-  readonly keyword: SourceRange;
+  readonly keywords: DelimiterRanges;
   readonly condition: ListNode;
-  readonly thenKeyword: SourceRange | null;
   readonly body: ListNode;
 };
 
@@ -32,10 +36,19 @@ export type WhileCommandNode = ConditionLoop<'whileCommand'>;
 
 export type UntilCommandNode = ConditionLoop<'untilCommand'>;
 
+export type IterationHeader =
+  | {
+      readonly form: 'arithmetic';
+      readonly arithmetic: ArithmeticExpansionNode;
+    }
+  | {
+      readonly form: 'variables';
+      readonly variables: readonly WordNode[];
+      readonly words: readonly WordNode[] | null;
+    };
+
 type Iteration<Kind extends string> = CompoundNode<Kind> & {
-  readonly variables: readonly WordNode[];
-  readonly words: readonly WordNode[] | null;
-  readonly arithmetic: ArithmeticExpansionNode | null;
+  readonly header: IterationHeader;
   readonly body: ListNode;
 };
 
@@ -53,8 +66,10 @@ export type RepeatCommandNode = CompoundNode<'repeatCommand'> & {
 export type CaseArmNode = BaseNode<'caseArm'> & {
   readonly patterns: readonly WordNode[];
   readonly body: ListNode;
-  readonly terminator: SourceRange | null;
-  readonly termination: ';;' | ';&' | ';|' | null;
+  readonly terminator: {
+    readonly range: SourceRange;
+    readonly operator: ';;' | ';&' | ';|';
+  } | null;
 };
 
 export type CaseCommandNode = CompoundNode<'caseCommand'> & {

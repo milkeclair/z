@@ -1,0 +1,15 @@
+import { closingTokenIndex } from '../../source/closingTokenIndex';
+import type { TokenTextSource } from '../../source/tokenTextIndex';
+import { isOperator } from '../../token';
+
+/** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
+export function startsParenthesizedWord(source: TokenTextSource, index: number): boolean {
+  return (
+    isOperator(source.tokens[index], 'leftParen') &&
+    closingTokenIndex({
+      source,
+      index,
+      kind: 'paren',
+    }) !== null
+  );
+}

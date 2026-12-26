@@ -1,15 +1,20 @@
+import { createConnection, ProposedFeatures, TextDocuments } from 'vscode-languageserver/node';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import { flushAnalysis } from './server/analysis';
 import { registerServerLifecycle } from './server/lifecycle';
 import { registerLanguageFeatures } from './server/providers';
 import { createServerState, type ServerContext } from './server/state';
-import { createIOState } from './util/ioState';
-import { createConnection, ProposedFeatures, TextDocument, TextDocuments } from './vscode_type';
+import { createIoState } from './util/ioState';
 
 function currentLanguageState(context: ServerContext) {
   flushAnalysis(context);
-  const { snapshot, diagnosticSnapshot, showPrivateFunctions } = context.state.read();
+  const { analysis, client } = context.sessionState.read();
 
-  return { snapshot, diagnosticSnapshot, showPrivateFunctions };
+  return {
+    snapshot: analysis.snapshot,
+    diagnosticSnapshot: analysis.diagnosticSnapshot,
+    showPrivateFunctions: client.showPrivateFunctions,
+  };
 }
 
 function startServer(): void {
@@ -18,7 +23,7 @@ function startServer(): void {
   const context: ServerContext = {
     connection,
     documents,
-    state: createIOState(createServerState()),
+    sessionState: createIoState(createServerState()),
   };
 
   registerServerLifecycle(context);

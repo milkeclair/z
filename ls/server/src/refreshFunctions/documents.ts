@@ -1,83 +1,105 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { TextDocument } from '../vscode_type';
-import type { ZshFileHydration, ZshHydrator } from '../zshHydrator';
-import { createZshFileHydration } from '../zshHydrator';
-import { projectFileFunctions } from './projection';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { DocumentRevision } from '../util/documentRevision';
+import { localFilePath } from '../util/localFilePath';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
+import { hydrateZshFile } from '../zshHydrator/fileHydration';
+import type { ZshHydrator } from '../zshHydrator/hydrator';
+import { projectFileFunctions } from './projectFileFunctions';
 import type { FunctionTargets } from './target';
 
-export type DocumentSnapshot = {
-  readonly version: number;
-  readonly content: string;
+type DocumentSnapshot = {
+  readonly revision: DocumentRevision;
   readonly file: ZshFileHydration;
-  readonly targets?: FunctionTargets;
-};
+} & (
+  | { readonly kind: 'project' }
+  | {
+      readonly kind: 'local';
+      readonly targets: FunctionTargets;
+      readonly options: ZshHydrator['options'];
+    }
+);
 
 export type DocumentSnapshots = ReadonlyMap<string, DocumentSnapshot>;
 
-function sourcePath(uri: string): string | null {
-  try {
-    return fileURLToPath(uri);
-  } catch {
-    return null;
-  }
-}
+type DocumentProject = Pick<ZshHydrator, 'projectRoot' | 'files' | 'options'>;
 
-function snapshotForDocument(
-  document: TextDocument,
-  hydrator: ZshHydrator,
-  previous: DocumentSnapshots,
-): readonly (readonly [string, DocumentSnapshot])[] {
-  const sourceFile = sourcePath(document.uri);
+function snapshotForDocument({
+  document,
+  project,
+  previous,
+}: {
+  readonly document: Pick<TextDocument, 'uri' | 'version' | 'getText'>;
+  readonly project: DocumentProject;
+  readonly previous: DocumentSnapshots;
+}): DocumentSnapshot | null {
+  const sourceFile = localFilePath(document.uri);
 
   if (!sourceFile?.endsWith('.zsh')) {
-    return [];
+    return null;
   }
 
-  const content = document.getText();
+  const revision = DocumentRevision.capture(document);
   const cached = previous.get(document.uri);
-  const relative = hydrator.projectRoot ? path.relative(hydrator.projectRoot, sourceFile) : '';
-  const projectFile = hydrator.files.get(relative);
-  const local = projectFile === undefined;
+  const relative = project.projectRoot ? path.relative(project.projectRoot, sourceFile) : '';
+  const entry = project.files.get(relative);
+  const registered =
+    entry?.fingerprint.kind === 'document' &&
+    DocumentRevision.same(entry.fingerprint.revision, revision)
+      ? { file: entry, revision: entry.fingerprint.revision }
+      : undefined;
 
   if (
     cached &&
-    cached.version === document.version &&
-    cached.content === content &&
-    (!projectFile || projectFile === cached.file) &&
-    (cached.targets !== undefined) === local
+    DocumentRevision.same(cached.revision, revision) &&
+    (registered
+      ? cached.kind === 'project' && cached.file === registered.file
+      : cached.kind === 'local' && cached.options === project.options)
   ) {
-    return [[document.uri, cached]];
+    return cached;
   }
 
-  const file =
-    projectFile ??
-    createZshFileHydration({ sourceFile, file: sourceFile, content, options: hydrator.options });
+  if (registered) {
+    return { kind: 'project', revision: registered.revision, file: registered.file };
+  }
 
-  return [
-    [
-      document.uri,
-      {
-        version: document.version,
-        content,
-        file,
-        ...(local ? { targets: projectFileFunctions(file).targets } : {}),
-      },
-    ],
-  ];
+  const file = hydrateZshFile({
+    sourceFile,
+    file: sourceFile,
+    content: revision.content,
+    options: project.options,
+  });
+
+  return {
+    kind: 'local',
+    revision,
+    file,
+    targets: projectFileFunctions(file),
+    options: project.options,
+  };
 }
 
-export function documentSnapshots(
-  documents: readonly TextDocument[],
-  hydrator: ZshHydrator,
-  previous: DocumentSnapshots,
-): DocumentSnapshots {
-  const next: DocumentSnapshots = new Map(
-    documents.flatMap((document) => snapshotForDocument(document, hydrator, previous)),
-  );
+export function documentSnapshots({
+  documents,
+  project,
+  previous,
+}: {
+  readonly documents: readonly TextDocument[];
+  readonly project: DocumentProject;
+  readonly previous: DocumentSnapshots;
+}): DocumentSnapshots {
+  const next = new Map<string, DocumentSnapshot>();
+
+  for (const document of documents) {
+    const snapshot = snapshotForDocument({ document, project, previous });
+
+    if (snapshot) {
+      next.set(document.uri, snapshot);
+    }
+  }
 
   return next.size === previous.size &&
-    [...next].every(([uri, value]) => previous.get(uri) === value)
+    next.entries().every(([uri, value]) => previous.get(uri) === value)
     ? previous
     : next;
 }

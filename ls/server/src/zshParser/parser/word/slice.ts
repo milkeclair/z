@@ -1,10 +1,10 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
-import type { StringLiteralNode, WordNode, WordPartNode } from '../../ast';
-import type { SourceRange } from '../../lexer';
-import { rangeWithinText } from '../range';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
+import type { WordNode, WordPartNode } from '../../ast';
+import type { SourceRange } from '../../source/location';
+import { rangeWithinText } from '../../source/rangeWithinText';
 
-export function createWordNodeFromWordSlice({
+export function sliceWord({
   word,
   start,
   end,
@@ -15,19 +15,17 @@ export function createWordNodeFromWordSlice({
 }): WordNode {
   const parts = sliceWordParts({
     parts: word.parts,
-    index: 0,
-    rawOffset: 0,
     start,
     end,
-    collected: [],
   });
-  const raw = parts.map(rawFromWordPart).join('');
+  const raw = parts.map(partRawText).join('');
 
   return {
     kind: 'word',
-    range: rangeFromWordParts(parts) ?? rangeWithinText(word.range, word.raw, start, end),
+    range:
+      wordPartsRange(parts) ??
+      rangeWithinText({ range: word.range, text: word.raw }, { start, end }),
     raw,
-    quoted: word.quoted,
     quoteKind: word.quoteKind,
     parts,
   };
@@ -35,74 +33,67 @@ export function createWordNodeFromWordSlice({
 
 function sliceWordParts({
   parts,
-  index,
-  rawOffset,
   start,
   end,
-  collected,
 }: {
   readonly parts: readonly WordPartNode[];
-  readonly index: number;
-  readonly rawOffset: number;
   readonly start: number;
   readonly end: number;
-  readonly collected: readonly WordPartNode[];
 }): readonly WordPartNode[] {
-  const initial = { index, offset: rawOffset, parts: collectArray(collected) };
+  const initial: {
+    readonly index: number;
+    readonly offset: number;
+    readonly parts: Stack<WordPartNode> | null;
+  } = { index: 0, offset: 0, parts: null };
 
   return loop<typeof initial, readonly WordPartNode[]>(initial, (current) => {
     const part = parts[current.index];
 
     if (!part || current.offset >= end) {
-      return done(current.parts);
+      return done(stackInsertionOrder(current.parts));
     }
 
-    const length = rawFromWordPart(part).length;
+    const raw = partRawText(part);
     const sliced = sliceWordPart({
       part,
+      raw,
       start: Math.max(start, current.offset) - current.offset,
-      end: Math.min(end, current.offset + length) - current.offset,
+      end: Math.min(end, current.offset + raw.length) - current.offset,
     });
 
     return again({
       index: current.index + 1,
-      offset: current.offset + length,
-      parts: sliced ? appendItems(current.parts, sliced) : current.parts,
+      offset: current.offset + raw.length,
+      parts: sliced ? pushStack(sliced, current.parts) : current.parts,
     });
   });
 }
 
 function sliceWordPart({
   part,
+  raw,
   start,
   end,
 }: {
   readonly part: WordPartNode;
+  readonly raw: string;
   readonly start: number;
   readonly end: number;
 }): WordPartNode | null {
-  const raw = rawFromWordPart(part);
-
   if (end <= start) {
     return null;
   } else if (start === 0 && end === raw.length) {
     return part;
-  } else if (part.kind === 'stringLiteral') {
-    return {
-      kind: 'stringLiteral',
-      range: rangeWithinText(part.range, part.value, start, end),
-      value: part.value.slice(start, end),
-    };
   } else {
     return {
       kind: 'stringLiteral',
-      range: rangeWithinText(part.range, raw, start, end),
+      range: rangeWithinText({ range: part.range, text: raw }, { start, end }),
       value: raw.slice(start, end),
-    } satisfies StringLiteralNode;
+    };
   }
 }
 
-function rangeFromWordParts(parts: readonly WordPartNode[]): SourceRange | null {
+function wordPartsRange(parts: readonly WordPartNode[]): SourceRange | null {
   const first = parts[0];
   const last = parts[parts.length - 1];
 
@@ -116,11 +107,9 @@ function rangeFromWordParts(parts: readonly WordPartNode[]): SourceRange | null 
   }
 }
 
-function rawFromWordPart(part: WordPartNode): string {
+function partRawText(part: WordPartNode): string {
   if (part.kind === 'stringLiteral') {
     return part.value;
-  } else if (part.kind === 'variableReference') {
-    return `${part.sigil}${part.name.value}`;
   } else {
     return part.raw;
   }
