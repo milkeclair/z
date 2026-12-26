@@ -1,0 +1,46 @@
+import { pathToFileURL } from 'node:url';
+import { describe, expect, test } from 'vitest';
+import { resolveFunction } from '../../src/functionResolution/resolve';
+import { projectedFixture } from '../support/projectedFixture';
+
+describe('resolveFunction', () => {
+  describe('外側の埋め込みスコープから関数を解決する場合', () => {
+    test('内側の位置ではなく外側の埋め込み元の位置に最も近い定義を返す', () => {
+      const sourceFile = 'example.zsh';
+      const { file: outer, targets } = projectedFixture({
+        file: sourceFile,
+        content: 'helper() { : }\nprint code\nhelper() { : }\n',
+      });
+      const sublist = outer.analysis.ast.syntax.body.items[1]?.sublist;
+      const command = sublist?.kind === 'sublist' ? sublist.first.first : null;
+
+      if (command?.kind !== 'simpleCommand' || command.syntax.commandName?.value !== 'print') {
+        throw new Error('embedded source required');
+      }
+
+      const anchor = command.syntax.arguments[0];
+
+      const definitions = targets.get('helper');
+
+      if (!definitions) {
+        throw new Error('function targets required');
+      }
+
+      const target = resolveFunction({
+        projectTargets: targets,
+        name: 'helper',
+        location: {
+          uri: pathToFileURL(sourceFile).href,
+          offset: 100,
+          scope: {
+            targets: new Map(),
+            offsetInParent: anchor.range.start.offset,
+            parent: { targets, offsetInParent: anchor.range.start.offset },
+          },
+        },
+      });
+
+      expect(target).toBe(definitions[0]);
+    });
+  });
+});

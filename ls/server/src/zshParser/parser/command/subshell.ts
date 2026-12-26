@@ -1,35 +1,37 @@
 import type { SubshellCommandNode } from '../../ast';
 import type { Token } from '../../lexer';
-import type { ParserContext } from '../context';
-import { enclosingRange, rangeFromTokens } from '../range';
-import { readPostCommandRedirects } from '../redirect';
-import type { NodeResult, ParseState } from '../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia, tokenSlice } from '../state';
+import { enclosingRange } from '../../source/enclosingRange';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { isOperator } from '../../token';
+import type { CommandReaders, RedirectOwner } from '../readers';
+import { readTrailingRedirects } from '../redirect';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
 
 export function parseSubshellCommand({
-  state,
+  startState,
   context,
-  readPostBodyRedirects,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
-}): NodeResult<SubshellCommandNode> {
-  const openParen = currentToken(state);
-  const startIndex = state.index;
-  const body = context.parseNestedList(advanceState(state), isSubshellEnd);
-  const closeState = skipTrivia(body.state);
+  redirectOwner,
+}: ReadInput<{
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
+}>): NodeResult<SubshellCommandNode> {
+  const openParen = currentToken(startState);
+  const startIndex = startState.index;
+  const body = context.parseNestedList(advanceState(startState), isSubshellEnd);
+  const closeState = skipTrivia(body.nextState);
   const closeToken = currentToken(closeState);
 
-  if (closeToken.operatorKind === 'rightParen') {
+  if (isOperator(closeToken, 'rightParen')) {
     const nextState = advanceState(closeState);
-    const postBodyRedirects = readPostBodyRedirects
-      ? readPostCommandRedirects(nextState)
-      : {
-          redirects: [],
-          state: nextState,
-        };
-    const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
+    const postBodyRedirects = readTrailingRedirects({
+      startState: nextState,
+      readWord: context.readWord,
+      owner: redirectOwner,
+    });
+    const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
 
     return {
       node: {
@@ -38,36 +40,38 @@ export function parseSubshellCommand({
           rangeFromTokens(tokens, openParen.range),
           postBodyRedirects.redirects,
         ),
-        openParen: openParen.range,
+        outerSyntax: {
+          parentheses: { open: openParen.range, close: closeToken.range },
+          postBodyRedirects: postBodyRedirects.redirects,
+        },
         body: body.node,
-        closeParen: closeToken.range,
-        postBodyRedirects: postBodyRedirects.redirects,
       },
-      state: postBodyRedirects.state,
+      nextState: postBodyRedirects.nextState,
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: closeState,
+      parseState: closeState,
       kind: 'missingClosingParen',
       message: 'Missing closing parenthesis for subshell command',
       tokens: [openParen],
     });
-    const tokens = tokenSlice(diagnosed, startIndex, diagnosed.index);
+    const tokens = tokenSlice(diagnosed, { start: startIndex });
 
     return {
       node: {
         kind: 'subshellCommand',
         range: rangeFromTokens(tokens, openParen.range),
-        openParen: openParen.range,
+        outerSyntax: {
+          parentheses: { open: openParen.range, close: null },
+          postBodyRedirects: [],
+        },
         body: body.node,
-        closeParen: null,
-        postBodyRedirects: [],
       },
-      state: diagnosed,
+      nextState: diagnosed,
     };
   }
 }
 
 function isSubshellEnd(token: Token): boolean {
-  return token.kind === 'eof' || token.operatorKind === 'rightParen';
+  return token.kind === 'eof' || isOperator(token, 'rightParen');
 }

@@ -1,12 +1,15 @@
-import { appendItems, collectArray } from '../util/collections';
-import { namedKey } from '../connection/ast/word';
-import type { ResolutionContext } from '../diagnostics/calls';
-import { uncertainWord } from '../diagnostics/calls';
-import { documentationOf } from '../zshHydrator';
-import type { ParameterDoc } from '../zshHydrator/documentation';
-import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
-import type { DecodedLiteral } from './literal';
-import { decodeLiteral, literalValue } from './literal';
+import type { ResolutionContext } from '../diagnostics/resolutionContext';
+import { type DecodeMode, decodeLiteral, literalValue } from '../embeddedSource/literal';
+import type { DecodedLiteral } from '../embeddedSource/literalTypes';
+import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
+import type { FunctionParameter } from '../zshHydrator/contracts';
+import type { WordNode } from '../zshParser/ast';
+import { DEFAULT_CODE_LIMITS } from './limits';
+import {
+  type ArgumentCursor,
+  createParameterSelector,
+  type SelectedParameter,
+} from './parameterSelector';
 
 export type CodeArgument =
   | {
@@ -20,103 +23,36 @@ export type CodeArgument =
       readonly word: WordNode;
     };
 
-type ParameterIndex = {
-  readonly named: ReadonlyMap<string, ParameterDoc>;
-  readonly positional: ReadonlyMap<number, ParameterDoc>;
-  readonly rest: ParameterDoc | undefined;
-  readonly lastPosition: number;
-};
-
 type ArgumentProgress = {
-  readonly position: number;
-  readonly uncertain: boolean;
-  readonly result: ReadonlyArray<CodeArgument>;
+  readonly cursor: ArgumentCursor;
+  readonly arguments: Stack<CodeArgument> | null;
   readonly remaining: number;
 };
 
-type SelectedParameter = {
-  readonly parameter: ParameterDoc | undefined;
-  readonly prefix: number;
-  readonly position: number;
-  readonly uncertain: boolean;
-};
-
-function indexParameters(parameters: readonly ParameterDoc[]): ParameterIndex {
-  const named = new Map(
-    parameters.flatMap((parameter) =>
-      parameter.kind === 'namedParameterDoc' ? [[parameter.name, parameter]] : [],
-    ),
-  );
-  const positional = new Map(
-    parameters.flatMap((parameter) =>
-      parameter.kind === 'positionalParameterDoc' ? [[parameter.position, parameter]] : [],
-    ),
-  );
-
-  return {
-    named,
-    positional,
-    rest: parameters.find((parameter) => parameter.kind === 'restParameterDoc'),
-    lastPosition: [...positional.keys()].reduce(
-      (maximum, position) => Math.max(maximum, position),
-      0,
-    ),
-  };
-}
-
-function selectParameter(
-  word: WordNode,
-  previous: ArgumentProgress,
-  parameters: ParameterIndex,
-  context: ResolutionContext,
-): SelectedParameter | null {
-  const key = namedKey(word);
-
-  if (key && parameters.named.has(key)) {
-    return {
-      parameter: parameters.named.get(key),
-      prefix: key.length + 1,
-      position: previous.position,
-      uncertain: previous.uncertain,
-    };
-  }
-
-  if (previous.uncertain) {
-    return null;
-  }
-
-  const position = previous.position + 1;
-
-  return {
-    parameter:
-      parameters.positional.get(position) ??
-      (position > parameters.lastPosition ? parameters.rest : undefined),
-    prefix: 0,
-    position,
-    uncertain: uncertainWord(word, context),
-  };
-}
-
-function inspectCodeArgument(
-  word: WordNode,
-  previous: ArgumentProgress,
-  selected: SelectedParameter,
-  context: ResolutionContext,
-  allowUnterminated: boolean,
-): ArgumentProgress {
-  const current = { ...previous, position: selected.position, uncertain: selected.uncertain };
+function inspectCodeArgument({
+  word,
+  previous,
+  selected,
+  mode,
+}: {
+  readonly word: WordNode;
+  readonly previous: ArgumentProgress;
+  readonly selected: SelectedParameter;
+  readonly mode: DecodeMode;
+}): ArgumentProgress {
+  const current = { ...previous, cursor: selected.next };
   const { parameter, prefix } = selected;
 
-  if (parameter?.valueType !== 'code' || uncertainWord(word, context)) {
+  if (!parameter || parameter.code === null || selected.uncertainWord) {
     return current;
   }
 
   if (word.raw.length > current.remaining) {
-    return { ...current, result: appendItems(current.result, { kind: 'limit', word }) };
+    return { ...current, arguments: pushStack({ kind: 'limit', word }, current.arguments) };
   }
 
   const bounded = { ...current, remaining: current.remaining - word.raw.length };
-  const decoded = decodeLiteral(word, allowUnterminated);
+  const decoded = decodeLiteral(word, mode);
 
   if (!decoded) {
     return bounded;
@@ -124,52 +60,61 @@ function inspectCodeArgument(
 
   const source = literalValue(decoded, prefix);
 
-  if (parameter.literalValues?.includes(source.text)) {
+  if (parameter.code.includes(source.text)) {
     return bounded;
   }
 
   return {
     ...bounded,
-    result: appendItems(bounded.result, {
-      kind: 'code',
-      word,
-      source,
-      prefix: decoded.text.slice(0, prefix),
-    }),
+    arguments: pushStack(
+      {
+        kind: 'code',
+        word,
+        source,
+        prefix: decoded.text.slice(0, prefix),
+      },
+      bounded.arguments,
+    ),
   };
 }
 
+type CodeArgumentRequest = {
+  readonly words: readonly WordNode[];
+  readonly parameters: readonly FunctionParameter[];
+  readonly context: ResolutionContext;
+  readonly maxText?: number;
+  readonly mode?: DecodeMode;
+};
+
 /** 文書でコード型を指定した引数を対応付け、引数の個数が不確かな場合は保留し、復号量を文字数の上限に計上する。 */
-export function codeArguments(
-  command: SimpleCommandNode,
-  target: FunctionDefinitionNode,
-  context: ResolutionContext,
-  maxText = 1024 * 1024,
-  allowUnterminated = false,
-): {
+export function codeArguments({
+  words,
+  parameters,
+  context,
+  maxText = DEFAULT_CODE_LIMITS.text,
+  mode = 'complete',
+}: CodeArgumentRequest): {
   readonly arguments: readonly CodeArgument[];
   readonly inspected: number;
 } {
-  const parameters = documentationOf(target)?.parameters ?? [];
-
-  if (!parameters.some((parameter) => parameter.valueType === 'code')) {
+  if (!parameters.some((parameter) => parameter.code !== null)) {
     return { arguments: [], inspected: 0 };
   }
 
-  const indexed = indexParameters(parameters);
+  const selectParameter = createParameterSelector(parameters, context);
   const initial: ArgumentProgress = {
-    position: 0,
-    uncertain: false,
-    result: collectArray(),
+    cursor: { position: 0, uncertain: false },
+    arguments: null,
     remaining: maxText,
   };
-  const parsed = command.arguments.reduce((previous, word) => {
-    const selected = selectParameter(word, previous, indexed, context);
+  const parsed = words.reduce((previous, word) => {
+    const selected = selectParameter(word, previous.cursor);
 
-    return selected
-      ? inspectCodeArgument(word, previous, selected, context, allowUnterminated)
-      : previous;
+    return selected ? inspectCodeArgument({ word, previous, selected, mode }) : previous;
   }, initial);
 
-  return { arguments: parsed.result, inspected: maxText - parsed.remaining };
+  return {
+    arguments: stackInsertionOrder(parsed.arguments),
+    inspected: maxText - parsed.remaining,
+  };
 }

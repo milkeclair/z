@@ -1,382 +1,250 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
-import type { ShellEnvironment } from '../../src/diagnostics/environment';
-import { emptyShellEnvironment, readShellEnvironment } from '../../src/diagnostics/environment';
-import { validateTextDocument } from '../../src/diagnostics/main';
-import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
-import { createIOState } from '../../src/util/ioState';
-import { createTemporaryDirectories } from '../support/tempDirectories';
+import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
+import { analyzeCalls } from '../../src/diagnostics/calls';
+import { callDiagnostics } from '../support/callDiagnostics';
+import { callsAfterDefinition } from '../support/callsAfterDefinition';
+import { createDiagnosticFixture } from '../support/diagnosticFixture';
+import { hydrateFixture } from '../support/hydrateFixture';
+import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
 
-const temporaryDirectories = createTemporaryDirectories();
-
-const environmentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-shell-'));
-
-const environmentReference = createIOState<ShellEnvironment>(emptyShellEnvironment());
+const fixture = createDiagnosticFixture();
 
 beforeAll(async () => {
-  fs.writeFileSync(
-    path.join(environmentRoot, '.zshrc'),
-    [
-      "alias fixture-shell-alias='print value'",
-      "alias -g FIXTURE_GLOBAL='one two'",
-      'alias -s fixture_suffix=cat',
-      'fixture-shell-function() { : }',
-      'autoload -Uz fixture-shell-autoload',
-    ].join('\n'),
-  );
-  environmentReference.replace(
-    await readShellEnvironment({ env: { ...process.env, ZDOTDIR: environmentRoot } }),
-  );
+  const environment = await fixture.initialize();
 
-  expect(environmentReference.read().kind).toBe('available');
+  expect(environment.kind).toBe('available');
 });
 
-afterAll(() => fs.rmSync(environmentRoot, { recursive: true, force: true }));
+afterAll(() => fixture.closeShell());
 
 afterEach(() => {
   vi.restoreAllMocks();
-  temporaryDirectories.cleanup();
+  fixture.cleanupProjects();
 });
 
-const definition = '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n';
-
-function createDiagnosticProject(
-  content: string,
-  definitions = definition,
-  shell = environmentReference.read(),
-) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-diag-'));
-  temporaryDirectories.track(root);
-  const definitionUri = pathToFileURL(path.join(root, 'definition.zsh')).href;
-  fs.writeFileSync(path.join(root, 'definition.zsh'), definitions);
-  const document = TextDocument.create(
-    pathToFileURL(path.join(root, 'caller.zsh')).href,
-    'shellscript',
-    1,
-    content,
-  );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: shell });
-
-  return {
-    root,
-    snapshot,
-    diagnostics,
-    textDocument: document,
-    definitionUri,
-  };
-}
-
-const semantic = (items: ReturnType<typeof validateTextDocument>) =>
-  items.filter((item) =>
-    ['missing-positional-argument', 'missing-named-argument', 'undefined-command'].includes(
-      item.code ?? '',
-    ),
-  );
-
 describe('validateTextDocument', () => {
-  describe('呼び出しの引数を診断する場合', () => {
+  describe('一般の関数呼び出しや置換内の呼び出しを診断する場合', () => {
     test('一般名の関数・正確なコマンドrangeと位置番号で不足を判定する', () => {
-      const project = createDiagnosticProject('  "greet" one\n');
+      const project = fixture.prepare('  "greet" one\n');
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         {
           code: 'missing-positional-argument',
           message: 'Missing required argument(s): $2',
           range: { start: { line: 0, character: 2 }, end: { line: 0, character: 9 } },
         },
       ]);
-      const project2 = createDiagnosticProject(
-        'greet one two\n',
-        '# $3: third\ngreet() { print "$3" }\n',
-      );
+      const project2 = fixture.prepare('greet one two\n', {
+        definitions: '# $3: third\ngreet() { print "$3" }\n',
+      });
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toMatchObject([
+      expect(callDiagnostics(diagnostics2)).toMatchObject([
         { message: 'Missing required argument(s): $3' },
       ]);
-    });
-
-    test('通常の引数にある関数名を呼び出しにしない', () => {
-      const source = 'print greet\n';
-
-      const project = createDiagnosticProject(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('文字列中の関数名を呼び出しにしない', () => {
-      const source = 'print "greet"\n';
-
-      const project = createDiagnosticProject(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('コメント中の関数名を呼び出しにしない', () => {
-      const source = '# greet\n';
-
-      const project = createDiagnosticProject(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('リダイレクト先の関数名を呼び出しにしない', () => {
-      const source = 'print > greet\n';
-
-      const project = createDiagnosticProject(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('複数行の引用を一つの引数として数える', () => {
-      const source = 'greet "one\ntwo" three\n';
-
-      const project = createDiagnosticProject(source);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
     });
 
     test('コマンド置換の中の呼び出しを診断する', () => {
       const source = 'print "$(greet one two)"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('関数名と同名の非コマンド構文を診断する場合', () => {
+    test('通常の引数にある関数名を呼び出しにしない', () => {
+      const source = 'print greet\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('文字列中の関数名を呼び出しにしない', () => {
+      const source = 'print "greet"\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('コメント中の関数名を呼び出しにしない', () => {
+      const source = '# greet\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('リダイレクト先の関数名を呼び出しにしない', () => {
+      const source = 'print > greet\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('引用や行継続を含む位置引数を数える場合', () => {
+    test('複数行の引用を一つの引数として数える', () => {
+      const source = 'greet "one\ntwo" three\n';
+
+      const project = fixture.prepare(source);
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('行継続でつながる引数を同じ呼び出しで数える', () => {
-      const source = 'greet one ' + String.fromCharCode(92) + '\n two\n';
+      const source = `greet one \\\n two\n`;
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
+    test('引用したscalar展開は一つの引数として扱う', () => {
+      const project = fixture.prepare('greet "$value"\n');
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toMatchObject([
+        { message: 'Missing required argument(s): $2' },
+      ]);
+    });
+  });
+
+  describe('実行区切りやリダイレクトを引数から除外する場合', () => {
     test('パイプの後のコマンドを引数に数えない', () => {
       const source = 'greet one | print two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
 
     test('リダイレクト先を引数に数えない', () => {
       const source = 'greet one > two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
 
     test('セミコロンの後のコマンドを引数に数えない', () => {
       const source = 'greet one; print two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
 
     test('論理積の後のコマンドを引数に数えない', () => {
       const source = 'greet one && print two\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
+  });
 
+  describe('展開によって引数の個数が不確定になる場合', () => {
     test('引用されていない変数の展開数を保留する', () => {
       const source = 'greet $values\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('全位置引数の展開数を保留する', () => {
       const source = 'greet "$@"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('globの展開数を保留する', () => {
       const source = 'greet *\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('グローバルaliasの展開数を保留する', () => {
       const source = 'greet FIXTURE_GLOBAL\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('配列の展開数を保留する', () => {
       const source = 'greet "$' + '{array[@]}"\n';
 
-      const project = createDiagnosticProject(source);
+      const project = fixture.prepare(source);
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
+  });
 
-    test('引用したscalar展開は一つの引数として扱う', () => {
-      const project = createDiagnosticProject('greet "$value"\n');
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toMatchObject([
-        { message: 'Missing required argument(s): $2' },
-      ]);
-    });
-
+  describe('静的なkeyや名前のエスケープを照合する場合', () => {
     test('名前付き引数を静的なkeyから照合する', () => {
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet option=""\n', doc);
+      const project = fixture.prepare('greet option=""\n', { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
-      const project2 = createDiagnosticProject('greet option=\n', doc);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+      const project2 = fixture.prepare('greet option=\n', { definitions: doc });
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toEqual([]);
-      const project3 = createDiagnosticProject('greet "option=value"\n', doc);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
+      const project3 = fixture.prepare('greet "option=value"\n', { definitions: doc });
 
       const diagnostics3 = validateTextDocument(project3);
 
-      expect(semantic(diagnostics3)).toEqual([]);
-    });
-
-    test('二重引用された名前付き引数を数える', () => {
-      const argument = '"option=value with spaces"';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('二重引用された空の名前付き引数を数える', () => {
-      const argument = '"option="';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('二重引用された動的な値も同じ名前へ対応付ける', () => {
-      const argument = '"option=$value"';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('単引用された名前付き引数を数える', () => {
-      const argument = "'option=value with spaces'";
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('名前の途中に引用があっても照合する', () => {
-      const argument = 'op"tion"=value';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('名前と値が別々に引用されても照合する', () => {
-      const argument = '"option"="$value"';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
-    });
-
-    test('値だけが引用された名前付き引数を数える', () => {
-      const argument = 'option="value"';
-
-      const doc = '# $option: value\ngreet() { print "$option" }\n';
-
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
-
-      const diagnostics = validateTextDocument(project);
-
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics3)).toEqual([]);
     });
 
     test('名前のエスケープを除いて照合する', () => {
@@ -384,23 +252,113 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('二重引用された名前付き引数を解決する場合', () => {
+    test('二重引用された名前付き引数を数える', () => {
+      const argument = '"option=value with spaces"';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
+    test('二重引用された空の名前付き引数を数える', () => {
+      const argument = '"option="';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('二重引用された動的な値も同じ名前へ対応付ける', () => {
+      const argument = '"option=$value"';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('単引用や部分的な引用を含む名前付き引数の場合', () => {
+    test('単引用された名前付き引数を数える', () => {
+      const argument = "'option=value with spaces'";
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('名前の途中に引用があっても照合する', () => {
+      const argument = 'op"tion"=value';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('名前と値が別々に引用されても照合する', () => {
+      const argument = '"option"="$value"';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+
+    test('値だけが引用された名前付き引数を数える', () => {
+      const argument = 'option="value"';
+
+      const doc = '# $option: value\ngreet() { print "$option" }\n';
+
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
+
+      const diagnostics = validateTextDocument(project);
+
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('名前付き引数の形式に当てはまらない場合', () => {
     test('別名の名前付き引数では不足を解消しない', () => {
       const argument = '"other=value"';
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -410,11 +368,11 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -424,11 +382,11 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -438,30 +396,32 @@ describe('validateTextDocument', () => {
 
       const doc = '# $option: value\ngreet() { print "$option" }\n';
 
-      const project = createDiagnosticProject('greet ' + argument + '\n', doc);
+      const project = fixture.prepare(`greet ${argument}\n`, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
+  });
 
+  describe('位置引数と名前付き引数を区別する場合', () => {
     test('引用した名前付き引数を位置引数へ数えない', () => {
       const doc = '# $1: first\n# $option: value\ngreet() { print "$1" "$option" }\n';
 
-      const project = createDiagnosticProject('greet "option=value"\n', doc);
+      const project = fixture.prepare('greet "option=value"\n', { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-positional-argument', message: 'Missing required argument(s): $1' },
       ]);
-      const project2 = createDiagnosticProject('greet "option=$value" first\n', doc);
+      const project2 = fixture.prepare('greet "option=$value" first\n', { definitions: doc });
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toEqual([]);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
     });
 
     test('失敗ログの実例を名前付き引数として認識する', () => {
@@ -469,11 +429,52 @@ describe('validateTextDocument', () => {
       const source =
         'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"\n';
 
-      const project = createDiagnosticProject(source, doc);
+      const project = fixture.prepare(source, { definitions: doc });
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
+    });
+  });
+
+  describe('多数の呼び出しを解析する場合', () => {
+    test('1000件の診断と参照先を出現順に保持する', () => {
+      const count = 1000;
+      const name = 'helper';
+      const definition = `# $1: value\n${name}() { : }\n`;
+      const firstCallLine = definition.split('\n').length - 1;
+
+      const file = hydrateFixture({
+        file: 'sample.zsh',
+        content: `${definition}${`${name}\n`.repeat(count)}`,
+      });
+      const commands = callsAfterDefinition(file.analysis.ast.syntax.body.items, name);
+      const result = analyzeCalls({
+        project: { files: new Map(), targets: new Map() },
+        source: {
+          file,
+          calls: commands,
+          context: isolatedResolutionContext(),
+        },
+      });
+
+      expect(result.targets.size).toBe(count);
+      expect(commands).toHaveLength(count);
+      expect([...result.targets.keys()]).toEqual(commands);
+
+      for (const target of result.targets.values()) {
+        expect(target).toBe(file.indexes.definitions[0]);
+      }
+
+      expect(result.diagnostics).toHaveLength(count);
+
+      for (const [ordinal, diagnostic] of result.diagnostics.entries()) {
+        const line = firstCallLine + ordinal;
+        expect(diagnostic).toMatchObject({
+          code: 'missing-positional-argument',
+          range: { start: { line, character: 0 }, end: { line, character: name.length } },
+        });
+      }
     });
   });
 });

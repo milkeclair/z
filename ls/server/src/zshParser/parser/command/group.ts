@@ -1,49 +1,43 @@
 import type { AlwaysClauseNode, GroupCommandNode } from '../../ast';
 import type { Token } from '../../lexer';
-import type { ParserContext } from '../context';
-import { enclosingRange, rangeFromTokens } from '../range';
-import { readPostCommandRedirects } from '../redirect';
-import type { NodeResult, ParseState } from '../state';
-import {
-  addDiagnostic,
-  advanceState,
-  currentToken,
-  skipInlineTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../state';
-import { parseCommand } from './index';
-import { skipCommandTerm } from './term';
+import { enclosingRange } from '../../source/enclosingRange';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import { isOperator } from '../../token';
+import type { CommandReaders, RedirectOwner } from '../readers';
+import { readTrailingRedirects } from '../redirect';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
+import { skipCommandTerm } from '../state/skipCommandTerm';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
 
 export function parseGroupCommand({
-  state,
+  startState,
   context,
-  readPostBodyRedirects,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
-}): NodeResult<GroupCommandNode> {
-  const openBrace = currentToken(state);
-  const startIndex = state.index;
-  const body = context.parseNestedList(advanceState(state), isGroupEnd);
-  const closeState = skipTrivia(body.state);
+  redirectOwner,
+}: ReadInput<{
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
+}>): NodeResult<GroupCommandNode> {
+  const openBrace = currentToken(startState);
+  const startIndex = startState.index;
+  const body = context.parseNestedList(advanceState(startState), isGroupEnd);
+  const closeState = skipTrivia(body.nextState);
   const closeToken = currentToken(closeState);
 
-  if (closeToken.operatorKind === 'rightBrace') {
+  if (isOperator(closeToken, 'rightBrace')) {
     const nextState = advanceState(closeState);
     const always = readAlwaysClause({
-      state: nextState,
+      startState: nextState,
       context,
-      readPostBodyRedirects,
+      redirectOwner,
     });
-    const postBodyRedirects = readPostBodyRedirects
-      ? readPostCommandRedirects(always.state)
-      : {
-          redirects: [],
-          state: always.state,
-        };
-    const tokens = tokenSlice(postBodyRedirects.state, startIndex, postBodyRedirects.state.index);
+    const postBodyRedirects = readTrailingRedirects({
+      startState: always.nextState,
+      readWord: context.readWord,
+      owner: redirectOwner,
+    });
+    const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
 
     return {
       node: {
@@ -52,74 +46,71 @@ export function parseGroupCommand({
           ...postBodyRedirects.redirects,
           ...(always.node ? [always.node] : []),
         ]),
-        openBrace: openBrace.range,
+        outerSyntax: {
+          braces: { open: openBrace.range, close: closeToken.range },
+          postBodyRedirects: postBodyRedirects.redirects,
+        },
         body: body.node,
-        closeBrace: closeToken.range,
         always: always.node,
-        postBodyRedirects: postBodyRedirects.redirects,
       },
-      state: postBodyRedirects.state,
+      nextState: postBodyRedirects.nextState,
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: closeState,
+      parseState: closeState,
       kind: 'missingClosingBrace',
       message: 'Missing closing brace for group command',
       tokens: [openBrace],
     });
-    const tokens = tokenSlice(diagnosed, startIndex, diagnosed.index);
+    const tokens = tokenSlice(diagnosed, { start: startIndex });
 
     return {
       node: {
         kind: 'groupCommand',
         range: rangeFromTokens(tokens, openBrace.range),
-        openBrace: openBrace.range,
+        outerSyntax: {
+          braces: { open: openBrace.range, close: null },
+          postBodyRedirects: [],
+        },
         body: body.node,
-        closeBrace: null,
         always: null,
-        postBodyRedirects: [],
       },
-      state: diagnosed,
+      nextState: diagnosed,
     };
   }
 }
 
 function isGroupEnd(token: Token): boolean {
-  return token.kind === 'eof' || token.operatorKind === 'rightBrace';
+  return token.kind === 'eof' || isOperator(token, 'rightBrace');
 }
 
 function readAlwaysClause({
-  state,
+  startState,
   context,
-  readPostBodyRedirects,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects: boolean;
-}): NodeResult<AlwaysClauseNode | null> {
-  const current = skipInlineTrivia(state);
+  redirectOwner,
+}: ReadInput<{
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
+}>): NodeResult<AlwaysClauseNode | null> {
+  const current = skipTrivia(startState, 'inline');
   const token = currentToken(current);
 
-  if (token.kind !== 'word' || token.quoted || token.value !== 'always') {
+  if (token.kind !== 'word' || token.quoteKind !== 'none' || token.value !== 'always') {
     return {
       node: null,
-      state,
+      nextState: startState,
     };
   } else {
     const bodyState = skipCommandTerm(advanceState(current));
     const bodyStart = currentToken(bodyState);
 
-    if (bodyStart.operatorKind !== 'leftBrace') {
+    if (!isOperator(bodyStart, 'leftBrace')) {
       return {
         node: null,
-        state,
+        nextState: startState,
       };
     } else {
-      const body = parseCommand({
-        state: bodyState,
-        context,
-        readPostBodyRedirects,
-      });
+      const body = context.parseNestedCommand(bodyState, redirectOwner);
 
       if (body.node.kind !== 'groupCommand' && body.node.kind !== 'unknown') {
         throw new Error('Expected group or partial unknown for always body');
@@ -135,7 +126,7 @@ function readAlwaysClause({
           keyword: token.range,
           body: body.node,
         },
-        state: body.state,
+        nextState: body.nextState,
       };
     }
   }

@@ -1,14 +1,12 @@
-import { appendItems, collectArray, numberRange } from '../../src/util/collections';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { codeTokenTypes, zSemanticTokens } from '../../src/connection/semanticTokens';
-import { emptyShellEnvironment } from '../../src/diagnostics/environment';
-import { refreshDiagnosticSnapshot } from '../../src/diagnostics/snapshot';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { zSemanticTokens } from '../../src/connection/semanticTokens';
+import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -17,7 +15,7 @@ afterEach(() => {
   temporaryDirectories.cleanup();
 });
 
-function rawTokens(content: string) {
+function coloringInput(content: string) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-code-colors-'));
   temporaryDirectories.track(root);
   fs.writeFileSync(
@@ -30,15 +28,18 @@ function rawTokens(content: string) {
     1,
     content,
   );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment: emptyShellEnvironment() });
+  const { diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
   const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
 
-  return { document, result: zSemanticTokens({ document, programs }) };
+  return { document, programs };
 }
 
+const SEMANTIC_TOKEN_WIDTH = 5;
+
 function tokens(content: string) {
-  const { document, result } = rawTokens(content);
+  const input = coloringInput(content);
+  const result = zSemanticTokens(input);
+  const { document } = input;
 
   type Decoded = {
     readonly text: string;
@@ -48,13 +49,22 @@ function tokens(content: string) {
     readonly end: number;
   };
 
-  return numberRange(0, result.data.length, 5).reduce(
+  // LSPの符号化結果を独立して読む。途中で切れたトークンを許容しない。
+  expect(result.data.length % SEMANTIC_TOKEN_WIDTH).toBe(0);
+  const starts = result.data.keys().filter((offset) => offset % SEMANTIC_TOKEN_WIDTH === 0);
+
+  return starts.reduce<{
+    readonly line: number;
+    readonly character: number;
+    readonly tokens: readonly Decoded[];
+  }>(
     (previous, index) => {
-      const line = previous.line + result.data[index];
-      const character = result.data[index]
-        ? result.data[index + 1]
-        : previous.character + result.data[index + 1];
-      const length = result.data[index + 2];
+      const [lineDelta, characterDelta, length, tokenType] = result.data.slice(
+        index,
+        index + SEMANTIC_TOKEN_WIDTH,
+      );
+      const line = previous.line + lineDelta;
+      const character = lineDelta ? characterDelta : previous.character + characterDelta;
       const last = previous.tokens.at(-1);
 
       expect(length).toBeGreaterThan(0);
@@ -66,19 +76,19 @@ function tokens(content: string) {
       return {
         line,
         character,
-        tokens: appendItems(previous.tokens, {
+        tokens: previous.tokens.concat({
           text: document.getText({
             start: { line, character },
             end: { line, character: character + length },
           }),
-          type: codeTokenTypes[result.data[index + 3]],
+          type: codeTokenTypes[tokenType],
           line,
           start: character,
           end: character + length,
         }),
       };
     },
-    { line: 0, character: 0, tokens: collectArray<Decoded>() },
+    { line: 0, character: 0, tokens: [] },
   ).tokens;
 }
 
@@ -96,9 +106,12 @@ describe('zSemanticTokens', () => {
           expect.objectContaining({ text: '# example', type: 'comment' }),
         ]),
       );
-      expect(
-        result.some((token) => token.text.includes('run_code') || token.text.includes('code=')),
-      ).toBe(false);
+      expect(result).not.toContainEqual(
+        expect.objectContaining({ text: expect.stringContaining('run_code') }),
+      );
+      expect(result).not.toContainEqual(
+        expect.objectContaining({ text: expect.stringContaining('code=') }),
+      );
     });
 
     test('通常の引数にある予約語風の文字列をキーワードにしない', () => {
@@ -110,16 +123,38 @@ describe('zSemanticTokens', () => {
     test('CRLF・日本語・入れ子・ANSI escapeでも物理的なUTF-16位置へ返す', () => {
       const source = 'print 日本😀;\r\nrun_code code="run_code code=\'greet value\'"\r\n';
       const result = tokens(source);
-      const greet = result.find((token) => token.text === 'greet' && token.type === 'function');
-
-      expect(greet).toMatchObject({ line: 1, start: source.split('\r\n')[1].indexOf('greet') });
-      expect(tokens(String.raw`run_code code=$'\x67reet value'` + '\n')).toEqual(
+      expect(result).toContainEqual(
+        expect.objectContaining({
+          text: 'greet',
+          type: 'function',
+          line: 1,
+          start: source.split('\r\n')[1].indexOf('greet'),
+        }),
+      );
+      expect(tokens(`${String.raw`run_code code=$'\x67reet value'`}\n`)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ text: String.raw`\x67reet`, type: 'function' }),
         ]),
       );
     });
+  });
 
+  describe('同じ解析結果から複数の応答を生成する場合', () => {
+    test('応答の配列を変更しても次の色分け結果に影響しない', () => {
+      const input = coloringInput("run_code code='greet value'\n");
+      const first = zSemanticTokens(input);
+      const expected = [...first.data];
+      first.data.length = 0;
+
+      const next = zSemanticTokens(input);
+
+      expect(expected.length).toBeGreaterThan(0);
+      expect(next.data).toEqual(expected);
+      expect(next.data).not.toBe(first.data);
+    });
+  });
+
+  describe('コードとして解釈しない引数の場合', () => {
     test('型指定のない文字列を色分け対象にしない', () => {
       const source = "print 'greet'\n";
 
@@ -141,19 +176,21 @@ describe('zSemanticTokens', () => {
 
   describe('解析量の上限を守る場合', () => {
     test('深いコマンド置換でも色分けを有界に返す', () => {
-      const code = numberRange(0, 1000).reduce((code) => 'print "$(' + code + ')"', 'greet value');
-      const result = tokens("run_code code='" + code + "'\n");
+      const nestingDepth = 1000;
+      const code = `${'print "$('.repeat(nestingDepth)}greet value${')"'.repeat(nestingDepth)}`;
+      const result = tokens(`run_code code='${code}'\n`);
 
       expect(result.length).toBeGreaterThan(0);
       expect(result.length).toBeLessThan(code.length);
     });
 
     test('大量の物理行にまたがる文字列でも出力token数を抑える', () => {
-      const lines = 'a\n'.repeat(50000);
-      const { result } = rawTokens('run_code code=\'print "' + lines + '"\'\n');
+      const lineCount = 50000;
+      const lines = 'a\n'.repeat(lineCount);
+      const result = zSemanticTokens(coloringInput(`run_code code='print "${lines}"'\n`));
 
       expect(result.data.length).toBeGreaterThan(0);
-      expect(result.data.length).toBeLessThan(50000 * 5);
+      expect(result.data.length).toBeLessThan(lineCount * SEMANTIC_TOKEN_WIDTH);
     });
   });
 });

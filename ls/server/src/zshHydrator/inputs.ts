@@ -1,6 +1,6 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
-import type { TextDocument, TextDocuments } from '../vscode_type';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { localFilePath } from '../util/localFilePath';
+import { relativeProjectPath } from './relativeProjectPath';
 
 export type DocumentInput = {
   readonly relativePath: string;
@@ -8,40 +8,12 @@ export type DocumentInput = {
   readonly document: TextDocument;
 };
 
-export function relativeProjectPath(projectRoot: string, filename: string): string | null {
-  const relative = path.relative(projectRoot, path.resolve(projectRoot, filename));
-
-  return relative &&
-    relative !== '..' &&
-    !relative.startsWith('..' + path.sep) &&
-    !path.isAbsolute(relative) &&
-    relative.endsWith('.zsh')
-    ? relative
-    : null;
-}
-
-export function isTrackedDiskPath(relative: string): boolean {
-  return !relative
-    .split(path.sep)
-    .some((segment) => segment === '.git' || segment === 'node_modules');
-}
-
-function documentList(
-  documents: readonly TextDocument[] | TextDocuments<TextDocument>,
-): readonly TextDocument[] {
-  if ('all' in documents) {
-    return documents.all();
-  } else {
-    return documents;
-  }
-}
-
-export function collectOpenProjectDocuments(
+export function projectDocumentInputs(
   projectRoot: string,
-  documents: readonly TextDocument[] | TextDocuments<TextDocument>,
+  documents: readonly TextDocument[],
 ): readonly DocumentInput[] {
-  return documentList(documents).flatMap((document) => {
-    const absolutePath = filePathFromUri(document.uri);
+  return documents.flatMap((document) => {
+    const absolutePath = localFilePath(document.uri);
     const relativePath = absolutePath ? relativeProjectPath(projectRoot, absolutePath) : null;
 
     if (!absolutePath || !relativePath) {
@@ -56,12 +28,4 @@ export function collectOpenProjectDocuments(
       ];
     }
   });
-}
-
-function filePathFromUri(uri: string): string | null {
-  try {
-    return fileURLToPath(uri);
-  } catch {
-    return null;
-  }
 }

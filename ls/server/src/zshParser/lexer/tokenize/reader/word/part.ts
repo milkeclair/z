@@ -1,38 +1,33 @@
-import { SpecialCharacters } from '../../../character';
-import type { Cursor } from '../../../cursor';
-import { advance, current, eof, position } from '../../../cursor';
-import type { SourcePosition } from '../../../token';
-import { quoteKind } from '../../../token';
+import type { SourcePosition } from '../../../../source/location';
+import { mergeQuoteKinds } from '../../../../token/quoteKind';
+import { advanceCursor, current, position } from '../../../cursor';
 import { readQuote } from '../quote';
-import { createUnclosedQuoteDiagnostic } from './diagnostic';
-import { readBackslash } from './escape';
+import { unclosedQuoteDiagnostic } from './diagnostic';
 import type { WordState } from './state';
 
 function readQuotedPart({
   sourceFile,
-  state,
+  progress,
   quoteStart,
   quotedPart,
 }: {
   readonly sourceFile: string;
-  readonly state: WordState;
+  readonly progress: WordState;
   readonly quoteStart: SourcePosition;
   readonly quotedPart: NonNullable<ReturnType<typeof readQuote>>;
 }): WordState {
-  const nextState: WordState = {
+  const nextProgress: WordState = {
     cursor: quotedPart.cursor,
-    accumulatedText: state.accumulatedText + quotedPart.value.text,
-    quoted: true,
-    tokenQuoteKind: quoteKind(state.tokenQuoteKind, quotedPart.value.quoteKind),
-    diagnostics: state.diagnostics,
+    quoteKind: mergeQuoteKinds(progress.quoteKind, quotedPart.value.quoteKind),
+    diagnostics: progress.diagnostics,
   };
 
   if (!quotedPart.value.closed) {
     return {
-      ...nextState,
+      ...nextProgress,
       diagnostics: [
-        ...state.diagnostics,
-        createUnclosedQuoteDiagnostic({
+        ...progress.diagnostics,
+        unclosedQuoteDiagnostic({
           sourceFile,
           start: quoteStart,
           end: position(quotedPart.cursor),
@@ -41,56 +36,40 @@ function readQuotedPart({
       ],
     };
   } else {
-    return nextState;
+    return nextProgress;
   }
 }
 
-export function readWordDone({
-  isWordBoundary,
-  state,
-}: {
-  readonly isWordBoundary: (cursor: Cursor) => boolean;
-  readonly state: WordState;
-}): boolean {
-  return eof(state.cursor) || isWordBoundary(state.cursor);
-}
-
-export function readWordStep({
+export function readWordPart({
   sourceFile,
-  state,
+  progress,
 }: {
   readonly sourceFile: string;
-  readonly state: WordState;
+  readonly progress: WordState;
 }): WordState {
-  const quoteStart = position(state.cursor);
-  const quotedPart = readQuote(state.cursor);
+  const quoteStart = position(progress.cursor);
+  const quotedPart = readQuote(progress.cursor);
 
   if (quotedPart !== null) {
     return readQuotedPart({
       sourceFile,
-      state,
+      progress,
       quoteStart,
       quotedPart,
     });
-  } else if (current(state.cursor) === SpecialCharacters.backslash) {
-    const result = readBackslash(state.cursor);
+  } else if (current(progress.cursor) === '\\') {
+    const escapeWidth = 2;
 
     return {
-      cursor: result.cursor,
-      accumulatedText: state.accumulatedText + result.value,
-      quoted: true,
-      tokenQuoteKind: quoteKind(state.tokenQuoteKind, 'backslash'),
-      diagnostics: state.diagnostics,
+      cursor: advanceCursor(progress.cursor, escapeWidth),
+      quoteKind: mergeQuoteKinds(progress.quoteKind, 'backslash'),
+      diagnostics: progress.diagnostics,
     };
   } else {
-    const result = advance(state.cursor);
-
     return {
-      cursor: result.cursor,
-      accumulatedText: state.accumulatedText + result.value,
-      quoted: state.quoted,
-      tokenQuoteKind: state.tokenQuoteKind,
-      diagnostics: state.diagnostics,
+      cursor: advanceCursor(progress.cursor),
+      quoteKind: progress.quoteKind,
+      diagnostics: progress.diagnostics,
     };
   }
 }

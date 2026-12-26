@@ -1,10 +1,9 @@
-import type { SourceRange } from '../../lexer';
-import type { BaseNode } from '../base';
+import type { HereDocDelimiter } from '../../../zshGrammar/hereDocument/contracts';
+import type { SourceRange } from '../../source/location';
+import type { BaseNode } from '../common/base';
 
 export type HereDocumentNode = BaseNode<'hereDocument'> & {
   readonly raw: string;
-  readonly delimiter: string;
-  readonly quoted: boolean;
-  readonly stripTabs: boolean;
+  readonly header: HereDocDelimiter;
   readonly close: SourceRange | null;
 };

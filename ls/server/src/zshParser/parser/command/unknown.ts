@@ -1,23 +1,25 @@
 import type { UnknownNode } from '../../ast';
-import type { Token } from '../../lexer';
-import type { NodeResult, ParseState } from '../state';
-import { addDiagnostic, advanceState } from '../state';
+import { advanceState, currentToken } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
+import type { NodeResult, ParseState } from '../state/types';
 
 export function createUnknownCommand(
-  state: ParseState,
-  token: Token,
-  message: string,
-  options: {
+  commandStart: ParseState,
+  {
+    message,
+    consume = true,
+  }: {
+    readonly message: string;
     readonly consume?: boolean;
-  } = {},
+  },
 ): NodeResult<UnknownNode> {
+  const token = currentToken(commandStart);
   const diagnosed = addDiagnostic({
-    state,
+    parseState: commandStart,
     kind: 'unknownCommand',
     message,
     tokens: [token],
   });
-  const consume = options.consume ?? true;
   const nextState = token.kind === 'eof' || !consume ? diagnosed : advanceState(diagnosed);
 
   return {
@@ -26,6 +28,6 @@ export function createUnknownCommand(
       range: token.range,
       reason: 'unknownCommand',
     },
-    state: nextState,
+    nextState,
   };
 }

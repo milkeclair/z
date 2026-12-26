@@ -1,38 +1,37 @@
-import type { Result } from '../document/type';
-import type { FuncArg } from '../getFunctions/type';
-import type { FunctionTarget } from '../refreshFunctions/target';
-import {
-  MarkupKind,
+import type {
   ParameterInformation,
   SignatureHelp,
   SignatureHelpParams,
   SignatureInformation,
-} from '../vscode_type';
-import { activeArgument, calledFunction } from './ast/context';
+} from 'vscode-languageserver/node';
+import { calledFunction } from '../functionResolution/calledFunction';
+import { markdownContent } from '../protocol/markdown';
+import type { FunctionTarget } from '../refreshFunctions/target';
+import { CallArgument } from './ast/callArgument';
+import { callAt } from './ast/callAt';
 import { cursorAt } from './ast/cursor';
-import { argumentDescription, argumentDisplay, markdownDocumentation } from './functionDoc';
+import { lookupLocation } from './ast/lookupLocation';
+import { parameterLabel } from './parameterLabel';
 import type { LanguageFeatureRequest } from './type';
 
-function signatureToken(arg: FuncArg): string {
-  const token = argumentDisplay(arg);
-
-  return arg.optional ? '[' + token + ']' : token;
-}
-
-function parameterInformation(doc: Result, arg: FuncArg): ParameterInformation {
-  return {
-    label: argumentDisplay(arg),
-    documentation: markdownDocumentation(argumentDescription(doc, arg)),
-  };
-}
-
-function signatureInformation(target: FunctionTarget, index: number): SignatureInformation {
+function signatureInformation(
+  target: Pick<FunctionTarget, 'name' | 'info'>,
+  index: number,
+): SignatureInformation {
   const func = target.info;
+  const tokens = [target.name];
+  const parameters: ParameterInformation[] = [];
+
+  for (const parameter of func.args) {
+    const label = parameterLabel(parameter, 'call');
+    tokens.push(parameter.optional ? `[${label}]` : label);
+    parameters.push({ label, documentation: markdownContent(parameter.description) });
+  }
 
   return {
-    label: [func.name, ...func.args.map(signatureToken)].join(' '),
-    documentation: { kind: MarkupKind.Markdown, value: func.documentation.description },
-    parameters: func.args.map((arg) => parameterInformation(func.documentation, arg)),
+    label: tokens.join(' '),
+    documentation: markdownContent(func.documentation.description),
+    parameters,
     activeParameter: index,
   };
 }
@@ -49,14 +48,30 @@ export function zSignatureHelp({
     return null;
   }
 
-  const cursor = cursorAt(snapshot, document, document.offsetAt(params.position), programs);
+  const cursor = cursorAt({
+    documents: snapshot.documents,
+    document,
+    offset: document.offsetAt(params.position),
+    programs,
+  });
 
   if (!cursor) {
     return null;
   }
 
-  const target = calledFunction(snapshot, cursor);
-  const active = target && activeArgument(target, cursor);
+  const command = callAt(cursor.syntax.path);
+
+  if (!command) {
+    return null;
+  }
+
+  const target = calledFunction({
+    projectTargets: snapshot.targets,
+    syntax: command.syntax,
+    location: lookupLocation(cursor),
+  });
+  const active =
+    target && CallArgument.active(target.info.args, CallArgument.siteAt(command, cursor.offset));
 
   return target && active
     ? {
