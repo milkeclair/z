@@ -44,6 +44,29 @@ function replaceWithDirectory(file: string): void {
   fs.mkdirSync(file);
 }
 
+/** ディスク上の引数契約を、未保存バッファの引数と制御コメントで上書きした状態。 */
+function openUnsavedFixture() {
+  const root = createHydrationFixture();
+  fs.writeFileSync(path.join(root, 'sample.zsh'), '# $1: disk\nhelper() { : }\n');
+  const first = refreshZshHydrator({ projectRoot: root, documents: [] });
+  const opened = createShellDocument({
+    root,
+    file: 'sample.zsh',
+    version: 1,
+    content: '# $name?: unsaved\nhelper() { : } # zls: ignore\n',
+  });
+  const live = refreshZshHydrator({ previous: first, projectRoot: root, documents: [opened] });
+  const entry = live.files.get('sample.zsh');
+
+  expect(entry).toBeDefined();
+
+  if (!entry) {
+    throw new Error('entry required');
+  }
+
+  return { root, opened, live, entry };
+}
+
 describe('refreshZshHydrator', () => {
   describe('ファイルの読み込みと再利用を行う場合', () => {
     test('stat後にディレクトリへ置き換わったファイルも除外する', () => {
@@ -273,23 +296,7 @@ describe('refreshZshHydrator', () => {
     });
 
     test('未保存テキストを優先し、版変更で古い付加情報を置き換える', () => {
-      const root = createHydrationFixture();
-      fs.writeFileSync(path.join(root, 'sample.zsh'), '# $1: disk\nhelper() { : }\n');
-      const first = refreshZshHydrator({ projectRoot: root, documents: [] });
-      const opened = createShellDocument({
-        root,
-        file: 'sample.zsh',
-        version: 1,
-        content: '# $name?: unsaved\nhelper() { : } # zls: ignore\n',
-      });
-      const live = refreshZshHydrator({ previous: first, projectRoot: root, documents: [opened] });
-      const entry = live.files.get('sample.zsh');
-
-      expect(entry).toBeDefined();
-
-      if (!entry) {
-        throw new Error('entry required');
-      }
+      const { root, opened, live, entry } = openUnsavedFixture();
 
       expect(documentationOf(entry.indexes.definitions[0])?.parameters).toMatchObject([
         { parameter: { kind: 'named', name: 'name', optional: true } },
@@ -323,11 +330,16 @@ describe('refreshZshHydrator', () => {
       expect(entry.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       const closed = refreshZshHydrator({ previous: refreshed, projectRoot: root, documents: [] });
 
-      expect(
-        documentationOf(
-          closed.files.get('sample.zsh')?.indexes.definitions[0] ?? entry.indexes.definitions[0],
-        )?.parameters,
-      ).toMatchObject([{ parameter: { kind: 'positional', description: 'disk' } }]);
+      const disk = closed.files.get('sample.zsh');
+
+      if (!disk) {
+        throw new Error('disk entry required');
+      }
+
+      expect(disk.fingerprint.kind).toBe('disk');
+      expect(documentationOf(disk.indexes.definitions[0])?.parameters).toMatchObject([
+        { parameter: { kind: 'positional', description: 'disk' } },
+      ]);
     });
 
     test('新規bufferとdot名を扱い、project外の文書を除外する', () => {
