@@ -1,28 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { programSpans } from '../../../src/connection/semanticTokens/spans';
-import { collectFileFacts } from '../../../src/diagnostics/facts';
 import { analyzeEmbeddedCode } from '../../../src/embeddedCode';
-import { hydrateFixture } from '../../support/hydrateFixture';
-import { isolatedResolutionContext } from '../../support/isolatedResolutionContext';
+import { embeddedCallsFixture } from '../../support/embeddedCallsFixture';
 
 function embedded(content: string) {
-  const source = `# $1 [code]: commands\nrun_code() { : }\n${content}`;
-  const file = hydrateFixture({
-    file: 'example.zsh',
-    content: source,
-  });
-  const { programs } = analyzeEmbeddedCode({
-    project: { files: new Map(), targets: new Map() },
-    source: {
-      file,
-      calls: collectFileFacts(file.analysis).calls,
-      context: isolatedResolutionContext(),
-    },
-  });
+  const { project, source, sourceText } = embeddedCallsFixture(content, 'example.zsh');
+  const { programs } = analyzeEmbeddedCode({ project, source });
 
   expect(programs).toHaveLength(1);
 
-  return { source, program: programs[0] };
+  return { source: sourceText, program: programs[0] };
 }
 
 const SUFFICIENT_SPAN_LIMIT = 32;

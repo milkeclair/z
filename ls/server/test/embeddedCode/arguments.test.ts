@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { createDiagnosticSnapshot } from '../../src/diagnosticSnapshot/create';
 import { codeArguments } from '../../src/embeddedCode/arguments';
 import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
 
 function createArgumentInput(documentation: string, call: string) {
   const file = hydrateFixture({
@@ -34,7 +34,7 @@ describe('codeArguments', () => {
         '# $code [code]: commands',
         "run_code code='print ok'",
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
 
       const result = codeArguments({ words, parameters, context });
 
@@ -48,7 +48,7 @@ describe('codeArguments', () => {
         '# $1: label\n# $2 [code]: commands\n# $mode?: mode',
         "run_code mode=fast label 'print ok'",
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
 
       const result = codeArguments({ words, parameters, context });
 
@@ -62,7 +62,7 @@ describe('codeArguments', () => {
         '# $1 [code]: positional commands\n# $code [code]: named commands',
         "run_code code=$values 'print ok'",
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
       const result = codeArguments({ words, parameters, context });
 
       expect(result.arguments).toMatchObject([
@@ -75,7 +75,7 @@ describe('codeArguments', () => {
         '# $1 [code]: commands',
         "run_code other='print ok'",
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
       const result = codeArguments({ words, parameters, context });
 
       expect(result.arguments).toMatchObject([
@@ -88,7 +88,7 @@ describe('codeArguments', () => {
         '# $1 [code]: positional commands\n# $code [code]: named commands',
         "run_code $values 'not-static' code='print ok'",
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
 
       const result = codeArguments({ words, parameters, context });
 
@@ -104,7 +104,7 @@ describe('codeArguments', () => {
         "# $code [code | 'noop']: commands",
         "run_code code='noop'",
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
 
       const result = codeArguments({ words, parameters, context });
 
@@ -113,7 +113,7 @@ describe('codeArguments', () => {
 
     test('編集用の指定があれば閉じていない引用も返す', () => {
       const { words, parameters } = createArgumentInput('# $1 [code]: commands', "run_code 'print");
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
 
       const complete = codeArguments({ words, parameters, context });
       const editing = codeArguments({ words, parameters, context, maxText: 1024, mode: 'editing' });
@@ -132,7 +132,7 @@ describe('codeArguments', () => {
         '# $@ [code]: commands',
         `run_code ${firstArgument} 'print second'`,
       );
-      const context = createDiagnosticSnapshot().context;
+      const context = isolatedResolutionContext();
 
       const result = codeArguments({ words, parameters, context, maxText: 15 });
 
