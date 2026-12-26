@@ -1,6 +1,7 @@
 import type { CommandNode, CompoundCommandNode, ListNode, WordNode } from '../../../ast';
 import { enclosingSource } from '../../../source/enclosingSource';
 import { bareWordText } from '../../boundary/bareWord';
+import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { readTrailingRedirects } from '../../redirect';
@@ -9,7 +10,7 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { readRequiredWord } from './requiredWord';
-import { endAt, takeKeyword } from './syntax';
+import { takeKeyword } from './takeKeyword';
 import type { CompoundContents, CompoundInput, CompoundReaders, CompoundRule } from './types';
 
 function readRepeatBody({
@@ -23,7 +24,7 @@ function readRepeatBody({
     message: 'Expected repeat count',
   });
   const ready = takeKeyword(skipCommandTerm(count.nextState), 'do').nextState;
-  const body = readList(ready, endAt('done'));
+  const body = readList(ready, endAtKeyword('done'));
 
   return {
     node: { kind: 'repeatCommand', count: count.node, body: body.node },

@@ -7,7 +7,7 @@ import { readTrailingRedirects } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import type { NodeResult, ParseState } from '../../state/types';
 import { compoundRules } from './grammar';
-import { takeKeyword } from './syntax';
+import { takeKeyword } from './takeKeyword';
 import type { CompoundInput, CompoundRule } from './types';
 
 /** 開始語を認識できる場合だけ複合コマンドとして解析する。 */

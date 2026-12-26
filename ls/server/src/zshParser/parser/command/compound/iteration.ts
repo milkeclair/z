@@ -2,6 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import type { IterationHeader, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import { bareWordText } from '../../boundary/bareWord';
+import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { advanceState, currentToken } from '../../state/cursor';
@@ -10,7 +11,7 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readArithmeticHeader } from './arithmeticHeader';
-import { endAt, takeKeyword } from './syntax';
+import { takeKeyword } from './takeKeyword';
 import type { CompoundContents, CompoundReaders } from './types';
 
 type IterationHeaderResult = ReadTransition<{
@@ -128,7 +129,7 @@ export function readIterationBody({
     : readVariableHeader({ startState: current, syntax, readWord });
   const terms = skipCommandTerm(iteration.nextState);
   const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').nextState;
-  const body = readList(ready, endAt(close));
+  const body = readList(ready, endAtKeyword(close));
 
   return {
     node: { kind, header: iteration.header, body: body.node },

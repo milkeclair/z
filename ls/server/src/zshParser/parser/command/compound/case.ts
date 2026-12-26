@@ -2,6 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
+import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { advanceState, currentToken } from '../../state/cursor';
@@ -10,8 +11,10 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readRequiredWord } from './requiredWord';
-import { endAt, takeKeyword } from './syntax';
+import { takeKeyword } from './takeKeyword';
 import type { CompoundContents, CompoundReaders } from './types';
+
+const CaseEnd = endAtKeyword('esac');
 
 type PatternsRead = ReadTransition<{ readonly patterns: readonly WordNode[] }>;
 
@@ -67,7 +70,7 @@ function readCaseArm({
   const body = readList(
     current,
     (token) =>
-      endAt('esac')(token) ||
+      CaseEnd(token) ||
       isOperator(token, 'doubleSemicolon') ||
       isOperator(token, 'caseFallthrough') ||
       isOperator(token, 'caseContinue'),
@@ -107,7 +110,7 @@ export function readCaseBody({
     arms: null,
   };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
-    if (endAt('esac')(currentToken(progress.current))) {
+    if (CaseEnd(currentToken(progress.current))) {
       return done(progress);
     }
 

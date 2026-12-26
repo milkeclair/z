@@ -5,14 +5,6 @@ import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { ParseState, ReadTransition } from '../../state/types';
 
-export function endAt(...words: readonly string[]) {
-  return (token: Token): boolean => {
-    const keyword = bareWordText(token);
-
-    return token.kind === 'eof' || (keyword !== null && words.includes(keyword));
-  };
-}
-
 export function takeKeyword(
   startState: ParseState,
   keyword: string,
