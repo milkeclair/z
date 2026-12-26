@@ -1,3 +1,4 @@
+import { arithmeticOpeningEnd } from '../../../../zshGrammar/continuation/arithmeticOpeningEnd';
 import { skipLineContinuations } from '../../../../zshGrammar/continuation/lineContinuations';
 import type { ExpansionNodeKind } from './expansionNode';
 import type { ActiveQuote } from './types';
@@ -34,7 +35,7 @@ export function readDelimitedSyntax(prefix: ExpansionPrefix): DelimitedSyntax | 
 
   if (next === '{') {
     return { kind: 'parameterExpansion', delimiter: 'brace', delimiterStart };
-  } else if (next === '(' && text[delimiterStart + 1] === '(') {
+  } else if (next === '(' && arithmeticOpeningEnd(text, delimiterStart) !== null) {
     return { kind: 'arithmeticExpansion', delimiter: 'arithmetic', delimiterStart };
   } else if (next === '(') {
     return { kind: 'commandSubstitution', delimiter: 'paren', delimiterStart };

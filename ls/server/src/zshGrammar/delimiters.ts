@@ -1,5 +1,6 @@
 import { done, loop } from '../util/loop';
 import { pushStack } from '../util/stack';
+import { arithmeticOpeningEnd } from './continuation/arithmeticOpeningEnd';
 import { decodeDelimiter } from './delimiters/decodeDelimiter';
 import { readHeader } from './delimiters/header';
 import { readHereDocument } from './delimiters/hereDoc';
@@ -36,10 +37,13 @@ function scanRegion(
   { start, kind }: { readonly start: number; readonly kind: DelimiterKind },
 ): number | null {
   const width = kind === 'arithmetic' || kind === 'condition' || kind === 'dollarSingle' ? 2 : 1;
+  const index =
+    kind === 'arithmetic'
+      ? (arithmeticOpeningEnd(input.text, start) ?? start + width)
+      : start + width;
 
-  return loop<Progress, number | null>(
-    { index: start + width, frames: pushStack(frameOf(kind)) },
-    (progress) => readDelimiterStep(input, progress),
+  return loop<Progress, number | null>({ index, frames: pushStack(frameOf(kind)) }, (progress) =>
+    readDelimiterStep(input, progress),
   );
 }
 

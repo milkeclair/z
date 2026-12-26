@@ -90,3 +90,52 @@ describe('Parser.parse', () => {
     });
   });
 });
+
+describe('Parser.parse', () => {
+  describe('算術展開の二つの開始丸括弧の間に行継続がある場合', () => {
+    test('開始丸括弧の間の行継続も算術展開として読み、後続の単語と区別する', () => {
+      const raw = '$(\\\n(1+2))';
+      const result = parse(`print ${raw} tail`);
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.lexerTokens[3]).toMatchObject({
+        kind: 'operator',
+        operatorKind: 'arithmeticStart',
+        value: '(\\\n(',
+        range: {
+          start: { offset: 7, line: 0, character: 7 },
+          end: { offset: 11, line: 1, character: 1 },
+        },
+      });
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command.syntax.arguments).toMatchObject([
+        {
+          raw,
+          parts: [{ kind: 'arithmeticExpansion', raw, range: { end: { line: 1, character: 6 } } }],
+        },
+        { raw: 'tail' },
+      ]);
+    });
+
+    test('二重引用内でも開始丸括弧の間の行継続を算術展開とする', () => {
+      const raw = '$(\\\n(1+2))';
+      const result = parse(`print "${raw}" tail`);
+
+      expect(result.diagnostics).toEqual([]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command.syntax.arguments).toMatchObject([
+        {
+          raw: `"${raw}"`,
+          parts: [
+            { kind: 'stringLiteral', value: '"' },
+            { kind: 'arithmeticExpansion', raw },
+            { kind: 'stringLiteral', value: '"' },
+          ],
+        },
+        { raw: 'tail' },
+      ]);
+    });
+  });
+});

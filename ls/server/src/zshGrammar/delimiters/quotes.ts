@@ -1,4 +1,5 @@
 import { again } from '../../util/loop';
+import { arithmeticOpeningEnd } from '../continuation/arithmeticOpeningEnd';
 import type { ActiveProgress, DelimiterStep } from './progress';
 import { close, move, open } from './progress';
 
@@ -37,10 +38,12 @@ function readSubstitutionStart(text: string, progress: ActiveProgress): Delimite
   const next = text[index + 1];
 
   if (char === '$' && next === '(') {
+    const arithmeticEnd = arithmeticOpeningEnd(text, index + 1);
+
     return again(
-      text[index + 2] === '('
-        ? open(progress, { kind: 'arithmetic', width: 3 })
-        : open(progress, { kind: 'paren', width: 2 }),
+      arithmeticEnd === null
+        ? open(progress, { kind: 'paren', width: 2 })
+        : open(progress, { kind: 'arithmetic', width: arithmeticEnd - index }),
     );
   }
 

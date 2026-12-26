@@ -1,4 +1,5 @@
 import { isHorizontalWhitespace } from '../../../../util/isHorizontalWhitespace';
+import { arithmeticOpeningEnd } from '../../../../zshGrammar/continuation/arithmeticOpeningEnd';
 import { delimitedEnd, hereDocHeader } from '../../../../zshGrammar/delimiters';
 import type { Token } from '../../../token';
 import type { Cursor, ReadResult } from '../../cursor';
@@ -146,6 +147,18 @@ function operatorAt(
 
   if (found?.kind === 'arithmeticEnd' && kind !== 'arithmetic') {
     return { value: ')', kind: 'rightParen' };
+  }
+
+  if (
+    found?.kind === 'leftParen' &&
+    expansionOpening(previous, position(cursor).offset) === 'dollar'
+  ) {
+    const start = cursor.position.offset;
+    const end = arithmeticOpeningEnd(cursor.text, start);
+
+    if (end !== null) {
+      return { value: cursor.text.slice(start, end), kind: 'arithmeticStart' };
+    }
   }
 
   if (found?.kind === 'arithmeticStart') {

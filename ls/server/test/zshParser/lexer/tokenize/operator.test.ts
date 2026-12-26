@@ -51,6 +51,19 @@ describe('Lexer.tokenize', () => {
       ]);
     });
 
+    test('ドル記号がない場合の行継続を挟む丸括弧は別々の演算子とする', () => {
+      const tokens = operatorTokens('(\\\n(1+2))');
+
+      expect(tokens).toMatchObject([
+        { kind: 'operator', value: '(', operatorKind: 'leftParen' },
+        { kind: 'continuation' },
+        { kind: 'operator', value: '(', operatorKind: 'leftParen' },
+        { kind: 'word', value: '1+2' },
+        { kind: 'operator', value: ')', operatorKind: 'rightParen' },
+        { kind: 'operator', value: ')', operatorKind: 'rightParen' },
+      ]);
+    });
+
     test('重なり合うoperatorは最長一致で読む', () => {
       expect(operatorTokens('&>> &> &| & <<< <<- << ;; ;& ;| && || |& (( (')).toMatchObject([
         { kind: 'operator', value: '&>>', operatorKind: 'redirect' },

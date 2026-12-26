@@ -25,7 +25,8 @@
         "server/src/zshGrammar/quote/staticQuoteBoundary.ts",
         "server/src/zshGrammar/quote/wordQuotes.ts",
         "server/src/zshGrammar/continuation/lineContinuations.ts",
-        "server/src/zshGrammar/continuation/continuedBraceStart.ts"
+        "server/src/zshGrammar/continuation/continuedBraceStart.ts",
+        "server/src/zshGrammar/continuation/arithmeticOpeningEnd.ts"
       ],
       "boundaries": {
         "server/src/zshParser/lexer/tokenize/context": {
