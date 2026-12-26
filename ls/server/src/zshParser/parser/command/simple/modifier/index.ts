@@ -38,19 +38,22 @@ const ModifierRules: ReadonlyMap<string, ModifierRule> = new Map([
   ['nocorrect', { kind: 'nocorrect' }],
 ]);
 
-export function findModifier(value: string): ModifierRule | undefined {
-  return ModifierRules.get(value);
-}
-
+/** コマンド名の前で有効な修飾子を認識し、該当するときだけオプションを読む。 */
 export function readModifier({
   startState,
-  rule,
+  isFirstModifier,
   readWord,
 }: ReadInput<{
-  readonly rule: ModifierRule;
+  readonly isFirstModifier: boolean;
   readonly readWord: ReadWord;
-}>): NodeResult<PrecommandModifierNode> {
+}>): NodeResult<PrecommandModifierNode> | null {
   const modifierToken = currentToken(startState);
+  const rule = ModifierRules.get(modifierToken.value);
+
+  if (!rule || (rule.kind === 'nocorrect' && !isFirstModifier)) {
+    return null;
+  }
+
   const parsedOptions = readOptions({
     startState: advanceState(startState),
     grammar: rule.options,
