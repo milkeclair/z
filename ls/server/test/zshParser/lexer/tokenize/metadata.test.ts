@@ -52,8 +52,13 @@ describe('Lexer.tokenize', () => {
 
     test('here-documentの本文と終端は対応する宣言の情報を保持する', () => {
       const result = Lexer.tokenize("cat <<'EOF'\nbody\nEOF\n");
-      const body = result.tokens.find((token) => token.kind === 'hereDocBody');
-      const ending = result.tokens.find((token) => token.kind === 'hereDocEnd');
+      const prelude = [
+        { kind: 'word', value: 'cat' },
+        { kind: 'whitespace', value: ' ' },
+        { kind: 'operator', value: '<<' },
+        { kind: 'word', value: "'EOF'" },
+        { kind: 'newline', value: '\n' },
+      ];
       const operatorOffset = 4;
       const declaration = {
         operatorOffset,
@@ -63,8 +68,14 @@ describe('Lexer.tokenize', () => {
         closed: true,
       };
 
-      expect(body).toMatchObject({ kind: 'hereDocBody', value: 'body\n', hereDoc: declaration });
-      expect(ending).toMatchObject({ kind: 'hereDocEnd', hereDoc: declaration });
+      expect(result.tokens).toMatchObject([
+        ...prelude,
+        { kind: 'hereDocBody', value: 'body\n', hereDoc: declaration },
+        { kind: 'hereDocEnd', value: 'EOF\n', hereDoc: declaration },
+        { kind: 'eof', value: '' },
+      ]);
+      const [body, ending] = result.tokens.slice(prelude.length);
+
       expect(body).not.toHaveProperty('quoteKind');
       expect(ending).not.toHaveProperty('operatorKind');
     });
