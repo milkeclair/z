@@ -16,362 +16,181 @@ afterEach(() => {
   fixture.cleanup();
 });
 
+// 引用符の有無にかかわらず、編集中の単語全体を同じ候補で置き換える。
+function expectGreetReplacement(source: string): void {
+  const result = zCompletion(fixture.prepare(source).request);
+
+  expect(result).toHaveLength(1);
+  expect(result?.[0]).toMatchObject({
+    label: 'greet',
+    textEdit: {
+      range: {
+        start: { line: 0, character: 0 },
+        end: { line: 0, character: source.length - 1 },
+      },
+      newText: 'greet',
+    },
+  });
+}
+
+// コマンドを入力できる位置で、既知の関数を候補として提示する。
+function expectGreetCandidate(source: string): void {
+  const { request } = fixture.prepare(source);
+
+  const completion = zCompletion(request);
+
+  expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+}
+
+// コマンドとして解釈しない場所には関数候補を提示しない。
+function expectNoCandidates(source: string): void {
+  const { request } = fixture.prepare(source);
+
+  const completion = zCompletion(request);
+
+  expect(completion).toEqual([]);
+}
+
 describe('zCompletion', () => {
-  describe('カーソル位置から補完する場合', () => {
+  describe('編集中のコマンド名を置き換える場合', () => {
     test('引用のないコマンド名全体を置き換える', () => {
-      const source = 'gr¦eet';
-
-      const result = zCompletion(fixture.prepare(source).request);
-
-      expect(result).toHaveLength(1);
-      expect(result?.[0]).toMatchObject({
-        label: 'greet',
-        textEdit: {
-          range: {
-            start: { line: 0, character: 0 },
-            end: { line: 0, character: source.length - 1 },
-          },
-          newText: 'greet',
-        },
-      });
+      expectGreetReplacement('gr¦eet');
     });
 
     test('二重引用されたコマンド名全体を置き換える', () => {
-      const source = '"gr¦eet"';
-
-      const result = zCompletion(fixture.prepare(source).request);
-
-      expect(result).toHaveLength(1);
-      expect(result?.[0]).toMatchObject({
-        label: 'greet',
-        textEdit: {
-          range: {
-            start: { line: 0, character: 0 },
-            end: { line: 0, character: source.length - 1 },
-          },
-          newText: 'greet',
-        },
-      });
+      expectGreetReplacement('"gr¦eet"');
     });
 
     test('単引用されたコマンド名全体を置き換える', () => {
-      const source = "'gr¦eet'";
-
-      const result = zCompletion(fixture.prepare(source).request);
-
-      expect(result).toHaveLength(1);
-      expect(result?.[0]).toMatchObject({
-        label: 'greet',
-        textEdit: {
-          range: {
-            start: { line: 0, character: 0 },
-            end: { line: 0, character: source.length - 1 },
-          },
-          newText: 'greet',
-        },
-      });
+      expectGreetReplacement("'gr¦eet'");
     });
+  });
 
+  describe('コマンドを入力できる位置の場合', () => {
     test('空の文書のコマンド位置で補完する', () => {
-      const source = '¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('¦');
     });
 
     test('字下げの後のコマンド位置で補完する', () => {
-      const source = '  ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('  ¦');
     });
 
     test('空行と字下げの後で補完する', () => {
-      const source = '\n  ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('\n  ¦');
     });
 
     test('セミコロンの後の空位置で補完する', () => {
-      const source = 'print x; ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('print x; ¦');
     });
 
     test('パイプの後の空位置で補完する', () => {
-      const source = 'print x | ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('print x | ¦');
     });
 
     test('論理積の後の空位置で補完する', () => {
-      const source = 'true && ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('true && ¦');
     });
 
     test('グループ冒頭の空位置で補完する', () => {
-      const source = '{ ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('{ ¦');
     });
 
     test('サブシェル冒頭の空位置で補完する', () => {
-      const source = '( ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('( ¦');
     });
 
     test('ifの条件冒頭で補完する', () => {
-      const source = 'if ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('if ¦');
     });
 
     test('then節の冒頭で補完する', () => {
-      const source = 'if true; then ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('if true; then ¦');
     });
 
     test('whileの条件冒頭で補完する', () => {
-      const source = 'while ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('while ¦');
     });
 
     test('for本体の冒頭で補完する', () => {
-      const source = 'for x in y; do ¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('for x in y; do ¦');
     });
 
     test('コマンド置換の冒頭で補完する', () => {
-      const source = 'print "$(¦)"';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('print "$(¦)"');
     });
 
     test('コマンド置換内の空白後で補完する', () => {
-      const source = 'print "$(  ¦)"';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectGreetCandidate('print "$(  ¦)"');
     });
+  });
 
+  describe('関数候補を提示しない位置の場合', () => {
     test('通常の引数では関数候補を出さない', () => {
-      const source = 'print gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('print gr¦');
     });
 
     test('文字列内では関数候補を出さない', () => {
-      const source = 'print "gr¦"';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('print "gr¦"');
     });
 
     test('コメント内では関数候補を出さない', () => {
-      const source = '# gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('# gr¦');
     });
 
     test('リダイレクト先では関数候補を出さない', () => {
-      const source = 'print > gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('print > gr¦');
     });
 
     test('代入の値では関数候補を出さない', () => {
-      const source = 'value=gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('value=gr¦');
     });
 
     test('forの列挙値では関数候補を出さない', () => {
-      const source = 'for x in gr¦; do :; done';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('for x in gr¦; do :; done');
     });
 
     test('caseのパターンでは関数候補を出さない', () => {
-      const source = 'case x in gr¦) :;; esac';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('case x in gr¦) :;; esac');
     });
 
     test('条件式では関数候補を出さない', () => {
-      const source = '[[ gr¦ ]]';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('[[ gr¦ ]]');
     });
 
     test('算術式では関数候補を出さない', () => {
-      const source = '(( gr¦ ))';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('(( gr¦ ))');
     });
 
     test('forのdoの位置では関数候補を出さない', () => {
-      const source = 'for x in y\n ¦do :; done';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('for x in y\n ¦do :; done');
     });
 
     test('caseのパターン開始位置では関数候補を出さない', () => {
-      const source = 'case x in\n ¦x) :;; esac';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('case x in\n ¦x) :;; esac');
     });
 
     test('builtin指定では関数候補を出さない', () => {
-      const source = 'builtin gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('builtin gr¦');
     });
 
     test('command指定では関数候補を出さない', () => {
-      const source = 'command gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('command gr¦');
     });
 
     test('ヒアドキュメント本文では関数候補を出さない', () => {
-      const source = 'print <<END\ngr¦\nEND';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('print <<END\ngr¦\nEND');
     });
 
     test('変数参照では関数候補を出さない', () => {
-      const source = '$gr¦';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('$gr¦');
     });
 
     test('コマンド置換の引数では関数候補を出さない', () => {
-      const source = 'print "x$(print gr¦)"';
-
-      const { request } = fixture.prepare(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCandidates('print "x$(print gr¦)"');
     });
+  });
 
+  describe('挿入する文字列の構文を保持する場合', () => {
     test('複数行のcommand wordには不正なcompletion editを返さない', () => {
       const { request } = fixture.prepare(`gr\\\\ne¦et`);
 
@@ -411,7 +230,9 @@ describe('zCompletion', () => {
         { label: "a'b", textEdit: { newText: quoted } },
       ]);
     });
+  });
 
+  describe('補完項目の詳細を解決する場合', () => {
     test('resolveは現在のsnapshotの文書情報を使い、入力itemを変更しない', () => {
       const { request } = fixture.prepare('gr¦');
       const item = zCompletion(request)?.[0];
