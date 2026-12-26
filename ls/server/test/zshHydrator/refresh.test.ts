@@ -39,9 +39,53 @@ function beforeFirstStat(file: string, mutation: () => void) {
   return mutate;
 }
 
+/** statの後、実際のファイル読取直前に置換を発生させる。 */
+function beforeFirstRead(file: string, mutation: () => void) {
+  const originalRead = fs.readFileSync;
+  const mutate = vi.fn(mutation);
+
+  vi.spyOn(fs, 'readFileSync').mockImplementation((...args) => {
+    if (args[0] === file && mutate.mock.calls.length === 0) {
+      mutate();
+    }
+
+    return originalRead(...args);
+  });
+
+  return mutate;
+}
+
 function replaceWithDirectory(file: string): void {
   fs.unlinkSync(file);
   fs.mkdirSync(file);
+}
+
+function replaceWithFile(parent: string, child: string): void {
+  fs.unlinkSync(child);
+  fs.rmdirSync(parent);
+  fs.writeFileSync(parent, 'replaced');
+}
+
+/** 最初のファイルのstatを契機に、後続のファイルを変更できる走査入力。 */
+function changingFileFixture(parentDirectory = '') {
+  const root = createHydrationFixture();
+  const firstFile = path.join(root, 'a.zsh');
+  const parent = path.join(root, parentDirectory);
+  const changedFile = path.join(parent, 'b.zsh');
+
+  fs.mkdirSync(parent, { recursive: true });
+  fs.writeFileSync(firstFile, 'first() { : }\n');
+  fs.writeFileSync(changedFile, 'removed() { : }\n');
+
+  return { root, firstFile, parent, changedFile };
+}
+
+function expectOnlyFirst(result: ReturnType<typeof refreshZshHydrator>): void {
+  expect([...result.files.keys()]).toEqual(['a.zsh']);
+  expect([...result.diskPaths]).toEqual(['a.zsh']);
+  expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
+    'first',
+  );
 }
 
 /** ディスク上の引数契約を、未保存バッファの引数と制御コメントで上書きした状態。 */
@@ -73,15 +117,7 @@ describe('refreshZshHydrator', () => {
       const root = createHydrationFixture();
       const file = path.join(root, 'sample.zsh');
       fs.writeFileSync(file, 'helper() { : }\n');
-      const originalRead = fs.readFileSync;
-      const replaceFile = vi.fn(replaceWithDirectory.bind(null, file));
-      vi.spyOn(fs, 'readFileSync').mockImplementation((...args) => {
-        if (args[0] === file && replaceFile.mock.calls.length === 0) {
-          replaceFile();
-        }
-
-        return originalRead(...args);
-      });
+      const replaceFile = beforeFirstRead(file, replaceWithDirectory.bind(null, file));
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
@@ -101,72 +137,36 @@ describe('refreshZshHydrator', () => {
     });
 
     test('走査中に削除されたファイルを除外する', () => {
-      const root = createHydrationFixture();
-
-      const firstFile = path.join(root, 'a.zsh');
-      const parent = root;
-
-      const removedFile = path.join(parent, 'b.zsh');
-      fs.writeFileSync(firstFile, 'first() { : }\n');
-      fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const removeFile = beforeFirstStat(firstFile, fs.unlinkSync.bind(fs, removedFile));
+      const { root, firstFile, changedFile } = changingFileFixture();
+      const removeFile = beforeFirstStat(firstFile, fs.unlinkSync.bind(fs, changedFile));
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(removeFile).toHaveBeenCalledOnce();
-      expect([...result.files.keys()]).toEqual(['a.zsh']);
-      expect([...result.diskPaths]).toEqual(['a.zsh']);
-      expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
-        'first',
-      );
+      expectOnlyFirst(result);
     });
 
     test('走査中に親がファイルへ置換された項目を除外する', () => {
-      const root = createHydrationFixture();
-
-      const firstFile = path.join(root, 'a.zsh');
-      const parent = path.join(root, 'directory');
-
-      fs.mkdirSync(parent);
-
-      const removedFile = path.join(parent, 'b.zsh');
-      fs.writeFileSync(firstFile, 'first() { : }\n');
-      fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const removeFile = beforeFirstStat(firstFile, () => {
-        fs.unlinkSync(removedFile);
-        fs.rmdirSync(parent);
-        fs.writeFileSync(parent, 'replaced');
-      });
+      const { root, firstFile, parent, changedFile } = changingFileFixture('directory');
+      const removeFile = beforeFirstStat(
+        firstFile,
+        replaceWithFile.bind(null, parent, changedFile),
+      );
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(removeFile).toHaveBeenCalledOnce();
-      expect([...result.files.keys()]).toEqual(['a.zsh']);
-      expect([...result.diskPaths]).toEqual(['a.zsh']);
-      expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
-        'first',
-      );
+      expectOnlyFirst(result);
     });
 
     test('走査中にディレクトリへ置換された項目を除外する', () => {
-      const root = createHydrationFixture();
-
-      const firstFile = path.join(root, 'a.zsh');
-      const parent = root;
-
-      const removedFile = path.join(parent, 'b.zsh');
-      fs.writeFileSync(firstFile, 'first() { : }\n');
-      fs.writeFileSync(removedFile, 'removed() { : }\n');
-      const removeFile = beforeFirstStat(firstFile, replaceWithDirectory.bind(null, removedFile));
+      const { root, firstFile, changedFile } = changingFileFixture();
+      const removeFile = beforeFirstStat(firstFile, replaceWithDirectory.bind(null, changedFile));
 
       const result = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       expect(removeFile).toHaveBeenCalledOnce();
-      expect([...result.files.keys()]).toEqual(['a.zsh']);
-      expect([...result.diskPaths]).toEqual(['a.zsh']);
-      expect(result.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(
-        'first',
-      );
+      expectOnlyFirst(result);
     });
 
     test('同じversionと長さで開き直した文書も内容が変われば再解析する', () => {
