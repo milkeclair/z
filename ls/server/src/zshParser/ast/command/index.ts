@@ -1,4 +1,4 @@
-import type { UnknownNode } from '../unknown';
+import type { UnknownNode } from '../common/unknown';
 import type { CompoundCommandNode } from './compound';
 import type { FunctionDefinitionNode } from './function';
 import type { GroupCommandNode } from './group';

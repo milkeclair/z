@@ -1,14 +1,8 @@
-import { SpecialCharacters } from '../../character';
-import type { Cursor } from '../../cursor';
-import { advance, eof } from '../../cursor';
+import type { Cursor, ReadResult } from '../../cursor';
+import { advanceCursor, eof } from '../../cursor';
 import { scan } from '../../scan';
-import type { ReadResult } from './result';
 
-type TextReadState = {
-  readonly accumulatedText: string;
-  readonly cursor: Cursor;
-};
-
+/** 位置だけを進め、読み終えた区間の原文を一度だけ取得する。 */
 export function readTextWhile({
   cursor,
   shouldContinue,
@@ -16,21 +10,11 @@ export function readTextWhile({
   readonly cursor: Cursor;
   readonly shouldContinue: (cursor: Cursor) => boolean;
 }): ReadResult<string> {
-  const result = scan({
-    state: {
-      accumulatedText: SpecialCharacters.empty,
-      cursor,
-    },
-    done: (state: TextReadState) => eof(state.cursor) || !shouldContinue(state.cursor),
-    step: (state: TextReadState): TextReadState => {
-      const result = advance(state.cursor);
-
-      return {
-        accumulatedText: state.accumulatedText + result.value,
-        cursor: result.cursor,
-      };
-    },
+  const end = scan({
+    initial: cursor,
+    isComplete: (current) => eof(current) || !shouldContinue(current),
+    advance: (current) => advanceCursor(current),
   });
 
-  return { value: result.accumulatedText, cursor: result.cursor };
+  return { value: cursor.text.slice(cursor.position.offset, end.position.offset), cursor: end };
 }

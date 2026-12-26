@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { tokenSummaries } from './helper';
+import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
   describe('改行を読み取る場合', () => {
     test('LFをnewlineトークンとして読む', () => {
-      const newline = tokenSummaries('a\nb').find((token) => token.kind === 'newline');
+      const newline = tokenize('a\nb').tokens[1];
 
       expect(newline).toEqual({
         kind: 'newline',
@@ -13,15 +13,12 @@ describe('Lexer.tokenize', () => {
           start: { offset: 1, line: 0, character: 1 },
           end: { offset: 2, line: 1, character: 0 },
         },
-        quoted: false,
-        quoteKind: 'none',
-        operatorKind: null,
         sourceFile: 'test.zsh',
       });
     });
 
     test('CRLFを1つのnewlineトークンとして読む', () => {
-      const newline = tokenSummaries('a\r\nb').find((token) => token.kind === 'newline');
+      const newline = tokenize('a\r\nb').tokens[1];
 
       expect(newline).toEqual({
         kind: 'newline',
@@ -30,15 +27,12 @@ describe('Lexer.tokenize', () => {
           start: { offset: 1, line: 0, character: 1 },
           end: { offset: 3, line: 1, character: 0 },
         },
-        quoted: false,
-        quoteKind: 'none',
-        operatorKind: null,
         sourceFile: 'test.zsh',
       });
     });
 
     test('CRをnewlineトークンとして読む', () => {
-      const newline = tokenSummaries('a\rb').find((token) => token.kind === 'newline');
+      const newline = tokenize('a\rb').tokens[1];
 
       expect(newline).toEqual({
         kind: 'newline',
@@ -47,21 +41,12 @@ describe('Lexer.tokenize', () => {
           start: { offset: 1, line: 0, character: 1 },
           end: { offset: 2, line: 1, character: 0 },
         },
-        quoted: false,
-        quoteKind: 'none',
-        operatorKind: null,
         sourceFile: 'test.zsh',
       });
     });
 
     test('バックスラッシュとLFをcontinuationトークンとして読む', () => {
-      expect(
-        tokenSummaries('echo \\\nfoo').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-          range: token.range,
-        })),
-      ).toEqual([
+      expect(tokenize('echo \\\nfoo').tokens).toMatchObject([
         {
           kind: 'word',
           value: 'echo',

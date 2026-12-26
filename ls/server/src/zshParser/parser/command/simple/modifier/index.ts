@@ -1,157 +1,166 @@
-import { appendItems, collectArray, numberRange } from '../../../../../util/collections';
 import { again, done, loop } from '../../../../../util/loop';
-import type { OptionNode, PrecommandModifierNode, PrecommandModifierType } from '../../../../ast';
-import type { Token } from '../../../../lexer';
-import { createOptionNodeFromToken } from '../../../option';
-import type { NodeResult, ParseState } from '../../../state';
-import { advanceState, currentToken, skipInlineTrivia } from '../../../state';
-import { readWordNode } from '../../../word/composite';
-import { isProcessSubstitutionStart } from '../../../word/composite/token';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../../util/stack';
+import type {
+  OptionNode,
+  PrecommandModifierNode,
+  PrecommandModifierType,
+  WordNode,
+} from '../../../../ast';
+import { startsWord } from '../../../boundary/wordStart';
+import { optionFromToken } from '../../../option';
+import type { ReadWord } from '../../../readers';
+import { advanceState, currentToken } from '../../../state/cursor';
+import { skipTrivia } from '../../../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../../state/types';
 
 const Dash = '-';
 
-export function precommandModifierType(value: string): PrecommandModifierType | null {
-  if (value === Dash) {
-    return 'dash';
-  } else if (
-    value === 'builtin' ||
-    value === 'command' ||
-    value === 'exec' ||
-    value === 'noglob' ||
-    value === 'nocorrect'
-  ) {
-    return value;
-  } else {
+type OptionGrammar = {
+  readonly flagLetters: string;
+  readonly valueOptions: ReadonlySet<string>;
+};
+
+type ModifierRule = {
+  readonly kind: PrecommandModifierType;
+  readonly options?: OptionGrammar;
+};
+
+/** コマンド修飾子の表記と、フラグの組み合わせや値の有無を一つに定義する。 */
+const ModifierRules: ReadonlyMap<string, ModifierRule> = new Map([
+  [Dash, { kind: 'dash' }],
+  ['builtin', { kind: 'builtin' }],
+  [
+    'command',
+    { kind: 'command', options: { flagLetters: 'pvV', valueOptions: new Set<string>() } },
+  ],
+  ['exec', { kind: 'exec', options: { flagLetters: 'cl', valueOptions: new Set(['-a']) } }],
+  ['noglob', { kind: 'noglob' }],
+  ['nocorrect', { kind: 'nocorrect' }],
+]);
+
+/** コマンド名の前で有効な修飾子を認識し、該当するときだけオプションを読む。 */
+export function readModifier({
+  startState,
+  isFirstModifier,
+  readWord,
+}: ReadInput<{
+  readonly isFirstModifier: boolean;
+  readonly readWord: ReadWord;
+}>): NodeResult<PrecommandModifierNode> | null {
+  const modifierToken = currentToken(startState);
+  const rule = ModifierRules.get(modifierToken.value);
+
+  if (!rule || (rule.kind === 'nocorrect' && !isFirstModifier)) {
     return null;
   }
-}
 
-export function readPrecommandModifierNode(
-  state: ParseState,
-  type: PrecommandModifierType,
-): NodeResult<PrecommandModifierNode> {
-  const token = currentToken(state);
-  const result = readPrecommandOptions({
-    state: advanceState(state),
-    type,
-    options: [],
+  const parsedOptions = readOptions({
+    startState: advanceState(startState),
+    grammar: rule.options,
+    readWord,
   });
 
   return {
     node: {
       kind: 'precommandModifier',
-      range: precommandModifierRange(token.range, result.options),
-      type,
-      options: result.options,
+      range: modifierRange(modifierToken.range, parsedOptions.options),
+      type: rule.kind,
+      options: parsedOptions.options,
     },
-    state: result.state,
+    nextState: parsedOptions.nextState,
   };
 }
 
-type OptionsResult = {
+type OptionsResult = ReadTransition<{
   readonly options: readonly OptionNode[];
-  readonly state: ParseState;
-};
+}>;
 
-function readPrecommandOptions({
-  state,
-  type,
-  options,
-}: {
-  readonly state: ParseState;
-  readonly type: PrecommandModifierType;
-  readonly options: readonly OptionNode[];
-}): OptionsResult {
-  const initial = { current: state, options: collectArray(options) };
+function readOptions({
+  startState,
+  grammar,
+  readWord,
+}: ReadInput<{
+  readonly grammar: OptionGrammar | undefined;
+  readonly readWord: ReadWord;
+}>): OptionsResult {
+  if (!grammar) {
+    return { options: [], nextState: startState };
+  }
+
+  const initial: {
+    readonly optionCursor: ParseState;
+    readonly options: Stack<OptionNode> | null;
+  } = { optionCursor: startState, options: null };
 
   return loop<typeof initial, OptionsResult>(initial, (progress) => {
-    const candidate = skipInlineTrivia(progress.current);
-    const option = createPrecommandOption(type, currentToken(candidate), candidate);
+    const candidate = skipTrivia(progress.optionCursor, 'inline');
+    const option = readOption({ grammar, startState: candidate, readWord });
 
     return option
-      ? again({ current: option.state, options: appendItems(progress.options, option.node) })
-      : done({ options: progress.options, state: progress.current });
+      ? again({ optionCursor: option.nextState, options: pushStack(option.node, progress.options) })
+      : done({
+          options: stackInsertionOrder(progress.options),
+          nextState: progress.optionCursor,
+        });
   });
 }
 
-function createPrecommandOption(
-  type: PrecommandModifierType,
-  token: Token,
-  state: ParseState,
-): NodeResult<OptionNode> | null {
-  if (token.kind !== 'word') {
+function readOption({
+  grammar,
+  startState,
+  readWord,
+}: ReadInput<{
+  readonly grammar: OptionGrammar;
+  readonly readWord: ReadWord;
+}>): NodeResult<OptionNode> | null {
+  const optionToken = currentToken(startState);
+
+  if (optionToken.kind !== 'word') {
     return null;
-  } else if (type === 'command' && isCommandOption(token.value)) {
+  }
+
+  if (grammar.valueOptions.has(optionToken.value)) {
+    const value = readOptionValue(advanceState(startState), readWord);
+
     return {
-      node: createOptionNodeFromToken(token, null),
-      state: advanceState(state),
+      node: optionFromToken(optionToken, value.node),
+      nextState: value.nextState,
     };
-  } else if (type === 'exec' && isExecValueOption(token.value)) {
-    return createExecValueOption(token, state);
-  } else if (type === 'exec' && isExecFlagOption(token.value)) {
+  }
+
+  if (isFlagGroup(optionToken.value, grammar.flagLetters)) {
     return {
-      node: createOptionNodeFromToken(token, null),
-      state: advanceState(state),
+      node: optionFromToken(optionToken, null),
+      nextState: advanceState(startState),
     };
+  }
+
+  return null;
+}
+
+function readOptionValue(valueStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
+  const valueState = skipTrivia(valueStart, 'inline');
+
+  if (startsWord(valueState.source.tokens, valueState.index)) {
+    return readWord(valueState);
   } else {
-    return null;
+    return { node: null, nextState: valueStart };
   }
 }
 
-function createExecValueOption(token: Token, state: ParseState): NodeResult<OptionNode> {
-  const valueState = skipInlineTrivia(advanceState(state));
-  const valueToken = currentToken(valueState);
-
-  if (
-    valueToken.kind === 'word' ||
-    isProcessSubstitutionStart(valueState.tokens, valueState.index)
-  ) {
-    const value = readWordNode(valueState);
-
-    return {
-      node: createOptionNodeFromToken(token, value.node),
-      state: value.state,
-    };
-  } else {
-    return {
-      node: createOptionNodeFromToken(token, null),
-      state: advanceState(state),
-    };
-  }
-}
-
-function precommandModifierRange(
+function modifierRange(
   range: PrecommandModifierNode['range'],
   options: PrecommandModifierNode['options'],
 ): PrecommandModifierNode['range'] {
-  const lastOption = options[options.length - 1];
+  const lastOption = options.at(-1);
 
-  if (lastOption) {
-    return {
-      start: range.start,
-      end: lastOption.range.end,
-    };
-  } else {
-    return range;
-  }
+  return lastOption ? { start: range.start, end: lastOption.range.end } : range;
 }
 
-function isCommandOption(value: string): boolean {
-  return value.length > 1 && value[0] === Dash && containsOnlyCommandOptionChars(value, 1);
-}
-
-function isExecValueOption(value: string): boolean {
-  return value === '-a';
-}
-
-function isExecFlagOption(value: string): boolean {
-  return value.length > 1 && value[0] === Dash && containsOnlyExecFlagOptionChars(value, 1);
-}
-
-function containsOnlyCommandOptionChars(value: string, index: number): boolean {
-  return numberRange(index, value.length).every((cursor) => 'pvV'.includes(value[cursor]));
-}
-
-function containsOnlyExecFlagOptionChars(value: string, index: number): boolean {
-  return numberRange(index, value.length).every((cursor) => 'cl'.includes(value[cursor]));
+function isFlagGroup(value: string, flagLetters: string): boolean {
+  return (
+    value.length > 1 &&
+    value.startsWith(Dash) &&
+    Array.from(value.slice(1)).every((letter) => flagLetters.includes(letter))
+  );
 }

@@ -1,54 +1,72 @@
-import type { Connection } from 'vscode-languageserver/node';
-import type { PendingAnalysis } from '../connection/analysis';
-import type { ShellEnvironment } from '../diagnostics/environment';
-import { emptyShellEnvironment } from '../diagnostics/environment';
-import type { DiagnosticSnapshot } from '../diagnostics/snapshot';
-import { createDiagnosticSnapshot } from '../diagnostics/snapshot';
+import type { Connection, TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { createDiagnosticSnapshot } from '../diagnosticSnapshot/create';
+import type { DiagnosticSnapshot } from '../diagnosticSnapshot/model';
+import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
+import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { createFunctionSnapshot } from '../refreshFunctions/main';
-import type { IOState } from '../util/ioState';
-import type { TextDocument, TextDocuments } from '../vscode_type';
+import type { IoState } from '../util/ioState';
+import type { PendingAnalysis } from './pendingAnalysis';
 
-export type ServerState = {
+type AnalysisSnapshots = {
   readonly snapshot: FunctionSnapshot;
   readonly diagnosticSnapshot: DiagnosticSnapshot;
   readonly environment: ShellEnvironment;
-  readonly projectRoot: string;
+};
+
+type ClientSettings = {
   readonly workspaceRoot: string;
-  readonly libraryRoot: string;
   readonly showPrivateFunctions: boolean;
   readonly supportsRefresh: boolean;
   readonly supportsWatchRegistration: boolean;
-  readonly watcherReady: boolean;
-  readonly stopped: boolean;
+  readonly configuration: {
+    readonly pull: boolean;
+    readonly dynamicRegistration: boolean;
+  };
+};
+
+type FileWatching = {
+  readonly ready: boolean;
   readonly stopRescan: (() => void) | undefined;
-  readonly pendingAnalysis: PendingAnalysis | null;
+};
+
+type ScheduledWork = {
+  readonly pending: PendingAnalysis | null;
   readonly analysisTimer: ReturnType<typeof setTimeout> | undefined;
-  readonly diagnosticsTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly refreshTimer: ReturnType<typeof setTimeout> | undefined;
+};
+
+type ServerState = {
+  readonly analysis: AnalysisSnapshots;
+  readonly client: ClientSettings;
+  readonly watching: FileWatching;
+  readonly scheduled: ScheduledWork;
+  readonly stopped: boolean;
 };
 
 export type ServerContext = {
   readonly connection: Connection;
   readonly documents: TextDocuments<TextDocument>;
-  readonly state: IOState<ServerState>;
+  readonly sessionState: IoState<ServerState>;
 };
 
 export function createServerState(): ServerState {
   return {
-    snapshot: createFunctionSnapshot(),
-    diagnosticSnapshot: createDiagnosticSnapshot(),
-    environment: emptyShellEnvironment(),
-    projectRoot: '',
-    workspaceRoot: '',
-    libraryRoot: '',
-    showPrivateFunctions: false,
-    supportsRefresh: false,
-    supportsWatchRegistration: false,
-    watcherReady: false,
+    analysis: {
+      snapshot: createFunctionSnapshot(),
+      diagnosticSnapshot: createDiagnosticSnapshot(),
+      environment: emptyShellEnvironment(),
+    },
+    client: {
+      workspaceRoot: '',
+      showPrivateFunctions: false,
+      supportsRefresh: false,
+      supportsWatchRegistration: false,
+      configuration: { pull: false, dynamicRegistration: false },
+    },
+    watching: { ready: false, stopRescan: undefined },
+    scheduled: { pending: null, analysisTimer: undefined, refreshTimer: undefined },
     stopped: false,
-    stopRescan: undefined,
-    pendingAnalysis: null,
-    analysisTimer: undefined,
-    diagnosticsTimer: undefined,
   };
 }

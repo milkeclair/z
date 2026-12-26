@@ -1,0 +1,5 @@
+import type { Token } from '../token';
+
+export function areAdjacentTokens(left: Token, right: Token): boolean {
+  return left.range.end.offset === right.range.start.offset;
+}

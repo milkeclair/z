@@ -1,0 +1,22 @@
+name: 機能・改善の提案
+description: 新しい機能や既存の動作の改善を提案する場合
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 困っていること
+      placeholder: 最近変更した項目を探すのに時間がかかる。
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 希望する動作
+      placeholder: 更新日時順に並べ替えたい。
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 影響や注意点
+      placeholder: 初期表示の並び順は維持してほしい。

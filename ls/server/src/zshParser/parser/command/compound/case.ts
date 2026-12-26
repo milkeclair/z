@@ -1,118 +1,133 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
-import type { ParserContext } from '../../context';
-import type { NodeResult, ParseState } from '../../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { readWordNode } from '../../word/composite';
-import { endAt, isWordStart, skipCommandTerm, takeKeyword } from './syntax';
-import type { CompoundContents } from './types';
+import { isOperator } from '../../../token';
+import { endAtKeyword } from '../../boundary/keywordEnd';
+import { startsWord } from '../../boundary/wordStart';
+import type { ReadWord } from '../../readers';
+import { advanceState, currentToken } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipCommandTerm } from '../../state/skipCommandTerm';
+import { skipTrivia } from '../../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
+import { readRequiredWord } from './requiredWord';
+import { takeKeyword } from './takeKeyword';
+import type { CompoundContents, CompoundReaders } from './types';
 
-function readSubject(state: ParseState): NodeResult<WordNode | null> {
-  const current = skipTrivia(state);
+const CaseEnd = endAtKeyword('esac');
 
-  return isWordStart(current)
-    ? readWordNode(current)
-    : {
-        node: null,
-        state: addDiagnostic({
-          state: current,
-          kind: 'unexpectedToken',
-          message: 'Expected case subject',
-          tokens: [currentToken(current)],
-        }),
-      };
-}
+type PatternsRead = ReadTransition<{ readonly patterns: readonly WordNode[] }>;
 
-function readPatterns(state: ParseState): {
-  readonly patterns: readonly WordNode[];
-  readonly state: ParseState;
-} {
-  const initial = { current: state, patterns: collectArray<WordNode>() };
+function readPatterns(patternStart: ParseState, readWord: ReadWord): PatternsRead {
+  const initial: { readonly current: ParseState; readonly patterns: Stack<WordNode> | null } = {
+    current: patternStart,
+    patterns: null,
+  };
 
-  return loop<
-    typeof initial,
-    {
-      readonly patterns: readonly WordNode[];
-      readonly state: ParseState;
-    }
-  >(initial, (progress) => {
+  return loop<typeof initial, PatternsRead>(initial, (progress) => {
     const token = currentToken(progress.current);
 
-    if (token.kind === 'eof' || token.operatorKind === 'rightParen') {
-      return done({ patterns: progress.patterns, state: progress.current });
+    if (token.kind === 'eof' || isOperator(token, 'rightParen')) {
+      return done({
+        patterns: stackInsertionOrder(progress.patterns),
+        nextState: progress.current,
+      });
     }
 
-    const word = isWordStart(progress.current) ? readWordNode(progress.current) : null;
+    const word = startsWord(progress.current.source.tokens, progress.current.index)
+      ? readWord(progress.current)
+      : null;
 
     return again({
-      current: skipTrivia(word?.state ?? advanceState(progress.current)),
-      patterns: word ? appendItems(progress.patterns, word.node) : progress.patterns,
+      current: skipTrivia(word?.nextState ?? advanceState(progress.current)),
+      patterns: word ? pushStack(word.node, progress.patterns) : progress.patterns,
     });
   });
 }
 
-function readCaseArm(state: ParseState, context: ParserContext): NodeResult<CaseArmNode> {
-  const open = currentToken(state);
-  const patterns = readPatterns(open.operatorKind === 'leftParen' ? advanceState(state) : state);
+function readCaseArm({
+  startState,
+  readList,
+  readWord,
+}: ReadInput<CompoundReaders>): NodeResult<CaseArmNode> {
+  const open = currentToken(startState);
+  const patterns = readPatterns(
+    isOperator(open, 'leftParen') ? advanceState(startState) : startState,
+    readWord,
+  );
   const diagnosed =
     patterns.patterns.length === 0
       ? addDiagnostic({
-          state: patterns.state,
+          parseState: patterns.nextState,
           kind: 'unexpectedToken',
           message: 'Expected case pattern',
-          tokens: [currentToken(patterns.state)],
+          tokens: [currentToken(patterns.nextState)],
         })
-      : patterns.state;
-  const current =
-    currentToken(diagnosed).operatorKind === 'rightParen' ? advanceState(diagnosed) : diagnosed;
-  const body = context.parseNestedList(
+      : patterns.nextState;
+  const current = isOperator(currentToken(diagnosed), 'rightParen')
+    ? advanceState(diagnosed)
+    : diagnosed;
+  const body = readList(
     current,
     (token) =>
-      endAt('esac')(token) ||
-      token.operatorKind === 'doubleSemicolon' ||
-      token.operatorKind === 'caseFallthrough' ||
-      token.operatorKind === 'caseContinue',
+      CaseEnd(token) ||
+      isOperator(token, 'doubleSemicolon') ||
+      isOperator(token, 'caseFallthrough') ||
+      isOperator(token, 'caseContinue'),
   );
-  const close = currentToken(body.state);
-  const termination =
-    close.value === ';;' || close.value === ';&' || close.value === ';|' ? close.value : null;
+
+  const close = currentToken(body.nextState);
+  const terminator: CaseArmNode['terminator'] =
+    close.value === ';;' || close.value === ';&' || close.value === ';|'
+      ? { range: close.range, operator: close.value }
+      : null;
 
   return {
     node: {
       kind: 'caseArm',
-      range: { start: open.range.start, end: termination ? close.range.end : body.node.range.end },
+      range: { start: open.range.start, end: terminator?.range.end ?? body.node.range.end },
       patterns: patterns.patterns,
       body: body.node,
-      terminator: termination ? close.range : null,
-      termination,
+      terminator,
     },
-    state: body.state,
+    nextState: body.nextState,
   };
 }
 
-export function readCaseBody(
-  state: ParseState,
-  context: ParserContext,
-): NodeResult<CompoundContents> {
-  const subject = readSubject(state);
-  const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.state), 'in').state);
-  const initial = { current: afterIn, arms: collectArray<CaseArmNode>() };
+export function readCaseBody({
+  startState,
+  readList,
+  readWord,
+}: ReadInput<CompoundReaders>): NodeResult<CompoundContents> {
+  const subject = readRequiredWord({
+    startState: skipTrivia(startState),
+    readWord,
+    message: 'Expected case subject',
+  });
+  const afterIn = skipCommandTerm(takeKeyword(skipCommandTerm(subject.nextState), 'in').nextState);
+  const initial: { readonly current: ParseState; readonly arms: Stack<CaseArmNode> | null } = {
+    current: afterIn,
+    arms: null,
+  };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
-    if (endAt('esac')(currentToken(progress.current))) {
+    if (CaseEnd(currentToken(progress.current))) {
       return done(progress);
     }
 
-    const arm = readCaseArm(progress.current, context);
-    const arms = appendItems(progress.arms, arm.node);
+    const arm = readCaseArm({ startState: progress.current, readList, readWord });
+    const arms = pushStack(arm.node, progress.arms);
 
-    return arm.node.termination
-      ? again({ current: skipCommandTerm(advanceState(arm.state)), arms })
-      : done({ current: arm.state, arms });
+    return arm.node.terminator
+      ? again({ current: skipCommandTerm(advanceState(arm.nextState)), arms })
+      : done({ current: arm.nextState, arms });
   });
 
   return {
-    node: { kind: 'caseCommand', subject: subject.node, arms: parsed.arms },
-    state: parsed.current,
+    node: {
+      kind: 'caseCommand',
+      subject: subject.node,
+      arms: stackInsertionOrder(parsed.arms),
+    },
+    nextState: parsed.current,
   };
 }

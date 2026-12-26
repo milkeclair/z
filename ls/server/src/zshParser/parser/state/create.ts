@@ -1,10 +1,14 @@
-import type { SourcePosition, Token } from '../../lexer';
+import type { Token } from '../../lexer';
+import type { SourcePosition } from '../../source/location';
+import { ZeroPosition } from '../../source/location';
+import { indexTokenText } from '../../source/tokenTextIndex';
 import { createCommentContext } from '../comment';
-import { ZeroPosition } from '../range';
-import { DefaultNestingLimit } from './nesting';
+import { indexHereDocuments } from './hereDocuments';
 import type { ParseState, ParseStateOptions } from './types';
 
 const Empty = '';
+
+const DefaultNestingLimit = 64;
 
 export function createParseState(
   tokens: readonly Token[],
@@ -28,14 +32,20 @@ export function createParseState(
   const eof = normalized[normalized.length - 1] ?? createEofToken(sourceFile, ZeroPosition);
 
   return {
+    source: {
+      tokens: normalized,
+      sourceFile,
+      eof,
+      hereDocuments: indexHereDocuments(normalized),
+      tokenText: indexTokenText(normalized),
+    },
+    index: 0,
     nesting,
     stopped: false,
-    comments: createCommentContext(normalized, options.comments),
-    tokens: normalized,
-    index: 0,
-    sourceFile,
-    diagnostics: [],
-    eof,
+    observations: {
+      comments: createCommentContext(normalized, options.comments),
+      diagnostics: null,
+    },
   };
 }
 
@@ -58,8 +68,5 @@ function createEofToken(sourceFile: string, position: SourcePosition): Token {
       start: position,
       end: position,
     },
-    quoted: false,
-    quoteKind: 'none',
-    operatorKind: undefined,
   };
 }

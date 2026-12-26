@@ -1,283 +1,188 @@
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import { documentedParameters } from '../functionResolution/documentedParameters';
+import type { DefinitionProject } from '../functionResolution/project';
 import {
-  addValue,
-  appendItems,
-  collectArray,
-  makeMap,
-  makeSet,
-  mapValues,
-  setEntry,
-} from '../util/collections';
-import { resolveFunction } from '../connection/ast/context';
-import { functionCommand, protocolRange } from '../connection/ast/cursor';
-import { namedKey } from '../connection/ast/word';
-import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { literalWord } from '../refreshFunctions/word';
-import { DiagnosticSeverity } from '../vscode_type';
-import type { ZshFileHydration } from '../zshHydrator';
-import { documentationOf } from '../zshHydrator';
-import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
-import type { SourceRange } from '../zshParser/lexer';
-import { isAliasReference, isKnownShellCommand, type ResolutionContext } from './commandResolution';
+  type CallScope,
+  createDefinitionResolver,
+  type TargetResolver,
+} from '../functionResolution/resolveDefinition';
+import { protocolRange } from '../protocol/range';
+import { commandDispatch } from '../shellSemantics/commandDispatch';
+import { literalWord } from '../shellSemantics/literalWord';
+import type {
+  FunctionDefinitionNode,
+  SimpleCommandNode,
+  SimpleCommandSyntax,
+} from '../zshParser/ast';
+import type { SourceRange } from '../zshParser/source/location';
+import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
+import type { CallSource } from './callSource';
 import type { IgnoreControls } from './controls';
-import { ignored } from './controls';
-import { simpleParameter } from './facts';
+import { isAliasReference } from './isAliasReference';
+import { isKnownCommand } from './isKnownCommand';
+import type { ResolutionContext } from './resolutionContext';
 import type { Diagnostics } from './type';
+import { uncertainWord } from './uncertainWord';
 
-export type { ResolutionContext } from './commandResolution';
-
-export function uncertainWord(word: WordNode, context: ResolutionContext): boolean {
-  const environment = context.environment;
-  const literal = literalWord(word);
-
-  if (literal !== null) {
-    if (
-      !word.quoted &&
-      (context.globalAliases.has(literal) ||
-        (environment.kind === 'available' && environment.globalAliases.has(literal)))
-    ) {
-      return true;
-    }
-
-    return !word.quoted && [...word.raw].some((char) => '*?[{~('.includes(char));
-  }
-
-  if (word.quoteKind !== 'double') {
-    return true;
-  }
-
-  return word.parts.some(
-    (part) =>
-      part.kind === 'parameterExpansion' &&
-      (simpleParameter(part.raw) === null || simpleParameter(part.raw) === '@'),
-  );
-}
-
-function argumentDiagnostics(
-  command: SimpleCommandNode,
-  definition: FunctionDefinitionNode,
-  context: ResolutionContext,
-  mapRange: (range: SourceRange) => SourceRange,
-): readonly Diagnostics[] {
-  const parameters = documentationOf(definition)?.parameters ?? [];
-
-  if (!parameters.length || command.arguments.some((word) => uncertainWord(word, context))) {
-    return [];
-  }
-
-  const named = new Set(
-    parameters
-      .filter((parameter) => parameter.kind === 'namedParameterDoc')
-      .map((parameter) => parameter.name),
-  );
-  const supplied = command.arguments.reduce(
-    (current, word) => {
-      const key = namedKey(word);
-
-      return key && named.has(key)
-        ? { ...current, present: addValue(current.present, key) }
-        : { ...current, positional: current.positional + 1 };
-    },
-    { present: makeSet<string>(), positional: 0 },
-  );
-  const { present, positional } = supplied;
-  const range = protocolRange(mapRange(command.commandName?.range ?? command.range));
-  const missing = parameters.filter(
-    (parameter) =>
-      parameter.kind === 'positionalParameterDoc' &&
-      !parameter.optional &&
-      parameter.position > positional,
-  );
-  const positionalDiagnostics: readonly Diagnostics[] = missing.length
-    ? [
-        {
-          severity: DiagnosticSeverity.Error,
-          code: 'missing-positional-argument',
-          range,
-          source: 'z-ls',
-          message:
-            'Missing required argument(s): ' +
-            missing
-              .map((parameter) =>
-                parameter.kind === 'positionalParameterDoc' ? '$' + parameter.position : '',
-              )
-              .join(', '),
-        },
-      ]
-    : [];
-  const namedDiagnostics = parameters.flatMap((parameter): readonly Diagnostics[] =>
-    parameter.kind === 'namedParameterDoc' && !parameter.optional && !present.has(parameter.name)
-      ? [
-          {
-            severity: DiagnosticSeverity.Error,
-            code: 'missing-named-argument',
-            range,
-            source: 'z-ls',
-            message: 'Missing required named argument: ' + parameter.name,
-          },
-        ]
-      : [],
-  );
-
-  return [...positionalDiagnostics, ...namedDiagnostics];
-}
-
-export type CallScope = {
-  readonly file: ZshFileHydration;
-  readonly offset: number;
-};
-
-export type CallAnalysisOptions = {
+type CallAnalysisOptions = {
   readonly scopes?: readonly CallScope[];
   readonly mapRange?: (range: SourceRange) => SourceRange;
   readonly ignores?: IgnoreControls;
 };
 
-export type CallAnalysis = {
+type CallAnalysis = {
   readonly diagnostics: readonly Diagnostics[];
   readonly targets: ReadonlyMap<SimpleCommandNode, FunctionDefinitionNode>;
 };
 
-/** 埋め込みコードやworkspace外の定義はローカルに保ち、workspaceの参照先には追加しない。 */
-function localDefinitions(
-  snapshot: FunctionSnapshot,
-  file: ZshFileHydration,
-): ReadonlyMap<string, readonly FunctionDefinitionNode[]> {
-  if (snapshot.hydrator.files.get(file.file) === file) {
-    return new Map();
+type CommandAnalysis = {
+  readonly target: FunctionDefinitionNode | null;
+  readonly diagnostics: readonly Diagnostics[];
+};
+
+type ReportPolicy = {
+  readonly mapRange: (range: SourceRange) => SourceRange;
+  readonly incomplete: boolean;
+  readonly ignores?: IgnoreControls;
+};
+
+type AnalysisContext = {
+  readonly resolve: TargetResolver;
+  readonly resolution: ResolutionContext;
+  readonly report: ReportPolicy;
+};
+
+function checkedArguments({
+  call,
+  target,
+  resolution,
+  report,
+}: {
+  readonly call: CallArguments;
+  readonly target: FunctionDefinitionNode;
+  readonly resolution: ResolutionContext;
+  readonly report: ReportPolicy;
+}): readonly Diagnostics[] {
+  if (report.incomplete) {
+    return [];
   }
 
-  const grouped = [...makeSet(file.functions.map((entry) => entry.definition))].reduce(
-    (groups, definition) =>
-      definition.names.reduce((previous, word) => {
-        const name = literalWord(word);
-
-        return name
-          ? setEntry(
-              previous,
-              name,
-              appendItems(previous.get(name) ?? collectArray<FunctionDefinitionNode>(), definition),
-            )
-          : previous;
-      }, groups),
-    makeMap<string, ReadonlyArray<FunctionDefinitionNode>>(),
-  );
-
-  return new Map(mapValues(grouped, (definitions) => definitions));
+  return argumentDiagnostics({
+    call,
+    parameters: documentedParameters(target),
+    context: resolution,
+    mapRange: report.mapRange,
+  }).filter((diagnostic) => !report.ignores?.matches(call.range.start.line, diagnostic.code));
 }
 
-/** 既存の前方参照の動作を保ちながら、直前にある最も近い定義を優先する。 */
-function localDefinition(
-  definitions: ReadonlyMap<string, readonly FunctionDefinitionNode[]>,
-  name: string,
-  offset: number,
-) {
-  const candidates = definitions.get(name) ?? [];
+/** 一つのcommandの解決と診断は、他のcommandの蓄積結果に依存しない。 */
+function analyzeCommand(
+  syntax: Pick<SimpleCommandSyntax, 'commandName' | 'precommandModifiers' | 'arguments'>,
+  context: AnalysisContext,
+): CommandAnalysis | null {
+  const word = syntax.commandName?.word;
+  const name = word && literalWord(word);
 
-  return (
-    candidates.findLast((definition) => definition.range.start.offset <= offset) ?? candidates[0]
-  );
+  if (
+    !word ||
+    !name ||
+    (word.quoteKind === 'none' && word.raw.startsWith('=')) ||
+    uncertainWord(word, context.resolution)
+  ) {
+    return null;
+  }
+
+  const dispatch = commandDispatch(syntax.precommandModifiers);
+
+  if (
+    dispatch.inspect ||
+    isAliasReference({ value: name, raw: word.raw, quoteKind: word.quoteKind }, context.resolution)
+  ) {
+    return null;
+  }
+
+  const allowsFunction = dispatch.mode === 'default';
+  const target = allowsFunction ? context.resolve(name, word.range.start.offset) : undefined;
+
+  if (target) {
+    return {
+      target,
+      diagnostics: checkedArguments({
+        call: { words: syntax.arguments, range: word.range },
+        target,
+        resolution: context.resolution,
+        report: context.report,
+      }),
+    };
+  }
+
+  if (allowsFunction && context.resolution.declarations.autoloads.has(name)) {
+    return null;
+  }
+
+  const unknown =
+    isKnownCommand({ name, dispatch, context: context.resolution }) === false &&
+    !context.report.ignores?.matches(word.range.start.line, 'undefined-command');
+
+  return unknown
+    ? {
+        target: null,
+        diagnostics: [
+          {
+            severity: DiagnosticSeverity.Error,
+            code: 'undefined-command',
+            range: protocolRange(context.report.mapRange(word.range)),
+            source: 'z-ls',
+            message: `${name} is not defined in the project or shell environment.`,
+          },
+        ],
+      }
+    : null;
 }
 
 /** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */
-export function analyzeCalls(
-  snapshot: FunctionSnapshot,
-  file: ZshFileHydration,
-  commands: readonly SimpleCommandNode[],
-  context: ResolutionContext,
-  options: CallAnalysisOptions = {},
-): CallAnalysis {
-  const local = localDefinitions(snapshot, file);
-  const scopes = (options.scopes ?? []).map((scope) => ({
-    ...scope,
-    definitions: localDefinitions(snapshot, scope.file),
-  }));
-  const origin = scopes.at(-1);
-  const mapRange = options.mapRange ?? ((range) => range);
-  const incomplete = file.lexerDiagnostics.length > 0 || file.parserDiagnostics.length > 0;
-  const initial = {
-    diagnostics: collectArray<Diagnostics>(),
-    targets: makeMap<SimpleCommandNode, FunctionDefinitionNode>(),
+export function analyzeCalls({
+  project,
+  source,
+  options = {},
+}: {
+  readonly project: DefinitionProject;
+  readonly source: CallSource;
+  readonly options?: CallAnalysisOptions;
+}): CallAnalysis {
+  const analysis: AnalysisContext = {
+    resolve: createDefinitionResolver({
+      project,
+      file: source.file,
+      scopes: options.scopes ?? [],
+    }),
+    resolution: source.context,
+    report: {
+      mapRange: options.mapRange ?? ((range) => range),
+      incomplete:
+        source.file.analysis.diagnostics.lexer.length > 0 ||
+        source.file.analysis.diagnostics.parser.length > 0,
+      ignores: options.ignores,
+    },
   };
-  const result = commands.reduce((previous, command) => {
-    const word = command.commandName?.word;
-    const name = word && literalWord(word);
+  const diagnostics: Diagnostics[] = [];
+  const targets = new Map<SimpleCommandNode, FunctionDefinitionNode>();
 
-    if (
-      !word ||
-      !name ||
-      (!word.quoted && word.raw.startsWith('=')) ||
-      uncertainWord(word, context)
-    ) {
-      return previous;
+  for (const command of source.calls) {
+    const resolved = analyzeCommand(command.syntax, analysis);
+
+    if (!resolved) {
+      continue;
     }
 
-    const inspect = command.precommandModifiers.some(
-      (modifier) =>
-        modifier.type === 'command' &&
-        modifier.options.some((option) => option.name.includes('v') || option.name.includes('V')),
-    );
-
-    if (inspect || isAliasReference(name, word, context)) {
-      return previous;
+    for (const diagnostic of resolved.diagnostics) {
+      diagnostics.push(diagnostic);
     }
 
-    const inherited = scopes
-      .map((scope) => localDefinition(scope.definitions, name, scope.offset))
-      .find((target) => target !== undefined);
-    const target = functionCommand(command)
-      ? (localDefinition(local, name, word.range.start.offset) ??
-        inherited ??
-        resolveFunction(snapshot, name, {
-          file: origin?.file ?? file,
-          offset: origin?.offset ?? word.range.start.offset,
-        })?.definition)
-      : null;
-
-    if (target) {
-      const diagnostics = incomplete
-        ? previous.diagnostics
-        : previous.diagnostics.concat(
-            argumentDiagnostics(command, target, context, mapRange).filter(
-              (diagnostic) =>
-                !options.ignores ||
-                !ignored(options.ignores, word.range.start.line, diagnostic.code),
-            ),
-          );
-
-      return { diagnostics, targets: setEntry(previous.targets, command, target) };
+    if (resolved.target) {
+      targets.set(command, resolved.target);
     }
+  }
 
-    if (context.autoloads.has(name) && functionCommand(command)) {
-      return previous;
-    }
-
-    const unknown =
-      isKnownShellCommand(name, command, context) === false &&
-      (!options.ignores || !ignored(options.ignores, word.range.start.line, 'undefined-command'));
-
-    return unknown
-      ? {
-          ...previous,
-          diagnostics: appendItems(previous.diagnostics, {
-            severity: DiagnosticSeverity.Error,
-            code: 'undefined-command',
-            range: protocolRange(mapRange(word.range)),
-            source: 'z-ls',
-            message: name + ' is not defined in the project or shell environment.',
-          }),
-        }
-      : previous;
-  }, initial);
-
-  return { diagnostics: result.diagnostics, targets: new Map(result.targets) };
-}
-
-/** 関数の参照先を必要としない呼び出し元向けに、既存の診断のみを返すAPIを保つ。 */
-export function callDiagnostics(
-  snapshot: FunctionSnapshot,
-  file: ZshFileHydration,
-  commands: readonly SimpleCommandNode[],
-  context: ResolutionContext,
-): readonly Diagnostics[] {
-  return analyzeCalls(snapshot, file, commands, context).diagnostics;
+  return { diagnostics, targets };
 }

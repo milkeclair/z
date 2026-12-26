@@ -1,65 +1,139 @@
-import type { WordNode } from '../../ast';
-import type { Token } from '../../lexer';
-import { rangeWithinText } from '../range';
-import type { WordSegment } from './part';
-import { createWordParts, wordSegmentFromToken } from './part';
-import type { WordContext } from './part/types';
+import { skipLineContinuations } from '../../../zshGrammar/continuation/lineContinuations';
+import type {
+  CommandSubstitutionNode,
+  ListNode,
+  ProcessSubstitutionNode,
+  WordNode,
+  WordPartNode,
+} from '../../ast';
+import { Lexer } from '../../lexer';
+import { indexTextRanges } from '../../source/textRangeIndex';
+import { type CommentContext, mergeComments } from '../comment';
+import { appendDiagnostics, type ParserDiagnostic } from '../diagnostic';
+import type { ParseSubstitution } from '../readers';
+import { advanceState } from '../state/cursor';
+import type { NodeResult, ParseState } from '../state/types';
+import { createWordNode } from '../wordSyntax';
+import { readWordTokens } from './composite/token';
 
-export { isAssignmentPrefix, readAssignmentSyntax } from './assignmentPrefix';
-export type { AssignmentSyntax } from './assignmentPrefix';
-export { createWordNodeFromWordSlice } from './slice';
-export { createVariableNameNode, isVariableName } from './variableName';
+type BodyResult = {
+  readonly body: ListNode;
+  readonly comments: CommentContext;
+  readonly diagnostics: readonly ParserDiagnostic[];
+};
 
-export function createWordNode(token: Token, context: WordContext = {}): WordNode {
-  return createWordNodeFromTokenSegment({
-    token,
-    ...context,
-    start: 0,
-    end: token.value.length,
+function readSubstitutionBody(
+  part: CommandSubstitutionNode | ProcessSubstitutionNode,
+  source: {
+    readonly sourceFile: string;
+    readonly nesting: ParseState['nesting'];
+    readonly comments: CommentContext;
+    readonly parseSubstitution: ParseSubstitution;
+  },
+): BodyResult {
+  const { raw, range } = part;
+  const { sourceFile, nesting, comments, parseSubstitution } = source;
+
+  const usesBacktick = raw.startsWith('`');
+  const prefix = usesBacktick ? 1 : skipLineContinuations(raw, 1) + 1;
+  const closed = raw.endsWith(usesBacktick ? '`' : ')');
+  const content = raw.slice(prefix, closed ? -1 : undefined);
+
+  const lexed = Lexer.tokenize(content, { sourceFile });
+  const rangeAt = indexTextRanges(range.start, raw);
+  const tokens = lexed.tokens.map((token) => {
+    const translatedRange = rangeAt(
+      token.range.start.offset + prefix,
+      token.range.end.offset + prefix,
+    );
+
+    if (token.kind === 'hereDocBody' || token.kind === 'hereDocEnd') {
+      return {
+        ...token,
+        range: translatedRange,
+        hereDoc: {
+          ...token.hereDoc,
+          operatorOffset: token.hereDoc.operatorOffset + range.start.offset + prefix,
+        },
+      };
+    } else {
+      return { ...token, range: translatedRange };
+    }
   });
-}
 
-function createWordNodeFromTokenSegment({
-  token,
-  start,
-  end,
-  ...context
-}: WordContext & {
-  readonly token: Token;
-  readonly start: number;
-  readonly end: number;
-}): WordNode {
-  return createWordNodeFromTextSegment({
-    ...createTokenWordSegment({ token, start, end }),
-    ...context,
+  const parsed = parseSubstitution(tokens, {
+    sourceFile,
+    comments,
+    nesting: { depth: nesting.depth + 1, limit: nesting.limit },
   });
-}
-
-function createWordNodeFromTextSegment(segment: WordSegment): WordNode {
-  const raw = segment.text.slice(segment.start, segment.end);
+  const lexical = lexed.diagnostics.map(
+    (diagnostic): ParserDiagnostic => ({
+      kind: 'unexpectedToken',
+      message: diagnostic.message,
+      sourceFile,
+      range: rangeAt(diagnostic.range.start.offset + prefix, diagnostic.range.end.offset + prefix),
+    }),
+  );
+  const closing: readonly ParserDiagnostic[] = closed
+    ? []
+    : [
+        {
+          kind: 'missingClosingParen',
+          message: 'Missing substitution closing parenthesis',
+          sourceFile,
+          range,
+        },
+      ];
 
   return {
-    kind: 'word',
-    range: rangeWithinText(segment.range, segment.text, segment.start, segment.end),
-    raw,
-    quoted: segment.quoted,
-    quoteKind: segment.quoteKind,
-    parts: createWordParts(segment),
+    body: parsed.ast.syntax.body,
+    comments: mergeComments(comments, parsed.ast.comments),
+    diagnostics: [...parsed.diagnostics, ...lexical, ...closing],
   };
 }
 
-function createTokenWordSegment({
-  token,
-  start,
-  end,
-}: {
-  readonly token: Token;
-  readonly start: number;
-  readonly end: number;
-}): WordSegment {
-  return wordSegmentFromToken({
-    token,
-    start,
-    end,
-  });
+export function readWordNode(
+  wordStart: ParseState,
+  parseSubstitution: ParseSubstitution,
+): NodeResult<WordNode> {
+  const result = readWordTokens({ source: wordStart.source, index: wordStart.index });
+  const syntax = createWordNode(result.tokens);
+  const parts: WordPartNode[] = [];
+  const diagnostics: ParserDiagnostic[] = [];
+
+  // 新しく確定する断片と診断は出現順に蓄積し、解析途中のコメントだけを引き継ぐ。
+  const comments = syntax.parts.reduce((previous, part) => {
+    if (part.kind !== 'commandSubstitution' && part.kind !== 'processSubstitution') {
+      parts.push(part);
+
+      return previous;
+    }
+
+    const body = readSubstitutionBody(part, {
+      sourceFile: wordStart.source.sourceFile,
+      nesting: wordStart.nesting,
+      comments: previous,
+      parseSubstitution,
+    });
+    parts.push({ ...part, body: body.body });
+
+    for (const diagnostic of body.diagnostics) {
+      diagnostics.push(diagnostic);
+    }
+
+    return body.comments;
+  }, wordStart.observations.comments);
+  const next = advanceState(wordStart, result.nextIndex - wordStart.index);
+
+  return {
+    node: { ...syntax, parts },
+    nextState: {
+      ...next,
+      stopped: next.stopped || diagnostics.some((item) => item.kind === 'nestingLimitExceeded'),
+      observations: {
+        comments,
+        diagnostics: appendDiagnostics(next.observations.diagnostics, diagnostics),
+      },
+    },
+  };
 }
