@@ -8,7 +8,6 @@ import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import type { Diagnostics } from '../../src/diagnostics/type';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
 import { analyzeFixture } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
@@ -345,12 +344,12 @@ describe('analyzeEmbeddedCode', () => {
         1,
         text,
       );
-      const snapshot = refreshFunctionSnapshot({
+      const { diagnostics: next } = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument, document],
-        previous: project.snapshot,
+        environment,
+        previous: { snapshot: project.snapshot },
       });
-      const next = refreshDiagnosticSnapshot({ snapshot, environment });
 
       expect(calls(reportFor(next.files, document.uri).items)).toMatchObject([
         { code: 'undefined-command' },
@@ -547,12 +546,12 @@ describe('analyzeEmbeddedCode', () => {
         2,
         `run_code code='print changed > ${marker}'\n`,
       );
-      const snapshot = refreshFunctionSnapshot({
+      analyzeFixture({
         projectRoot: project.root,
         documents: [document],
-        previous: project.snapshot,
+        environment,
+        previous: project,
       });
-      refreshDiagnosticSnapshot({ snapshot, environment, previous: project.diagnostics });
 
       expect(fs.existsSync(marker)).toBe(false);
     });

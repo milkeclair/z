@@ -7,7 +7,6 @@ import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot
 import { workspaceDiagnostics } from '../../src/diagnosticSnapshot/workspace';
 import * as declarations from '../../src/diagnostics/declarations';
 import * as facts from '../../src/diagnostics/facts';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { analyzeFixture } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
@@ -125,15 +124,11 @@ describe('refreshDiagnosticSnapshot', () => {
         2,
         'greet one\n',
       );
-      const snapshot = refreshFunctionSnapshot({
+      const { diagnostics: next } = analyzeFixture({
         projectRoot: project.root,
         documents: [changed],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
         environment,
-        previous: project.diagnostics,
+        previous: project,
       });
 
       expect(spy).toHaveBeenCalledTimes(1);
@@ -162,16 +157,13 @@ describe('refreshDiagnosticSnapshot', () => {
 
       expect(semantic(diagnostics2)).toEqual([]);
       const changed = TextDocument.create(project.definitionUri, 'shellscript', 1, '');
-      const snapshot = refreshFunctionSnapshot({
+      const revision = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument, changed],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
         environment,
-        previous: project.diagnostics,
+        previous: project,
       });
+      const next = revision.diagnostics;
 
       expect(next.files.get(project.textDocument.uri)?.source.facts).toBe(
         project.diagnostics.files.get(project.textDocument.uri)?.source.facts,
@@ -188,15 +180,11 @@ describe('refreshDiagnosticSnapshot', () => {
         2,
         'zmodload zsh/zpty\n',
       );
-      const restoredSnapshot = refreshFunctionSnapshot({
+      const { diagnostics: checked } = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument, restored],
-        previous: snapshot,
-      });
-      const checked = refreshDiagnosticSnapshot({
-        snapshot: restoredSnapshot,
         environment,
-        previous: next,
+        previous: revision,
       });
 
       const diagnostics4 = validateTextDocument({
@@ -217,15 +205,11 @@ describe('refreshDiagnosticSnapshot', () => {
         1,
         '# $3: third\ngreet() { print "$3" }\n',
       );
-      const snapshot = refreshFunctionSnapshot({
+      const { diagnostics: next } = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument, changed],
-        previous: project.snapshot,
-      });
-      const next = refreshDiagnosticSnapshot({
-        snapshot,
         environment,
-        previous: project.diagnostics,
+        previous: project,
       });
 
       expect(next.files.get(project.textDocument.uri)?.source.facts).toBe(

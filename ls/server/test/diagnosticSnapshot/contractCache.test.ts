@@ -8,7 +8,6 @@ import { zHover } from '../../src/connection/hover';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import * as calls from '../../src/diagnostics/calls';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { analyzeFixture, type DiagnosticState } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
@@ -266,30 +265,19 @@ describe('refreshDiagnosticSnapshot', () => {
         path.join(project.root, 'later.zsh'),
         '# $2: second\ngreet() { print "$2" }\n',
       );
-      const snapshot = refreshFunctionSnapshot({
+      const beforeMove = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument],
-        previous: project.snapshot,
-      });
-      const diagnostics = refreshDiagnosticSnapshot({
-        snapshot,
         environment,
-        previous: project.diagnostics,
+        previous: project,
       });
       fs.renameSync(fileURLToPath(project.definitionUri), path.join(project.root, 'z-last.zsh'));
-      const movedSnapshot = refreshFunctionSnapshot({
+      const moved = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument],
-        previous: snapshot,
+        environment,
+        previous: beforeMove,
       });
-      const moved = {
-        snapshot: movedSnapshot,
-        diagnostics: refreshDiagnosticSnapshot({
-          snapshot: movedSnapshot,
-          environment,
-          previous: diagnostics,
-        }),
-      };
 
       expect(messages(moved, project.textDocument.uri)).toContain(
         'Missing required argument(s): $2',
@@ -304,21 +292,14 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const project = fixture.prepare('greet one\n', { definitions: original });
       fs.renameSync(fileURLToPath(project.definitionUri), path.join(project.root, 'moved.zsh'));
-      const snapshot = refreshFunctionSnapshot({
+      const next = analyzeFixture({
         projectRoot: project.root,
         documents: [project.textDocument],
-        previous: project.snapshot,
+        environment,
+        previous: project,
       });
-      const next = {
-        snapshot,
-        diagnostics: refreshDiagnosticSnapshot({
-          snapshot,
-          environment,
-          previous: project.diagnostics,
-        }),
-      };
 
-      expect(snapshot.targets.get('greet')?.[0].location.uri).not.toBe(
+      expect(next.snapshot.targets.get('greet')?.[0].location.uri).not.toBe(
         project.snapshot.targets.get('greet')?.[0].location.uri,
       );
       expect(next.diagnostics.files.get(project.textDocument.uri)).not.toBe(
