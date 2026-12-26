@@ -18,24 +18,38 @@ function withFileEnd(
   return { ...fixture, ast: { ...ast, range: { ...ast.range, end } } };
 }
 
+/** 座標を変えずに単語の表記だけを壊す。 */
+function withBrokenRaw(fixture: ReturnType<typeof parseFixture>) {
+  const ast = mapAst(fixture.ast, {
+    transform: { word: (node) => ({ ...node, raw: `${node.raw}broken` }) },
+  });
+
+  return { ...fixture, ast };
+}
+
+/** 原文と範囲を保ち、単語の構文要素だけを欠落させる。 */
+function withoutWordParts(fixture: ReturnType<typeof parseFixture>) {
+  const ast = mapAst(fixture.ast, {
+    transform: { word: (node) => ({ ...node, parts: [] }) },
+  });
+
+  return { ...fixture, ast };
+}
+
 describe('astContractViolations', () => {
   describe('単語の構文を検証する場合', () => {
     test('原文と異なるrawを検出する', () => {
       const parsed = parseFixture('echo value');
-      const rawBroken = mapAst(parsed.ast, {
-        transform: { word: (node) => ({ ...node, raw: `${node.raw}broken` }) },
-      });
+      const rawBroken = withBrokenRaw(parsed);
 
-      expect(astContractViolations({ ...parsed, ast: rawBroken })).toContain('rawRange:word');
+      expect(astContractViolations(rawBroken)).toContain('rawRange:word');
     });
 
     test('単語の構成要素の欠落を検出する', () => {
       const parsed = parseFixture('echo value');
-      const partsBroken = mapAst(parsed.ast, {
-        transform: { word: (node) => ({ ...node, parts: [] }) },
-      });
+      const partsBroken = withoutWordParts(parsed);
 
-      expect(astContractViolations({ ...parsed, ast: partsBroken })).toContain('wordParts');
+      expect(astContractViolations(partsBroken)).toContain('wordParts');
     });
 
     test('既知のunsupported構文のunknownも検出する', () => {
