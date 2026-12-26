@@ -1,14 +1,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import {
   DidChangeConfigurationNotification,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
+import { DiagnosticFixture } from './diagnosticFixture';
 import { createPeriodicClient } from './periodicClient';
 import { createProjectDirectory } from './projectDirectory';
 import { LspTimeout } from './timeouts';
+
+/** 定期走査を観測する接続で呼び出し文書を開き、最初の解析を終える。 */
+async function openPeriodicProject(
+  root: string,
+  settings: { readonly supportsRefresh: boolean; readonly includeWorkspace?: boolean },
+) {
+  const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
+  const { client, ticks } = createPeriodicClient(root);
+  onTestFinished(client.close);
+  await client.initialize({ projectRoot: root, ...settings });
+  await client.documents.open(caller, 'z.');
+  await client.documents.completions(caller);
+
+  return { client, caller, ticks };
+}
 
 describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('定期走査と監視通知を処理する場合', () => {
@@ -17,44 +33,35 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const first = path.join(root, 'first.zsh');
       const added = path.join(root, 'added.zsh');
       const renamed = path.join(root, 'renamed.zsh');
-      const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       fs.writeFileSync(first, 'z.original() { : }\n');
-      const { client, ticks } = createPeriodicClient(root);
+      const { client, caller, ticks } = await openPeriodicProject(root, { supportsRefresh: true });
 
-      try {
-        await client.initialize({ projectRoot: root, supportsRefresh: true });
-        await client.documents.open(caller, 'z.');
-        await client.documents.completions(caller);
+      await expect.poll(ticks, { timeout: 1500 }).toBeGreaterThan(0);
+      fs.writeFileSync(first, 'z.changed() { : }\n');
+      fs.writeFileSync(added, 'z.added() { : }\nfixture_periodic_unknown\n');
+      const before = ticks();
 
-        await expect.poll(ticks, { timeout: 1500 }).toBeGreaterThan(0);
-        fs.writeFileSync(first, 'z.changed() { : }\n');
-        fs.writeFileSync(added, 'z.added() { : }\nfixture_periodic_unknown\n');
-        const before = ticks();
+      await expect.poll(ticks).toBeGreaterThan(before);
+      expect(await client.documents.completions(caller)).toMatchObject([
+        { label: 'z.added' },
+        { label: 'z.changed' },
+      ]);
+      fs.renameSync(added, renamed);
+      fs.unlinkSync(first);
+      const moved = ticks();
 
-        await expect.poll(ticks).toBeGreaterThan(before);
-        expect(await client.documents.completions(caller)).toMatchObject([
-          { label: 'z.added' },
-          { label: 'z.changed' },
-        ]);
-        fs.renameSync(added, renamed);
-        fs.unlinkSync(first);
-        const moved = ticks();
+      await expect.poll(ticks).toBeGreaterThan(moved);
+      expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.added' }]);
+      const workspace = await LspTimeout.request(
+        client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
+      );
 
-        await expect.poll(ticks).toBeGreaterThan(moved);
-        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.added' }]);
-        const workspace = await LspTimeout.request(
-          client.connection.sendRequest(WorkspaceDiagnosticRequest.type, { previousResultIds: [] }),
-        );
-
-        expect(
-          workspace.items.find((item) => item.uri === pathToFileURL(renamed).href),
-        ).toMatchObject({ version: null, items: [{ code: 'undefined-command' }] });
-        expect(workspace.items).not.toContainEqual(
-          expect.objectContaining({ uri: pathToFileURL(first).href }),
-        );
-      } finally {
-        await client.close();
-      }
+      expect(
+        DiagnosticFixture.reportAt(workspace.items, pathToFileURL(renamed).href),
+      ).toMatchObject({ version: null, items: [{ code: 'undefined-command' }] });
+      expect(workspace.items).not.toContainEqual(
+        expect.objectContaining({ uri: pathToFileURL(first).href }),
+      );
     });
 
     test('定期走査中も未保存bufferを優先し、closeで更新後のdiskへ戻す', async () => {
@@ -88,40 +95,31 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const second = createProjectDirectory();
       fs.writeFileSync(path.join(first, 'first.zsh'), 'z.first() { : }\n');
       fs.writeFileSync(path.join(second, 'second.zsh'), 'z.second() { : }\n');
-      const caller = pathToFileURL(path.join(first, 'caller.zsh')).href;
-      const { client, ticks } = createPeriodicClient(first);
+      const { client, caller, ticks } = await openPeriodicProject(first, {
+        supportsRefresh: false,
+        includeWorkspace: false,
+      });
 
-      try {
-        await client.initialize({
-          projectRoot: first,
-          supportsRefresh: false,
-          includeWorkspace: false,
-        });
-        await client.documents.open(caller, 'z.');
-        await client.documents.completions(caller);
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: { 'z-ls': { zPath: second } },
-        });
-        await client.documents.completions(caller);
-        fs.writeFileSync(path.join(second, 'new.zsh'), 'z.new() { : }\n');
-        const before = ticks();
+      await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+        settings: { 'z-ls': { zPath: second } },
+      });
+      await client.documents.completions(caller);
+      fs.writeFileSync(path.join(second, 'new.zsh'), 'z.new() { : }\n');
+      const before = ticks();
 
-        await expect.poll(ticks).toBeGreaterThan(before);
-        expect(await client.documents.completions(caller)).toMatchObject([
-          { label: 'z.new' },
-          { label: 'z.second' },
-        ]);
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: { 'z-ls': { zPath: '' } },
-        });
-        await client.documents.completions(caller);
-        const empty = ticks();
+      await expect.poll(ticks).toBeGreaterThan(before);
+      expect(await client.documents.completions(caller)).toMatchObject([
+        { label: 'z.new' },
+        { label: 'z.second' },
+      ]);
+      await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
+        settings: { 'z-ls': { zPath: '' } },
+      });
+      await client.documents.completions(caller);
+      const empty = ticks();
 
-        await expect.poll(ticks).toBeGreaterThan(empty);
-        expect(await client.documents.completions(caller)).toEqual([]);
-      } finally {
-        await client.close();
-      }
+      await expect.poll(ticks).toBeGreaterThan(empty);
+      expect(await client.documents.completions(caller)).toEqual([]);
     });
   });
 });
