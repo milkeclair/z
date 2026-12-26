@@ -6,8 +6,9 @@ import { hydrateDiskFile } from './diskEntry';
 import { DiskScope } from './diskScope';
 import { hydrateOpenDocument } from './documentEntry';
 import type { ZshHydrationEntry } from './entry';
-import { type DocumentInput, projectDocumentInputs, relativeProjectPath } from './inputs';
+import { type DocumentInput, projectDocumentInputs } from './inputs';
 import { hasPhysicalParents } from './physicalParents';
+import { relativeProjectPath } from './relativeProjectPath';
 import { scanProject } from './scanProject';
 import { statRegularFile } from './statRegularFile';
 
