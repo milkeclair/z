@@ -1,21 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { setImmediate, setTimeout } from 'node:timers/promises';
+import { setImmediate } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
-  CompletionResolveRequest,
   ConfigurationRequest,
   DidChangeConfigurationNotification,
-  DidChangeWatchedFilesNotification,
-  DocumentDiagnosticRequest,
-  FileChangeType,
-  HoverRequest,
-  SignatureHelpRequest,
 } from 'vscode-languageserver/node';
 import { createLspClient } from './client';
-import { CompletionFixture } from './completionFixture';
-import { DiagnosticFixture } from './diagnosticFixture';
 import { createProjectDirectory } from './projectDirectory';
 import { LspTimeout } from './timeouts';
 
@@ -57,46 +49,6 @@ function configurationSource(
   };
 }
 
-/** 差分監視を利用できない時も編集を契機にディスクの追加・削除が反映される契約。 */
-async function expectFallbackScan({
-  supportsRefresh,
-  includeWorkspace,
-  rejectWatchRegistration,
-  expectedRegistrations,
-}: {
-  readonly supportsRefresh: boolean;
-  readonly includeWorkspace: boolean;
-  readonly rejectWatchRegistration: boolean;
-  readonly expectedRegistrations: readonly string[];
-}): Promise<void> {
-  const root = createProjectDirectory();
-  const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-  const added = path.join(root, 'added.zsh');
-  const client = createLspClient({ rejectWatchRegistration });
-
-  const originalPrefix = 'gre';
-  const editedPrefix = 'gree';
-
-  try {
-    await client.initialize({ projectRoot: root, supportsRefresh, includeWorkspace });
-    await client.documents.open(caller, originalPrefix);
-    await client.documents.completions(caller, originalPrefix.length);
-    fs.writeFileSync(added, 'greet() { : }\n');
-    await client.documents.edit(caller, { content: editedPrefix });
-
-    expect(await client.documents.completions(caller, editedPrefix.length)).toMatchObject([
-      { label: 'greet' },
-    ]);
-    fs.unlinkSync(added);
-    await client.documents.edit(caller, { content: originalPrefix });
-
-    expect(await client.documents.completions(caller, originalPrefix.length)).toEqual([]);
-    expect(client.trace.registrations).toEqual(expectedRegistrations);
-  } finally {
-    await client.close();
-  }
-}
-
 function configurationProject(content: string): string {
   const root = createProjectDirectory();
   fs.writeFileSync(path.join(root, 'functions.zsh'), content);
@@ -105,7 +57,7 @@ function configurationProject(content: string): string {
 }
 
 describe('startServer', { timeout: LspTimeout.test }, () => {
-  describe('プロジェクトと文書を同期する場合', () => {
+  describe('プロジェクトの設定を同期する場合', () => {
     test('workspaceのない接続は設定変更で解析対象を切り替える', async () => {
       const first = configurationProject('z.first() { : }\n');
       const second = configurationProject('z.second() { : }\n');
@@ -238,279 +190,6 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         expect(await client.documents.completions(uri)).toMatchObject([{ label: 'z.latest' }]);
       } finally {
         late.resolve([{ zPath: second }]);
-        await client.close();
-      }
-    });
-
-    test('文書イベントを処理し、編集直後の関数・文書情報とdiskの復元を返す', async () => {
-      const root = createProjectDirectory();
-      const definition = path.join(root, 'functions.zsh');
-      const definitionUri = pathToFileURL(definition).href;
-      const callerUri = pathToFileURL(path.join(root, 'caller.zsh')).href;
-      fs.writeFileSync(definition, '# Disk docs\n# $1: disk\nz.disk() { print "$1" }\n');
-      const client = createLspClient();
-
-      try {
-        const initialized = await client.initialize({ projectRoot: root, supportsRefresh: true });
-
-        expect(initialized.capabilities.textDocumentSync).toMatchObject({ save: true });
-        await client.documents.open(callerUri, 'z.');
-
-        expect(await client.documents.completions(callerUri)).toContainEqual(
-          expect.objectContaining({ label: 'z.disk' }),
-        );
-
-        await client.documents.open(
-          definitionUri,
-          '# Live docs\n# $1: unsaved\nz.live() { print "$1" }\n',
-        );
-        const items = await client.documents.completions(callerUri);
-
-        expect(items).toContainEqual(expect.objectContaining({ label: 'z.live' }));
-        expect(items).not.toContainEqual(expect.objectContaining({ label: 'z.disk' }));
-        const live = CompletionFixture.atLabel(items, 'z.live');
-
-        if (!live) {
-          throw new Error('live completion required');
-        }
-
-        const resolved = await LspTimeout.request(
-          client.connection.sendRequest(CompletionResolveRequest.type, live),
-        );
-
-        expect(resolved.detail).toBe('functions.zsh:3');
-        expect(resolved.documentation).toMatchObject({
-          value: expect.stringContaining('Live docs'),
-        });
-        expect(resolved.documentation).toMatchObject({
-          value: expect.stringContaining('- `$1:` unsaved'),
-        });
-
-        await client.documents.edit(callerUri, { content: 'z.live' });
-        await client.documents.edit(definitionUri, {
-          content: '# Edited docs\n# $1: edited\nz.live() { print "$1" }\n',
-        });
-        const hovered = await LspTimeout.request(
-          client.connection.sendRequest(HoverRequest.type, {
-            textDocument: { uri: callerUri },
-            position: { line: 0, character: 4 },
-          }),
-        );
-
-        expect(hovered).toMatchObject({
-          contents: { value: expect.stringContaining('Edited docs') },
-        });
-
-        await client.documents.edit(callerUri, { content: 'z.live ' });
-        const signature = await LspTimeout.request(
-          client.connection.sendRequest(SignatureHelpRequest.type, {
-            textDocument: { uri: callerUri },
-            position: { line: 0, character: 7 },
-          }),
-        );
-
-        expect(signature).toMatchObject({
-          signatures: [{ parameters: [{ documentation: { value: 'edited' } }] }],
-        });
-
-        const extra = path.join(root, 'extra.zsh');
-        fs.writeFileSync(extra, 'z.extra() { : }\n');
-        fs.writeFileSync(definition, 'z.saved() { : }\n');
-        await client.documents.save(definitionUri);
-        await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
-          changes: [{ uri: pathToFileURL(extra).href, type: FileChangeType.Created }],
-        });
-        await client.documents.edit(callerUri, { content: 'z.' });
-
-        expect(await client.documents.completions(callerUri)).toMatchObject([
-          { label: 'z.extra' },
-          { label: 'z.live' },
-        ]);
-
-        await client.documents.close(definitionUri);
-
-        expect(await client.documents.completions(callerUri)).toMatchObject([
-          { label: 'z.extra' },
-          { label: 'z.saved' },
-        ]);
-        const stale = await LspTimeout.request(
-          client.connection.sendRequest(CompletionResolveRequest.type, live),
-        );
-
-        expect(stale.documentation).toBeUndefined();
-
-        fs.unlinkSync(extra);
-        const watched = path.join(root, 'watched.zsh');
-        fs.writeFileSync(watched, 'z.watched() { : }\n');
-        await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
-          changes: [
-            { uri: pathToFileURL(extra).href, type: FileChangeType.Deleted },
-            { uri: pathToFileURL(watched).href, type: FileChangeType.Created },
-          ],
-        });
-
-        expect(await client.documents.completions(callerUri)).toMatchObject([
-          { label: 'z.saved' },
-          { label: 'z.watched' },
-        ]);
-        const diagnostic = await LspTimeout.request(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: callerUri },
-          }),
-        );
-
-        expect(diagnostic).toMatchObject({ kind: 'full', items: expect.any(Array) });
-        await DiagnosticFixture.waitForRefresh(client.trace);
-        expect(client.trace.registrations).toEqual(['workspace/didChangeWatchedFiles']);
-      } finally {
-        await client.close();
-      }
-    });
-
-    test('一般名の新規buffer・workspace境界と任意capabilityのないクライアントを扱う', async () => {
-      const root = createProjectDirectory();
-      const uri = pathToFileURL(path.join(root, 'new.zsh')).href;
-      const outside = pathToFileURL(path.join(path.dirname(root), 'outside.zsh')).href;
-      const client = createLspClient();
-      const prefix = 'gre';
-
-      try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
-        await client.documents.open(uri, '# New docs\ngreet() { : }\n');
-        await client.documents.open(outside, 'z.outside() { : }\n');
-        await client.documents.edit(uri, { content: `${prefix}\n# New docs\ngreet() { : }\n` });
-        const items = await client.documents.completions(uri, prefix.length);
-
-        expect(items).toMatchObject([{ label: 'greet' }]);
-        expect(items[0].textEdit).toMatchObject({
-          range: {
-            start: { line: 0, character: 0 },
-            end: { line: 0, character: prefix.length },
-          },
-          newText: 'greet',
-        });
-        const hovered = await LspTimeout.request(
-          client.connection.sendRequest(HoverRequest.type, {
-            textDocument: { uri },
-            position: { line: 0, character: 2 },
-          }),
-        );
-        const resolved = await LspTimeout.request(
-          client.connection.sendRequest(CompletionResolveRequest.type, items[0]),
-        );
-
-        expect(resolved.documentation).toMatchObject({
-          value: expect.stringContaining('New docs'),
-        });
-        expect(hovered).toBeNull();
-        await client.documents.edit(uri, { content: 'greet\n# New docs\ngreet() { : }\n' });
-        const fullHover = await LspTimeout.request(
-          client.connection.sendRequest(HoverRequest.type, {
-            textDocument: { uri },
-            position: { line: 0, character: 2 },
-          }),
-        );
-
-        expect(fullHover).toMatchObject({
-          contents: { value: expect.stringContaining('New docs') },
-        });
-        await client.connection.sendNotification(DidChangeConfigurationNotification.type, {
-          settings: {
-            'z-ls': {
-              zPath: path.join(root, 'ignored'),
-              completion: { showPrivateFunctions: true },
-            },
-          },
-        });
-
-        expect(await client.documents.completions(uri, prefix.length)).toMatchObject([
-          { label: 'greet' },
-        ]);
-        const refreshObservationMs = 650;
-
-        await setTimeout(refreshObservationMs);
-
-        expect(client.trace.registrations).toEqual([]);
-        expect(client.trace.refreshRequests).toEqual([]);
-      } finally {
-        await client.close();
-      }
-    });
-
-    test('watcher未対応なら文書編集時に全走査する', async () => {
-      await expectFallbackScan({
-        supportsRefresh: false,
-        includeWorkspace: true,
-        rejectWatchRegistration: false,
-        expectedRegistrations: [],
-      });
-    });
-
-    test('watcher登録を拒否されたら文書編集時に全走査する', async () => {
-      await expectFallbackScan({
-        supportsRefresh: true,
-        includeWorkspace: true,
-        rejectWatchRegistration: true,
-        expectedRegistrations: ['workspace/didChangeWatchedFiles'],
-      });
-    });
-
-    test('workspaceがなければ文書編集時に全走査する', async () => {
-      await expectFallbackScan({
-        supportsRefresh: true,
-        includeWorkspace: false,
-        rejectWatchRegistration: false,
-        expectedRegistrations: ['workspace/didChangeWatchedFiles'],
-      });
-    });
-
-    test('watcher利用時は編集で未知のdiskを走査せず、通知・save・closeで対象だけ反映する', async () => {
-      const root = createProjectDirectory();
-      const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-      const definition = path.join(root, 'a.zsh');
-      const uri = pathToFileURL(definition).href;
-      const client = createLspClient();
-
-      try {
-        await client.initialize({ projectRoot: root, supportsRefresh: true });
-        await client.documents.open(caller, 'z.');
-        await client.documents.completions(caller);
-
-        // 登録後の更新を確認し、差分更新の経路に入ったことを確かめる。
-        await DiagnosticFixture.waitForRefresh(client.trace);
-        fs.writeFileSync(definition, 'z.disk() { : }\n');
-        const prefix = 'z.d';
-        await client.documents.edit(caller, { content: prefix });
-
-        expect(await client.documents.completions(caller, prefix.length)).toEqual([]);
-        await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
-          changes: [{ uri, type: FileChangeType.Created }],
-        });
-
-        expect(await client.documents.completions(caller, prefix.length)).toMatchObject([
-          { label: 'z.disk' },
-        ]);
-        await client.documents.open(uri, 'z.live() { : }\n');
-        await client.documents.edit(caller, { content: 'z.' });
-
-        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.live' }]);
-        fs.writeFileSync(definition, 'z.saved() { : }\n');
-        await client.documents.save(uri);
-
-        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.live' }]);
-        fs.unlinkSync(definition);
-        await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
-          changes: [
-            { uri, type: FileChangeType.Deleted },
-            { uri: 'untitled:ignored.zsh', type: FileChangeType.Created },
-          ],
-        });
-
-        expect(await client.documents.completions(caller)).toMatchObject([{ label: 'z.live' }]);
-        await client.documents.close(uri);
-
-        expect(await client.documents.completions(caller)).toEqual([]);
-      } finally {
         await client.close();
       }
     });
