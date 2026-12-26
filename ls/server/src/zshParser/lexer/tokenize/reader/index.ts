@@ -13,7 +13,6 @@ import { readComment } from './comment';
 import { readHereDocuments } from './heredoc';
 import { readLine } from './line';
 import { readOperator } from './operator';
-import { isContinuation, isNewline } from './predicate';
 import { readWhitespace } from './whitespace';
 import { readWord } from './word';
 
@@ -80,33 +79,17 @@ function readPattern({
   });
 }
 
-/** 空白・コメント・行区切りは語や演算子の選択とは別に読む。 */
-function readLayout({
-  cursor,
-  kind,
-  sourceFile,
-}: {
-  readonly cursor: Cursor;
-  readonly kind: LexicalContext['kind'];
-  readonly sourceFile: string;
-}): TokenReadResult | null {
-  if (isContinuation(cursor)) {
-    return singleToken(readLine({ kind: 'continuation', cursor, sourceFile }));
-  }
+// 終端語に先行する行区切りと空白は、終端語の解析を始める前に消費する。
+function readLayout(cursor: Cursor, sourceFile: string): TokenReadResult | null {
+  const line = readLine({ cursor, sourceFile });
 
-  if (isNewline(cursor)) {
-    return singleToken(readLine({ kind: 'newline', cursor, sourceFile }));
-  }
-
-  if (isHorizontalWhitespace(current(cursor))) {
+  if (line) {
+    return singleToken(line);
+  } else if (isHorizontalWhitespace(current(cursor))) {
     return singleToken(readWhitespace({ cursor, sourceFile }));
+  } else {
+    return null;
   }
-
-  if (current(cursor) === '#' && (kind === 'command' || kind === 'array')) {
-    return singleToken(readComment({ cursor, sourceFile }));
-  }
-
-  return null;
 }
 
 export function readNext(location: LexicalPosition, sourceFile: string): TokenReadResult {
@@ -125,16 +108,16 @@ export function readNext(location: LexicalPosition, sourceFile: string): TokenRe
     };
   }
 
+  const layout = readLayout(cursor, sourceFile);
+
+  if (layout) {
+    return layout;
+  }
+
   const pendingHeader = context.hereDocuments.awaitingDelimiter;
   const header = pendingHeader ? hereDocHeader(cursor.text, pendingHeader.operatorOffset) : null;
 
-  if (
-    header &&
-    header.end > position(cursor).offset &&
-    !isHorizontalWhitespace(current(cursor)) &&
-    !isNewline(cursor) &&
-    !isContinuation(cursor)
-  ) {
+  if (header && header.end > position(cursor).offset) {
     return wordToken(
       readWord({
         cursor,
@@ -144,8 +127,12 @@ export function readNext(location: LexicalPosition, sourceFile: string): TokenRe
     );
   }
 
+  // 終端語はコメントに見える場合もあるため、終端語の識別後にコメントを読む。
+  if (current(cursor) === '#' && (context.kind === 'command' || context.kind === 'array')) {
+    return singleToken(readComment({ cursor, sourceFile }));
+  }
+
   return (
-    readLayout({ cursor, kind: context.kind, sourceFile }) ??
     readPattern({ cursor, previous: context.previous, sourceFile }) ??
     readLexeme(location, sourceFile)
   );

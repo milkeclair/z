@@ -2,7 +2,7 @@ import { isHorizontalWhitespace } from '../../../../util/isHorizontalWhitespace'
 import type { Cursor } from '../../cursor';
 import { current } from '../../cursor';
 import { readOperatorPrefix } from '../../operator';
-import { isNewline } from './predicate';
+import { isNewline } from './newline';
 
 export function isWordBoundary(cursor: Cursor): boolean {
   return (

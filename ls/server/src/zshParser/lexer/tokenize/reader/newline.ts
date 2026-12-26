@@ -1,12 +1,8 @@
 import type { Cursor } from '../../cursor';
-import { current, startsWith } from '../../cursor';
+import { current } from '../../cursor';
 
 export function isNewline(cursor: Cursor): boolean {
   const char = current(cursor);
 
   return char === '\n' || char === '\r';
-}
-
-export function isContinuation(cursor: Cursor): boolean {
-  return startsWith(cursor, '\\\n');
 }
