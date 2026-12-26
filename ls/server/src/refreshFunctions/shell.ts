@@ -1,27 +1,38 @@
 import path from 'node:path';
-import { hydrateDiskFile, type ZshHydrationEntry } from '../zshHydrator/entry';
-import type { ZshHydrator } from '../zshHydrator';
-import { projectFileFunctions } from './projection';
+import { hydrateDiskFile } from '../zshHydrator/diskEntry';
+import type { ZshHydrationEntry } from '../zshHydrator/entry';
+import type { ZshHydrator } from '../zshHydrator/hydrator';
+import { projectFileFunctions } from './projectFileFunctions';
 import type { FunctionTarget, FunctionTargets } from './target';
 
 export type ShellFunctionIndex = {
   readonly sources: ReadonlyMap<string, string>;
-  readonly root: string;
+  readonly roots: { readonly project: string; readonly library: string };
   readonly paths: ReadonlySet<string>;
   readonly files: ReadonlyMap<string, ZshHydrationEntry>;
   readonly targets: FunctionTargets;
 };
 
-const MAX_DEFINITION_BYTES = 2 * 1024 * 1024;
+const maxDefinitionBytes = 2_097_152;
 
-/** シェルが報告した定義に読み取り権限がなければ、ほかの定義の索引化を続ける。 */
-function readShellDefinition(previous: ZshHydrator, filename: string): ZshHydrationEntry | null {
+function readDefinition({
+  project,
+  filename,
+  cached,
+}: {
+  readonly project: Pick<ZshHydrator, 'projectRoot' | 'options'>;
+  readonly filename: string;
+  readonly cached?: ZshHydrationEntry;
+}) {
+  const projectRoot = project.projectRoot || process.cwd();
+
   try {
     return hydrateDiskFile({
-      previous,
-      projectRoot: previous.projectRoot,
-      relativePath: filename,
-      maxBytes: MAX_DEFINITION_BYTES,
+      cached,
+      projectRoot,
+      relativePath: path.relative(projectRoot, filename),
+      options: project.options,
+      maxBytes: maxDefinitionBytes,
     });
   } catch (error) {
     if (
@@ -36,75 +47,127 @@ function readShellDefinition(previous: ZshHydrator, filename: string): ZshHydrat
   }
 }
 
-/** 起動済み関数の名前と定義元を対応付け、外部の定義を索引に足す。 */
-export function refreshShellFunctions({
-  sources,
-  project,
-  previous,
-  changedPaths,
-}: {
-  readonly sources?: ReadonlyMap<string, string>;
-  readonly project: ZshHydrator;
-  readonly previous?: ShellFunctionIndex;
-  readonly changedPaths?: readonly string[];
-}): ShellFunctionIndex | undefined {
-  if (!sources?.size) {
-    return undefined;
-  }
-
-  if (
-    previous?.sources === sources &&
-    previous.root === project.projectRoot &&
-    changedPaths &&
-    !changedPaths.some((file) => previous.paths.has(path.resolve(project.projectRoot, file)))
-  ) {
-    return previous;
-  }
-
-  const projectPaths = new Set([...project.files.values()].map((file) => file.sourceFile));
-  const sourcesByFile = Map.groupBy(sources, ([, filename]) => filename);
-  const cached = { ...project, files: previous?.files ?? new Map<string, ZshHydrationEntry>() };
-  const files = new Map<string, ZshHydrationEntry>();
-
-  for (const filename of sourcesByFile.keys()) {
-    if (!path.isAbsolute(filename) || projectPaths.has(filename)) continue;
-    const file = readShellDefinition(cached, filename);
-    if (file) files.set(filename, file);
-  }
-
-  if (
-    previous?.sources === sources &&
-    previous.root === project.projectRoot &&
-    previous.files.size === files.size &&
-    [...files].every(([filename, file]) => previous.files.get(filename) === file)
-  ) {
-    return previous;
-  }
-
+// 同じファイルにある別の関数まで登録すると、シェルが読み込んでいない関数にも契約が適用される。
+function shellTargets(
+  sources: ReadonlyMap<string, string>,
+  files: ShellFunctionIndex['files'],
+): FunctionTargets {
   const targets = new Map<string, readonly FunctionTarget[]>();
-  for (const [filename, sourceEntries] of sourcesByFile) {
-    const file = files.get(filename);
 
-    if (!file) {
-      continue;
-    }
-
-    const definitions = projectFileFunctions(file).targets;
-
-    for (const [name] of sourceEntries) {
-      const matches = definitions.get(name);
-
-      if (matches?.length === 1) {
+  for (const [filename, file] of files) {
+    for (const [name, matches] of projectFileFunctions(file)) {
+      if (sources.get(name) === filename && matches.length === 1) {
         targets.set(name, matches);
       }
     }
   }
 
+  return targets;
+}
+
+function isIndexed(
+  { projectRoot, files }: Pick<ZshHydrator, 'projectRoot' | 'files'>,
+  filename: string,
+) {
+  return projectRoot !== '' && files.has(path.relative(projectRoot, filename));
+}
+
+function needsRead({
+  cached,
+  changed,
+  filename,
+}: {
+  readonly cached?: ShellFunctionIndex;
+  readonly changed?: ReadonlySet<string>;
+  readonly filename: string;
+}) {
+  return !cached || !changed || changed.has(filename);
+}
+
+type ShellInput = {
+  readonly sources?: ReadonlyMap<string, string>;
+  readonly project: ZshHydrator;
+  readonly library: ZshHydrator;
+  readonly previous?: ShellFunctionIndex;
+  readonly changedPaths?: readonly string[];
+};
+
+export function refreshShellFunctions({
+  sources,
+  project,
+  library,
+  previous,
+  changedPaths,
+}: ShellInput): ShellFunctionIndex | undefined {
+  if (!sources?.size) {
+    return undefined;
+  }
+
+  const root = project.projectRoot;
+  const libraryRoot = library.projectRoot;
+  const cached =
+    previous?.sources === sources &&
+    previous.roots.project === root &&
+    previous.roots.library === libraryRoot
+      ? previous
+      : undefined;
+  const changes = changedPaths?.map((filename) => path.resolve(root, filename));
+
+  if (cached && changes && !changes.some((filename) => cached.paths.has(filename))) {
+    return cached;
+  }
+
+  const paths =
+    cached?.paths ?? new Set([...sources.values()].filter((filename) => path.isAbsolute(filename)));
+  const files = readFiles({ project, library, paths, cached, changes });
+
+  if (cached && sameEntries(cached.files, files)) {
+    return cached;
+  }
+
   return {
     sources,
-    root: project.projectRoot,
-    paths: new Set(sourcesByFile.keys()),
+    roots: { project: root, library: libraryRoot },
+    paths,
     files,
-    targets,
+    targets: shellTargets(sources, files),
   };
+}
+
+type FileSelection = {
+  readonly project: ZshHydrator;
+  readonly library: Pick<ZshHydrator, 'projectRoot' | 'files'>;
+  readonly paths: ReadonlySet<string>;
+  readonly cached?: ShellFunctionIndex;
+  readonly changes?: readonly string[];
+};
+
+function readFiles({ project, library, paths, cached, changes }: FileSelection) {
+  const files = new Map<string, ZshHydrationEntry>();
+  const changed = changes ? new Set(changes) : undefined;
+
+  for (const filename of paths) {
+    // 開いているファイルの古いディスク版を外部関数として再登録すると、削除した名前が候補に残る。
+    if (isIndexed(project, filename) || isIndexed(library, filename)) {
+      continue;
+    }
+
+    const prior = cached?.files.get(filename);
+    const file = needsRead({ cached, changed, filename })
+      ? readDefinition({ project, filename, cached: prior })
+      : prior;
+
+    if (file) {
+      files.set(filename, file);
+    }
+  }
+
+  return files;
+}
+
+function sameEntries(previous: ShellFunctionIndex['files'], files: ShellFunctionIndex['files']) {
+  return (
+    previous.size === files.size &&
+    files.entries().every(([name, file]) => previous.get(name) === file)
+  );
 }

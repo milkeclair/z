@@ -1,120 +1,151 @@
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath } from 'node:url';
-import { analysisDelay, queueAnalysis } from '../connection/analysis';
-import { refreshDiagnosticSnapshot } from '../diagnostics/snapshot';
+import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
+import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { refreshFunctionSnapshot } from '../refreshFunctions/main';
+import { localFilePath } from '../util/localFilePath';
+import { scheduleDiagnosticsRefresh } from './diagnosticRefresh';
+import type { AnalysisScope } from './pendingAnalysis';
+import { planAnalysis } from './pendingAnalysis';
+import type { ProjectRoots } from './projectRoot';
 import type { ServerContext } from './state';
 
 function localFilePaths(uris: readonly string[]): readonly string[] {
   return uris.flatMap((uri) => {
-    try {
-      return [fileURLToPath(uri)];
-    } catch {
-      return [];
-    }
+    const file = localFilePath(uri);
+
+    return file === null ? [] : [file];
   });
 }
 
-export function scheduleUriChanges(context: ServerContext, uris: readonly string[]): void {
-  scheduleAnalysis(context, localFilePaths(uris));
+function indexedRoots(
+  snapshot: Pick<FunctionSnapshot, 'hydrator' | 'libraryHydrator'>,
+): ProjectRoots {
+  return {
+    projectRoot: snapshot.hydrator.projectRoot,
+    libraryRoot: snapshot.libraryHydrator.projectRoot,
+  };
 }
 
-function scheduleDiagnosticsRefresh(context: ServerContext): void {
-  const { state, connection } = context;
+type RefreshRequest = {
+  readonly roots: ProjectRoots;
+  readonly scope: AnalysisScope;
+};
 
-  const current = state.read();
-
-  if (!current.supportsRefresh) {
-    return;
-  }
-
-  clearTimeout(current.diagnosticsTimer);
-  const timer = setTimeout(() => {
-    state.update((previous) => ({ ...previous, diagnosticsTimer: undefined }));
-    void connection.languages.diagnostics.refresh().catch((error: unknown) => {
-      connection.console.warn('Diagnostic refresh failed: ' + String(error));
-    });
-  }, 500);
-  state.update((previous) => ({ ...previous, diagnosticsTimer: timer }));
+function currentScope(scope: AnalysisScope, isWatchingReady: boolean): AnalysisScope {
+  return isWatchingReady ? scope : { kind: 'full' };
 }
 
-function refreshAnalysis(
-  context: ServerContext,
-  root = context.state.read().projectRoot,
-  changedPaths?: readonly string[],
-): void {
-  const { state, documents } = context;
+function refreshAnalysis(context: ServerContext, request: RefreshRequest): void {
+  const { sessionState, documents, connection } = context;
 
-  const current = state.read();
+  const current = sessionState.read();
+  const scope = currentScope(request.scope, current.watching.ready);
   const snapshot = refreshFunctionSnapshot({
-    projectRoot: root,
-    documents,
-    previous: current.snapshot,
-    functionSources:
-      current.environment.kind === 'available' ? current.environment.functionSources : undefined,
-    changedPaths: current.watcherReady ? changedPaths : undefined,
+    ...request.roots,
+    documents: documents.all(),
+    previous: current.analysis.snapshot,
+    changedPaths: scope.kind === 'incremental' ? scope.changedPaths : undefined,
   });
   const diagnosticSnapshot = refreshDiagnosticSnapshot({
     snapshot,
-    environment: current.environment,
-    previous: current.diagnosticSnapshot,
+    environment: current.analysis.environment,
+    previous: current.analysis.diagnosticSnapshot,
   });
-  state.replace({ ...current, snapshot, diagnosticSnapshot, projectRoot: root });
-  scheduleDiagnosticsRefresh(context);
+  sessionState.replace({
+    ...current,
+    analysis: { ...current.analysis, snapshot, diagnosticSnapshot },
+    scheduled: { ...current.scheduled, pending: null, analysisTimer: undefined },
+  });
+
+  if (current.client.supportsRefresh) {
+    const timer = scheduleDiagnosticsRefresh({
+      previousTimer: current.scheduled.refreshTimer,
+      notify: () => connection.languages.diagnostics.refresh(),
+      onDispatch: () =>
+        sessionState.update((previous) => ({
+          ...previous,
+          scheduled: { ...previous.scheduled, refreshTimer: undefined },
+        })),
+      warn: (message) => connection.console.warn(message),
+    });
+    sessionState.update((previous) => ({
+      ...previous,
+      scheduled: { ...previous.scheduled, refreshTimer: timer },
+    }));
+  }
+}
+
+function cancelAnalysisTimer({ sessionState }: Pick<ServerContext, 'sessionState'>): void {
+  clearTimeout(sessionState.read().scheduled.analysisTimer);
+  sessionState.update((previous) => ({
+    ...previous,
+    scheduled: { ...previous.scheduled, analysisTimer: undefined },
+  }));
 }
 
 export function flushAnalysis(context: ServerContext): void {
-  const { state } = context;
+  const { sessionState } = context;
+  cancelAnalysisTimer(context);
+  const current = sessionState.read();
+  const pending = current.scheduled.pending;
 
-  const current = state.read();
-  clearTimeout(current.analysisTimer);
-  state.update((previous) => ({ ...previous, analysisTimer: undefined }));
-
-  if (!current.pendingAnalysis) {
+  if (!pending) {
     return;
   }
 
-  refreshAnalysis(context, current.projectRoot, current.pendingAnalysis.changedPaths);
-  state.update((previous) => ({ ...previous, pendingAnalysis: null }));
+  refreshAnalysis(context, {
+    roots: indexedRoots(current.analysis.snapshot),
+    scope: pending.scope,
+  });
 }
 
-export function scheduleAnalysis(
-  context: ServerContext,
-  changedPaths: readonly string[] | undefined,
-): void {
-  const { state, connection } = context;
+type ChangeRequest = {
+  readonly uris: readonly string[];
+  readonly timing: 'debounced' | 'immediate';
+};
 
-  const current = state.read();
+export function requestAnalysis(context: ServerContext, change: ChangeRequest): void {
+  const { sessionState, connection } = context;
+
+  const current = sessionState.read();
 
   if (current.stopped) {
     return;
   }
 
-  const now = performance.now();
-  const pendingAnalysis = queueAnalysis(
-    current.pendingAnalysis,
-    current.watcherReady ? changedPaths : undefined,
-    now,
-  );
-  clearTimeout(current.analysisTimer);
-  const timer = setTimeout(
-    () => {
-      try {
-        flushAnalysis(context);
-      } catch (error: unknown) {
-        connection.console.error('Analysis refresh failed: ' + String(error));
-      }
-    },
-    analysisDelay(pendingAnalysis, now),
-  );
-  state.replace({ ...current, pendingAnalysis, analysisTimer: timer });
+  const scope: AnalysisScope = { kind: 'incremental', changedPaths: localFilePaths(change.uris) };
+  const { pending: pendingAnalysis, delayMs } = planAnalysis(current.scheduled.pending, {
+    scope: currentScope(scope, current.watching.ready),
+    now: performance.now(),
+  });
+  clearTimeout(current.scheduled.analysisTimer);
+  const timer =
+    change.timing === 'debounced'
+      ? setTimeout(() => {
+          try {
+            flushAnalysis(context);
+          } catch (error: unknown) {
+            connection.console.error(`Analysis refresh failed: ${String(error)}`);
+          }
+        }, delayMs)
+      : undefined;
+  sessionState.replace({
+    ...current,
+    scheduled: { ...current.scheduled, pending: pendingAnalysis, analysisTimer: timer },
+  });
+
+  if (change.timing === 'immediate') {
+    refreshAnalysis(context, {
+      roots: indexedRoots(current.analysis.snapshot),
+      scope: pendingAnalysis.scope,
+    });
+  }
 }
 
-export function refreshAll(context: ServerContext, root = context.state.read().projectRoot): void {
-  const { state } = context;
-
-  clearTimeout(state.read().analysisTimer);
-  state.update((previous) => ({ ...previous, analysisTimer: undefined }));
-  refreshAnalysis(context, root);
-  state.update((previous) => ({ ...previous, pendingAnalysis: null }));
+export function refreshAll(
+  context: ServerContext,
+  roots = indexedRoots(context.sessionState.read().analysis.snapshot),
+): void {
+  cancelAnalysisTimer(context);
+  refreshAnalysis(context, { roots, scope: { kind: 'full' } });
 }

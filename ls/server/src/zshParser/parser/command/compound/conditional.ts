@@ -1,59 +1,74 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { IfBranchNode } from '../../../ast';
 import type { Token } from '../../../lexer';
-import type { ParserContext } from '../../context';
-import type { NodeResult, ParseState } from '../../state';
-import { advanceState, currentToken } from '../../state';
-import { endAt, isWord, takeKeyword } from './syntax';
+import { bareWordText } from '../../boundary/bareWord';
+import { endAtKeyword } from '../../boundary/keywordEnd';
+import type { ParseList } from '../../list/types';
+import { advanceState, currentToken } from '../../state/cursor';
+import type { NodeResult, ParseState, ReadInput } from '../../state/types';
+import { takeKeyword } from './takeKeyword';
 import type { CompoundContents } from './types';
 
-export function readIfBody(
-  state: ParseState,
-  context: ParserContext,
-  open: Token,
-): NodeResult<CompoundContents> {
-  const initial = { current: state, keyword: open, branches: collectArray<IfBranchNode>() };
+export function readIfBody({
+  startState,
+  readList,
+  opening,
+}: ReadInput<{
+  readonly readList: ParseList;
+  readonly opening: Token;
+}>): NodeResult<CompoundContents> {
+  const initial: {
+    readonly current: ParseState;
+    readonly keyword: Token;
+    readonly branches: Stack<IfBranchNode> | null;
+  } = { current: startState, keyword: opening, branches: null };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
-    const condition = context.parseNestedList(progress.current, endAt('then', 'fi'));
-    const then = takeKeyword(condition.state, 'then');
-    const body = context.parseNestedList(then.state, endAt('elif', 'else', 'fi'));
-    const branches = appendItems<IfBranchNode>(progress.branches, {
-      kind: 'ifBranch',
-      range: { start: progress.keyword.range.start, end: body.node.range.end },
-      keyword: progress.keyword.range,
-      condition: condition.node,
-      thenKeyword: then.token?.range ?? null,
-      body: body.node,
-    });
-    const keyword = currentToken(body.state);
+    const condition = readList(progress.current, endAtKeyword('then', 'fi'));
+    const then = takeKeyword(condition.nextState, 'then');
+    const body = readList(then.nextState, endAtKeyword('elif', 'else', 'fi'));
+    const branches = pushStack<IfBranchNode>(
+      {
+        kind: 'ifBranch',
+        range: { start: progress.keyword.range.start, end: body.node.range.end },
+        keywords: { open: progress.keyword.range, close: then.token?.range ?? null },
+        condition: condition.node,
+        body: body.node,
+      },
+      progress.branches,
+    );
+    const keyword = currentToken(body.nextState);
 
-    return isWord(keyword, 'elif')
-      ? again({ current: advanceState(body.state), keyword, branches })
-      : done({ current: body.state, keyword: progress.keyword, branches });
+    return bareWordText(keyword) === 'elif'
+      ? again({ current: advanceState(body.nextState), keyword, branches })
+      : done({ current: body.nextState, keyword: progress.keyword, branches });
   });
-  const alternative = isWord(currentToken(parsed.current), 'else')
-    ? context.parseNestedList(advanceState(parsed.current), endAt('fi'))
-    : null;
+  const alternative =
+    bareWordText(currentToken(parsed.current)) === 'else'
+      ? readList(advanceState(parsed.current), endAtKeyword('fi'))
+      : null;
 
   return {
     node: {
       kind: 'ifCommand',
-      branches: parsed.branches,
+      branches: stackInsertionOrder(parsed.branches),
       elseBody: alternative?.node ?? null,
     },
-    state: alternative?.state ?? parsed.current,
+    nextState: alternative?.nextState ?? parsed.current,
   };
 }
 
-export function readConditionalLoopBody(
-  state: ParseState,
-  context: ParserContext,
-  kind: 'whileCommand' | 'untilCommand',
-): NodeResult<CompoundContents> {
-  const condition = context.parseNestedList(state, endAt('do', 'done'));
-  const keyword = takeKeyword(condition.state, 'do');
-  const body = context.parseNestedList(keyword.state, endAt('done'));
+export function readConditionalLoop({
+  startState,
+  readList,
+  kind,
+}: ReadInput<{
+  readonly readList: ParseList;
+  readonly kind: 'whileCommand' | 'untilCommand';
+}>): NodeResult<CompoundContents> {
+  const condition = readList(startState, endAtKeyword('do', 'done'));
+  const keyword = takeKeyword(condition.nextState, 'do');
+  const body = readList(keyword.nextState, endAtKeyword('done'));
 
-  return { node: { kind, condition: condition.node, body: body.node }, state: body.state };
+  return { node: { kind, condition: condition.node, body: body.node }, nextState: body.nextState };
 }

@@ -1,7 +1,7 @@
 import { castDraft } from 'immer';
-import { makeMap, produce } from '../../util/collections';
-import { attributeArguments, attributeValueRange } from './attribute';
+import { produce } from '../../util/produce';
 import type { FileNode, FunctionDefinitionNode, SimpleCommandNode } from '../../zshParser/ast';
+import { Attribute } from './attribute';
 import type {
   ClassAttribute,
   ClassDefinition,
@@ -25,14 +25,21 @@ type LocatedMember = {
 /** 本体や値をコピーせず、最終AST内のメンバーの構文ノードを保持する。 */
 function memberFromCommand(command: HydratedClassCommand): LocatedMember | null {
   const information = command.hydration;
-  const [nameNode] = command.arguments;
-  if (!nameNode) return null;
+  const [nameNode] = command.syntax.arguments;
+
+  if (!nameNode) {
+    return null;
+  }
 
   const base = { name: information.name, declaration: command, nameNode };
+
   switch (information.kind) {
     case 'classAttribute': {
-      const attribute = attributeArguments(command);
-      if (!attribute) return null;
+      const attribute = Attribute.arguments(command);
+
+      if (!attribute) {
+        return null;
+      }
 
       return {
         classOffset: information.classOffset,
@@ -41,15 +48,18 @@ function memberFromCommand(command: HydratedClassCommand): LocatedMember | null 
           nameNode: attribute.nameNode,
           kind: 'classAttribute',
           defaultValue: attribute.defaultValue,
-          defaultValueRange: attributeValueRange(attribute.defaultValue),
+          defaultValueRange: Attribute.valueRange(attribute.defaultValue),
         },
       };
     }
     case 'classMethod':
       if (information.body.kind === 'inline') {
         const offset = information.body.range.start.offset;
-        const value = command.arguments.find((word) => word.range.start.offset === offset);
-        if (!value) return null;
+        const value = command.syntax.arguments.find((word) => word.range.start.offset === offset);
+
+        if (!value) {
+          return null;
+        }
 
         return {
           classOffset: information.classOffset,
@@ -77,20 +87,25 @@ function memberFromCommand(command: HydratedClassCommand): LocatedMember | null 
 }
 
 /** 入力コマンドと既存の索引を変えず、新しいメンバーの組を構築する。 */
-export function membersFromCommands(
+function membersFromCommands(
   commands: readonly HydratedClassCommand[],
 ): ReadonlyMap<number, MemberGroup> {
-  return produce(makeMap<number, MemberGroup>(), (draft) => {
+  return produce(new Map<number, MemberGroup>(), (draft) => {
     for (const command of commands) {
       const located = memberFromCommand(command);
-      if (!located) continue;
+
+      if (!located) {
+        continue;
+      }
 
       const group = draft.get(located.classOffset) ?? { attributes: [], methods: [] };
+
       if (located.member.kind === 'classAttribute') {
         group.attributes.push(castDraft(located.member));
       } else {
         group.methods.push(castDraft(located.member));
       }
+
       draft.set(located.classOffset, group);
     }
   });
@@ -104,8 +119,11 @@ function definitionFromCommand(
   members: ReadonlyMap<number, MemberGroup>,
 ): ClassDefinition | null {
   const information = command.hydration;
-  const nameNode = command.arguments[0];
-  if (information.kind !== 'classDefinition' || !nameNode) return null;
+  const nameNode = command.syntax.arguments[0];
+
+  if (information.kind !== 'classDefinition' || !nameNode) {
+    return null;
+  }
 
   const scope =
     information.scope.kind === 'function'
@@ -128,7 +146,7 @@ function definitionFromCommand(
 }
 
 /** 未完了と破棄済みの状態も含め、構文の順序で定義を集める。 */
-export function definitionsFromCommands(
+function definitionsFromCommands(
   ast: FileNode,
   commands: readonly HydratedClassCommand[],
   functions: ReadonlyMap<number, FunctionDefinitionNode>,
@@ -145,14 +163,18 @@ function instanceScope(
   functions: ReadonlyMap<number, FunctionDefinitionNode>,
   commands: ReadonlyMap<number, SimpleCommandNode>,
 ): ClassInstance['scope'] | null {
-  if (location.kind === 'file') return { kind: 'file' };
+  if (location.kind === 'file') {
+    return { kind: 'file' };
+  }
 
   if (location.kind === 'function') {
     const declaration = functions.get(location.offset);
+
     return declaration ? { kind: 'function', declaration } : null;
   }
 
   const declaration = commands.get(location.offset);
+
   return declaration ? { kind: 'classMethod', declaration } : null;
 }
 
@@ -164,11 +186,17 @@ function instanceFromCommand(
   commands: ReadonlyMap<number, SimpleCommandNode>,
 ): ClassInstance | null {
   const information = command.hydration;
-  const [classNameNode, nameNode] = command.arguments;
-  if (information.kind !== 'classInstance' || !classNameNode || !nameNode) return null;
+  const [classNameNode, nameNode] = command.syntax.arguments;
+
+  if (information.kind !== 'classInstance' || !classNameNode || !nameNode) {
+    return null;
+  }
 
   const scope = instanceScope(information.scope, functions, commands);
-  if (!scope) return null;
+
+  if (!scope) {
+    return null;
+  }
 
   return {
     kind: 'classInstance',
@@ -183,12 +211,12 @@ function instanceFromCommand(
 }
 
 /** コマンドや他のファイルの索引を変えず、インスタンスの束縛を集める。 */
-export function instancesFromCommands(
+function instancesFromCommands(
   ast: FileNode,
   commands: readonly HydratedClassCommand[],
   functions: ReadonlyMap<number, FunctionDefinitionNode>,
 ): readonly ClassInstance[] {
-  const commandByOffset = makeMap(commands.map((node) => [node.range.start.offset, node]));
+  const commandByOffset = new Map(commands.map((node) => [node.range.start.offset, node]));
 
   return commands
     .map((command) => instanceFromCommand(ast, command, functions, commandByOffset))
@@ -196,13 +224,15 @@ export function instancesFromCommands(
 }
 
 /** 宣言を再解釈せずに引数の所有関係を判定できるよう、本体の範囲を索引化する。 */
-export function methodScopesFromDefinitions(
+function methodScopesFromDefinitions(
   definitions: readonly ClassDefinition[],
 ): ClassFileHydration['methodScopes'] {
-  return produce(makeMap<FunctionDefinitionNode | null, readonly ClassMethodScope[]>(), (draft) => {
+  return produce(new Map<FunctionDefinitionNode | null, readonly ClassMethodScope[]>(), (draft) => {
     for (const definition of definitions) {
       for (const method of definition.methods) {
-        if (method.body.kind !== 'block') continue;
+        if (method.body.kind !== 'block') {
+          continue;
+        }
 
         const key = castDraft(definition.scope);
         const scopes = draft.get(key) ?? [];
@@ -215,4 +245,19 @@ export function methodScopesFromDefinitions(
       scopes.sort((left, right) => left.range.start.offset - right.range.start.offset);
     }
   });
+}
+
+export function indexCommands(
+  ast: FileNode,
+  commands: readonly HydratedClassCommand[],
+  functions: ReadonlyMap<number, FunctionDefinitionNode>,
+): ClassFileHydration {
+  const members = membersFromCommands(commands);
+  const definitions = definitionsFromCommands(ast, commands, functions, members);
+
+  return {
+    definitions,
+    instances: instancesFromCommands(ast, commands, functions),
+    methodScopes: methodScopesFromDefinitions(definitions),
+  };
 }

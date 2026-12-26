@@ -1,0 +1,139 @@
+import { again, done, loop } from '../util/loop';
+import type { TextExtent } from '../util/textExtent';
+import { readVariableName } from './variableName';
+
+const Equals = '=';
+const PlusEquals = '+=';
+const LeftBracket = '[';
+const RightBracket = ']';
+const LeftParen = '(';
+
+const RightParen = ')';
+const LeftBrace = '{';
+const RightBrace = '}';
+
+type AssignmentSyntax = {
+  readonly operator: AssignmentOperator;
+  readonly target: {
+    readonly name: TextExtent;
+    readonly subscript: TextExtent | null;
+  };
+  readonly value: TextExtent;
+};
+
+export type AssignmentOperator = typeof Equals | typeof PlusEquals;
+
+type IndexedOperator = {
+  readonly index: number;
+  readonly operator: AssignmentOperator;
+};
+
+/** 文字列の代入対象・演算子・値の境界を、構文ノードの生成とは独立して読む。 */
+export function readAssignmentSyntax(value: string): AssignmentSyntax | null {
+  if (!value.includes(Equals)) {
+    return null;
+  }
+
+  const operator = findAssignmentOperator(value);
+
+  if (!operator) {
+    return null;
+  } else {
+    return readAssignmentTarget({
+      value,
+      operator,
+    });
+  }
+}
+
+function readAssignmentTarget({
+  value,
+  operator,
+}: {
+  readonly value: string;
+  readonly operator: IndexedOperator;
+}): AssignmentSyntax | null {
+  const target = value.slice(0, operator.index);
+  const subscriptOpenIndex = target.indexOf(LeftBracket);
+
+  if (readVariableName(target) === target.length) {
+    return {
+      operator: operator.operator,
+      target: {
+        name: { start: 0, end: operator.index },
+        subscript: null,
+      },
+      value: { start: operator.index + operator.operator.length, end: value.length },
+    };
+  } else if (subscriptOpenIndex <= 0 || !target.endsWith(RightBracket)) {
+    return null;
+  } else if (readVariableName(target) !== subscriptOpenIndex) {
+    return null;
+  } else {
+    return {
+      operator: operator.operator,
+      target: {
+        name: { start: 0, end: subscriptOpenIndex },
+        subscript: {
+          start: subscriptOpenIndex + LeftBracket.length,
+          end: operator.index - RightBracket.length,
+        },
+      },
+      value: { start: operator.index + operator.operator.length, end: value.length },
+    };
+  }
+}
+
+function findAssignmentOperator(value: string): IndexedOperator | null {
+  const initial = { index: 0, bracketDepth: 0, parenDepth: 0, braceDepth: 0 };
+
+  return loop<typeof initial, IndexedOperator | null>(initial, (scan) => {
+    if (scan.index >= value.length) {
+      return done(null);
+    }
+
+    const char = value[scan.index];
+    const canReadOperator =
+      scan.bracketDepth === 0 && scan.parenDepth === 0 && scan.braceDepth === 0;
+
+    if (canReadOperator && value.startsWith(PlusEquals, scan.index)) {
+      return done({ index: scan.index, operator: PlusEquals });
+    }
+
+    if (canReadOperator && char === Equals) {
+      return done({ index: scan.index, operator: Equals });
+    }
+
+    return again({
+      index: scan.index + 1,
+      bracketDepth: nextDepth({
+        depth: scan.bracketDepth,
+        char,
+        open: LeftBracket,
+        close: RightBracket,
+      }),
+      parenDepth: nextDepth({ depth: scan.parenDepth, char, open: LeftParen, close: RightParen }),
+      braceDepth: nextDepth({ depth: scan.braceDepth, char, open: LeftBrace, close: RightBrace }),
+    });
+  });
+}
+
+function nextDepth({
+  depth,
+  char,
+  open,
+  close,
+}: {
+  readonly depth: number;
+  readonly char: string;
+  readonly open: string;
+  readonly close: string;
+}): number {
+  if (char === open) {
+    return depth + 1;
+  } else if (char === close && depth > 0) {
+    return depth - 1;
+  } else {
+    return depth;
+  }
+}

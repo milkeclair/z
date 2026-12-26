@@ -1,104 +1,119 @@
 import type { CommandNode } from '../../ast';
-import { isCommandBoundary } from '../boundary';
-import type { ParserContext } from '../context';
-import type { NodeResult, ParseState } from '../state';
-import { addDiagnostic, currentToken, skipTrivia } from '../state';
+import { isOperator } from '../../token';
+import { isCommandBoundary } from '../boundary/command';
+import type { CommandReaders, RedirectOwner } from '../readers';
+import { currentToken } from '../state/cursor';
+import { addDiagnostic } from '../state/diagnostic';
 import { enterNesting } from '../state/nesting';
-import { isCompoundStart, parseCompoundCommand } from './compound';
-import { isFunctionDefinitionStart, parseFunctionDefinition } from './function';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
+import { parseCompoundCommand } from './compound';
+import { parseFunctionDefinition } from './function';
 import { parseGroupCommand } from './group';
-import { parseOpaqueCommandIfStart } from './opaque';
+import { parseOpaqueCommand } from './opaque';
 import { parseSimpleCommand } from './simple';
 import { parseSubshellCommand } from './subshell';
 import { createUnknownCommand } from './unknown';
 
-export function parseCommand(input: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects?: boolean;
-}): NodeResult<CommandNode> {
-  const state = skipTrivia(input.state);
-  const nesting = enterNesting(state.nesting);
+export function parseCommand(
+  input: ReadInput<{
+    readonly context: CommandReaders;
+    readonly redirectOwner?: RedirectOwner;
+  }>,
+): NodeResult<CommandNode> {
+  const commandStart = skipTrivia(input.startState);
+  const nesting = enterNesting(commandStart.nesting);
 
-  if (state.stopped || nesting.kind === 'limit') {
-    const diagnosed = state.stopped
-      ? state
+  if (commandStart.stopped || nesting.kind === 'limit') {
+    const diagnosed = commandStart.stopped
+      ? commandStart
       : addDiagnostic({
-          state,
+          parseState: commandStart,
           kind: 'nestingLimitExceeded',
           message: 'Parser nesting limit exceeded',
-          tokens: [currentToken(state)],
+          tokens: [currentToken(commandStart)],
         });
 
     return {
       node: {
         kind: 'unknown',
         reason: 'nestingLimitExceeded',
-        range: { start: currentToken(state).range.start, end: state.eof.range.end },
+        range: {
+          start: currentToken(commandStart).range.start,
+          end: commandStart.source.eof.range.end,
+        },
       },
-      state: { ...diagnosed, stopped: true, index: state.tokens.length - 1 },
+      nextState: { ...diagnosed, stopped: true, index: commandStart.source.tokens.length - 1 },
     };
   }
 
-  const result = parseCommandInside({ ...input, state: { ...state, nesting: nesting.state } });
+  const result = parseCommandInside({
+    ...input,
+    startState: { ...commandStart, nesting: nesting.next },
+  });
 
-  return { node: result.node, state: { ...result.state, nesting: state.nesting } };
+  return { node: result.node, nextState: { ...result.nextState, nesting: commandStart.nesting } };
 }
 
 function parseCommandInside({
-  state,
+  startState,
   context,
-  readPostBodyRedirects = true,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly readPostBodyRedirects?: boolean;
-}): NodeResult<CommandNode> {
-  const current = skipTrivia(state);
+  redirectOwner = 'command',
+}: ReadInput<{
+  readonly context: CommandReaders;
+  readonly redirectOwner?: RedirectOwner;
+}>): NodeResult<CommandNode> {
+  const current = startState;
   const token = currentToken(current);
 
   if (token.kind === 'eof') {
-    return createUnknownCommand(current, token, 'Unexpected EOF in command');
-  } else if (token.operatorKind === 'rightBrace' || token.operatorKind === 'rightParen') {
-    return createUnknownCommand(current, token, `Unexpected token in command: ${token.value}`, {
+    return createUnknownCommand(current, { message: 'Unexpected EOF in command' });
+  } else if (isOperator(token, 'rightBrace') || isOperator(token, 'rightParen')) {
+    return createUnknownCommand(current, {
+      message: `Unexpected token in command: ${token.value}`,
       consume: false,
     });
   } else if (isCommandBoundary(token)) {
-    return createUnknownCommand(current, token, `Unexpected token in command: ${token.value}`);
-  } else if (isFunctionDefinitionStart(current)) {
-    return parseFunctionDefinition({
-      state: current,
-      parseBodyCommand: (bodyState) =>
-        parseCommand({
-          state: bodyState,
-          context,
-          readPostBodyRedirects: false,
-        }),
+    return createUnknownCommand(current, {
+      message: `Unexpected token in command: ${token.value}`,
     });
-  } else if (token.operatorKind === 'leftBrace') {
-    return parseGroupCommand({
-      state: current,
-      context,
-      readPostBodyRedirects,
-    });
-  } else if (token.operatorKind === 'leftParen') {
-    return parseSubshellCommand({
-      state: current,
-      context,
-      readPostBodyRedirects,
-    });
-  } else if (isCompoundStart(token)) {
-    return parseCompoundCommand({ state: current, context, readPostBodyRedirects });
   } else {
-    const opaqueCommand = parseOpaqueCommandIfStart({
-      state: current,
-      readPostBodyRedirects,
-    });
+    return parseValidStart({ startState: current, context, redirectOwner });
+  }
+}
 
-    if (opaqueCommand) {
-      return opaqueCommand;
-    } else {
-      return parseSimpleCommand(current);
-    }
+/** コマンドの開始が可能な位置で、より具体的な構文から順に試す。 */
+function parseValidStart({
+  startState,
+  context,
+  redirectOwner,
+}: ReadInput<{
+  readonly context: CommandReaders;
+  readonly redirectOwner: RedirectOwner;
+}>): NodeResult<CommandNode> {
+  const current = startState;
+  const token = currentToken(current);
+  const definition = parseFunctionDefinition({ startState: current, context });
+
+  if (definition) {
+    return definition;
+  } else if (isOperator(token, 'leftBrace')) {
+    return parseGroupCommand({
+      startState: current,
+      context,
+      redirectOwner,
+    });
+  } else if (isOperator(token, 'leftParen')) {
+    return parseSubshellCommand({
+      startState: current,
+      context,
+      redirectOwner,
+    });
+  } else {
+    return (
+      parseCompoundCommand({ startState: current, context, redirectOwner }) ??
+      parseOpaqueCommand({ startState: current, redirectOwner, readWord: context.readWord }) ??
+      parseSimpleCommand(current, context.readWord)
+    );
   }
 }

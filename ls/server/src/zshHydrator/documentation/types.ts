@@ -1,4 +1,4 @@
-import type { SourceRange } from '../../zshParser/lexer';
+import type { SourceRange } from '../../zshParser/source/location';
 
 type DocNode<Kind extends string> = {
   readonly kind: Kind;
@@ -11,28 +11,29 @@ export type ClassReferenceType = {
   readonly access: 'read' | 'write' | 'owner';
 };
 
-type ParameterBase<Kind extends string> = DocNode<Kind> & {
+type ParameterDetails = {
   readonly optional: boolean;
-  readonly valueType?: 'code';
-  readonly classReference?: ClassReferenceType;
-  readonly literalValues?: readonly string[];
   readonly description: string;
-  readonly markerRange: SourceRange;
+  readonly annotation:
+    | { readonly code: readonly string[]; readonly classReference?: never }
+    | { readonly code: null; readonly classReference?: ClassReferenceType };
 };
 
-export type PositionalParameterDoc = ParameterBase<'positionalParameterDoc'> & {
-  readonly position: number;
-};
+export type FunctionParameter = ParameterDetails &
+  (
+    | { readonly kind: 'named'; readonly name: string }
+    | { readonly kind: 'positional'; readonly position: number }
+    | { readonly kind: 'rest'; readonly name: '@' | '*' }
+  );
 
-export type NamedParameterDoc = ParameterBase<'namedParameterDoc'> & {
-  readonly name: string;
+export type ParameterDoc = {
+  readonly syntax: {
+    readonly range: SourceRange;
+    readonly raw: string;
+    readonly markerRange: SourceRange;
+  };
+  readonly parameter: FunctionParameter;
 };
-
-export type RestParameterDoc = ParameterBase<'restParameterDoc'> & {
-  readonly parameter: '@' | '*';
-};
-
-export type ParameterDoc = PositionalParameterDoc | NamedParameterDoc | RestParameterDoc;
 
 export type DocDescription = DocNode<'docDescription'> & {
   readonly text: string;
@@ -50,19 +51,23 @@ export type DocExample = DocNode<'docExample'> & {
   readonly text: string;
 };
 
-export type DocumentationNode = ParameterDoc | DocDescription | DocReply | DocReturn | DocExample;
-
 export type HydrationDiagnostic = {
   readonly kind: 'invalidParameterDoc';
   readonly range: SourceRange;
   readonly message: string;
 };
 
-export type FunctionDocumentation = DocNode<'functionDocumentation'> & {
+type DocumentationSections = {
   readonly description: readonly DocDescription[];
-  readonly parameters: readonly ParameterDoc[];
   readonly reply: DocReply | null;
   readonly returns: DocReturn | null;
   readonly examples: readonly DocExample[];
+};
+
+/** 原文範囲とコメントは所有するDocBlockNodeを参照する。 */
+export type FunctionDocumentation = {
+  readonly kind: 'functionDocumentation';
+  readonly sections: DocumentationSections;
+  readonly parameters: readonly ParameterDoc[];
   readonly diagnostics: readonly HydrationDiagnostic[];
 };

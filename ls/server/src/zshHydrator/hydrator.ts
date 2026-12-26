@@ -1,22 +1,16 @@
-import { globSync } from 'glob';
-import { castDraft } from 'immer';
-import { produce } from '../util/collections';
-
-import type { TextDocument, TextDocuments } from '../vscode_type';
+import { castDraft, type Draft } from 'immer';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { produce } from '../util/produce';
 import type { HydrationOptions } from './directive';
-import {
-  hydrateDiskFile,
-  hydrateOpenDocument,
-  isRegularFile,
-  type ZshHydrationEntry,
-} from './entry';
-import { type HydratedFunction } from './fileHydration';
-import {
-  collectOpenProjectDocuments,
-  isTrackedDiskPath,
-  relativeProjectPath,
-  type DocumentInput,
-} from './inputs';
+import { hydrateDiskFile } from './diskEntry';
+import { DiskScope } from './diskScope';
+import { hydrateOpenDocument } from './documentEntry';
+import type { ZshHydrationEntry } from './entry';
+import { type DocumentInput, projectDocumentInputs } from './inputs';
+import { hasPhysicalParents } from './physicalParents';
+import { relativeProjectPath } from './relativeProjectPath';
+import { scanProject } from './scanProject';
+import { statRegularFile } from './statRegularFile';
 
 export type ZshHydrator = {
   readonly projectRoot: string;
@@ -32,33 +26,23 @@ export const EmptyZshHydrator: ZshHydrator = {
   diskPaths: new Set(),
 };
 
-export function createZshHydrator(
-  projectRoot: string,
-  options: HydrationOptions = {},
-): ZshHydrator {
-  return refreshZshHydrator({
-    previous: EmptyZshHydrator,
-    projectRoot,
-    documents: [],
-    options,
-  });
-}
+type RefreshRequest = {
+  readonly options?: HydrationOptions;
+  readonly previous?: ZshHydrator;
+  readonly projectRoot: string;
+  readonly documents: readonly TextDocument[];
+  // バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
+  // 相対パスはprojectRootを基準に解決する。
+  readonly changedPaths?: readonly string[];
+};
 
 export function refreshZshHydrator({
-  previous,
+  previous = EmptyZshHydrator,
   projectRoot,
   documents,
   options = previous.options,
   changedPaths,
-}: {
-  readonly options?: HydrationOptions;
-  readonly previous: ZshHydrator;
-  readonly projectRoot: string;
-  readonly documents: readonly TextDocument[] | TextDocuments<TextDocument>;
-  // バッファの変更と同時にこれらのディスクパスを照合する。省略すると全走査する。
-  // 相対パスはprojectRootを基準に解決する。
-  readonly changedPaths?: readonly string[];
-}): ZshHydrator {
+}: RefreshRequest): ZshHydrator {
   if (projectRoot === '') {
     return { ...EmptyZshHydrator, options };
   }
@@ -66,12 +50,12 @@ export function refreshZshHydrator({
   const compatible =
     previous.projectRoot === projectRoot &&
     JSON.stringify(previous.options) === JSON.stringify(options);
-  const inputs = collectOpenProjectDocuments(projectRoot, documents);
+  const inputs = projectDocumentInputs(projectRoot, documents);
   const prior = compatible ? previous : { ...EmptyZshHydrator, options };
   const next =
     changedPaths !== undefined && compatible
-      ? updateHydratorFromInputs(prior, inputs, changedPaths)
-      : createHydratorFromInputs({ previous: prior, projectRoot, options, documents: inputs });
+      ? reconcileProject({ previous: prior, documents: inputs, changedPaths })
+      : scanProject({ previous: prior, projectRoot, documents: inputs });
   const priorPaths = [...previous.files.keys()];
 
   if (
@@ -89,55 +73,60 @@ export function refreshZshHydrator({
   return next;
 }
 
-export function functionsFromZshHydrator(hydrator: ZshHydrator): readonly HydratedFunction[] {
-  return [...hydrator.files.values()].flatMap((entry) => [...entry.functions]);
-}
+type FileIndex = Pick<ZshHydrator, 'files' | 'diskPaths'>;
 
-function createHydratorFromInputs({
+/** バッファが開いている間は内容を置換せず、実ファイルの存在だけを照合する。 */
+function reconcileDiskPath({
   previous,
-  projectRoot,
-  documents,
-  options,
+  draft,
+  filename,
+  document,
 }: {
-  readonly options: HydrationOptions;
   readonly previous: ZshHydrator;
-  readonly projectRoot: string;
-  readonly documents: readonly DocumentInput[];
-}): ZshHydrator {
-  const diskFiles = globSync('**/*.zsh', {
-    cwd: projectRoot,
-    nodir: true,
-    dot: true,
-    ignore: ['**/.git/**', '**/node_modules/**'],
-  }).toSorted();
-  const diskFileSet = new Set(diskFiles);
-  const documentsByPath = new Map(documents.map((input) => [input.relativePath, input]));
-  const diskEntries = diskFiles.flatMap((relativePath) => {
-    const document = documentsByPath.get(relativePath);
-    const entry = document
-      ? hydrateOpenDocument({ previous, input: document })
-      : hydrateDiskFile({ previous, projectRoot, relativePath });
+  readonly draft: Draft<FileIndex>;
+  readonly filename: string;
+  readonly document: DocumentInput | undefined;
+}): void {
+  const eligible =
+    DiskScope.includes(filename) && hasPhysicalParents(previous.projectRoot, filename);
 
-    return entry ? [entry] : [];
-  });
-  const documentOnlyEntries = documents
-    .filter((document) => !diskFileSet.has(document.relativePath))
-    .map((input) => hydrateOpenDocument({ previous, input }));
-  const entries = [...diskEntries, ...documentOnlyEntries];
+  if (document) {
+    if (eligible && statRegularFile(document.absolutePath)) {
+      draft.diskPaths.add(filename);
+    } else {
+      draft.diskPaths.delete(filename);
+    }
 
-  return {
-    projectRoot,
-    options,
-    files: new Map(entries.map((entry) => [entry.file, entry])),
-    diskPaths: diskFileSet,
-  };
+    return;
+  }
+
+  const entry = eligible
+    ? hydrateDiskFile({
+        cached: previous.files.get(filename),
+        projectRoot: previous.projectRoot,
+        relativePath: filename,
+        options: previous.options,
+      })
+    : null;
+
+  if (entry) {
+    draft.files.set(filename, castDraft(entry));
+    draft.diskPaths.add(filename);
+  } else {
+    draft.files.delete(filename);
+    draft.diskPaths.delete(filename);
+  }
 }
 
-function updateHydratorFromInputs(
-  previous: ZshHydrator,
-  documents: readonly DocumentInput[],
-  changedPaths: readonly string[],
-): ZshHydrator {
+function reconcileProject({
+  previous,
+  documents,
+  changedPaths,
+}: {
+  readonly previous: ZshHydrator;
+  readonly documents: readonly DocumentInput[];
+  readonly changedPaths: readonly string[];
+}): ZshHydrator {
   const open = new Map(documents.map((input) => [input.relativePath, input]));
   const changed = changedPaths
     .map((filename) => relativeProjectPath(previous.projectRoot, filename))
@@ -149,35 +138,23 @@ function updateHydratorFromInputs(
     .filter((input) => !previous.files.has(input.relativePath))
     .map((input) => input.relativePath);
   const pending = new Set([...changed, ...closed, ...added]);
+
   const disk = produce({ files: previous.files, diskPaths: previous.diskPaths }, (draft) => {
     for (const filename of pending) {
-      const document = open.get(filename);
-
-      if (document) {
-        if (isTrackedDiskPath(filename) && isRegularFile(document.absolutePath)) {
-          draft.diskPaths.add(filename);
-        } else {
-          draft.diskPaths.delete(filename);
-        }
-
-        continue;
-      }
-
-      const entry = isTrackedDiskPath(filename)
-        ? hydrateDiskFile({ previous, projectRoot: previous.projectRoot, relativePath: filename })
-        : null;
-
-      if (entry) {
-        draft.files.set(filename, castDraft(entry));
-        draft.diskPaths.add(filename);
-      } else {
-        draft.files.delete(filename);
-        draft.diskPaths.delete(filename);
-      }
+      reconcileDiskPath({ previous, draft, filename, document: open.get(filename) });
     }
 
     for (const input of documents) {
-      draft.files.set(input.relativePath, castDraft(hydrateOpenDocument({ previous, input })));
+      draft.files.set(
+        input.relativePath,
+        castDraft(
+          hydrateOpenDocument({
+            cached: previous.files.get(input.relativePath),
+            input,
+            options: previous.options,
+          }),
+        ),
+      );
     }
   });
   const diskEntries = [...disk.diskPaths].toSorted().flatMap((filename) => {

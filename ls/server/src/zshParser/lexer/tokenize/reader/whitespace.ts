@@ -1,9 +1,7 @@
-import type { Cursor } from '../../cursor';
+import { isHorizontalWhitespace } from '../../../../util/isHorizontalWhitespace';
+import type { Token } from '../../../token';
+import type { Cursor, ReadResult } from '../../cursor';
 import { current, position } from '../../cursor';
-import type { Token } from '../../token';
-import { createToken } from '../../token';
-import { isHorizontalWhitespace } from '../predicate';
-import type { ReadResult } from './result';
 import { readTextWhile } from './text';
 
 type WhitespaceReadContext = {
@@ -19,13 +17,12 @@ export function readWhitespace({ sourceFile, cursor }: WhitespaceReadContext): R
   });
 
   return {
-    value: createToken({
+    value: {
       kind: 'whitespace',
       value: result.value,
       sourceFile,
-      start,
-      end: position(result.cursor),
-    }),
+      range: { start, end: position(result.cursor) },
+    },
     cursor: result.cursor,
   };
 }

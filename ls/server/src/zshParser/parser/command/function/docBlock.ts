@@ -1,16 +1,17 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
+import { pushStack, type Stack, stackValues } from '../../../../util/stack';
 import type { DocBlockNode } from '../../../ast';
-import type { SourceRange, Token } from '../../../lexer';
+import type { Token } from '../../../lexer';
+import type { SourceRange } from '../../../source/location';
+import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import type { CommentContext } from '../../comment';
-import { rangeFromTokens } from '../../range';
 
 type CommentSearchResult = {
   readonly comment: Token;
   readonly index: number;
 };
 
-export function createLeadingDocBlock({
+export function leadingDocBlock({
   tokens,
   context,
   targetIndex,
@@ -21,10 +22,9 @@ export function createLeadingDocBlock({
   readonly targetIndex: number;
   readonly targetRange: SourceRange;
 }): DocBlockNode | null {
-  const comments = collectLeadingCommentTokens({
+  const comments = leadingCommentTokens({
     tokens,
     index: targetIndex - 1,
-    comments: [],
   });
 
   if (comments.length === 0) {
@@ -47,32 +47,33 @@ export function createLeadingDocBlock({
   }
 }
 
-function collectLeadingCommentTokens({
+function leadingCommentTokens({
   tokens,
   index,
-  comments,
 }: {
   readonly tokens: readonly Token[];
   readonly index: number;
-  readonly comments: readonly Token[];
 }): readonly Token[] {
-  const initial = { index, comments: collectArray(comments) };
+  const initial: { readonly index: number; readonly comments: Stack<Token> | null } = {
+    index,
+    comments: null,
+  };
 
   return loop<typeof initial, readonly Token[]>(initial, (current) => {
     if (current.index < 0) {
-      return done(current.comments.toReversed());
+      return done(Array.from(stackValues(current.comments)));
     }
 
     const beforeLine = findPreviousNewline({ tokens, index: current.index });
     const beforeComment =
-      beforeLine && findPreviousComment({ tokens, index: beforeLine.index - 1 });
+      beforeLine !== null ? findPreviousComment({ tokens, index: beforeLine - 1 }) : null;
 
     return beforeComment
       ? again({
           index: beforeComment.index - 1,
-          comments: appendItems(current.comments, beforeComment.comment),
+          comments: pushStack(beforeComment.comment, current.comments),
         })
-      : done(current.comments.toReversed());
+      : done(Array.from(stackValues(current.comments)));
   });
 }
 
@@ -82,45 +83,18 @@ function findPreviousNewline({
 }: {
   readonly tokens: readonly Token[];
   readonly index: number;
-}): {
-  readonly index: number;
-} | null {
-  const result = skipBackwardTrivia({
-    tokens,
-    index,
-    allowNewline: false,
-  });
-  const token = tokens[result.index];
+}): number | null {
+  const cursor = skipBackwardTrivia(tokens, index);
 
-  if (token?.kind === 'newline') {
-    return {
-      index: result.index,
-    };
-  } else {
-    return null;
-  }
+  return tokens[cursor]?.kind === 'newline' ? cursor : null;
 }
 
-function skipBackwardTrivia({
-  tokens,
-  index,
-  allowNewline,
-}: {
-  readonly tokens: readonly Token[];
-  readonly index: number;
-  readonly allowNewline: boolean;
-}): {
-  readonly index: number;
-} {
-  const cursor = loop(index, (current) =>
-    tokens[current]?.kind === 'whitespace' ||
-    tokens[current]?.kind === 'continuation' ||
-    (allowNewline && tokens[current]?.kind === 'newline')
-      ? again(current - 1)
-      : done(current),
+function skipBackwardTrivia(tokens: readonly Token[], index: number): number {
+  return loop(index, (cursor) =>
+    tokens[cursor]?.kind === 'whitespace' || tokens[cursor]?.kind === 'continuation'
+      ? again(cursor - 1)
+      : done(cursor),
   );
-
-  return { index: cursor };
 }
 
 function findPreviousComment({
@@ -130,25 +104,21 @@ function findPreviousComment({
   readonly tokens: readonly Token[];
   readonly index: number;
 }): CommentSearchResult | null {
-  const result = skipBackwardTrivia({
-    tokens,
-    index,
-    allowNewline: false,
-  });
-  const token = tokens[result.index];
+  const cursor = skipBackwardTrivia(tokens, index);
+  const token = tokens[cursor];
 
-  if (token?.kind === 'comment' && hasOnlyTriviaBeforeCommentOnLine(tokens, result.index - 1)) {
+  if (token?.kind === 'comment' && startsCommentLine(tokens, cursor)) {
     return {
       comment: token,
-      index: result.index,
+      index: cursor,
     };
   } else {
     return null;
   }
 }
 
-function hasOnlyTriviaBeforeCommentOnLine(tokens: readonly Token[], index: number): boolean {
-  const cursor = skipBackwardTrivia({ tokens, index, allowNewline: false }).index;
+function startsCommentLine(tokens: readonly Token[], commentIndex: number): boolean {
+  const cursor = skipBackwardTrivia(tokens, commentIndex - 1);
 
   return !tokens[cursor] || tokens[cursor].kind === 'newline';
 }

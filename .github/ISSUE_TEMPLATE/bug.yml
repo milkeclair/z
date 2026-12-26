@@ -1,0 +1,29 @@
+name: 不具合報告
+description: 期待した動作と実際の動作が異なる場合
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: 検索画面で更新日時順を選び、次のページを開く。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: ログや画像を添付する場合は個人情報や認証情報を伏せてください。
+      placeholder: 並び順が初期値に戻る。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+      placeholder: 次のページでも更新日時順で表示される。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 実行環境・バージョン

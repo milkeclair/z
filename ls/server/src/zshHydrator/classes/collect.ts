@@ -1,23 +1,21 @@
 import { castDraft } from 'immer';
-import { addValue, appendItems, makeMap, makeSet, produce, setEntry } from '../../util/collections';
+import { literalWord } from '../../shellSemantics/literalWord';
+import { standalonePipeline } from '../../shellSemantics/standalonePipeline';
 import { again, done, loop } from '../../util/loop';
+import { produce } from '../../util/produce';
 import { pushStack, type Stack } from '../../util/stack';
+import { readVariableName } from '../../zshGrammar/variableName';
 import type {
-  AstNode,
   FileNode,
   FunctionDefinitionNode,
   ListItemNode,
   SimpleCommandNode,
 } from '../../zshParser/ast';
-import { foldAst } from '../../zshParser/ast';
-import { standalonePipeline } from '../../zshParser/ast/listItem';
-import type { FoldStep } from '../../zshParser/ast/traversal/walk';
-import { literalWord } from '../../zshParser/ast/word/literal';
-import type { SourceRange } from '../../zshParser/lexer';
-import { isVariableName } from '../../zshParser/parser/word/variableName';
+import { foldAst, type NodeVisit } from '../../zshParser/astTraversal/fold';
+import type { SourceRange } from '../../zshParser/source/location';
 import type { HydrationOptions } from '../directive';
-import { attributeArguments } from './attribute';
-import { methodArguments, methodReceivers } from './method';
+import { Attribute } from './attribute';
+import { Method } from './method';
 import type {
   ClassDefinition,
   ClassDefinitionScopeLocation,
@@ -36,28 +34,30 @@ type Definition = {
   readonly members: readonly Member[];
   readonly failed: boolean;
 };
+type MethodCapture = {
+  readonly kind: 'method';
+  readonly definition: Definition;
+  readonly node: SimpleCommandNode;
+  readonly name: string;
+  readonly access: ClassMethodAccess;
+  readonly depth: number;
+};
+
 type Capture =
   | {
       readonly kind: 'definition';
       readonly definition: Definition;
     }
-  | {
-      readonly kind: 'method';
-      readonly definition: Definition;
-      readonly node: SimpleCommandNode;
-      readonly name: string;
-      readonly access: ClassMethodAccess;
-      readonly depth: number;
-    }
+  | MethodCapture
   | {
       readonly kind: 'rejected';
       readonly outer: Capture | undefined;
       readonly methodDepth: number | null;
     };
 type State = {
-  readonly receiverAccess: ReturnType<typeof methodReceivers>;
+  readonly receiverAccess: ReturnType<typeof Method.receivers>;
   readonly captures: ReadonlyMap<FunctionDefinitionNode | undefined, Capture>;
-  readonly information: ReadonlyMap<number, ClassInformation | null>;
+  readonly information: Map<number, ClassInformation | null>;
   readonly published: ReadonlyMap<FunctionDefinitionNode | undefined, ReadonlySet<string>>;
 };
 
@@ -82,7 +82,11 @@ type ClassDirective = {
 
 /** 実行時に予約した名前を、静的なクラスの識別子から除外する。 */
 function isClassIdentifier(value: string | null | undefined): value is string {
-  return typeof value === 'string' && isVariableName(value) && !value.startsWith('z_cls_');
+  return (
+    typeof value === 'string' &&
+    readVariableName(value) === value.length &&
+    !value.startsWith('z_cls_')
+  );
 }
 
 function isAttributeName(value: string | null): value is string {
@@ -120,7 +124,7 @@ function withMember(
     kind: 'definition',
     definition: {
       ...definition,
-      members: appendItems(definition.members, member),
+      members: [...definition.members, member],
     },
   });
 }
@@ -129,7 +133,7 @@ function withMember(
 function blockMethodFromCapture(
   capture: Extract<Capture, { kind: 'method' }>,
   end: SourceRange,
-  closed: boolean,
+  isClosed: boolean,
 ): Member {
   return {
     node: capture.node,
@@ -141,7 +145,7 @@ function blockMethodFromCapture(
       body: {
         kind: 'block',
         range: { start: capture.node.range.end, end: end.start },
-        end: closed ? end : null,
+        end: isClosed ? end : null,
       },
     },
   };
@@ -158,7 +162,7 @@ function finishDefinition(
   const definition = capture.definition;
   const members =
     capture.kind === 'method'
-      ? appendItems(definition.members, blockMethodFromCapture(capture, end, false))
+      ? [...definition.members, blockMethodFromCapture(capture, end, false)]
       : definition.members;
   const information = produce(state.information, (draft) => {
     draft.set(definition.node.range.start.offset, {
@@ -176,11 +180,12 @@ function finishDefinition(
 
   const published =
     status === 'published'
-      ? setEntry(
-          state.published,
-          scope,
-          addValue(state.published.get(scope) ?? makeSet<string>(), definition.name),
-        )
+      ? produce(state.published, (draft) => {
+          const key = castDraft(scope);
+          const names = draft.get(key) ?? new Set<string>();
+          names.add(definition.name);
+          draft.set(key, names);
+        })
       : state.published;
 
   return { ...withCapture(state, scope, null), information, published };
@@ -191,14 +196,17 @@ function readClassDirective(
   command: SimpleCommandNode,
   depth: number,
   scope: FunctionDefinitionNode | undefined,
-  standalone: boolean,
+  isStandalone: boolean,
 ): ClassDirective | null {
-  const external = command.precommandModifiers.some(
+  const external = command.syntax.precommandModifiers.some(
     (modifier) => modifier.type === 'builtin' || modifier.type === 'command',
   );
-  if (external) return null;
 
-  const name = command.commandName && literalWord(command.commandName.word);
+  if (external) {
+    return null;
+  }
+
+  const name = command.syntax.commandName && literalWord(command.syntax.commandName.word);
 
   if (!name || !CLASS_COMMANDS.has(name)) {
     return null;
@@ -207,10 +215,10 @@ function readClassDirective(
   return {
     command,
     name,
-    args: command.arguments.map((word) => literalWord(word)),
+    args: command.syntax.arguments.map((word) => literalWord(word)),
     depth,
     scope,
-    standalone,
+    standalone: isStandalone,
   };
 }
 
@@ -221,8 +229,10 @@ function declareInstance(
   state: State,
 ): State {
   const [className, name] = directive.args;
-  if (directive.args.length !== 2 || !isClassIdentifier(className) || !isClassIdentifier(name))
+
+  if (directive.args.length !== 2 || !isClassIdentifier(className) || !isClassIdentifier(name)) {
     return state;
+  }
 
   const scope: ClassScopeLocation =
     capture?.kind === 'method'
@@ -231,7 +241,7 @@ function declareInstance(
 
   return {
     ...state,
-    information: setEntry(state.information, directive.command.range.start.offset, {
+    information: state.information.set(directive.command.range.start.offset, {
       kind: 'classInstance',
       name,
       className,
@@ -267,7 +277,7 @@ function applyMethodDirective(
 
 /** クラス内で最初に現れた有効な属性宣言を保持する。 */
 function declareAttribute(directive: ClassDirective, definition: Definition, state: State): State {
-  const attribute = attributeArguments(directive.command);
+  const attribute = Attribute.arguments(directive.command);
   const name = attribute && literalWord(attribute.nameNode);
   const duplicate = definition.members.some(
     ({ information }) => information.kind === 'classAttribute' && information.name === name,
@@ -297,14 +307,18 @@ function declareMethod(
   state: State,
 ): State {
   const [name] = directive.args;
-  const method = methodArguments(directive.command);
-  if (!isClassIdentifier(name) || !method) return state;
+  const method = Method.arguments(directive.command);
+
+  if (!isClassIdentifier(name) || !method) {
+    return state;
+  }
 
   const definition = capture.definition;
   const access = state.receiverAccess(directive.command, definition.name);
   const duplicate = definition.members.some(
     (member) => member.information.kind === 'classMethod' && member.information.name === name,
   );
+
   if (duplicate) {
     return !method.body
       ? finishDefinition(state, directive.scope, capture, directive.command.range, 'aborted')
@@ -368,7 +382,9 @@ function applyRejectedDirective(
   capture: Extract<Capture, { kind: 'rejected' }>,
   state: State,
 ): State {
-  if (!directive.standalone) return state;
+  if (!directive.standalone) {
+    return state;
+  }
 
   if (capture.methodDepth !== null) {
     return isMethodEnd(directive, capture.methodDepth)
@@ -388,7 +404,8 @@ function applyRejectedDirective(
     return withCapture(state, directive.scope, capture.outer ?? null);
   }
 
-  const method = directive.name === 'z.cls.method' ? methodArguments(directive.command) : null;
+  const method = directive.name === 'z.cls.method' ? Method.arguments(directive.command) : null;
+
   return method && !method.body
     ? withCapture(state, directive.scope, { ...capture, methodDepth: directive.depth })
     : state;
@@ -399,16 +416,28 @@ function collectCommand(
   command: SimpleCommandNode,
   depth: number,
   scope: FunctionDefinitionNode | undefined,
-  standalone: boolean,
+  isStandalone: boolean,
   state: State,
 ): State {
-  const directive = readClassDirective(command, depth, scope, standalone);
-  if (!directive) return state;
+  const directive = readClassDirective(command, depth, scope, isStandalone);
+
+  if (!directive) {
+    return state;
+  }
 
   const capture = state.captures.get(scope);
-  if (capture?.kind === 'rejected') return applyRejectedDirective(directive, capture, state);
-  if (directive.name === 'z.cls.new') return declareInstance(directive, capture, state);
-  if (capture?.kind === 'method') return applyMethodDirective(directive, capture, state);
+
+  if (capture?.kind === 'rejected') {
+    return applyRejectedDirective(directive, capture, state);
+  }
+
+  if (directive.name === 'z.cls.new') {
+    return declareInstance(directive, capture, state);
+  }
+
+  if (capture?.kind === 'method') {
+    return applyMethodDirective(directive, capture, state);
+  }
 
   if (directive.name === 'z.cls.draw') {
     if (
@@ -444,9 +473,9 @@ function standaloneCommand(item: ListItemNode): SimpleCommandNode | null {
   const command = pipeline?.first;
 
   return pipeline &&
-    !pipeline.timing &&
+    !pipeline.prefix?.timing &&
     command?.kind === 'simpleCommand' &&
-    command.precommandModifiers.length === 0
+    command.syntax.precommandModifiers.length === 0
     ? command
     : null;
 }
@@ -454,14 +483,14 @@ function standaloneCommand(item: ListItemNode): SimpleCommandNode | null {
 /** 構文スコープを進め、1ノード分の収集状態と探索制御を返す。 */
 function collectNode(
   previous: CollectionProgress,
-  node: AstNode,
-  depth: number,
-): FoldStep<CollectionProgress> {
+  { node, depth }: NodeVisit,
+): { accumulator: CollectionProgress; control?: 'skip' } {
   const active = loop<Stack<FunctionScope> | null, Stack<FunctionScope> | null>(
     previous.functionScopes,
     (scopes) => (scopes && scopes.value.depth >= depth ? again(scopes.next) : done(scopes)),
   );
   const rejected = previous.collected.captures.get(active?.value.node)?.kind === 'rejected';
+
   if (
     rejected &&
     (node.kind === 'functionDefinition' ||
@@ -470,7 +499,7 @@ function collectNode(
       node.kind === 'subshellCommand')
   ) {
     return {
-      state: { ...previous, functionScopes: active },
+      accumulator: { ...previous, functionScopes: active },
       control: 'skip',
     };
   }
@@ -481,19 +510,19 @@ function collectNode(
     node.kind === 'listItem' ? standaloneCommand(node) : previous.standaloneCommand;
 
   if (node.kind !== 'simpleCommand') {
-    return { state: { ...previous, functionScopes, standaloneCommand: standalone } };
+    return { accumulator: { ...previous, functionScopes, standaloneCommand: standalone } };
   }
 
   const collected =
     'hydration' in node
       ? {
           ...previous.collected,
-          information: setEntry(previous.collected.information, node.range.start.offset, null),
+          information: previous.collected.information.set(node.range.start.offset, null),
         }
       : previous.collected;
 
   return {
-    state: {
+    accumulator: {
       collected: collectCommand(
         node,
         depth,
@@ -514,9 +543,13 @@ function finishOpenDefinitions(ast: FileNode, collected: State): State {
       Capture | undefined,
       Extract<Capture, { kind: 'definition' | 'method' }> | undefined
     >(capture, (current) => (current?.kind === 'rejected' ? again(current.outer) : done(current)));
-    if (!active) return state;
+
+    if (!active) {
+      return state;
+    }
 
     const end = scope?.range.end ?? ast.range.end;
+
     return finishDefinition(state, scope, active, { start: end, end }, 'incomplete');
   }, collected);
 }
@@ -529,14 +562,15 @@ export function collectClassInformation(
 ): ReadonlyMap<number, ClassInformation | null> {
   const initial: CollectionProgress = {
     collected: {
-      captures: makeMap(),
-      information: makeMap(),
-      published: makeMap(),
-      receiverAccess: methodReceivers(ast.comments, source, options),
+      captures: new Map(),
+      information: new Map(),
+      published: new Map(),
+      receiverAccess: Method.receivers(ast.comments, source, options),
     },
     functionScopes: null,
     standaloneCommand: null,
   };
-  const progress = foldAst(ast, initial, collectNode);
+  const progress = foldAst(ast, { initial, reduce: collectNode });
+
   return finishOpenDefinitions(ast, progress.collected).information;
 }

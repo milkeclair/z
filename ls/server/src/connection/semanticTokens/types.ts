@@ -1,15 +1,5 @@
-export const codeTokenTypes = [
-  'function',
-  'variable',
-  'parameter',
-  'keyword',
-  'string',
-  'comment',
-  'number',
-  'operator',
-] as const;
-
-export type TokenType = (typeof codeTokenTypes)[number];
+import type { TokenType } from '../../protocol/semanticTokenTypes';
+import type { SourceRange } from '../../zshParser/source/location';
 
 export type Span = {
   readonly start: number;
@@ -19,3 +9,9 @@ export type Span = {
 };
 
 export const MAX_HIGHLIGHT_SPANS = 32768;
+
+export type Classified = {
+  readonly range: SourceRange;
+  readonly type: TokenType;
+  readonly priority: number;
+};

@@ -4,7 +4,7 @@ import type {
   SimpleCommandNode,
   WordNode,
 } from '../../zshParser/ast';
-import type { SourceRange } from '../../zshParser/lexer';
+import type { SourceRange } from '../../zshParser/source/location';
 
 export type ClassDefinitionScopeLocation =
   | { readonly kind: 'file' }
@@ -33,26 +33,30 @@ export type ClassMethodBody =
       readonly end: SourceRange | null;
     };
 
+type DefinitionInformation = {
+  readonly kind: 'classDefinition';
+  readonly name: string;
+  readonly scope: ClassDefinitionScopeLocation;
+  readonly state: 'published' | 'aborted' | 'incomplete';
+  readonly range: SourceRange;
+};
+
+type MethodInformation = {
+  readonly kind: 'classMethod';
+  readonly name: string;
+  readonly classOffset: number;
+  readonly access: ClassMethodAccess;
+  readonly body: ClassMethodBody;
+};
+
 export type ClassInformation =
-  | {
-      readonly kind: 'classDefinition';
-      readonly name: string;
-      readonly scope: ClassDefinitionScopeLocation;
-      readonly state: 'published' | 'aborted' | 'incomplete';
-      readonly range: SourceRange;
-    }
+  | DefinitionInformation
   | {
       readonly kind: 'classAttribute';
       readonly name: string;
       readonly classOffset: number;
     }
-  | {
-      readonly kind: 'classMethod';
-      readonly name: string;
-      readonly classOffset: number;
-      readonly access: ClassMethodAccess;
-      readonly body: ClassMethodBody;
-    }
+  | MethodInformation
   | {
       readonly kind: 'classInstance';
       readonly name: string;

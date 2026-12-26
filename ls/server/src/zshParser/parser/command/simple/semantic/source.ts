@@ -1,20 +1,19 @@
-import type { SimpleCommandSemantic } from '../../../../ast';
-import type { SimpleCommandSemanticInput } from '../types';
+import type { SimpleCommandSemantic, SimpleCommandSyntax } from '../../../../ast';
 
 const Dot = '.';
 const Source = 'source';
 
 export function createSourceSemantic(
-  parts: SimpleCommandSemanticInput,
+  syntax: Pick<SimpleCommandSyntax, 'commandName' | 'arguments'>,
 ): SimpleCommandSemantic | null {
-  const value = parts.commandName?.value;
+  const value = syntax.commandName?.value;
 
   if (value === Source || value === Dot) {
     return {
       role: 'source',
       source: {
         form: value === Source ? 'source' : 'dot',
-        target: parts.arguments[0] ?? null,
+        target: syntax.arguments[0] ?? null,
       },
     };
   } else {

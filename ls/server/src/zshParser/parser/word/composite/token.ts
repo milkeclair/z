@@ -1,139 +1,130 @@
-import { collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
 import type { Token } from '../../../lexer';
-import { areAdjacentTokens } from '../../range';
-import { findNestedOperatorEnd, readExpansionAfterWord } from './expansion';
+import { areAdjacentTokens } from '../../../source/areAdjacentTokens';
+import { closingTokenIndex } from '../../../source/closingTokenIndex';
+import type { TokenTextSource } from '../../../source/tokenTextIndex';
+import { isOperator } from '../../../token';
+import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
+import { startsWord } from '../../boundary/wordStart';
+import { followingExpansionEnd } from './expansion';
 
 type TokenReadResult = {
   readonly tokens: readonly Token[];
   readonly nextIndex: number;
 };
 
-type TokenSegment = TokenReadResult & {
+type TokenSegment = {
+  readonly nextIndex: number;
   readonly finished?: true;
 };
 
-export function isProcessSubstitutionStart(tokens: readonly Token[], index: number): boolean {
-  const token = tokens[index];
-  const next = tokens[index + 1];
-
-  return Boolean(
-    token &&
-    ['<', '>', '='].includes(token.value) &&
-    next?.operatorKind === 'leftParen' &&
-    areAdjacentTokens(token, next),
-  );
-}
-
-/** コマンド名の後では、対応する閉じ括弧を持つ先頭の括弧をglobの単語として扱える。 */
-export function isParenthesizedWordStart(tokens: readonly Token[], index: number): boolean {
-  return (
-    tokens[index]?.operatorKind === 'leftParen' &&
-    findNestedOperatorEnd({
-      tokens,
-      index,
-      depth: 0,
-      startOperatorKind: 'leftParen',
-      endOperatorKind: 'rightParen',
-    }) !== null
-  );
-}
-
-function readWordSegment(tokens: readonly Token[], index: number): TokenSegment | null {
+function readWordSegment(source: TokenTextSource, index: number): TokenSegment | null {
+  const { tokens } = source;
   const token = tokens[index];
 
   if (!token) {
     return null;
   }
 
-  if (isProcessSubstitutionStart(tokens, index)) {
+  if (startsProcessSubstitution(tokens, index)) {
     const end =
-      findNestedOperatorEnd({
-        tokens,
+      closingTokenIndex({
+        source,
         index: index + 1,
-        depth: 0,
-        startOperatorKind: 'leftParen',
-        endOperatorKind: 'rightParen',
+        kind: 'paren',
       }) ?? Math.max(index + 1, tokens.length - 2);
 
-    return { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
+    return { nextIndex: end + 1 };
   }
 
-  if (token.operatorKind === 'leftParen') {
-    const end = findNestedOperatorEnd({
-      tokens,
+  if (isOperator(token, 'leftParen')) {
+    const end = closingTokenIndex({
+      source,
       index,
-      depth: 0,
-      startOperatorKind: 'leftParen',
-      endOperatorKind: 'rightParen',
+      kind: 'paren',
     });
 
-    return end === null ? null : { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
+    return end === null ? null : { nextIndex: end + 1 };
   }
 
   if (token.kind !== 'word') {
     return null;
   }
 
-  const expansion = readExpansionAfterWord(tokens, index);
-  const next = tokens[index + 1];
-
-  if (expansion) {
-    return { tokens: [token, ...expansion.tokens], nextIndex: expansion.endIndex + 1 };
-  }
-
-  if (
-    next &&
-    areAdjacentTokens(token, next) &&
-    (next.operatorKind === 'leftParen' || next.operatorKind === 'leftBrace')
-  ) {
-    const brace = next.operatorKind === 'leftBrace';
-    const end = findNestedOperatorEnd({
-      tokens,
-      index: index + 1,
-      depth: 0,
-      lexicalKind: brace ? 'brace' : token.value.endsWith('=') ? 'arrayParen' : 'patternParen',
-      startOperatorKind: brace ? 'leftBrace' : 'leftParen',
-      endOperatorKind: brace ? 'rightBrace' : 'rightParen',
-    });
-
-    return end === null
-      ? { tokens: [token], nextIndex: index + 1, finished: true }
-      : { tokens: tokens.slice(index, end + 1), nextIndex: end + 1 };
-  }
-
-  return next?.operatorKind === 'conditionEnd' && areAdjacentTokens(token, next)
-    ? { tokens: [token, next], nextIndex: index + 2 }
-    : { tokens: [token], nextIndex: index + 1 };
+  return readWordTail({ source, index, token });
 }
 
-export function readWordTokens({
-  tokens,
-  index,
-  collected,
-}: {
-  readonly tokens: readonly Token[];
-  readonly index: number;
-  readonly collected: readonly Token[];
-}): TokenReadResult {
-  const initial = { index, parts: collectArray(collected) };
+function wordSuffixKind(
+  value: string,
+  next: Token,
+): 'brace' | 'arrayParen' | 'patternParen' | null {
+  if (isOperator(next, 'leftBrace')) {
+    return 'brace';
+  }
 
-  return loop<typeof initial, TokenReadResult>(initial, (progress) => {
-    const segment = readWordSegment(tokens, progress.index);
+  if (isOperator(next, 'leftParen')) {
+    return value.endsWith('=') ? 'arrayParen' : 'patternParen';
+  }
+
+  return null;
+}
+
+function readWordTail({
+  source,
+  index,
+  token,
+}: {
+  readonly source: TokenTextSource;
+  readonly index: number;
+  readonly token: Extract<Token, { readonly kind: 'word' }>;
+}): TokenSegment {
+  const expansionEnd = followingExpansionEnd(source, index);
+  const next = source.tokens[index + 1];
+
+  if (expansionEnd !== null) {
+    return { nextIndex: expansionEnd + 1 };
+  }
+
+  if (!next || !areAdjacentTokens(token, next)) {
+    return { nextIndex: index + 1 };
+  }
+
+  const kind = wordSuffixKind(token.value, next);
+
+  if (kind) {
+    const end = closingTokenIndex({ source, index: index + 1, kind });
+
+    return end === null ? { nextIndex: index + 1, finished: true } : { nextIndex: end + 1 };
+  }
+
+  return { nextIndex: isOperator(next, 'conditionEnd') ? index + 2 : index + 1 };
+}
+
+/** 隣接する単語区間の終端を特定し、最後に連続する字句列を一度だけ取得する。 */
+export function readWordTokens({
+  source,
+  index,
+}: {
+  readonly source: TokenTextSource;
+  readonly index: number;
+}): TokenReadResult {
+  const { tokens } = source;
+  const nextIndex = loop<number, number>(index, (current) => {
+    const segment = readWordSegment(source, current);
 
     if (!segment) {
-      return done({ tokens: progress.parts, nextIndex: progress.index });
+      return done(current);
     }
 
-    const parts = progress.parts.concat(segment.tokens);
-    const previous = parts.at(-1);
+    const previous = tokens[segment.nextIndex - 1];
     const next = tokens[segment.nextIndex];
     const adjacent = previous && next && areAdjacentTokens(previous, next);
-    const continued =
-      next?.kind === 'word' || isProcessSubstitutionStart(tokens, segment.nextIndex);
+    const continued = startsWord(tokens, segment.nextIndex);
 
     return !segment.finished && adjacent && continued
-      ? again({ index: segment.nextIndex, parts })
-      : done({ tokens: parts, nextIndex: segment.nextIndex });
+      ? again(segment.nextIndex)
+      : done(segment.nextIndex);
   });
+
+  return { tokens: tokens.slice(index, nextIndex), nextIndex };
 }

@@ -51,7 +51,7 @@ z.t.describe "z.completion.enable"; {
       local args_text=$REPLY
 
       z.t.expect.includes "$args_text" "name=completion-cache" skip_unmock=true
-      z.t.expect.includes "$args_text" "command=z.completion.cache.build._result" skip_unmock=true
+      z.t.expect.includes "$args_text" "command=z.completion.cache.shared._result" skip_unmock=true
       z.t.expect.includes "$args_text" "on_success=z.completion.cache.load._result" skip_unmock=true
       z.t.expect.excludes "$args_text" "on_failure="
     }

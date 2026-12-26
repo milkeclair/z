@@ -1,23 +1,10 @@
 # Zsh hydrator
 
-hydratorは、汎用Zsh AST上の関数ドキュメント、クラス宣言、登録済みの制御コメントの名前空間を解釈します。変更時は新しい値を作り、情報を付加したASTを返します。関数エントリと位置検索は、返されたAST内のノードを参照します。元のコメント、ソース範囲、トークンも引き続き参照できます。
+hydratorは、LSP内部のZsh AST上の関数ドキュメントと、登録済みの制御コメントの名前空間を解釈します。変更時は新しい値を作り、情報を付加したASTを返します。関数エントリと位置検索は、返されたAST内のノードを参照します。元のコメント、ソース範囲、トークンも引き続き参照できます。
 
 ## ファイルの解析と情報の付加
 
-```ts
-const result = createZshFileHydration({
-  sourceFile: '/project/example.zsh',
-  file: 'example.zsh',
-  content: '# $1: file path\nhelper() { print "$1" }\n',
-});
-
-const definition = result.functions[0].definition;
-const documentation = documentationOf(definition);
-// documentation?.parameters[0]: positionalParameterDoc, position 1, description "file path"
-const location = locate(result.query, 3);
-```
-
-関数エントリは、表現されたすべての関数名の接頭辞を含み、ソース上の名前の記述を保ちます。シェル構文は汎用Lexer/Parserが扱い、このモジュールはドキュメントの規約とクラスDSLの意味を扱います。
+関数索引を更新するときに、対象ファイルまたは開いているVSCode文書をLexerとParserで解析し、関数ドキュメントと制御コメントを付加します。関数エントリと位置検索は付加後の同じASTを参照します。シェル構文の読み取りとドキュメント規約の解釈を分離しています。関数ドキュメントと制御コメントを先に解釈し、位置をキーにした付加情報を構文木へ適用します。
 
 ## 付加するドキュメント
 
@@ -25,13 +12,16 @@ const location = locate(result.query, 3);
 FunctionDefinition.leadingDoc
   comments -> original CommentNodes
   hydration: FunctionDocumentation
-    description: DocDescription[]
-    parameters: (PositionalParameterDoc | NamedParameterDoc | RestParameterDoc)[]
-    reply: DocReply | null
-    returns: DocReturn | null
-    examples: DocExample[]
+    sections
+      description: DocDescription[]
+      reply: DocReply | null
+      returns: DocReturn | null
+      examples: DocExample[]
+    parameters: ParameterDoc[]（syntaxとFunctionParameterを保持）
     diagnostics: HydrationDiagnostic[]
 ```
+
+ドキュメント全体の原文範囲とコメントは所有元のDocBlockNodeが保持し、付加情報は解釈されたセクション・引数・診断を保持します。各セクションと引数の原文範囲は、個別の記述の位置として保持します。
 
 関連付けたコメントノードを1回読み、ドル記号、引数名、省略可能の印、コロンを直接解析します。位置引数は位置番号と説明を持ち、名前付き引数と残りの引数はそれぞれ別の型で保持します。使用例の内容とインデントはそのまま残し、例示内の引数に似た記述やdirectiveは使用例に属するものとして扱います。
 
@@ -50,41 +40,38 @@ mock() { : }
 # $behavior? [code | 'call_original']: 実行するコマンド
 ```
 
-引数ノードは`valueType: 'code'`と、必要に応じて`literalValues`を保持します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
+引数はコメントの原文・範囲と、その引数の種類・説明・型指定を分けて保持します。`annotation.classReference`はクラス名とアクセス権を保持します。`annotation.code`はコード型の指定がない場合はnull、指定がある場合はコードとして扱わない文字列の配列です。関数索引・診断・埋め込みコード解析は同じ引数情報を参照します。選択肢は単一引用符または二重引用符で囲み、引用符とバックスラッシュをエスケープできます。通常の説明文と使用例の意味は変わりません。
 
-## 付加するdirective
+## 制御コメント
 
-```ts
-const result = createZshFileHydration({
-  sourceFile: '/project/example.zsh',
-  file: 'example.zsh',
-  content: 'helper() { : } # custom: ignore rule\n',
-  options: { directiveNamespaces: ['custom'] },
-});
-const directives = directivesOf(result.ast.comments[0]);
-```
-
-既定で登録される名前空間は`zls`です。実際のコメント内容の先頭に名前空間がある場合だけ認識します。各directiveは名前空間・コマンド・引数・範囲を記録し、未完成のコマンドも後で解析できる形で保持します。後段のLSP解析で動作の妥当性を検証し、診断を抑制したり、引数の説明と使用状況を照合したりします。
+既定で登録される名前空間は`zls`です。実際のコメント内容の先頭に名前空間がある場合だけ認識します。各directiveは名前空間と原文範囲を持ち、命令名と引数を`invocation`に保持します。名前空間だけの未完成な記述では`invocation`がnullです。後段のLSP解析で動作の妥当性を検証し、診断を抑制したり、引数の説明と使用状況を照合したりします。
 
 ## 更新と診断
 
-`createZshHydrator(projectRoot, options)`は、ドットファイルと隠しディレクトリを含む`.zsh`ファイルからプロジェクトのsnapshotを作ります。`.git`と`node_modules`は走査しません。プロジェクトルートが空の場合も、次の更新に使う解釈設定を保持します。
+`refreshZshHydrator`は、前回のsnapshotを省略した場合に、ドットファイルと隠しディレクトリを含む`.zsh`ファイルからプロジェクトのsnapshotを作ります。全走査と差分更新のどちらでも、拡張子と除外ディレクトリ名の大文字小文字を区別し、`.git`と`node_modules`はディスクの探索対象から除きます。プロジェクトルートが空の場合も、次の更新に使う解釈設定を保持します。
 
-`refreshZshHydrator({ previous, projectRoot, documents, options })`は開いている文書を優先し、バージョンと内容が両方一致すれば文書エントリを再利用します。変更ファイルを再構築し、削除ファイルを取り除き、解釈設定が変われば付加情報を作り直します。走査中に消えたものや通常ファイルでなくなったものはsnapshotへ含めず、それ以外のI/Oエラーは呼び出し元へ返します。
+選択されたプロジェクトルートがシンボリックリンクの場合はリンク先からファイルを列挙し、文書とASTには選択時のルートを基準としたパスを保持します。ルート配下のリンクされたディレクトリは自動探索しません。プロジェクト内の開いている`.zsh`文書はディスクの探索対象外の場所でも解析しますが、ディスクの索引とは区別します。
 
-バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。各snapshotは`ast`、`tokens`、`query`、`functions`、`classes`、Lexer・Parser・hydratorそれぞれの診断を持つファイルエントリを含みます。
+`refreshZshHydrator({ previous, projectRoot, documents, options })`は開いている文書を優先し、バージョンと内容が両方一致すれば文書エントリを再利用します。変更ファイルを再構築し、削除ファイルを取り除き、解釈設定が変われば付加情報を作り直します。ディスクの読み込み時に消失やファイル種別の変化が判明したものはディスクの索引へ含めず、それ以外のI/Oエラーや解析処理のエラーは呼び出し元へ返します。開いている文書の内容はディスク上のファイルがなくても保持します。
 
-`documentationOf`、`directivesOf`、`isHydratedDocBlock`、`isHydratedComment`で、型を保って付加情報へアクセスできます。汎用ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこれらのhydrator APIから参照します。
+バージョン番号がリセットされて再度開かれた文書も、内容が異なれば解析し直します。比較用のコピーを作らず、既存の変更不能な文字列をfingerprintとして保持します。関数名を別の配列として複製せず、複数名の宣言も一つの定義として保持します。各ファイルエントリの`analysis`には構文木・トークン表・解析診断を保持します。`indexes.definitions`と`indexes.query`は、その構文木の関数定義と位置検索のための索引です。
 
-LSP接続はこのAPIを通して、ドキュメントと制御コメントの情報を付加したASTを共有します。
+`documentationOf`と`directivesOf`は付加情報を型付きで参照します。ASTの探索は明示的な構文辺と関連辺を辿り、付加データはこの内部処理から参照します。
+
+LSP接続は更新結果から、ドキュメントと制御コメントの情報を付加したASTを共有します。
 
 ## 実装の役割
 
 - `hydrator.ts`: 全走査と差分更新の選択、ファイル順とsnapshot再利用。
-- `inputs.ts`: 開いた文書の選択とプロジェクト内のパス判定。
-- `entry.ts`: ディスク・バッファの読込とfingerprint照合。
-- `documentation`と`directive.ts`: ドキュメントと制御コメントの解釈。
-- `classes`: クラス宣言の意味情報と、最終ASTを参照するクラス索引。
+- `discoverDiskFiles.ts`と`scanProject.ts`: プロジェクト内のディスクファイルの列挙と、解析済みのファイル・開いている文書からの索引構築。
+- `inputs.ts`、`diskScope.ts`、`physicalParents.ts`: 文書の所属、ディスクの除外対象、差分通知がリンクされたディレクトリを経由していないことの判定。
+- `whenAvailable.ts`と`statRegularFile.ts`: ディスクの消失・ファイル種別の変化の判定と、通常ファイルの状態取得。解析処理のエラー処理とは分離する。
+- `diskEntry.ts`と`documentEntry.ts`: ディスク・バッファそれぞれの読込とfingerprint照合。ファイル単位の処理は対象のキャッシュと設定だけを受け取ります。
+- `hydrationPlan.ts`: 関数文書と使用例を解釈し、適用対象になる制御コメントと位置索引を一回ずつ集約する。
+- `hydrate.ts`: 位置索引を用いてASTへ情報を適用し、関連ノードの参照を維持する。
+- `documentationOf.ts`と`directivesOf.ts`: 既に付加された情報の参照。診断や関数解決はファイルの読込・構文解析を経由せず、必要な参照処理を直接利用する。
+- `metadata.ts`: 付加情報の種別の判定を所有する。`contracts.ts`は後段の解析に必要な関数文書の型だけを共有する。
+- `documentation`と`directive`: ドキュメントと制御コメントの解釈。
 
 ## クラスの意味情報と索引
 
@@ -93,8 +80,8 @@ LSP接続はこのAPIを通して、ドキュメントと制御コメントの�
 コマンドの単語、所属する関数、構文の深さから判定します。
 通常の構文種別、範囲、トークン、コメントの参照は保持します。
 
-`classInformationOf(command)`で付加情報を取得できます。
-`createZshFileHydration`の`classes`は、クラス・メンバー・インスタンスの宣言の索引です。
+`ClassHydration.informationOf(command)`で付加情報を取得できます。
+`hydrateZshFile`の`indexes.classes`は、クラス・メンバー・インスタンスの宣言の索引です。
 名前、属性の初期値、所有スコープは返却AST内のノードを直接参照します。
 引数で指定した本体は元のWordを、本体を直接記述した場合はソース範囲と終了マークを保持します。
 
@@ -107,7 +94,7 @@ LSP接続はこのAPIを通して、ドキュメントと制御コメントの�
 情報の付加後に索引を作り、子ノードが更新された場合も最終ASTを参照します。
 hydrateAstを再適用すると、元のASTを変えずに意味情報を作り直し、古いクラスの付加情報を取り除きます。
 
-`classMethodAt`は、宣言を再解釈せず、本体の範囲から引数の所有関係を調べます。
+`ClassHydration.methodAt`は、宣言を再解釈せず、本体の範囲から引数の所有関係を調べます。
 診断はこの共通情報を使い、名前の除外だけでなく、メンバーの宣言を解決先として返します。
 クラスの索引は診断の呼び出し解決で使用します。通常の関数の補完・hover・定義ジャンプは、関数索引とコード引数の共通解析結果を使用します。
 

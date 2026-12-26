@@ -1,4 +1,4 @@
-import type { DiagnosticSeverity, DocumentDiagnosticReportKind } from '../vscode_type';
+import type { DiagnosticSeverity, DocumentDiagnosticReportKind } from 'vscode-languageserver/node';
 
 export type Diagnostics = {
   readonly severity: DiagnosticSeverity;
@@ -17,12 +17,14 @@ export type Diagnostics = {
   readonly source: string;
 };
 
+export type WorkspaceDocumentReport = {
+  uri: string;
+  version: number | null;
+  resultId?: string;
+  kind: typeof DocumentDiagnosticReportKind.Full;
+  items: readonly Diagnostics[];
+};
+
 export type WorkspaceDiagnosticsReport = {
-  readonly items: readonly {
-    uri: string;
-    version: number | null;
-    resultId?: string;
-    kind: typeof DocumentDiagnosticReportKind.Full;
-    items: readonly Diagnostics[];
-  }[];
+  readonly items: readonly WorkspaceDocumentReport[];
 };

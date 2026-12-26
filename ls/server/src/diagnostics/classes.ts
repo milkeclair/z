@@ -1,7 +1,4 @@
-import { numberRange } from '../util/collections';
-import { decodeLiteral } from '../embeddedCode/literal';
-import type { ZshFileHydration } from '../zshHydrator';
-import type { WordNode, WordPartNode } from '../zshParser/ast';
+import { decodeLiteral } from '../embeddedSource/literal';
 import type {
   ClassAttribute,
   ClassDefinition,
@@ -9,8 +6,10 @@ import type {
   ClassInstance,
   ClassMethod,
 } from '../zshHydrator/classes';
-import { ownerAt, type ClassReferenceIssue, type Ownership } from './ownership';
-import { classReferenceBinding, parameterAt } from './classContracts';
+import type { ZshFileHydration } from '../zshHydrator/fileHydration';
+import type { WordNode, WordPartNode } from '../zshParser/ast';
+import { ClassContracts } from './classContracts';
+import { type ClassReferenceIssue, Ownership } from './ownership';
 
 export type ClassCommandTarget = {
   readonly definition: ClassDefinition;
@@ -21,46 +20,75 @@ export type ClassCommandTarget = {
 };
 function staticText(word: WordNode, parts: readonly WordPartNode[]): string | null {
   return parts.reduce<string | null>((text, part) => {
-    if (text === null || part.kind !== 'stringLiteral') return null;
+    if (text === null || part.kind !== 'stringLiteral') {
+      return null;
+    }
 
     const segment: WordNode = { ...word, range: part.range, raw: part.value, parts: [part] };
-    const value = decodeLiteral(segment, true)?.text;
+    const value = decodeLiteral(segment, 'editing')?.text;
+
     return value === undefined ? null : text + value;
   }, '');
 }
 
 /** インスタンスIDを展開する変数と、リテラルで書かれたメンバー名を取得する。 */
-export function classMemberReference(
+function classMemberReference(
   word: WordNode,
 ): { readonly binding: string; readonly member: string } | null {
   const index = word.parts.findIndex((part) => part.kind !== 'stringLiteral');
   const part = word.parts[index];
-  if (!part || staticText(word, word.parts.slice(0, index)) !== '') return null;
 
-  const binding = classReferenceBinding(part);
-  if (!binding) return null;
+  if (!part || staticText(word, word.parts.slice(0, index)) !== '') {
+    return null;
+  }
+
+  const binding = ClassContracts.referenceBinding(part);
+
+  if (!binding) {
+    return null;
+  }
 
   const suffix = staticText(word, word.parts.slice(index + 1));
+
   return suffix && /^\.[A-Za-z0-9_.]+$/.test(suffix) ? { binding, member: suffix.slice(1) } : null;
 }
 
-export function memberTarget(
+function attributeOperation(name: string) {
+  if (name.endsWith('.get')) {
+    return 'get';
+  }
+
+  if (name.endsWith('.set')) {
+    return 'set';
+  }
+
+  return null;
+}
+
+function memberTarget(
   definition: ClassDefinition,
   name: string,
   instance: ClassInstance | null,
 ): ClassCommandTarget | null {
   const method = definition.methods.find((candidate) => candidate.name === name);
-  if (method) return { definition, instance, member: method, operation: 'method' };
 
-  const operation = name.endsWith('.get') ? 'get' : name.endsWith('.set') ? 'set' : null;
-  if (!operation) return null;
+  if (method) {
+    return { definition, instance, member: method, operation: 'method' };
+  }
+
+  const operation = attributeOperation(name);
+
+  if (!operation) {
+    return null;
+  }
 
   const attributeName = name.slice(0, -operation.length - 1);
   const attribute = definition.attributes.find((candidate) => candidate.name === attributeName);
+
   return attribute ? { definition, instance, member: attribute, operation } : null;
 }
 
-export function memberRequiresWrite(target: ClassCommandTarget): boolean {
+function memberRequiresWrite(target: ClassCommandTarget): boolean {
   return (
     target.operation === 'set' ||
     (target.member.kind === 'classMethod' && target.member.access === 'write')
@@ -68,7 +96,7 @@ export function memberRequiresWrite(target: ClassCommandTarget): boolean {
 }
 
 /** 呼び出し位置で有効な所有参照と、引数の契約で許可された操作を解決する。 */
-export function resolveInstanceCommand(
+function resolveInstanceCommand(
   file: ZshFileHydration,
   word: WordNode,
   reference: NonNullable<ReturnType<typeof classMemberReference>>,
@@ -85,18 +113,29 @@ export function resolveInstanceCommand(
   const offset = word.range.start.offset;
   const name = '$' + reference.binding + '.' + reference.member;
   const parameter = ownership.typedFunctions
-    ? parameterAt(file, reference.binding, offset)?.classReference
+    ? ClassContracts.parameterAt(file, reference.binding, offset)?.annotation.classReference
     : undefined;
-  if (parameter?.access === 'owner') return null;
-  const binding = parameter ? null : ownerAt(file, reference.binding, offset, ownership.moves);
+
+  if (parameter?.access === 'owner') {
+    return null;
+  }
+
+  const binding = parameter
+    ? null
+    : Ownership.ownerAt(file, reference.binding, offset, ownership.moves);
   const className = parameter?.className ?? binding?.className;
-  if (!className) return null;
+
+  if (!className) {
+    return null;
+  }
+
   if (binding?.state === 'maybe-uninitialized') {
     return {
       code: 'class-reference-uninitialized',
       message: name + ' may refer to an uninitialized instance.',
     };
   }
+
   if (binding?.state === 'moved' || binding?.state === 'maybe-moved') {
     return {
       code: 'class-reference-moved',
@@ -108,18 +147,40 @@ export function resolveInstanceCommand(
     };
   }
 
-  for (const index of numberRange(files.length - 1, -1, -1)) {
-    const definition = files[index].definitions.findLast(
+  return resolveMember(
+    { name, className, member: reference.member, instance: binding?.instance ?? null },
+    files,
+    parameter?.access,
+  );
+}
+
+type MemberLookup = {
+  readonly name: string;
+  readonly className: string;
+  readonly member: string;
+  readonly instance: ClassInstance | null;
+};
+
+function resolveMember(
+  { name, className, member, instance }: MemberLookup,
+  files: readonly ClassFileHydration[],
+  access?: 'read' | 'write',
+): ReturnType<typeof resolveInstanceCommand> {
+  for (const file of files.toReversed()) {
+    const definition = file.definitions.findLast(
       (candidate) => candidate.name === className && candidate.state === 'published',
     );
+
     if (definition) {
-      const target = memberTarget(definition, reference.member, binding?.instance ?? null);
-      if (parameter?.access === 'read' && target && memberRequiresWrite(target)) {
+      const target = memberTarget(definition, member, instance);
+
+      if (access === 'read' && target && memberRequiresWrite(target)) {
         return {
           code: 'class-readonly-write',
           message: name + ' requires write access to the instance.',
         };
       }
+
       return { definition, name, target };
     }
   }
@@ -127,18 +188,28 @@ export function resolveInstanceCommand(
   return null;
 }
 
+function classDeclarations(file: ClassFileHydration) {
+  return [
+    ...file.definitions.map((definition) => definition.declaration),
+    ...file.instances.map((instance) => instance.declaration),
+  ];
+}
+
 /** クラス宣言とインスタンスの束縛が同じノードを参照する間だけ、解決コンテキストを再利用する。 */
-export function sameClassFiles(
+function sameClassFiles(
   left: readonly ClassFileHydration[],
   right: readonly ClassFileHydration[],
 ): boolean {
-  const declarations = (files: readonly ClassFileHydration[]) =>
-    files.flatMap((file) => [
-      ...file.definitions.map((definition) => definition.declaration),
-      ...file.instances.map((instance) => instance.declaration),
-    ]);
-  const previous = declarations(left);
-  const next = declarations(right);
+  const previous = left.flatMap(classDeclarations);
+  const next = right.flatMap(classDeclarations);
 
   return previous.length === next.length && previous.every((node, index) => node === next[index]);
 }
+
+export const ClassMembers = {
+  reference: classMemberReference,
+  target: memberTarget,
+  requiresWrite: memberRequiresWrite,
+  resolve: resolveInstanceCommand,
+  sameClassFiles,
+};

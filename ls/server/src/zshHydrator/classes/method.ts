@@ -1,18 +1,17 @@
-import { numberRange } from '../../util/collections';
 import type { CommentNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
-import type { SourcePosition } from '../../zshParser/lexer';
+import type { SourcePosition } from '../../zshParser/source/location';
 import type { HydrationOptions } from '../directive';
 import { parseFunctionDocumentation } from '../documentation';
 import type { ClassMethodAccess } from './types';
 
-export function methodArguments(
-  command: SimpleCommandNode,
-): { readonly body: WordNode | null } | null {
-  return command.arguments.length <= 2 ? { body: command.arguments[1] ?? null } : null;
+function methodArguments(command: SimpleCommandNode): { readonly body: WordNode | null } | null {
+  return command.syntax.arguments.length <= 2
+    ? { body: command.syntax.arguments[1] ?? null }
+    : null;
 }
 
 /** メソッドの先行コメントにも、通常の関数と同じ文書の節を適用する。 */
-export function methodReceivers(
+function methodReceivers(
   comments: readonly CommentNode[],
   source: string,
   options: HydrationOptions,
@@ -36,8 +35,8 @@ export function methodReceivers(
 
     const leading = [];
 
-    for (const line of numberRange(start.line - 1, -1, -1)) {
-      const comment = byLine.get(line);
+    while (leading.length < start.line) {
+      const comment = byLine.get(start.line - leading.length - 1);
 
       if (!comment) {
         break;
@@ -50,19 +49,20 @@ export function methodReceivers(
       return 'write';
     }
 
-    const range = { start: leading[leading.length - 1].range.start, end: leading[0].range.end };
-    const { documentation } = parseFunctionDocumentation(
-      { comments: leading.toReversed(), range },
+    const { documentation } = parseFunctionDocumentation({
+      comments: leading.toReversed(),
       source,
       options,
-    );
+    });
     const receiver = documentation.parameters.findLast(
-      (parameter) =>
-        parameter.kind === 'namedParameterDoc' &&
+      ({ parameter }) =>
+        parameter.kind === 'named' &&
         parameter.name === 'self' &&
-        parameter.classReference?.className === className,
+        parameter.annotation.classReference?.className === className,
     );
 
-    return receiver?.classReference?.access === 'read' ? 'read' : 'write';
+    return receiver?.parameter.annotation.classReference?.access === 'read' ? 'read' : 'write';
   };
 }
+
+export const Method = { arguments: methodArguments, receivers: methodReceivers };

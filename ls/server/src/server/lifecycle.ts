@@ -1,136 +1,142 @@
-import type { DidChangeConfigurationParams, InitializeParams } from 'vscode-languageserver/node';
-import { projectRootFromSettings } from '../connection/projectRoot';
-import { startPeriodicRescan } from '../connection/rescan';
+import type { InitializeParams } from 'vscode-languageserver/node';
+import { DidChangeWatchedFilesNotification } from 'vscode-languageserver/node';
+import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../diagnostics/environment';
-import { refreshDiagnosticSnapshot } from '../diagnostics/snapshot';
-import { refreshFunctionSnapshot } from '../refreshFunctions/main';
-import { zInitialize, zSettingsFromConfigurationNotification } from '../main';
-import { DidChangeWatchedFilesNotification } from '../vscode_type';
-import { flushAnalysis, refreshAll, scheduleAnalysis, scheduleUriChanges } from './analysis';
+import { refreshAll, requestAnalysis } from './analysis';
+import { configurationLifecycle } from './configuration';
+import { zInitialize } from './initialize';
+import { startPeriodicRescan } from './periodicRescan';
 import type { ServerContext } from './state';
 
 async function initializeServer(context: ServerContext, params: InitializeParams) {
-  const { state, connection } = context;
+  const { sessionState, connection } = context;
 
-  const initialized = zInitialize(params);
-  state.update((previous) => ({
-    ...previous,
-    projectRoot: initialized.projectRoot,
-    workspaceRoot: initialized.workspaceRoot,
-    snapshot: initialized.snapshot,
-  }));
   const environment = await readShellEnvironment();
+  const initialized = zInitialize(
+    params,
+    environment.kind === 'available' ? environment.functionSources : undefined,
+  );
 
   if (environment.kind === 'unavailable') {
-    connection.console.warn('Shell environment unavailable: ' + environment.reason);
+    connection.console.warn(`Shell environment unavailable: ${environment.reason}`);
   }
 
-  const current = state.read();
-  const snapshot = refreshFunctionSnapshot({
-    projectRoot: current.projectRoot,
-    documents: context.documents,
-    previous: current.snapshot,
-    changedPaths: [],
-    functionSources: environment.kind === 'available' ? environment.functionSources : undefined,
-  });
-  state.replace({
+  const current = sessionState.read();
+  sessionState.replace({
     ...current,
-    environment,
-    snapshot,
-    diagnosticSnapshot: refreshDiagnosticSnapshot({ snapshot, environment }),
-    showPrivateFunctions: initialized.settings.completion.showPrivateFunctions,
-    supportsRefresh: params.capabilities.workspace?.diagnostics?.refreshSupport === true,
-    supportsWatchRegistration:
-      params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true,
+    analysis: {
+      snapshot: initialized.snapshot,
+      environment,
+      diagnosticSnapshot: refreshDiagnosticSnapshot({
+        snapshot: initialized.snapshot,
+        environment,
+      }),
+    },
+    client: {
+      workspaceRoot: initialized.workspaceRoot,
+      showPrivateFunctions: initialized.settings.showPrivateFunctions,
+      supportsRefresh: params.capabilities.workspace?.diagnostics?.refreshSupport === true,
+      supportsWatchRegistration:
+        params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true,
+      configuration: {
+        pull: params.capabilities.workspace?.configuration === true,
+        dynamicRegistration:
+          params.capabilities.workspace?.didChangeConfiguration?.dynamicRegistration === true,
+      },
+    },
   });
 
   return initialized.serverCapabilities;
 }
 
 function startWatching(context: ServerContext) {
-  const { state, connection } = context;
+  const { sessionState, connection } = context;
 
-  const current = state.read();
+  const current = sessionState.read();
 
   if (current.stopped) {
     return;
   }
 
-  current.stopRescan?.();
+  current.watching.stopRescan?.();
   const stopRescan = startPeriodicRescan(
     () => {
-      if (state.read().projectRoot) {
+      if (sessionState.read().analysis.snapshot.hydrator.projectRoot) {
         refreshAll(context);
       }
     },
-    (error) => connection.console.error('Periodic rescan failed: ' + String(error)),
+    (error) => connection.console.error(`Periodic rescan failed: ${String(error)}`),
   );
-  state.update((previous) => ({ ...previous, stopRescan }));
+  sessionState.update((previous) => ({
+    ...previous,
+    watching: { ...previous.watching, stopRescan },
+  }));
 
-  if (current.supportsWatchRegistration) {
+  if (current.client.supportsWatchRegistration) {
     void connection.client
       .register(DidChangeWatchedFilesNotification.type, {
         watchers: [{ globPattern: '**/*.zsh' }],
       })
       .then(() => {
-        if (state.read().stopped) {
+        if (sessionState.read().stopped) {
           return;
         }
 
         refreshAll(context);
-        state.update((previous) => ({
+        sessionState.update((previous) => ({
           ...previous,
-          watcherReady:
-            previous.workspaceRoot !== '' && previous.projectRoot === previous.workspaceRoot,
+          watching: {
+            ...previous.watching,
+            ready:
+              previous.client.workspaceRoot !== '' &&
+              previous.analysis.snapshot.hydrator.projectRoot === previous.client.workspaceRoot,
+          },
         }));
       })
       .catch((error: unknown) =>
-        connection.console.warn('File watcher registration failed: ' + String(error)),
+        connection.console.warn(`File watcher registration failed: ${String(error)}`),
       );
   }
 }
 
-function applyConfiguration(context: ServerContext, params: DidChangeConfigurationParams) {
-  const { state } = context;
-
-  const settings = zSettingsFromConfigurationNotification(params.settings);
-  state.update((previous) => ({
-    ...previous,
-    showPrivateFunctions: settings.completion.showPrivateFunctions,
-  }));
-  refreshAll(context, projectRootFromSettings(state.read().workspaceRoot, settings.zPath));
-}
-
 function stopServer(context: ServerContext) {
-  const { state } = context;
+  const { sessionState } = context;
 
-  const current = state.read();
-  state.replace({ ...current, stopped: true, stopRescan: undefined, pendingAnalysis: null });
-  current.stopRescan?.();
-  clearTimeout(current.analysisTimer);
-  clearTimeout(current.diagnosticsTimer);
-}
-
-function synchronizeDocument(context: ServerContext, uri: string): void {
-  scheduleUriChanges(context, [uri]);
-  flushAnalysis(context);
+  const current = sessionState.read();
+  sessionState.replace({
+    ...current,
+    stopped: true,
+    watching: { ready: false, stopRescan: undefined },
+    scheduled: { pending: null, analysisTimer: undefined, refreshTimer: undefined },
+  });
+  current.watching.stopRescan?.();
+  clearTimeout(current.scheduled.analysisTimer);
+  clearTimeout(current.scheduled.refreshTimer);
 }
 
 export function registerServerLifecycle(context: ServerContext): void {
   const { connection, documents } = context;
+  const configuration = configurationLifecycle(context);
 
   connection.onInitialize((params) => initializeServer(context, params));
-  connection.onInitialized(() => startWatching(context));
-  connection.onDidChangeConfiguration((params) => applyConfiguration(context, params));
+  connection.onInitialized(() => {
+    startWatching(context);
+    configuration.start();
+  });
+  connection.onDidChangeConfiguration(configuration.change);
   connection.onShutdown(() => stopServer(context));
 
   connection.onDidChangeWatchedFiles((params) =>
-    scheduleUriChanges(
-      context,
-      params.changes.map((change) => change.uri),
-    ),
+    requestAnalysis(context, {
+      uris: params.changes.map((change) => change.uri),
+      timing: 'debounced',
+    }),
   );
-  documents.onDidChangeContent(() => scheduleAnalysis(context, []));
-  documents.onDidSave((event) => synchronizeDocument(context, event.document.uri));
-  documents.onDidClose((event) => synchronizeDocument(context, event.document.uri));
+  documents.onDidChangeContent(() => requestAnalysis(context, { uris: [], timing: 'debounced' }));
+  documents.onDidSave((event) =>
+    requestAnalysis(context, { uris: [event.document.uri], timing: 'immediate' }),
+  );
+  documents.onDidClose((event) =>
+    requestAnalysis(context, { uris: [event.document.uri], timing: 'immediate' }),
+  );
 }

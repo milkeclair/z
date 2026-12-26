@@ -1,0 +1,18 @@
+import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
+import type { AstKind, AstNode, AstNodeOf } from '../ast';
+import { foldAst } from './fold';
+import { isNodeKind } from './kind';
+
+/** 指定した種類を所有される構文から取得する。関連辺も走査する処理はfoldAstで行う。 */
+export function findAll<K extends AstKind>(root: AstNode, kind: K): readonly AstNodeOf<K>[] {
+  type Node = AstNodeOf<K>;
+
+  const nodes = foldAst<Stack<Node> | null>(root, {
+    initial: null,
+    reduce: (previous, { node }) => ({
+      accumulator: isNodeKind(node, kind) ? pushStack(node, previous) : previous,
+    }),
+  });
+
+  return stackInsertionOrder(nodes);
+}
