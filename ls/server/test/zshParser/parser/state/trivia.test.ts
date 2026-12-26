@@ -1,18 +1,30 @@
 import { describe, expect, test } from 'vitest';
-import { advanceState, currentToken } from '../../../../src/zshParser/parser/state/cursor';
 import { skipTrivia } from '../../../../src/zshParser/parser/state/trivia';
 import { parseStateFixture } from '../../../support/parseStateFixture';
 
 describe('trivia', () => {
   describe('構文の境界まで字句を進める場合', () => {
     test('コメントと改行を越える範囲を読み取り方ごとに区別する', () => {
-      const initialParse = parseStateFixture(' \t# comment\n echo hi\n');
+      const source = ' \t# comment\n echo hi\n';
+      const initial = parseStateFixture(source);
+      const { tokens } = initial.source;
 
-      expect(currentToken(skipTrivia(initialParse, 'inline')).kind).toBe('comment');
-      expect(currentToken(skipTrivia(initialParse)).kind).toBe('newline');
-      expect(currentToken(skipTrivia(initialParse, 'continuing'))).toMatchObject({
+      const inline = skipTrivia(initial, 'inline');
+      const withoutNewline = skipTrivia(initial);
+      const continuing = skipTrivia(initial, 'continuing');
+
+      expect(tokens[inline.index]).toMatchObject({
+        kind: 'comment',
+        range: { start: { offset: source.indexOf('#') } },
+      });
+      expect(tokens[withoutNewline.index]).toMatchObject({
+        kind: 'newline',
+        range: { start: { offset: source.indexOf('\n') } },
+      });
+      expect(tokens[continuing.index]).toMatchObject({
         kind: 'word',
         value: 'echo',
+        range: { start: { offset: source.indexOf('echo') } },
       });
     });
 
@@ -27,14 +39,21 @@ describe('trivia', () => {
     });
 
     test('here-documentの本文と終了語をコメントを含める読み取り方だけが越える', () => {
-      const initial = parseStateFixture('cat <<EOF\nbody\nEOF\necho after\n');
-      const bodyIndex = initial.source.tokens.findIndex((token) => token.kind === 'hereDocBody');
-      const cursor = advanceState(initial, bodyIndex);
+      const source = 'cat <<EOF\nbody\nEOF\necho after\n';
+      const initial = parseStateFixture(source);
+      const { tokens } = initial.source;
+      const bodyIndex = tokens.findIndex((token) => token.kind === 'hereDocBody');
 
-      expect(currentToken(skipTrivia(cursor, 'inline')).kind).toBe('hereDocBody');
-      expect(currentToken(skipTrivia(cursor, 'continuing'))).toMatchObject({
+      expect(bodyIndex).toBeGreaterThanOrEqual(0);
+
+      const cursor = { ...initial, index: bodyIndex };
+      const continuing = skipTrivia(cursor, 'continuing');
+
+      expect(skipTrivia(cursor, 'inline')).toBe(cursor);
+      expect(tokens[continuing.index]).toMatchObject({
         kind: 'word',
         value: 'echo',
+        range: { start: { offset: source.indexOf('echo') } },
       });
     });
   });

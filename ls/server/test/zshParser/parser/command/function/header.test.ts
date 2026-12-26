@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { readFunctionHeader } from '../../../../../src/zshParser/parser/command/function/header';
-import { currentToken } from '../../../../../src/zshParser/parser/state/cursor';
-import { skipTrivia } from '../../../../../src/zshParser/parser/state/trivia';
 import { parseStateFixture } from '../../../../support/parseStateFixture';
+import { rangeFixture } from '../../../../support/rangeFixture';
 
 /** ヘッダーの解析結果と、解析前の状態が変更されないことを確認する。 */
 function requireHeader(source: string) {
@@ -19,6 +18,23 @@ function requireHeader(source: string) {
   return { ...result, sourceFile: initialParse.source.sourceFile };
 }
 
+/** 正常な括弧を閉じた直後の空白と、本体開始の字句を消費していないことを確認する。 */
+function expectBodyBoundary(
+  tokens: ReturnType<typeof requireHeader>['nextState']['source']['tokens'],
+  source: string,
+): void {
+  const [whitespace, brace] = tokens;
+
+  expect([whitespace, brace]).toMatchObject([
+    { kind: 'whitespace', range: { start: { offset: source.indexOf(')') + 1 } } },
+    {
+      kind: 'operator',
+      operatorKind: 'leftBrace',
+      range: { start: { offset: source.indexOf('{') } },
+    },
+  ]);
+}
+
 function expectUnrecognized(source: string): void {
   const initialParse = parseStateFixture(source);
 
@@ -30,17 +46,15 @@ function expectUnrecognized(source: string): void {
 describe('readFunctionHeader', () => {
   describe('ヘッダーだけを読む場合', () => {
     test('オプションと引用した名前を順に構築し、次の本体を消費しない', () => {
-      const result = requireHeader("function -T first 'second name' () { : }");
+      const source = "function -T first 'second name' () { : }";
+      const result = requireHeader(source);
 
       expect(result.header).toMatchObject({
         form: 'functionKeyword',
         options: [{ name: '-T' }],
         names: [{ raw: 'first' }, { raw: "'second name'" }],
       });
-      expect(currentToken(skipTrivia(result.nextState))).toMatchObject({
-        kind: 'operator',
-        operatorKind: 'leftBrace',
-      });
+      expectBodyBoundary(result.nextState.source.tokens.slice(result.nextState.index), source);
     });
 
     test('閉じ括弧がなければ開き括弧と未完成の状態を保持する', () => {
@@ -49,9 +63,15 @@ describe('readFunctionHeader', () => {
       const result = requireHeader(source);
 
       expect(result.header.parentheses).toMatchObject({ close: null });
-      expect(currentToken(result.nextState)).toMatchObject({
+      const {
+        source: { tokens },
+        index,
+      } = result.nextState;
+
+      expect(tokens[index]).toMatchObject({
         kind: 'operator',
         operatorKind: 'leftBrace',
+        range: { start: { offset: source.indexOf('{') } },
       });
       expect(result.nextState.observations.diagnostics).toEqual({
         value: [
@@ -59,10 +79,7 @@ describe('readFunctionHeader', () => {
             kind: 'missingClosingParen',
             message: 'Missing closing parenthesis in function definition',
             sourceFile: result.sourceFile,
-            range: {
-              start: { offset: openingOffset, line: 0, character: openingOffset },
-              end: { offset: openingOffset + 1, line: 0, character: openingOffset + 1 },
-            },
+            range: rangeFixture(source, { start: openingOffset, end: openingOffset + 1 }),
           },
         ],
         next: null,
@@ -72,15 +89,14 @@ describe('readFunctionHeader', () => {
 
   describe('sh互換のヘッダーを判別する場合', () => {
     test('名前と空括弧からヘッダーを確定する', () => {
-      const result = requireHeader('first second () { : }');
+      const source = 'first second () { : }';
+      const result = requireHeader(source);
 
       expect(result.header).toMatchObject({
         form: 'shCompatible',
         names: [{ raw: 'first' }, { raw: 'second' }],
       });
-      expect(currentToken(skipTrivia(result.nextState))).toMatchObject({
-        operatorKind: 'leftBrace',
-      });
+      expectBodyBoundary(result.nextState.source.tokens.slice(result.nextState.index), source);
     });
 
     test('空配列の代入を消費しない', () => {
