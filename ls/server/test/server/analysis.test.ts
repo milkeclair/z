@@ -38,8 +38,7 @@ async function openProviderProject() {
   onTestFinished(client.close);
   await client.initialize({
     projectRoot: root,
-    supportsRefresh: true,
-    supportsWatchRegistration: true,
+    capabilities: { diagnosticRefresh: true, watchRegistration: true },
   });
   await client.documents.open(uri, InitialDefinition);
   await client.documents.open(caller, 'greet one\n');
@@ -57,8 +56,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     test('連続編集を最新内容の一回の解析へまとめ、補完要求では待機せず反映する', async () => {
       const { client, parsed, root, uri } = await openObservedProject({
         content: 'greet_old() { : }\n',
-        supportsRefresh: true,
-        supportsWatchRegistration: true,
+        capabilities: { diagnosticRefresh: true, watchRegistration: true },
       });
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       await client.documents.open(caller, GreetPrefix);
@@ -84,7 +82,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     test('要求がなくても待機後に最新bufferを解析する', async () => {
       const { client, parsed, uri } = await openObservedProject({
         content: 'old() { : }\n',
-        supportsRefresh: false,
+        capabilities: { diagnosticRefresh: false },
       });
       const before = parsed();
 
@@ -235,7 +233,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     test('shutdown時に保留中の解析を破棄し、タイマーを残さず終了する', async () => {
       const { client, parsed, uri } = await openObservedProject({
         content: 'old() { : }\n',
-        supportsRefresh: false,
+        capabilities: { diagnosticRefresh: false },
       });
       const before = parsed();
       await client.documents.edit(uri, { content: 'discarded_on_shutdown() { : }\n' });

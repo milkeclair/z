@@ -28,8 +28,7 @@ async function openLiveProject() {
   onTestFinished(client.close);
   const initialized = await client.initialize({
     projectRoot: root,
-    supportsRefresh: true,
-    supportsWatchRegistration: true,
+    capabilities: { diagnosticRefresh: true, watchRegistration: true },
   });
 
   expect(initialized.capabilities.textDocumentSync).toMatchObject({ save: true });

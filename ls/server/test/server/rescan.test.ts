@@ -14,7 +14,10 @@ import { LspTimeout } from './timeouts';
 /** 定期走査を観測する接続で呼び出し文書を開き、最初の解析を終える。 */
 async function openPeriodicProject(
   root: string,
-  settings: { readonly supportsRefresh: boolean; readonly includeWorkspace?: boolean },
+  settings: {
+    readonly capabilities: { readonly diagnosticRefresh: boolean };
+    readonly includeWorkspace?: boolean;
+  },
 ) {
   const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
   const { client, ticks } = createPeriodicClient(root);
@@ -35,7 +38,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const added = path.join(root, 'added.zsh');
       const renamed = path.join(root, 'renamed.zsh');
       fs.writeFileSync(first, 'z.original() { : }\n');
-      const { client, caller, ticks } = await openPeriodicProject(root, { supportsRefresh: true });
+      const { client, caller, ticks } = await openPeriodicProject(root, {
+        capabilities: { diagnosticRefresh: true },
+      });
 
       await expect.poll(ticks, { timeout: 1500 }).toBeGreaterThan(0);
       fs.writeFileSync(first, 'z.changed() { : }\n');
@@ -74,7 +79,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { client, ticks } = createPeriodicClient(root);
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: true });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: true } });
         await client.documents.open(uri, '# Unsaved docs\nz.live() { : }\n');
         await client.documents.open(caller, 'z.');
         await client.documents.completions(caller);
@@ -97,7 +102,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       fs.writeFileSync(path.join(first, 'first.zsh'), 'z.first() { : }\n');
       fs.writeFileSync(path.join(second, 'second.zsh'), 'z.second() { : }\n');
       const { client, caller, ticks } = await openPeriodicProject(first, {
-        supportsRefresh: false,
+        capabilities: { diagnosticRefresh: false },
         includeWorkspace: false,
       });
 

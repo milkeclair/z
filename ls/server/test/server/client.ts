@@ -6,11 +6,15 @@ import { clientDocuments } from './clientDocuments';
 import { type LspClientOptions, startClient } from './clientProcess';
 import { LspTimeout } from './timeouts';
 
+export type WorkspaceSupport = {
+  readonly diagnosticRefresh?: boolean;
+  readonly watchRegistration?: boolean;
+  readonly configuration?: boolean;
+};
+
 type InitializeClientOptions = {
   projectRoot: string;
-  supportsRefresh: boolean;
-  supportsWatchRegistration?: boolean;
-  supportsConfiguration?: boolean;
+  capabilities: WorkspaceSupport;
   includeWorkspace?: boolean;
 };
 
@@ -29,21 +33,20 @@ export function createLspClient(options: LspClientOptions = {}) {
     },
     async initialize({
       projectRoot: root,
-      supportsRefresh: refreshSupport,
-      supportsWatchRegistration: watchRegistration = false,
+      capabilities,
       includeWorkspace: workspace = true,
-      supportsConfiguration: hasConfiguration = false,
     }: InitializeClientOptions) {
+      const configuration = capabilities.configuration === true;
       const params: InitializeParams = {
         processId: null,
         rootUri: workspace ? pathToFileURL(root).href : null,
         workspaceFolders: workspace ? [{ name: 'fixture', uri: pathToFileURL(root).href }] : null,
         capabilities: {
           workspace: {
-            didChangeWatchedFiles: { dynamicRegistration: watchRegistration },
-            configuration: hasConfiguration,
-            didChangeConfiguration: { dynamicRegistration: hasConfiguration },
-            diagnostics: { refreshSupport },
+            didChangeWatchedFiles: { dynamicRegistration: capabilities.watchRegistration === true },
+            configuration,
+            didChangeConfiguration: { dynamicRegistration: configuration },
+            diagnostics: { refreshSupport: capabilities.diagnosticRefresh === true },
           },
         },
         initializationOptions: { zPath: workspace ? path.join(root, 'unused-legacy-root') : root },

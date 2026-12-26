@@ -35,7 +35,7 @@ async function openDiagnosticProject() {
   const request = DiagnosticFixture.request(client.connection, caller);
 
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh: false });
+  await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
 
   return { client, caller, definitionUri, request };
 }
@@ -60,7 +60,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
         await client.documents.open(caller, source);
 
         expect(await request()).toMatchObject({ kind: 'full', items: [] });
@@ -138,7 +138,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
         await client.documents.open(caller, 'zpty\n');
 
         expect(await request()).toMatchObject({ items: [] });

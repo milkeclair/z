@@ -31,8 +31,7 @@ async function expectFallbackScan({
   try {
     await client.initialize({
       projectRoot: root,
-      supportsRefresh: true,
-      supportsWatchRegistration,
+      capabilities: { diagnosticRefresh: true, watchRegistration: supportsWatchRegistration },
       includeWorkspace,
     });
     await client.documents.open(caller, originalPrefix);
@@ -64,8 +63,7 @@ async function openWatchedCaller() {
   onTestFinished(client.close);
   await client.initialize({
     projectRoot: root,
-    supportsRefresh: true,
-    supportsWatchRegistration: true,
+    capabilities: { diagnosticRefresh: true, watchRegistration: true },
   });
   await client.documents.open(caller, 'z.');
   await client.documents.completions(caller);

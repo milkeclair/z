@@ -19,7 +19,7 @@ async function openWorkspaceCaller() {
   const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
   const client = createLspClient({ env: { ...process.env, ZDOTDIR: root } });
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh: false });
+  await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
   await client.documents.open(caller, 'fixture-unresolved-command\n');
   await client.documents.edit(caller, { content: 'print value\n' });
   await client.documents.edit(caller, {

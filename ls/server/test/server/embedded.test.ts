@@ -64,7 +64,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
         const source = "run_code code='fixture_embedded_missing'\n";
         await client.documents.open(caller, source);
 
@@ -97,7 +97,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { root, uri, client } = createEmbeddedProject();
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
         const prefix = 'gr';
         const initialContent = `run_code code='${prefix}'\n`;
         const start = initialContent.indexOf(prefix);
@@ -132,7 +132,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { root, definitionUri, uri, client } = createEmbeddedProject();
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
         const prefix = 'gr';
         const initialContent = `run_code code='${prefix}'\n`;
         await client.documents.open(uri, initialContent);
@@ -184,7 +184,10 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { root, uri, client } = createEmbeddedProject();
 
       try {
-        const initialized = await client.initialize({ projectRoot: root, supportsRefresh: false });
+        const initialized = await client.initialize({
+          projectRoot: root,
+          capabilities: { diagnosticRefresh: false },
+        });
 
         expect(initialized.capabilities.semanticTokensProvider).toMatchObject({
           full: true,
@@ -212,7 +215,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { root, uri, client } = createEmbeddedProject();
 
       try {
-        await client.initialize({ projectRoot: root, supportsRefresh: false });
+        await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
         await client.documents.open(uri, "print 'greet'\n");
         expect(await semanticColors(client.connection, uri)).toEqual(EmptySemanticTokens);
 

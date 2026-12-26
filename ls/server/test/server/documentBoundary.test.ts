@@ -19,7 +19,7 @@ async function openBoundaryProject() {
   const prefix = 'gre';
 
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh: false });
+  await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
   await client.documents.open(uri, '# New docs\ngreet() { : }\n');
   await client.documents.open(outside, 'z.outside() { : }\n');
   await client.documents.edit(uri, { content: `${prefix}\n# New docs\ngreet() { : }\n` });

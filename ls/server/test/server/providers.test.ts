@@ -14,7 +14,7 @@ async function openNavigationProject(content: string) {
   const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
   const client = createLspClient();
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh: false });
+  await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
   await client.documents.open(caller, content);
 
   return {

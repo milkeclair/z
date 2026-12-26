@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { onTestFinished } from 'vitest';
-import { createLspClient } from './client';
+import { createLspClient, type WorkspaceSupport } from './client';
 import { createProjectDirectory } from './projectDirectory';
 
 function createObservedClient(root: string) {
@@ -36,12 +36,10 @@ function createObservedClient(root: string) {
 /** 実際に解析された内容を記録するfixture。最初の文書を解析済みにしてから返す。 */
 export async function openObservedProject({
   content,
-  supportsRefresh,
-  supportsWatchRegistration = false,
+  capabilities,
 }: {
   readonly content: string;
-  readonly supportsRefresh: boolean;
-  readonly supportsWatchRegistration?: boolean;
+  readonly capabilities: WorkspaceSupport;
 }) {
   const root = createProjectDirectory();
   const filename = path.join(root, 'definitions.zsh');
@@ -49,7 +47,7 @@ export async function openObservedProject({
   fs.writeFileSync(filename, content);
   const { client, parsed } = createObservedClient(root);
   onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, supportsRefresh, supportsWatchRegistration });
+  await client.initialize({ projectRoot: root, capabilities });
   await client.documents.open(uri, content);
   await client.documents.completions(uri);
 

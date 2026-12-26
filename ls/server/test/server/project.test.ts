@@ -67,7 +67,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       try {
         await client.initialize({
           projectRoot: first,
-          supportsRefresh: false,
+          capabilities: { diagnosticRefresh: false },
           includeWorkspace: false,
         });
         await client.documents.open(uri, 'z.');
@@ -101,8 +101,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       try {
         await client.initialize({
           projectRoot: first,
-          supportsRefresh: false,
-          supportsConfiguration: true,
+          capabilities: { diagnosticRefresh: false, configuration: true },
           includeWorkspace: false,
         });
         await client.documents.open(uri, 'z.');
@@ -134,8 +133,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       try {
         await client.initialize({
           projectRoot: root,
-          supportsRefresh: false,
-          supportsConfiguration: true,
+          capabilities: { diagnosticRefresh: false, configuration: true },
         });
         await client.documents.open(uri, 'z.');
         await expect
@@ -169,8 +167,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       try {
         await client.initialize({
           projectRoot: first,
-          supportsRefresh: false,
-          supportsConfiguration: true,
+          capabilities: { diagnosticRefresh: false, configuration: true },
           includeWorkspace: false,
         });
         await client.documents.open(uri, 'z.');
