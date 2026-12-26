@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import type { CompletionItem } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zCompletion } from '../../src/connection/completion';
 import { zCompletionResolve } from '../../src/connection/completionResolve';
@@ -232,24 +233,30 @@ describe('zCompletion', () => {
   });
 
   describe('補完項目の詳細を解決する場合', () => {
-    test('resolveは現在のsnapshotの文書情報を使い、入力itemを変更しない', () => {
-      const { request } = fixture.prepare('gr¦');
-      const item = zCompletion(request)?.[0];
-
-      if (!item) {
-        throw new Error('completion required');
-      }
+    test('指定された定義の位置から現在の文書情報を解決し、入力項目を変更しない', () => {
+      const definitions = '# First greeting\ngreet() { : }\n# Second greeting\ngreet() { : }\n';
+      const { request, definitionUri } = fixture.prepare('gr¦', definitions);
+      const item: CompletionItem = {
+        label: 'greet',
+        data: { uri: definitionUri, name: 'greet', offset: definitions.lastIndexOf('greet') },
+      };
 
       const resolved = zCompletionResolve(item, { snapshot: request.snapshot });
 
       expect(item.documentation).toBeUndefined();
-      expect(resolved.documentation).toMatchObject({ value: expect.stringContaining('Greeting') });
-      expect(
-        zCompletionResolve({ label: 'greet', data: { uri: 1 } }, { snapshot: request.snapshot }),
-      ).toEqual({
-        label: 'greet',
-        data: { uri: 1 },
+      expect(resolved.detail).toMatch(/:4$/);
+      expect(resolved.documentation).toMatchObject({
+        value: expect.stringContaining('Second greeting'),
       });
+    });
+
+    test('不正なURIは入力項目のまま返す', () => {
+      const { request } = fixture.prepare('gr¦');
+      const item = { label: 'greet', data: { uri: 1 } };
+
+      const resolved = zCompletionResolve(item, { snapshot: request.snapshot });
+
+      expect(resolved).toBe(item);
     });
 
     test('不正な参照先は文書の埋め込み解析を検索せず入力を返す', () => {
@@ -271,9 +278,13 @@ describe('zCompletion', () => {
 
   describe('キャッシュ済みの解析結果を利用する場合', () => {
     test('要求処理は文書を再解析せず、同じsnapshotを参照する', () => {
-      const { request, definitionUri } = fixture.prepare('gr¦eet');
+      const { request, definitionUri } = fixture.prepare('gr¦eet value');
       const spy = vi.spyOn(Lexer, 'tokenize');
 
+      const signatureRequest = {
+        ...request,
+        params: { ...request.params, position: { line: 0, character: 9 } },
+      };
       const requestCount = 10;
 
       for (const _attempt of Array.from({ length: requestCount })) {
@@ -285,13 +296,20 @@ describe('zCompletion', () => {
         const hover = zHover(request);
 
         expect(hover).not.toBeNull();
-        zSignatureHelp(request);
+        expect(zSignatureHelp(signatureRequest)).toMatchObject({
+          activeParameter: 0,
+          signatures: [{ label: 'greet $1 [$2] $@ [two=] one=' }],
+        });
 
         if (!item) {
           throw new Error('completion required');
         }
 
-        zCompletionResolve(item, { snapshot: request.snapshot });
+        expect(
+          zCompletionResolve(item, { snapshot: request.snapshot }).documentation,
+        ).toMatchObject({
+          value: expect.stringContaining('Greeting'),
+        });
       }
 
       expect(spy).not.toHaveBeenCalled();
