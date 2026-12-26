@@ -13,6 +13,32 @@ function markTransformed<Node extends object>(node: Node): Node & { transformed:
   return { ...node, transformed: true };
 }
 
+function markConfigWord(node: WordNode): WordNode {
+  return node.raw === 'config.zsh' ? markTransformed(node) : node;
+}
+
+/** 共有ノードを変換する最中に同じ木を再変換し、その訪問と結果を観測する。 */
+function transformSharedWord(original: FileNode, shared: WordNode) {
+  const visits: WordNode[] = [];
+  const nested: FileNode[] = [];
+  const result = mapAst(original, {
+    transform: {
+      word: (node) => {
+        if (node !== shared) {
+          return node;
+        }
+
+        visits.push(node);
+        nested.push(mapAst(original, { transform: identity }));
+
+        return markTransformed(node);
+      },
+    },
+  });
+
+  return { result, visits, nested };
+}
+
 function wordWithRaw(words: readonly WordNode[], raw: string): WordNode | undefined {
   return words.find((word) => word.raw === raw);
 }
@@ -33,7 +59,7 @@ describe('mapAst', () => {
       const original = parse('source config.zsh').ast;
       const transformed = mapAst(original, {
         transform: {
-          word: (node) => (node.raw === 'config.zsh' ? markTransformed(node) : node),
+          word: markConfigWord,
         },
       });
       const command = commandFromItem(transformed.syntax.body.items[0]);
@@ -57,24 +83,15 @@ describe('mapAst', () => {
     test('関連参照を一回だけ変換し、別の変換と索引を共有しない', () => {
       const original = parse('source config.zsh').ast;
       const shared = wordWithRaw(findAll(original, 'word'), 'config.zsh');
-      const visits: WordNode[] = [];
-      const nested: FileNode[] = [];
-      const result = mapAst(original, {
-        transform: {
-          word: (node) => {
-            if (node !== shared) {
-              return node;
-            }
 
-            visits.push(node);
-            nested.push(mapAst(original, { transform: identity }));
+      if (!shared) {
+        throw new Error('shared config word required');
+      }
 
-            return markTransformed(node);
-          },
-        },
-      });
+      const { result, visits, nested } = transformSharedWord(original, shared);
 
       expect(visits).toEqual([shared]);
+      expect(nested).toHaveLength(1);
       expect(nested[0]).toBe(original);
       expect(wordWithRaw(findAll(result, 'word'), 'config.zsh')).toMatchObject({
         transformed: true,
