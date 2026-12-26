@@ -192,7 +192,11 @@ describe('zCompletion', () => {
 
   describe('挿入する文字列の構文を保持する場合', () => {
     test('複数行のcommand wordには不正なcompletion editを返さない', () => {
-      const { request } = fixture.prepare(`gr\\\\ne¦et`);
+      const { request, document, definitionUri } = fixture.prepare('gr\\\ne¦et');
+
+      expect(document.getText().split('\n')).toEqual(['gr\\', 'eet']);
+      expect(request.params.position).toEqual({ line: 1, character: 1 });
+      expect(zDefinition(request)?.uri).toBe(definitionUri);
 
       const completion = zCompletion(request);
 
