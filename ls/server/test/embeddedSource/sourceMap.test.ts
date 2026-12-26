@@ -5,7 +5,6 @@ import {
   codeRanges,
   flattenSourceMap,
 } from '../../src/embeddedSource/sourceMap';
-import { numberRange } from '../../src/util/numberRange';
 import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
@@ -58,14 +57,15 @@ describe('flattenSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {
     test('複数段の引用を平坦なmapへ合成する', () => {
       const layers = 4;
-      const text = numberRange({ start: 0, end: layers }).reduce(wrapCode, 'missing-command');
+      const nesting = Array.from({ length: layers });
+      const text = nesting.reduce<string>(wrapCode, 'missing-command');
       const physical = `print 😀;\r\n${text}\r\n`;
 
       const initial: Layer = {
         file: hydrateFixture({ file: 'x', content: physical }),
         source: undefined,
       };
-      const { file, source } = numberRange({ start: 0, end: layers }).reduce(decodeLayer, initial);
+      const { file, source } = nesting.reduce<Layer>(decodeLayer, initial);
 
       if (!source) {
         throw new Error('source map expected');

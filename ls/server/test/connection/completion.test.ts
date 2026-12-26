@@ -5,7 +5,6 @@ import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
-import { numberRange } from '../../src/util/numberRange';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createProviderFixture } from './providerFixture';
 
@@ -275,7 +274,9 @@ describe('zCompletion', () => {
       const { request, definitionUri } = fixture.prepare('gr¦eet');
       const spy = vi.spyOn(Lexer, 'tokenize');
 
-      for (const _attempt of numberRange({ start: 0, end: 10 })) {
+      const requestCount = 10;
+
+      for (const _attempt of Array.from({ length: requestCount })) {
         const item = zCompletion(request)?.[0];
 
         const definition = zDefinition(request);
@@ -286,9 +287,11 @@ describe('zCompletion', () => {
         expect(hover).not.toBeNull();
         zSignatureHelp(request);
 
-        if (item) {
-          zCompletionResolve(item, { snapshot: request.snapshot });
+        if (!item) {
+          throw new Error('completion required');
         }
+
+        zCompletionResolve(item, { snapshot: request.snapshot });
       }
 
       expect(spy).not.toHaveBeenCalled();

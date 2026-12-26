@@ -10,7 +10,6 @@ import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
 import { literalWord } from '../../src/shellSemantics/literalWord';
-import { numberRange } from '../../src/util/numberRange';
 import { Lexer } from '../../src/zshParser/lexer';
 import { analyzeFixture } from '../support/analyzeFixture';
 import { decodeCodeFixture } from '../support/decodeCodeFixture';
@@ -415,7 +414,9 @@ describe('zCompletion', () => {
       const { request } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
       const spy = vi.spyOn(Lexer, 'tokenize');
 
-      for (const _attempt of numberRange({ start: 0, end: 5 })) {
+      const requestCount = 5;
+
+      for (const _attempt of Array.from({ length: requestCount })) {
         zCompletion(request);
         zHover(request);
         zDefinition(request);
@@ -513,7 +514,7 @@ describe('zCompletion', () => {
         }
 
         const initial = TextDocument.applyEdits(document, [item.textEdit]);
-        const text = numberRange({ start: 0, end: 2 }).reduce(decodeEditedLayer, initial);
+        const text = decodeEditedLayer(decodeEditedLayer(initial));
         const file = hydrateFixture({ file: 'x', content: text });
         const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
 
