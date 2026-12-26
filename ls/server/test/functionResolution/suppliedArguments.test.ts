@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { suppliedArguments } from '../../src/functionResolution/suppliedArguments';
-import type { FunctionParameter } from '../../src/zshHydrator/contracts';
+import { parameterFixture } from '../support/parameterFixture';
 import { parse, simpleCommandFromItem } from '../zshParser/parser/helper';
 
-const parameters: readonly FunctionParameter[] = [
-  { kind: 'named', name: 'option', optional: false, description: '', code: null },
-  { kind: 'positional', position: 1, optional: false, description: '', code: null },
+const parameters = [
+  parameterFixture({ kind: 'named', name: 'option' }),
+  parameterFixture({ kind: 'positional', position: 1 }),
 ];
 
 describe('suppliedArguments', () => {

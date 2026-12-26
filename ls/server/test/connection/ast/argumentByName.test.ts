@@ -1,23 +1,20 @@
 import { describe, expect, test } from 'vitest';
 import { argumentByName } from '../../../src/connection/ast/argumentByName';
-import type { FunctionParameter } from '../../../src/zshHydrator/contracts';
+import { parameterFixture } from '../../support/parameterFixture';
 
 describe('argumentByName', () => {
   describe('文書化された引数を名前から選ぶ場合', () => {
-    const first: FunctionParameter = {
+    const first = parameterFixture({
       kind: 'positional',
       position: 1,
-      optional: false,
       description: 'first',
-      code: null,
-    };
-    const option: FunctionParameter = {
+    });
+    const option = parameterFixture({
       kind: 'named',
       name: 'option',
       optional: true,
       description: 'option',
-      code: null,
-    };
+    });
     const parameters = [first, option];
 
     test('位置引数を数値で比較する', () => {

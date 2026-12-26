@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CallArgument } from '../../../src/connection/ast/callArgument';
-import type { FunctionParameter } from '../../../src/zshHydrator/contracts';
 import { hydrateFixture } from '../../support/hydrateFixture';
+import { parameterFixture } from '../../support/parameterFixture';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
 
 function siteAt(source: string) {
@@ -16,27 +16,22 @@ function siteAt(source: string) {
 
 describe('CallArgument.active', () => {
   describe('呼び出し位置から文書化された引数を選ぶ場合', () => {
-    const first: FunctionParameter = {
+    const first = parameterFixture({
       kind: 'positional',
       position: 1,
-      optional: false,
       description: 'first',
-      code: null,
-    };
-    const option: FunctionParameter = {
+    });
+    const option = parameterFixture({
       kind: 'named',
       name: 'option',
-      optional: false,
       description: 'named',
-      code: null,
-    };
-    const rest: FunctionParameter = {
+    });
+    const rest = parameterFixture({
       kind: 'rest',
       name: '@',
       optional: true,
       description: 'rest',
-      code: null,
-    };
+    });
     const parameters = [first, option, rest];
 
     test('名前付き引数内では対応する名前付き引数を選ぶ', () => {
