@@ -1,3 +1,4 @@
+import { decodeUtf8 } from '../../util/decodeUtf8';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
 import { ansiEscape } from './ansiEscape';
@@ -17,9 +18,7 @@ function flushBytes(quoteProgress: WordQuoteProgress): WordQuoteProgress {
     return quoteProgress;
   }
 
-  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
-    Uint8Array.from(stackInsertionOrder(quoteProgress.bytes)),
-  );
+  const text = decodeUtf8(Uint8Array.from(stackInsertionOrder(quoteProgress.bytes)), 'replace');
 
   return { ...quoteProgress, value: quoteProgress.value + text, bytes: null };
 }

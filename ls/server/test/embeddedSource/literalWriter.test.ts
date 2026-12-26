@@ -16,18 +16,24 @@ describe('literalWriter', () => {
       expect(writer.finish(false)?.text).toBe('😀a');
     });
 
-    test('複数のANSIバイトから得られた文字は最初から最後までの原文範囲に対応付ける', () => {
+    test('連続するANSIバイトは先頭BOMも保持し、文字ごとの原文範囲に対応付ける', () => {
       const writer = literalWriter();
 
-      writer.appendByte({ value: 0xe6, start: 2, end: 6 });
-      writer.appendByte({ value: 0x97, start: 6, end: 10 });
-      writer.appendByte({ value: 0xa5, start: 10, end: 14 });
+      writer.appendByte({ value: 0xef, start: 2, end: 6 });
+      writer.appendByte({ value: 0xbb, start: 6, end: 10 });
+      writer.appendByte({ value: 0xbf, start: 10, end: 14 });
+      writer.appendByte({ value: 0xe6, start: 14, end: 18 });
+      writer.appendByte({ value: 0x97, start: 18, end: 22 });
+      writer.appendByte({ value: 0xa5, start: 22, end: 26 });
 
       expect(writer.flushBytes()).toBe(true);
       expect(writer.finish(false)).toEqual({
-        text: '日',
-        spans: [{ start: 2, end: 14 }],
-        end: 14,
+        text: '\uFEFF日',
+        spans: [
+          { start: 2, end: 14 },
+          { start: 14, end: 26 },
+        ],
+        end: 26,
       });
     });
 

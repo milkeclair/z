@@ -1,3 +1,4 @@
+import { decodeUtf8 } from '../util/decodeUtf8';
 import type { DecodedLiteral, SourceSpan } from './literalTypes';
 
 type EncodedByte = SourceSpan & { readonly value: number };
@@ -16,9 +17,7 @@ function appendDecodedBytes(
   append: LiteralWriter['append'],
 ): boolean {
   try {
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-      Uint8Array.from(bytes.map((encoded) => encoded.value)),
-    );
+    const text = decodeUtf8(Uint8Array.from(bytes.map((encoded) => encoded.value)), 'reject');
     Iterator.from(text).reduce((byteOffset, char) => {
       const width = Buffer.byteLength(char, 'utf8');
       const first = bytes[byteOffset];

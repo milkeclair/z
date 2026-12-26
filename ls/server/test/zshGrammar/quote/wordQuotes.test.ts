@@ -31,6 +31,12 @@ describe('removeWordQuotes', () => {
       expect(removeWordQuotes(raw, noCommandEnd)).toEqual({ value: '\uFEFFA', quoted: true });
     });
 
+    test('不正なANSIバイトは置換文字にして残りの引用解除を続ける', () => {
+      const raw = String.raw`$'\xff\x41'`;
+
+      expect(removeWordQuotes(raw, noCommandEnd)).toEqual({ value: '\uFFFDA', quoted: true });
+    });
+
     test('引用されていない行継続は引用指定として扱わない', () => {
       const raw = 'a\\\nb';
 
