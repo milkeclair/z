@@ -6,7 +6,7 @@ import type {
   PrecommandModifierType,
   WordNode,
 } from '../../../../ast';
-import { startsProcessSubstitution } from '../../../boundary/processSubstitutionStart';
+import { startsWord } from '../../../boundary/wordStart';
 import { optionFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
 import { advanceState, currentToken } from '../../../state/cursor';
@@ -137,12 +137,8 @@ function readOption({
 
 function readOptionValue(valueStart: ParseState, readWord: ReadWord): NodeResult<WordNode | null> {
   const valueState = skipTrivia(valueStart, 'inline');
-  const valueToken = currentToken(valueState);
 
-  if (
-    valueToken.kind === 'word' ||
-    startsProcessSubstitution(valueState.source.tokens, valueState.index)
-  ) {
+  if (startsWord(valueState.source.tokens, valueState.index)) {
     return readWord(valueState);
   } else {
     return { node: null, nextState: valueStart };

@@ -7,6 +7,7 @@ import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
+import { startsWord } from '../boundary/wordStart';
 import type { ReadWord, RedirectOwner } from '../readers';
 import { advanceState, currentToken } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
@@ -113,12 +114,8 @@ function readHereDoc(
 export function readRedirectNode(cursor: ParseState, readWord: ReadWord): RedirectReadResult {
   const prefix = readRedirectPrefix(cursor);
   const { operator, afterOperator } = prefix;
-  const targetToken = currentToken(afterOperator);
 
-  if (
-    targetToken.kind === 'word' ||
-    startsProcessSubstitution(afterOperator.source.tokens, afterOperator.index)
-  ) {
+  if (startsWord(afterOperator.source.tokens, afterOperator.index)) {
     const isHereDoc = operator.value === '<<' || operator.value === '<<-';
     const target = isHereDoc ? readDelimiter(afterOperator) : readWord(afterOperator);
     const hereDocument = isHereDoc ? readHereDoc(cursor.source, operator.range.start.offset) : null;

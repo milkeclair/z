@@ -2,6 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import type { IterationHeader, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
 import { bareWordText } from '../../boundary/bareWord';
+import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
@@ -9,7 +10,7 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readArithmeticHeader } from './arithmeticHeader';
-import { endAt, isWordStart, takeKeyword } from './syntax';
+import { endAt, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
 type IterationHeaderResult = ReadTransition<{
@@ -54,7 +55,7 @@ function readValues(valueStart: ParseState, readWord: ReadWord): ValuesRead {
       return done({ nextState: cursor, words });
     }
 
-    if (!isWordStart(cursor)) {
+    if (!startsWord(cursor.source.tokens, cursor.index)) {
       return again(advanceState(cursor));
     }
 

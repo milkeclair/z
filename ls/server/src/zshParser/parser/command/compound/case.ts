@@ -2,6 +2,7 @@ import { again, done, loop } from '../../../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../../../util/stack';
 import type { CaseArmNode, WordNode } from '../../../ast';
 import { isOperator } from '../../../token';
+import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
@@ -9,7 +10,7 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../state/types';
 import { readRequiredWord } from './requiredWord';
-import { endAt, isWordStart, takeKeyword } from './syntax';
+import { endAt, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundReaders } from './types';
 
 type PatternsRead = ReadTransition<{ readonly patterns: readonly WordNode[] }>;
@@ -30,7 +31,9 @@ function readPatterns(patternStart: ParseState, readWord: ReadWord): PatternsRea
       });
     }
 
-    const word = isWordStart(progress.current) ? readWord(progress.current) : null;
+    const word = startsWord(progress.current.source.tokens, progress.current.index)
+      ? readWord(progress.current)
+      : null;
 
     return again({
       current: skipTrivia(word?.nextState ?? advanceState(progress.current)),

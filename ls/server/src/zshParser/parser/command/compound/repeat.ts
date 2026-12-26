@@ -1,6 +1,7 @@
 import type { CommandNode, CompoundCommandNode, ListNode, WordNode } from '../../../ast';
 import { enclosingSource } from '../../../source/enclosingSource';
 import { bareWordText } from '../../boundary/bareWord';
+import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { readTrailingRedirects } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
@@ -8,7 +9,7 @@ import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { readRequiredWord } from './requiredWord';
-import { endAt, isWordStart, takeKeyword } from './syntax';
+import { endAt, takeKeyword } from './syntax';
 import type { CompoundContents, CompoundInput, CompoundReaders, CompoundRule } from './types';
 
 function readRepeatBody({
@@ -34,7 +35,7 @@ function readRepeatBody({
 function readShortCount(startState: ParseState, readWord: ReadWord): NodeResult<WordNode> | null {
   const header = skipTrivia(advanceState(startState));
 
-  if (!isWordStart(header)) {
+  if (!startsWord(header.source.tokens, header.index)) {
     return null;
   }
 

@@ -6,7 +6,7 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isCommandBoundary } from '../../boundary/command';
 import { startsParenthesizedWord } from '../../boundary/parenthesizedWordStart';
-import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
+import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { isRedirectStart, readRedirectNode } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
@@ -93,8 +93,7 @@ function readCommandPart(
   const token = currentToken(current.parseState);
 
   if (
-    token.kind === 'word' ||
-    startsProcessSubstitution(current.parseState.source.tokens, current.parseState.index) ||
+    startsWord(current.parseState.source.tokens, current.parseState.index) ||
     (current.collected.commandName !== null &&
       startsParenthesizedWord(current.parseState.source, current.parseState.index))
   ) {

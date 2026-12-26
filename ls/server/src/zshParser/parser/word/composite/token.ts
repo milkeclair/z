@@ -5,6 +5,7 @@ import { closingTokenIndex } from '../../../source/closingTokenIndex';
 import type { TokenTextSource } from '../../../source/tokenTextIndex';
 import { isOperator } from '../../../token';
 import { startsProcessSubstitution } from '../../boundary/processSubstitutionStart';
+import { startsWord } from '../../boundary/wordStart';
 import { followingExpansionEnd } from './expansion';
 
 type TokenReadResult = {
@@ -118,7 +119,7 @@ export function readWordTokens({
     const previous = tokens[segment.nextIndex - 1];
     const next = tokens[segment.nextIndex];
     const adjacent = previous && next && areAdjacentTokens(previous, next);
-    const continued = next?.kind === 'word' || startsProcessSubstitution(tokens, segment.nextIndex);
+    const continued = startsWord(tokens, segment.nextIndex);
 
     return !segment.finished && adjacent && continued
       ? again(segment.nextIndex)
