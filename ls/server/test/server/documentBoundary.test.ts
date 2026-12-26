@@ -82,7 +82,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       await setTimeout(refreshObservationMs);
 
-      expect(client.trace.registrations).toEqual([]);
+      expect(client.trace.registrations()).toEqual([]);
       expect(client.trace.refreshRequests).toEqual([]);
     });
   });

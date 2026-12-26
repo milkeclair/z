@@ -24,7 +24,7 @@ export function createLspClient(options: LspClientOptions = {}) {
   return {
     connection,
     trace: {
-      get registrations(): readonly string[] {
+      registrations(): readonly string[] {
         return [...trace.registrations];
       },
       get refreshRequests(): readonly string[] {

@@ -46,7 +46,7 @@ async function expectFallbackScan({
     await client.documents.edit(caller, { content: originalPrefix });
 
     expect(await client.documents.completions(caller, originalPrefix.length)).toEqual([]);
-    expect(client.trace.registrations).toEqual(expectedRegistrations);
+    expect(client.trace.registrations()).toEqual(expectedRegistrations);
   } finally {
     await client.close();
   }

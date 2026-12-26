@@ -25,7 +25,7 @@ async function openPeriodicProject(
   await client.initialize({ projectRoot: root, ...settings });
   await client.documents.open(caller, 'z.');
   await client.documents.completions(caller);
-  expect(client.trace.registrations).toEqual([]);
+  expect(client.trace.registrations()).toEqual([]);
 
   return { client, caller, ticks };
 }

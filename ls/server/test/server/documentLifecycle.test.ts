@@ -184,7 +184,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       expect(diagnostic).toMatchObject({ kind: 'full', items: expect.any(Array) });
       await DiagnosticFixture.waitForRefresh(client.trace);
-      expect(client.trace.registrations).toEqual(['workspace/didChangeWatchedFiles']);
+      expect(client.trace.registrations()).toEqual(['workspace/didChangeWatchedFiles']);
     });
   });
 });
