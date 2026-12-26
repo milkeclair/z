@@ -8,7 +8,7 @@ import { isCommandBoundary } from '../../boundary/command';
 import { startsParenthesizedWord } from '../../boundary/parenthesizedWordStart';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
-import { isRedirectStart, readRedirectNode } from '../../redirect';
+import { type RedirectReadResult, readRedirectNode } from '../../redirect';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
@@ -86,8 +86,10 @@ function readCommandPart(
   current: SimpleCommandAccumulator,
   readWord: ReadWord,
 ): SimpleCommandAccumulator {
-  if (isRedirectStart(current.parseState)) {
-    return readRedirect(current, readWord);
+  const redirect = readRedirectNode(current.parseState, readWord);
+
+  if (redirect) {
+    return appendRedirect(current, redirect);
   }
 
   const token = currentToken(current.parseState);
@@ -103,12 +105,10 @@ function readCommandPart(
   return readUnexpectedToken(current, token);
 }
 
-function readRedirect(
+function appendRedirect(
   parts: SimpleCommandAccumulator,
-  readWord: ReadWord,
+  redirect: RedirectReadResult,
 ): SimpleCommandAccumulator {
-  const redirect = readRedirectNode(parts.parseState, readWord);
-
   return {
     ...parts,
     parseState: redirect.nextState,

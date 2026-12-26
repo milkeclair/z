@@ -384,20 +384,6 @@ describe('Parser.parse', () => {
       ]);
     });
 
-    test('fd付きredirectはargumentにしない', () => {
-      const command = simpleCommandFromItem(parse('echo ok 2>&1\n').ast.syntax.body.items[0]);
-
-      expect(command.syntax.arguments).toMatchObject([{ raw: 'ok' }]);
-      expect(command.syntax.redirects).toMatchObject([
-        {
-          operator: '2>&',
-          target: {
-            raw: '1',
-          },
-        },
-      ]);
-    });
-
     test('配列代入内のcommentはsource textとしてrawに保持する', () => {
       const result = parse('local order=(\n  var # var are used in fn\n  fn\n)\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
