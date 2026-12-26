@@ -1,14 +1,15 @@
 import { again, done, loop } from '../../../../util/loop';
+import { readAssignmentSyntax } from '../../../../zshGrammar/assignment';
 import type { DelimiterRanges, FunctionHeader } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
+import { bareWordText } from '../../boundary/bareWord';
 import { optionFromToken } from '../../option';
 import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { ParseState, ReadTransition } from '../../state/types';
 import { createWordNode } from '../../wordSyntax';
-import { isFunctionKeyword } from './detect';
 
 type HeaderResult = ReadTransition<{
   readonly header: FunctionHeader;
@@ -18,12 +19,56 @@ type ParenthesesResult = ReadTransition<{
   readonly parentheses: DelimiterRanges | null;
 }>;
 
-export function readFunctionHeader(headerStart: ParseState): HeaderResult {
+/** ヘッダーを認識できない場合は入力を消費せず、関数定義以外の解析に任せる。 */
+export function readFunctionHeader(headerStart: ParseState): HeaderResult | null {
   if (isFunctionKeyword(currentToken(headerStart))) {
     return readKeywordHeader(headerStart);
-  } else {
+  } else if (hasShHeader(headerStart.source.tokens, headerStart.index)) {
     return readShHeader(headerStart);
+  } else {
+    return null;
   }
+}
+
+function isFunctionKeyword(token: Token): boolean {
+  return bareWordText(token) === 'function';
+}
+
+/** sh互換のヘッダーは、名前と空の括弧を先読みしてからノードを構築する。 */
+function hasShHeader(tokens: readonly Token[], index: number): boolean {
+  const start = inlineTokenIndex(tokens, index);
+  const afterNames = loop(start, (cursor) => {
+    const token = tokens[cursor];
+
+    return token && isHeaderName(token) && !isAssignmentPrefix(token.value)
+      ? again(inlineTokenIndex(tokens, cursor + 1))
+      : done(cursor);
+  });
+
+  return (
+    afterNames > start &&
+    isOperator(tokens[afterNames], 'leftParen') &&
+    isOperator(tokens[inlineTokenIndex(tokens, afterNames + 1)], 'rightParen')
+  );
+}
+
+function inlineTokenIndex(tokens: readonly Token[], index: number): number {
+  return loop(index, (cursor) =>
+    tokens[cursor]?.kind === 'whitespace' || tokens[cursor]?.kind === 'continuation'
+      ? again(cursor + 1)
+      : done(cursor),
+  );
+}
+
+/** 配列の開始をsh互換の関数ヘッダーから区別する。 */
+function isAssignmentPrefix(value: string): boolean {
+  if (!value.endsWith('=')) {
+    return false;
+  }
+
+  const syntax = readAssignmentSyntax(value);
+
+  return syntax !== null && syntax.value.start === value.length;
 }
 
 function readKeywordHeader(keywordStart: ParseState): HeaderResult {

@@ -9,7 +9,6 @@ import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ReadInput } from '../../state/types';
-import { startsFunctionDefinition } from './detect';
 import { leadingDocBlock } from './docBlock';
 import { readFunctionHeader } from './header';
 
@@ -20,12 +19,13 @@ export function parseFunctionDefinition({
 }: ReadInput<{
   readonly context: Pick<CommandReaders, 'parseNestedCommand' | 'readWord'>;
 }>): NodeResult<FunctionDefinitionNode> | null {
-  if (!startsFunctionDefinition(startState)) {
+  const headerResult = readFunctionHeader(startState);
+
+  if (!headerResult) {
     return null;
   }
 
   const startIndex = startState.index;
-  const headerResult = readFunctionHeader(startState);
   const body = readFunctionBody({
     startState: skipCommandTerm(headerResult.nextState),
     parseNestedCommand: context.parseNestedCommand,
