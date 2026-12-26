@@ -52,6 +52,7 @@
         "server/src/zshGrammar": {
           "why": "Lexer・Parser・文書コメント・埋込みコードの復号で同じ字句規則を用い、区切りや変数名の判定をAST生成とLSP応答から独立させるため。字句領域の走査は内部の個別readerへ委譲し、呼び出し側は既存の区切り・終端語・算術節の判定だけを利用する。",
           "entry": [
+            "activeDollarSuffix",
             "delimitedEnd",
             "hereDocDelimiter",
             "hereDocHeader",

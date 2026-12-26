@@ -32,6 +32,35 @@ describe('Lexer.tokenize', () => {
       ]);
     });
 
+    test('行継続を挟んだコマンド置換の内部ではコメントを認識する', () => {
+      const result = tokenize('print $\\\n( # note\n print value\n)');
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.tokens).toMatchObject([
+        { kind: 'word', value: 'print' },
+        { kind: 'whitespace' },
+        { kind: 'word', value: '$\\\n' },
+        { kind: 'operator', operatorKind: 'leftParen' },
+        { kind: 'whitespace' },
+        {
+          kind: 'comment',
+          value: '# note',
+          range: {
+            start: { offset: 11, line: 1, character: 2 },
+            end: { offset: 17, line: 1, character: 8 },
+          },
+        },
+        { kind: 'newline' },
+        { kind: 'whitespace' },
+        { kind: 'word', value: 'print' },
+        { kind: 'whitespace' },
+        { kind: 'word', value: 'value' },
+        { kind: 'newline' },
+        { kind: 'operator', operatorKind: 'rightParen' },
+        { kind: 'eof' },
+      ]);
+    });
+
     test('parameter expansion内のハッシュはcommentにしない', () => {
       expect(tokenize(`echo \${#items[@]} && return 1`).tokens).toMatchObject([
         { kind: 'word', value: 'echo' },

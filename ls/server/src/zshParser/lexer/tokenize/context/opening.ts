@@ -1,3 +1,4 @@
+import { activeDollarSuffix } from '../../../../zshGrammar/activeDollarSuffix';
 import type { Token } from '../../../token';
 import { isOperator } from '../../../token';
 
@@ -9,7 +10,7 @@ export function expansionOpening(previous: Token | null, offset: number): Expans
     return 'none';
   }
 
-  if (previous.kind === 'word' && previous.value.endsWith('$')) {
+  if (previous.kind === 'word' && activeDollarSuffix(previous.value)) {
     return 'dollar';
   }
 
