@@ -7,6 +7,30 @@ import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import { locate } from '../../src/zshParser/astTraversal/query';
 import { commentContaining } from './commentFixture';
 
+/** 関数文書・例の中の制御コメント・実コメントが共存する解析入力。 */
+function documentedFile() {
+  return hydrateZshFile({
+    sourceFile: '/project/sample.zsh',
+    file: 'sample.zsh',
+    content: [
+      '# helper description',
+      '# $1: file path',
+      '# $verbose?: verbose mode',
+      '# $@: remaining arguments',
+      '# REPLY: result',
+      '# return: 0|1',
+      '# example:',
+      '#  helper x',
+      '# $2: example only',
+      '# zls: ignore example',
+      'helper() { echo "$1" }',
+      '# zls: ignore real',
+      'if true; then other() { : }; fi',
+      '',
+    ].join('\n'),
+  });
+}
+
 describe('hydrateZshFile', () => {
   describe('関数定義と付加後のASTが同じノードを参照する場合', () => {
     test('複数名の宣言も同じ一つの関数定義として保持する', () => {
@@ -24,26 +48,7 @@ describe('hydrateZshFile', () => {
     });
 
     test('全関数名の定義を同じASTへの参照として保持する', () => {
-      const result = hydrateZshFile({
-        sourceFile: '/project/sample.zsh',
-        file: 'sample.zsh',
-        content: [
-          '# helper description',
-          '# $1: file path',
-          '# $verbose?: verbose mode',
-          '# $@: remaining arguments',
-          '# REPLY: result',
-          '# return: 0|1',
-          '# example:',
-          '#  helper x',
-          '# $2: example only',
-          '# zls: ignore example',
-          'helper() { echo "$1" }',
-          '# zls: ignore real',
-          'if true; then other() { : }; fi',
-          '',
-        ].join('\n'),
-      });
+      const result = documentedFile();
 
       expect(result.analysis.diagnostics.lexer).toEqual([]);
       expect(result.analysis.diagnostics.parser).toEqual([]);
@@ -56,7 +61,20 @@ describe('hydrateZshFile', () => {
       ]);
       expect(result.indexes.definitions[0]).toBe(definitions[0]);
       expect(result.indexes.definitions[1]).toBe(definitions[1]);
-      const documentation = documentationOf(definitions[0]);
+      const comments = result.analysis.ast.comments;
+      const first = definitions[0].leadingDoc?.comments[0];
+
+      expect(first).toBe(comments[0]);
+      const location = locate(result.indexes.query, comments[0].range.start.offset + 2);
+
+      expect(location).toMatchObject({ kind: 'comment', target: definitions[0] });
+    });
+  });
+
+  describe('関数文書の引数と返却情報を付加する場合', () => {
+    test('例示内のタグを実際の引数と区別し、文書の節を保持する', () => {
+      const result = documentedFile();
+      const documentation = documentationOf(result.indexes.definitions[0]);
 
       expect(documentation?.parameters).toMatchObject([
         {
@@ -82,20 +100,6 @@ describe('hydrateZshFile', () => {
       expect(documentation?.sections.reply?.text).toBe('result');
       expect(documentation?.sections.returns?.text).toBe('0|1');
       expect(documentation?.sections.examples[0].text).toContain('$2: example only');
-      const comments = result.analysis.ast.comments;
-      const example = commentContaining(comments, 'ignore example');
-      const real = commentContaining(comments, 'ignore real');
-
-      expect(example && directivesOf(example)).toEqual([]);
-      expect(real && directivesOf(real)).toMatchObject([
-        { namespace: 'zls', invocation: { command: 'ignore', arguments: [{ value: 'real' }] } },
-      ]);
-      const first = definitions[0].leadingDoc?.comments[0];
-
-      expect(first).toBe(comments[0]);
-      const location = locate(result.indexes.query, comments[0].range.start.offset + 2);
-
-      expect(location).toMatchObject({ kind: 'comment', target: definitions[0] });
     });
   });
 
@@ -140,6 +144,18 @@ describe('hydrateZshFile', () => {
   });
 
   describe('制御コメントの区切りと名前空間を解釈する場合', () => {
+    test('例示中の制御コメントを除外し実コメントの指示だけを保持する', () => {
+      const result = documentedFile();
+      const comments = result.analysis.ast.comments;
+      const example = commentContaining(comments, 'ignore example');
+      const real = commentContaining(comments, 'ignore real');
+
+      expect(example && directivesOf(example)).toEqual([]);
+      expect(real && directivesOf(real)).toMatchObject([
+        { namespace: 'zls', invocation: { command: 'ignore', arguments: [{ value: 'real' }] } },
+      ]);
+    });
+
     test('ハッシュ直後がタブでも制御コメントを読む', () => {
       const comment = '#\tzls:\tignore\trule\tother';
 
