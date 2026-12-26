@@ -148,3 +148,47 @@ describe('Parser.parse', () => {
     });
   });
 });
+
+describe('Parser.parse', () => {
+  describe('空のコマンド置換を通常の単語として読む場合', () => {
+    test('空のコマンド置換は関数定義でなく引数になる', () => {
+      const result = parse('print $()');
+
+      expect(result.diagnostics).toEqual([]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command.syntax.commandName?.value).toBe('print');
+      expect(command.syntax.arguments).toMatchObject([
+        { raw: '$()', parts: [{ kind: 'commandSubstitution', raw: '$()', body: { items: [] } }] },
+      ]);
+    });
+
+    test('空白だけの置換も引数として保持する', () => {
+      const result = parse('print $( )');
+
+      expect(result.diagnostics).toEqual([]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command.syntax.arguments).toMatchObject([
+        { raw: '$( )', parts: [{ kind: 'commandSubstitution', raw: '$( )', body: { items: [] } }] },
+      ]);
+    });
+
+    test('置換に隣接する通常文字を同じ単語に保持する', () => {
+      const result = parse('print prefix$()');
+
+      expect(result.diagnostics).toEqual([]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command.syntax.arguments).toMatchObject([
+        {
+          raw: 'prefix$()',
+          parts: [
+            { kind: 'stringLiteral', value: 'prefix' },
+            { kind: 'commandSubstitution', raw: '$()', body: { items: [] } },
+          ],
+        },
+      ]);
+    });
+  });
+});

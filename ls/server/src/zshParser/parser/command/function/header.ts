@@ -4,6 +4,7 @@ import type { DelimiterRanges, FunctionHeader } from '../../../ast';
 import type { Token } from '../../../lexer';
 import { isOperator } from '../../../token';
 import { bareWordText } from '../../boundary/bareWord';
+import { dollarExpansionKind } from '../../boundary/dollarExpansionKind';
 import { optionFromToken } from '../../option';
 import { advanceState, currentToken } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
@@ -40,7 +41,10 @@ function hasShHeader(tokens: readonly Token[], index: number): boolean {
   const afterNames = loop(start, (cursor) => {
     const token = tokens[cursor];
 
-    return token && isHeaderName(token) && !isAssignmentPrefix(token.value)
+    return token &&
+      isHeaderName(token) &&
+      !isAssignmentPrefix(token.value) &&
+      dollarExpansionKind(tokens, cursor) === null
       ? again(inlineTokenIndex(tokens, cursor + 1))
       : done(cursor);
   });

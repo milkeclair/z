@@ -108,3 +108,35 @@ describe('readFunctionHeader', () => {
     });
   });
 });
+
+describe('readFunctionHeader', () => {
+  describe('sh互換のヘッダーと展開を区別する場合', () => {
+    test('隣接する空のコマンド置換をヘッダーにしない', () => {
+      expectUnrecognized('print $()');
+    });
+
+    test('空白だけのコマンド置換をヘッダーにしない', () => {
+      expectUnrecognized('print $( )');
+    });
+
+    test('単語に隣接するコマンド置換をヘッダーにしない', () => {
+      expectUnrecognized('print prefix$()');
+    });
+
+    test('エスケープされたドル記号は関数名に残す', () => {
+      const source = 'foo\\$() { : }';
+      const result = requireHeader(source);
+
+      expect(result.header).toMatchObject({ form: 'shCompatible', names: [{ raw: 'foo\\$' }] });
+      expectBodyBoundary(result.nextState.source.tokens.slice(result.nextState.index), source);
+    });
+
+    test('ドル記号と括弧が隣接しなければ関数ヘッダーを認識する', () => {
+      const source = 'foo$ () { : }';
+      const result = requireHeader(source);
+
+      expect(result.header).toMatchObject({ form: 'shCompatible', names: [{ raw: 'foo$' }] });
+      expectBodyBoundary(result.nextState.source.tokens.slice(result.nextState.index), source);
+    });
+  });
+});
