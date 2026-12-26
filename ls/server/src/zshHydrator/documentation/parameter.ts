@@ -12,7 +12,7 @@ function parameterMarkerEnd(text: string, first: string): number | null {
     return 2;
   }
 
-  return readDecimal(text, 1) ?? readVariableName(text, 1);
+  return readDecimal(text, 1) ?? readVariableName(text, { start: 1 });
 }
 
 type ParameterIdentity =

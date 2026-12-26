@@ -40,10 +40,6 @@ function checkWord(node: WordNode, issues: string[]): void {
         return part.value;
       }
 
-      if (part.kind === 'variableReference') {
-        return part.sigil + part.name.value;
-      }
-
       return part.raw;
     })
     .join('');

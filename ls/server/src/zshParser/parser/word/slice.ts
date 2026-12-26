@@ -110,8 +110,6 @@ function wordPartsRange(parts: readonly WordPartNode[]): SourceRange | null {
 function partRawText(part: WordPartNode): string {
   if (part.kind === 'stringLiteral') {
     return part.value;
-  } else if (part.kind === 'variableReference') {
-    return `${part.sigil}${part.name.value}`;
   } else {
     return part.raw;
   }

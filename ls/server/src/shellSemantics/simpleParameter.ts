@@ -22,7 +22,7 @@ export function simpleParameter(raw: string): string | null {
   return bracket > 0 &&
     name.endsWith(']') &&
     readVariableName(name) === bracket &&
-    readVariableName(name, bracket + 1) === name.length - 1
+    readVariableName(name, { start: bracket + 1 }) === name.length - 1
     ? name.slice(bracket + 1, -1)
     : null;
 }

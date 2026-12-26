@@ -29,5 +29,7 @@ export function parameterName(raw: string): string | null {
 function isSubscriptKey(key: string): boolean {
   const digitsEnd = readDecimal(key);
 
-  return digitsEnd === key.length || readVariableName(key, digitsEnd ?? 0) === key.length;
+  return (
+    digitsEnd === key.length || readVariableName(key, { start: digitsEnd ?? 0 }) === key.length
+  );
 }

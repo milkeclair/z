@@ -1,5 +1,6 @@
 import { readDecimal } from '../../../../zshGrammar/decimal';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
+import { skipLineContinuations } from '../../../../zshGrammar/lineContinuations';
 import { readVariableName } from '../../../../zshGrammar/variableName';
 import type {
   ProcessSubstitutionNode,
@@ -86,16 +87,16 @@ function readVariableReference(
   index: number,
 ): ExpansionReadResult | null {
   const { text, rangeAt } = source;
-  const nameStart = index + 1;
+  const nameStart = skipLineContinuations(text, index + 1);
 
-  const nameEnd = readVariableName(text, nameStart);
+  const nameEnd = readVariableName(text, { start: nameStart, skipContinuations: true });
 
   if (nameEnd === null) {
     return null;
   } else {
     const name: VariableNameNode = {
       kind: 'variableName',
-      value: text.slice(nameStart, nameEnd),
+      value: text.slice(nameStart, nameEnd).replaceAll('\\\n', ''),
       range: rangeAt(nameStart, nameEnd),
     };
 
@@ -103,7 +104,7 @@ function readVariableReference(
       node: {
         kind: 'variableReference',
         range: rangeAt(index, nameEnd),
-        sigil: '$',
+        raw: text.slice(index, nameEnd),
         name,
       } satisfies VariableReferenceNode,
       nextIndex: nameEnd,
@@ -149,5 +150,5 @@ function specialParameterEnd(text: string, start: number): number | null {
 function hashParameterEnd(text: string, start: number): number {
   const afterHash = start + 1;
 
-  return readVariableName(text, afterHash) ?? readDecimal(text, afterHash) ?? afterHash;
+  return readVariableName(text, { start: afterHash }) ?? readDecimal(text, afterHash) ?? afterHash;
 }

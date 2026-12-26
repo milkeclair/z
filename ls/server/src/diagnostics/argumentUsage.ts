@@ -35,7 +35,7 @@ function subscriptName(word: Pick<WordNode, 'raw' | 'range'>, referenceEnd: numb
   const rest = word.raw.slice(referenceEnd - word.range.start.offset);
   const close = rest.indexOf(']');
 
-  return rest.startsWith('[') && close > 1 && readVariableName(rest, 1) === close
+  return rest.startsWith('[') && close > 1 && readVariableName(rest, { start: 1 }) === close
     ? rest.slice(1, close)
     : null;
 }

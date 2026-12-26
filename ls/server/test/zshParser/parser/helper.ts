@@ -60,8 +60,6 @@ export function partsRaw(parts: readonly WordPartNode[]): string {
 function partRaw(part: WordPartNode): string {
   if (part.kind === 'stringLiteral') {
     return part.value;
-  } else if (part.kind === 'variableReference') {
-    return `${part.sigil}${part.name.value}`;
   } else {
     return part.raw;
   }
