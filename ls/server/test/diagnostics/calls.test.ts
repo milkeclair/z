@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { analyzeCalls } from '../../src/diagnostics/calls';
-import { collectFileFacts } from '../../src/diagnostics/facts';
 import { callDiagnostics } from '../support/callDiagnostics';
+import { callsAfterDefinition } from '../support/callsAfterDefinition';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
@@ -448,7 +448,7 @@ describe('validateTextDocument', () => {
         file: 'sample.zsh',
         content: `${definition}${`${name}\n`.repeat(count)}`,
       });
-      const commands = collectFileFacts(file.analysis).calls;
+      const commands = callsAfterDefinition(file.analysis.ast.syntax.body.items, name);
       const result = analyzeCalls({
         project: { files: new Map(), targets: new Map() },
         source: {
@@ -459,7 +459,8 @@ describe('validateTextDocument', () => {
       });
 
       expect(result.targets.size).toBe(count);
-      expect([...result.targets.keys()]).toEqual(commands.slice(1));
+      expect(commands).toHaveLength(count);
+      expect([...result.targets.keys()]).toEqual(commands);
 
       for (const target of result.targets.values()) {
         expect(target).toBe(file.indexes.definitions[0]);

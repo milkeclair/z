@@ -1,3 +1,4 @@
+import { callsAfterDefinition } from './callsAfterDefinition';
 import { hydrateFixture } from './hydrateFixture';
 import { isolatedResolutionContext } from './isolatedResolutionContext';
 
@@ -5,15 +6,7 @@ import { isolatedResolutionContext } from './isolatedResolutionContext';
 export function embeddedCallsFixture(content: string, filename: string) {
   const sourceText = `# $1 [code]: commands\nrun_code() { : }\n${content}`;
   const file = hydrateFixture({ file: filename, content: sourceText });
-  const calls = file.analysis.ast.syntax.body.items.slice(1).map(({ sublist }) => {
-    const command = sublist.kind === 'sublist' ? sublist.first.first : null;
-
-    if (command?.kind !== 'simpleCommand' || command.syntax.commandName?.word.raw !== 'run_code') {
-      throw new Error('run_code call required');
-    }
-
-    return command;
-  });
+  const calls = callsAfterDefinition(file.analysis.ast.syntax.body.items, 'run_code');
 
   return {
     sourceText,
