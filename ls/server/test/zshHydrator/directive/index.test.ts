@@ -1,28 +1,38 @@
 import { describe, expect, test } from 'vitest';
 import { findDirectiveNamespace, parseDirective } from '../../../src/zshHydrator/directive';
-import { parse } from '../../zshParser/parser/helper';
+import { parseSource } from '../../support/parseSource';
+import { rangeFixture } from '../../support/rangeFixture';
 
 describe('parseDirective', () => {
   describe('コメントにディレクティブがある場合', () => {
     test('タブと複数の文字単位を含む引数の元の範囲を保持する', () => {
       const source = 'echo before\r\n# custom:\tignore\t桜🌸\tlast\r\n';
-      const comment = parse(source).ast.comments[0];
+      const comment = parseSource(source).ast.comments[0];
       const directive = parseDirective(comment, { directiveNamespaces: ['custom'] });
+
+      const first = source.indexOf('桜🌸');
+      const last = source.indexOf('last');
 
       expect(directive).toMatchObject({
         namespace: 'custom',
-        invocation: { command: 'ignore', arguments: [{ value: '桜🌸' }, { value: 'last' }] },
+        invocation: {
+          command: 'ignore',
+          arguments: [
+            {
+              value: '桜🌸',
+              range: rangeFixture(source, { start: first, end: first + '桜🌸'.length }),
+            },
+            {
+              value: 'last',
+              range: rangeFixture(source, { start: last, end: last + 'last'.length }),
+            },
+          ],
+        },
       });
-      expect(
-        directive?.invocation?.arguments.map((argument) =>
-          source.slice(argument.range.start.offset, argument.range.end.offset),
-        ),
-      ).toEqual(['桜🌸', 'last']);
-      expect(directive?.invocation?.arguments[0].range.start.line).toBe(1);
     });
 
     test('引数を持たない名前空間だけのディレクティブを保持する', () => {
-      const comment = parse('# zls:  \n').ast.comments[0];
+      const comment = parseSource('# zls:  \n').ast.comments[0];
 
       expect(parseDirective(comment)).toMatchObject({
         namespace: 'zls',
