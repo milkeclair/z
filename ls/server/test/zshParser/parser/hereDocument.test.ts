@@ -466,19 +466,25 @@ describe('Parser.parse', () => {
       const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(argument.raw).toBe('"$(cat <<EOF\n) literal\nEOF\n)"');
-      expect(argument.parts.find((part) => part.kind === 'commandSubstitution')).toMatchObject({
-        body: {
-          items: [
-            {
-              sublist: {
-                first: {
-                  first: { syntax: { redirects: [{ hereDocument: { raw: ') literal\n' } }] } },
+      expect(argument.parts).toMatchObject([
+        { kind: 'stringLiteral', value: '"' },
+        {
+          kind: 'commandSubstitution',
+          raw: '$(cat <<EOF\n) literal\nEOF\n)',
+          body: {
+            items: [
+              {
+                sublist: {
+                  first: {
+                    first: { syntax: { redirects: [{ hereDocument: { raw: ') literal\n' } }] } },
+                  },
                 },
               },
-            },
-          ],
+            ],
+          },
         },
-      });
+        { kind: 'stringLiteral', value: '"' },
+      ]);
     });
 
     test('算術式のshiftをhere-documentとして扱わない', () => {

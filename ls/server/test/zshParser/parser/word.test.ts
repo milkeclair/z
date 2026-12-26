@@ -97,16 +97,14 @@ describe('Parser.parse', () => {
           },
         ],
       });
-      expect(word?.parts.map((part) => part.range)).toEqual([
-        {
-          start: { offset: 5, line: 0, character: 5 },
-          end: { offset: 13, line: 0, character: 13 },
-        },
-        {
-          start: { offset: 13, line: 0, character: 13 },
-          end: { offset: 19, line: 0, character: 19 },
-        },
-      ]);
+      expect(word.parts[0].range).toEqual({
+        start: { offset: 5, line: 0, character: 5 },
+        end: { offset: 13, line: 0, character: 13 },
+      });
+      expect(word.parts[1].range).toEqual({
+        start: { offset: 13, line: 0, character: 13 },
+        end: { offset: 19, line: 0, character: 19 },
+      });
     });
 
     test('assignは同じword tokenからnameとvalueを分解する', () => {

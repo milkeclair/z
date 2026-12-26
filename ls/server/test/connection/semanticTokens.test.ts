@@ -121,16 +121,23 @@ describe('zSemanticTokens', () => {
     test('CRLF・日本語・入れ子・ANSI escapeでも物理的なUTF-16位置へ返す', () => {
       const source = 'print 日本😀;\r\nrun_code code="run_code code=\'greet value\'"\r\n';
       const result = tokens(source);
-      const greet = result.find((token) => token.text === 'greet' && token.type === 'function');
-
-      expect(greet).toMatchObject({ line: 1, start: source.split('\r\n')[1].indexOf('greet') });
+      expect(result).toContainEqual(
+        expect.objectContaining({
+          text: 'greet',
+          type: 'function',
+          line: 1,
+          start: source.split('\r\n')[1].indexOf('greet'),
+        }),
+      );
       expect(tokens(`${String.raw`run_code code=$'\x67reet value'`}\n`)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ text: String.raw`\x67reet`, type: 'function' }),
         ]),
       );
     });
+  });
 
+  describe('コードとして解釈しない引数の場合', () => {
     test('型指定のない文字列を色分け対象にしない', () => {
       const source = "print 'greet'\n";
 
