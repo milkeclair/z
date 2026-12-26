@@ -5,7 +5,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
@@ -523,12 +523,12 @@ describe('validateTextDocument', () => {
         2,
         `${path.join(project.root, 'tool')}\n`,
       );
-      const snapshot = refreshFunctionSnapshot({
+      const { diagnostics: checked } = analyzeFixture({
         projectRoot: project.root,
         documents: [absolute],
-        previous: project.snapshot,
+        environment,
+        previous: { snapshot: project.snapshot },
       });
-      const checked = refreshDiagnosticSnapshot({ snapshot, environment });
 
       const diagnostics4 = validateTextDocument({ diagnostics: checked, textDocument: absolute });
 
