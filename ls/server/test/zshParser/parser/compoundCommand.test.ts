@@ -88,9 +88,25 @@ describe('Parser.parse', () => {
     test('caseのパターン不足を診断する', () => {
       const source = 'case x in ) :;; esac';
 
-      expect(parse(source).diagnostics).toContainEqual(
-        expect.objectContaining({ kind: 'unexpectedToken' }),
-      );
+      const result = parse(source);
+      const patternEnd = source.indexOf(')');
+
+      expect(result.diagnostics).toEqual([
+        expect.objectContaining({
+          kind: 'unexpectedToken',
+          message: 'Expected case pattern',
+          range: {
+            start: { offset: patternEnd, line: 0, character: patternEnd },
+            end: { offset: patternEnd + 1, line: 0, character: patternEnd + 1 },
+          },
+        }),
+      ]);
+      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+        kind: 'caseCommand',
+        subject: { raw: 'x' },
+        arms: [{ patterns: [], terminator: { operator: ';;' } }],
+        outerSyntax: { keywords: { close: { start: { offset: source.indexOf('esac') } } } },
+      });
     });
 
     test('repeatのdo形式が未終端なら構文診断を返す', () => {
@@ -254,9 +270,13 @@ describe('Parser.parse', () => {
 
       expect(command.subject?.raw).toBe('"$x"');
       expect(command.arms).toMatchObject([
-        { patterns: [{ raw: 'a' }, { raw: 'b' }], terminator: { operator: ';&' } },
-        { patterns: [{ raw: 'c' }], terminator: { operator: ';|' } },
-        { patterns: [{ raw: '*' }], terminator: { operator: ';;' } },
+        {
+          patterns: [{ raw: 'a' }, { raw: 'b' }],
+          terminator: { operator: ';&' },
+          body: printBody('one'),
+        },
+        { patterns: [{ raw: 'c' }], terminator: { operator: ';|' }, body: printBody('two') },
+        { patterns: [{ raw: '*' }], terminator: { operator: ';;' }, body: printBody('end') },
       ]);
       const terminators: (string | null)[] = [];
 
