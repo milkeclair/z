@@ -3,7 +3,6 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { commandInsertion } from '../../src/connection/ast/word';
 import { zCompletion } from '../../src/connection/completion';
 import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
@@ -106,6 +105,29 @@ function decodeEditedLayer(source: string): string {
   const argument = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
 
   return decodeCodeFixture(argument).text;
+}
+
+/** 二重に埋め込まれたコードに補完を適用し、特殊文字が展開に変化しないことを確かめる。 */
+function expectNestedInsertion(name: string, declaration: string): void {
+  const { request, document } = prepareEmbeddedRequest('run_code code="run_code code=\'¦\'"', {
+    extraDefinitions: [`function ${declaration} { : }\n`],
+  });
+  const item = completionByLabel(zCompletion(request), name);
+
+  if (!item?.textEdit || !('range' in item.textEdit)) {
+    throw new Error(`edit expected: ${name}`);
+  }
+
+  const initial = TextDocument.applyEdits(document, [item.textEdit]);
+  const text = decodeEditedLayer(decodeEditedLayer(initial));
+  const file = hydrateFixture({ file: 'x', content: text });
+  const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
+
+  if (!word) {
+    throw new Error('command expected');
+  }
+
+  expect(literalWord(word)).toBe(name);
 }
 
 // 引用や埋め込みの深さによらず、元文書のカーソル直前の部分語だけを置換する。
@@ -349,34 +371,6 @@ describe('zCompletion', () => {
       ).toBeDefined();
     });
 
-    test('複数段の引用でも特殊文字を実行可能な展開へ変えず挿入する', () => {
-      const names = ["a'b", 'a"b', 'a\\b', '$value', '$(never-run)', `\`never-run\``];
-
-      for (const name of names) {
-        const extra = [`function ${commandInsertion(name)} { : }\n`];
-        const { request, document } = prepareEmbeddedRequest(
-          'run_code code="run_code code=\'¦\'"',
-          { extraDefinitions: extra },
-        );
-        const item = completionByLabel(zCompletion(request), name);
-
-        if (!item?.textEdit || !('range' in item.textEdit)) {
-          throw new Error(`edit expected: ${name}`);
-        }
-
-        const initial = TextDocument.applyEdits(document, [item.textEdit]);
-        const text = decodeEditedLayer(decodeEditedLayer(initial));
-        const file = hydrateFixture({ file: 'x', content: text });
-        const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
-
-        if (!word) {
-          throw new Error('command expected');
-        }
-
-        expect(literalWord(word)).toBe(name);
-      }
-    });
-
     test('物理的に複数行になる補完編集やカーソルを含まない範囲を返さない', () => {
       const { request } = prepareEmbeddedRequest(`run_code code="gr\\\nee¦t"`);
 
@@ -388,6 +382,32 @@ describe('zCompletion', () => {
       const completion2 = zCompletion(request2);
 
       expect(completion2).toEqual([]);
+    });
+  });
+
+  describe('複数段の引用で特殊文字を実行可能な展開にしない場合', () => {
+    test('単引用符を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion("a'b", "'a'\\''b'");
+    });
+
+    test('二重引用符を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('a"b', "'a\"b'");
+    });
+
+    test('バックスラッシュを含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('a\\b', "'a\\b'");
+    });
+
+    test('変数展開を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('$value', "'$value'");
+    });
+
+    test('コマンド置換を含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('$(never-run)', "'$(never-run)'");
+    });
+
+    test('バッククォートを含む関数名をリテラルとして挿入する', () => {
+      expectNestedInsertion('`never-run`', "'`never-run`'");
     });
   });
 });
