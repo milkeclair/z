@@ -1,4 +1,4 @@
-import { skipLineContinuations } from '../../../zshGrammar/lineContinuations';
+import { skipLineContinuations } from '../../../zshGrammar/continuation/lineContinuations';
 import type {
   CommandSubstitutionNode,
   ListNode,

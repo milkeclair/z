@@ -53,6 +53,12 @@ describe('delimitedEnd', () => {
 });
 
 describe('hereDocDelimiter', () => {
+  test('引用された終端語では行継続後の波括弧とドル記号を保持する', () => {
+    const raw = '"$\\\n{x}"';
+
+    expect(hereDocDelimiter(raw)).toEqual({ delimiter: `\${x}`, quoted: true });
+  });
+
   describe('引用された終端語を読む場合', () => {
     test('引用符を除去し本文展開を抑制する指定を保持する', () => {
       expect(hereDocDelimiter('"EOF"')).toEqual({ delimiter: 'EOF', quoted: true });

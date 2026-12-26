@@ -1,5 +1,5 @@
-import { again, done, loop } from '../util/loop';
-import { textWhileEnd } from '../util/textWhileEnd';
+import { again, done, loop } from '../../util/loop';
+import { textWhileEnd } from '../../util/textWhileEnd';
 import { skipLineContinuations } from './lineContinuations';
 
 /** 文字列の途中の行継続を論理上無視し、末尾の物理位置を返す。 */

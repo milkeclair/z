@@ -1,4 +1,5 @@
 import { again, done, loop } from '../util/loop';
+import { continuedBraceStart } from '../zshGrammar/continuation/continuedBraceStart';
 import { ansiEscape } from '../zshGrammar/quote/ansiEscape';
 import { isDoubleEscape } from '../zshGrammar/quote/doubleQuoteEscape';
 import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/quote/staticQuoteBoundary';
@@ -86,6 +87,12 @@ function readCharacter(input: LiteralInput, cursor: LiteralCursor): LiteralCurso
 
   if (!writer.flushBytes()) {
     return null;
+  }
+
+  const continuedBrace = quote === '"' ? continuedBraceStart(raw, index) : null;
+
+  if (continuedBrace !== null) {
+    return { ...cursor, index: continuedBrace };
   }
 
   if (char === '\\' && quote !== "'") {

@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { parse, partsRaw, simpleCommandFromItem } from './helper';
 
+// 位置の異なる行継続を含んでも、二重引用の原文と論理名を同時に保持する。
+function expectQuotedVariable(raw: string): void {
+  const result = parse(`print "${raw}"`);
+  const word = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+
+  expect(result.diagnostics).toEqual([]);
+  expect(word.parts[1]).toMatchObject({ kind: 'variableReference', raw, name: { value: 'name' } });
+  expect(partsRaw(word.parts)).toBe(`"${raw}"`);
+}
+
 describe('Parser.parse', () => {
   describe('行継続を含む変数参照の場合', () => {
     test('ドル記号の後の行継続と変数名の物理位置を保持する', () => {
@@ -29,18 +39,12 @@ describe('Parser.parse', () => {
       expect(partsRaw(word.parts)).toBe(raw);
     });
 
-    test('変数名内の行継続も原文と論理名を区別する', () => {
-      const raw = '$na\\\nme';
-      const result = parse(`print "${raw}"`);
-      const word = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+    test('二重引用内ではドル記号後の行継続を越えて通常の変数名を読む', () => {
+      expectQuotedVariable('$\\\nname');
+    });
 
-      expect(result.diagnostics).toEqual([]);
-      expect(word.parts[1]).toMatchObject({
-        kind: 'variableReference',
-        raw,
-        name: { value: 'name' },
-      });
-      expect(partsRaw(word.parts)).toBe(`"${raw}"`);
+    test('変数名内の行継続も原文と論理名を区別する', () => {
+      expectQuotedVariable('$na\\\nme');
     });
 
     test('代入の値を分離しても行継続と後続の文字を失わない', () => {

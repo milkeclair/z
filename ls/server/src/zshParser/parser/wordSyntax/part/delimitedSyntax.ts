@@ -1,4 +1,4 @@
-import { skipLineContinuations } from '../../../../zshGrammar/lineContinuations';
+import { skipLineContinuations } from '../../../../zshGrammar/continuation/lineContinuations';
 import type { ExpansionNodeKind } from './expansionNode';
 import type { ActiveQuote } from './types';
 
@@ -28,7 +28,8 @@ export function readDelimitedSyntax(prefix: ExpansionPrefix): DelimitedSyntax | 
     return null;
   }
 
-  const delimiterStart = skipLineContinuations(text, index + 1);
+  const delimiterStart =
+    prefix.quote === 'double' ? index + 1 : skipLineContinuations(text, index + 1);
   const next = text[delimiterStart];
 
   if (next === '{') {

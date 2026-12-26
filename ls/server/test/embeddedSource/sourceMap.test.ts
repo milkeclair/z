@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { decodeLiteral } from '../../src/embeddedSource/literal';
 import {
   codeOffset,
   codeRange,
@@ -56,6 +57,36 @@ function physicalSlices(content: string, ranges: ReturnType<typeof codeRanges>):
 
 describe('flattenSourceMap', () => {
   describe('内側のコードを元の位置へ対応付ける場合', () => {
+    test('名前付きprefixを除去しても元のspanを保持する', () => {
+      const content = "run code='missing'\n";
+      const file = hydrateFixture({ file: 'literal.zsh', content });
+      const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
+      const range = codeRange(source, rangeFixture('missing', { start: 0, end: 'missing'.length }));
+
+      expect(content.slice(range.start.offset, range.end.offset)).toBe('missing');
+      expect(range.start.character).toBe(10);
+    });
+
+    test('ANSI escapeと複数行を元の文字列位置へ戻す', () => {
+      const content = `${String.raw`  run $'print ok\n\x6dissing'`}\n`;
+      const file = hydrateFixture({ file: 'literal.zsh', content });
+      const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
+      const literal = decodeLiteral(word);
+
+      if (!literal) {
+        throw new Error('static literal expected');
+      }
+
+      const start = literal.text.indexOf('missing');
+      const range = codeRange(flattenSourceMap({ word, literal }), {
+        start: { offset: start, line: 1, character: 0 },
+        end: { offset: start + 'missing'.length, line: 1, character: 7 },
+      });
+
+      expect(content.slice(range.start.offset, range.end.offset)).toBe(String.raw`\x6dissing`);
+      expect(range.start.line).toBe(0);
+    });
+
     test('複数段の引用を平坦なmapへ合成する', () => {
       const layers = 4;
       const nesting = Array.from({ length: layers });

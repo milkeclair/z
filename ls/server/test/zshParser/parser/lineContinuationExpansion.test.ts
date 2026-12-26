@@ -37,22 +37,28 @@ describe('Parser.parse', () => {
       expect(command.syntax.arguments[0].raw).toBe('value');
     });
 
-    test('二重引用内の置換も行継続と本体を保持する', () => {
-      const raw = '$\\\n(echo x)';
-      const result = parse(`print "${raw}"`);
+    test('二重引用内ではドル記号後の行継続を置換開始にしない', () => {
+      const raw = '"$\\\n(echo x)"';
+      const result = parse(`print ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-      const substitution = command.syntax.arguments[0].parts[1];
 
-      if (substitution.kind !== 'commandSubstitution' || !substitution.body) {
-        throw new Error('command substitution body required');
-      }
+      expect(command.syntax.arguments[0].parts).toMatchObject([
+        { kind: 'stringLiteral', value: raw },
+      ]);
+    });
 
-      expect(substitution.raw).toBe(raw);
-      expect(simpleCommandFromItem(substitution.body.items[0]).syntax.commandName?.value).toBe(
-        'echo',
-      );
+    test('二重引用内ではドル記号後の行継続を波括弧展開にしない', () => {
+      const raw = '"$\\\n{name}"';
+      const result = parse(`print ${raw}`);
+
+      expect(result.diagnostics).toEqual([]);
+      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+      expect(command.syntax.arguments[0].parts).toMatchObject([
+        { kind: 'stringLiteral', value: raw },
+      ]);
     });
   });
 });

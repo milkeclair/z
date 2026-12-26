@@ -26,7 +26,7 @@ describe('readDelimitedSyntax', () => {
     test('行継続の後のパラメータ展開開始を返す', () => {
       const text = '$\\\n{name}';
 
-      expect(readDelimitedSyntax({ text, index: 0, quote: 'double' })).toEqual({
+      expect(readDelimitedSyntax({ text, index: 0, quote: 'none' })).toEqual({
         kind: 'parameterExpansion',
         delimiter: 'brace',
         delimiterStart: text.indexOf('{'),
@@ -37,6 +37,18 @@ describe('readDelimitedSyntax', () => {
   describe('対象となる展開がない場合', () => {
     test('引用内ではプロセス置換と認識しない', () => {
       expect(readDelimitedSyntax({ text: '<(print value)', index: 0, quote: 'double' })).toBeNull();
+    });
+
+    test('二重引用内で行継続後の括弧を展開として扱わない', () => {
+      const text = '$\\\n(';
+
+      expect(readDelimitedSyntax({ text, index: 0, quote: 'double' })).toBeNull();
+    });
+
+    test('二重引用内で行継続後の二重括弧も算術展開にしない', () => {
+      const text = '$\\\n((';
+
+      expect(readDelimitedSyntax({ text, index: 0, quote: 'double' })).toBeNull();
     });
 
     test('変数名だけなら区切りを持たない', () => {

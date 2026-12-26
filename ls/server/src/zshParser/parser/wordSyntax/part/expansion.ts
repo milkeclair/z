@@ -1,6 +1,6 @@
+import { skipLineContinuations } from '../../../../zshGrammar/continuation/lineContinuations';
 import { readDecimal } from '../../../../zshGrammar/decimal';
 import { delimitedEnd } from '../../../../zshGrammar/delimiters';
-import { skipLineContinuations } from '../../../../zshGrammar/lineContinuations';
 import { readVariableName } from '../../../../zshGrammar/variableName';
 import type {
   ProcessSubstitutionNode,

@@ -1,5 +1,5 @@
 import { textWhileEnd } from '../util/textWhileEnd';
-import { continuedTextEnd } from './continuedTextEnd';
+import { continuedTextEnd } from './continuation/continuedTextEnd';
 
 function isDigit(char: string): boolean {
   return char >= '0' && char <= '9';

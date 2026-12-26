@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
-import { codeRange, flattenSourceMap } from '../../src/embeddedSource/sourceMap';
+import { decodeLiteral } from '../../src/embeddedSource/literal';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
@@ -41,6 +40,27 @@ describe('decodeLiteral', () => {
 
       expect(result?.text).toBe(text);
       expect(result?.spans).toHaveLength(text.length);
+    });
+
+    test('二重引用のドル記号と波括弧の間の行継続を元の位置と区別する', () => {
+      const raw = '"$\\\n{x}"';
+      const result = decodeLiteral(word(raw).word);
+
+      expect(result?.text).toBe('{x}');
+      expect(result?.spans).toEqual([
+        { start: 4, end: 5 },
+        { start: 5, end: 6 },
+        { start: 6, end: 7 },
+      ]);
+    });
+
+    test('二重引用のドル記号と丸括弧の間の行継続は静的な文字列になる', () => {
+      const raw = '"$\\\n(echo x)"';
+      const result = decodeLiteral(word(raw).word);
+
+      expect(result?.text).toBe('$(echo x)');
+      expect(result?.spans[0]).toEqual({ start: 1, end: 2 });
+      expect(result?.spans[1]).toEqual({ start: 4, end: 5 });
     });
 
     test('連結された引用部分を一つの値にする', () => {
@@ -155,46 +175,6 @@ describe('decodeLiteral', () => {
       const raw = '"print $((1+2))"';
 
       expect(decodeLiteral(word(raw).word)).toBeNull();
-    });
-
-    test('名前付きprefixを除去しても元のspanを保持する', () => {
-      const input = word("code='missing'");
-      const decoded = decodeLiteral(input.word);
-
-      expect(decoded).not.toBeNull();
-
-      if (!decoded) {
-        return;
-      }
-
-      const source = literalValue(decoded, 'code='.length);
-      const range = codeRange(flattenSourceMap({ word: input.word, literal: source }), {
-        start: { offset: 0, line: 0, character: 0 },
-        end: { offset: 7, line: 0, character: 7 },
-      });
-
-      expect(input.content.slice(range.start.offset, range.end.offset)).toBe('missing');
-      expect(range.start.character).toBe(10);
-    });
-
-    test('ANSI escapeと複数行を元の文字列位置へ戻す', () => {
-      const input = word(String.raw`$'print ok\n\x6dissing'`, '  run ');
-      const decoded = decodeLiteral(input.word);
-
-      if (!decoded) {
-        throw new Error('static literal expected');
-      }
-
-      const start = decoded.text.indexOf('missing');
-      const range = codeRange(flattenSourceMap({ word: input.word, literal: decoded }), {
-        start: { offset: start, line: 1, character: 0 },
-        end: { offset: start + 'missing'.length, line: 1, character: 7 },
-      });
-
-      expect(input.content.slice(range.start.offset, range.end.offset)).toBe(
-        String.raw`\x6dissing`,
-      );
-      expect(range.start.line).toBe(0);
     });
   });
 });

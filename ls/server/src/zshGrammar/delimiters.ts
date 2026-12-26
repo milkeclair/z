@@ -69,7 +69,9 @@ export function hereDocHeader(
 
 /** 静的な単語の引用だけを外し、展開そのものは評価しない。 */
 export function unquoteWord(raw: string): string {
-  return removeWordQuotes(raw, (start) =>
-    headerRegion({ text: raw, start: start + 1, kind: 'paren' }),
-  ).value;
+  return removeWordQuotes({
+    raw,
+    commandEnd: (start) => headerRegion({ text: raw, start: start + 1, kind: 'paren' }),
+    context: 'word',
+  }).value;
 }

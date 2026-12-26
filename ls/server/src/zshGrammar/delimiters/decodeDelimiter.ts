@@ -14,9 +14,11 @@ export function decodeDelimiter({
   readonly delimiter: string;
   readonly quoted: boolean;
 } {
-  const { value, quoted } = removeWordQuotes(raw, (start) =>
-    readRegion({ text: raw, start: start + 1, kind: 'paren' }),
-  );
+  const { value, quoted } = removeWordQuotes({
+    raw,
+    commandEnd: (start) => readRegion({ text: raw, start: start + 1, kind: 'paren' }),
+    context: 'hereDocument',
+  });
 
   return { delimiter: shouldStripTabs ? value.replace(/^\t+/, '') : value, quoted };
 }

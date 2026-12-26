@@ -1,4 +1,4 @@
-import { again, done, loop } from '../util/loop';
+import { again, done, loop } from '../../util/loop';
 
 const Continuation = '\\\n';
 

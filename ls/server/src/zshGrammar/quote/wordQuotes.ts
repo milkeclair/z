@@ -1,6 +1,7 @@
 import { decodeUtf8 } from '../../util/decodeUtf8';
 import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../util/stack';
+import { continuedBraceStart } from '../continuation/continuedBraceStart';
 import { ansiEscape } from './ansiEscape';
 import { isDoubleEscape } from './doubleQuoteEscape';
 import { type ShellQuote, shellQuoteBoundary } from './shellQuoteBoundary';
@@ -72,10 +73,11 @@ function readWordBackslash(raw: string, current: WordQuoteProgress): WordQuotePr
 type WordQuoteInput = {
   readonly raw: string;
   readonly commandEnd: (start: number) => number | null;
+  readonly context: 'word' | 'hereDocument';
 };
 
 function readQuotedCharacter(
-  { raw, commandEnd }: WordQuoteInput,
+  { raw, commandEnd, context }: WordQuoteInput,
   quoteProgress: WordQuoteProgress,
 ): WordQuoteProgress {
   const { index, quote } = quoteProgress;
@@ -100,6 +102,12 @@ function readQuotedCharacter(
   }
 
   const current = flushBytes(quoteProgress);
+  const continuedBrace =
+    quote === '"' && context === 'word' ? continuedBraceStart(raw, index) : null;
+
+  if (continuedBrace !== null) {
+    return { ...current, index: continuedBrace };
+  }
 
   if (char === '\\' && quote !== "'") {
     return readWordBackslash(raw, current);
@@ -123,10 +131,7 @@ function readQuotedCharacter(
 }
 
 /** 展開を評価せず、文字列の引用を外す。 */
-export function removeWordQuotes(
-  raw: string,
-  commandEnd: (start: number) => number | null,
-): {
+export function removeWordQuotes(input: WordQuoteInput): {
   readonly value: string;
   readonly quoted: boolean;
 } {
@@ -137,9 +142,8 @@ export function removeWordQuotes(
     quoted: false,
     bytes: null,
   };
-  const input = { raw, commandEnd };
   const parsed = loop<WordQuoteProgress, WordQuoteProgress>(initial, (quoteProgress) =>
-    quoteProgress.index >= raw.length
+    quoteProgress.index >= input.raw.length
       ? done(flushBytes(quoteProgress))
       : again(readQuotedCharacter(input, quoteProgress)),
   );

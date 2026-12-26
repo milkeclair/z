@@ -1,5 +1,5 @@
+import { skipLineContinuations } from '../../../zshGrammar/continuation/lineContinuations';
 import type { DelimiterKind } from '../../../zshGrammar/delimiters';
-import { skipLineContinuations } from '../../../zshGrammar/lineContinuations';
 import type { OperatorKind, Token } from '../../lexer';
 import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { skipLineContinuations } from '../../src/zshGrammar/lineContinuations';
+import { skipLineContinuations } from '../../../src/zshGrammar/continuation/lineContinuations';
 
 describe('skipLineContinuations', () => {
   describe('論理文字列の物理位置を取得する場合', () => {
