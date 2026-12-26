@@ -5,17 +5,14 @@ import {
 } from '../../../../../src/zshParser/parser/command/compound/conditional';
 import { parseList } from '../../../../../src/zshParser/parser/list';
 import type { ParseList } from '../../../../../src/zshParser/parser/list/types';
-import { advanceState, currentToken } from '../../../../../src/zshParser/parser/state/cursor';
 import { parseStateFixture } from '../../../../support/parseStateFixture';
+import { readSingleCommand } from '../../../../support/readSingleCommand';
 
 const readList: ParseList = (startState, isEnd) =>
   parseList({
     startState,
     isEnd,
-    readCommand: (commandStart) => ({
-      node: { kind: 'unknown', reason: 'unknownCommand', range: currentToken(commandStart).range },
-      nextState: advanceState(commandStart),
-    }),
+    readCommand: readSingleCommand,
   });
 
 describe('readIfBody', () => {
@@ -25,8 +22,8 @@ describe('readIfBody', () => {
         'if first; then second; elif third; then fourth; else fifth; fi',
       );
       const result = readIfBody({
-        startState: advanceState(initial),
-        opening: currentToken(initial),
+        startState: { ...initial, index: 1 },
+        opening: initial.source.tokens[0],
         readList,
       });
 
@@ -38,7 +35,7 @@ describe('readIfBody', () => {
         ],
         elseBody: { items: [expect.any(Object)] },
       });
-      expect(currentToken(result.nextState).value).toBe('fi');
+      expect(result.nextState.source.tokens[result.nextState.index].value).toBe('fi');
     });
   });
 });
@@ -48,7 +45,7 @@ describe('readConditionalLoop', () => {
     test('条件と本体を別々に読んで終了語を外側に残す', () => {
       const initial = parseStateFixture('while first; do second; done');
       const result = readConditionalLoop({
-        startState: advanceState(initial),
+        startState: { ...initial, index: 1 },
         readList,
         kind: 'whileCommand',
       });
@@ -58,7 +55,7 @@ describe('readConditionalLoop', () => {
         condition: { items: [expect.any(Object)] },
         body: { items: [expect.any(Object)] },
       });
-      expect(currentToken(result.nextState).value).toBe('done');
+      expect(result.nextState.source.tokens[result.nextState.index].value).toBe('done');
     });
   });
 });
