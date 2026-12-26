@@ -32,6 +32,63 @@ describe('createFunctionSnapshot', () => {
 });
 
 describe('refreshFunctionSnapshot', () => {
+  describe('プロジェクトと追加ライブラリを索引化する場合', () => {
+    test('追加ライブラリがプロジェクトを含んでいても同じ原文を二重に投影しない', () => {
+      const libraryRoot = createSnapshotFixture();
+      const projectRoot = path.join(libraryRoot, 'project');
+      fs.mkdirSync(projectRoot);
+      fs.writeFileSync(path.join(projectRoot, 'sample.zsh'), 'shared() { : }\n');
+      fs.writeFileSync(path.join(libraryRoot, 'library.zsh'), 'library() { : }\n');
+      const snapshot = refreshFunctionSnapshot({ projectRoot, libraryRoot, documents: [] });
+
+      expect([...snapshot.targets.keys()]).toEqual(['shared', 'library']);
+      expect(snapshot.targets.get('shared')).toHaveLength(1);
+      expect(snapshot.fileProjections.size).toBe(2);
+      expect([...snapshot.fileProjections.keys()][0]).toBe(
+        snapshot.hydrator.files.get('sample.zsh'),
+      );
+    });
+
+    test('ライブラリの開いた文書で解析結果を共有し、設定から除外するとローカルに戻す', () => {
+      const projectRoot = createSnapshotFixture();
+      const libraryRoot = createSnapshotFixture();
+      const document = createShellDocument({
+        root: libraryRoot,
+        file: 'library.zsh',
+        version: 1,
+        content: 'library() { : }\n',
+      });
+      const snapshot = refreshFunctionSnapshot({ projectRoot, libraryRoot, documents: [document] });
+      const hydrated = snapshot.libraryHydrator.files.get('library.zsh');
+
+      expect(snapshot.documents.get(document.uri)).toMatchObject({ kind: 'local' });
+      expect(snapshot.documents.get(document.uri)?.file).toBe(hydrated);
+      expect(snapshot.targets.get('library')).toHaveLength(1);
+      expect(
+        refreshFunctionSnapshot({
+          projectRoot,
+          libraryRoot,
+          documents: [document],
+          previous: snapshot,
+        }),
+      ).toBe(snapshot);
+
+      const next = refreshFunctionSnapshot({
+        projectRoot,
+        libraryRoot: '',
+        documents: [document],
+        previous: snapshot,
+      });
+
+      expect(next.targets.has('library')).toBe(false);
+      expect(next.documents.get(document.uri)).toMatchObject({
+        kind: 'local',
+        targets: new Map([['library', expect.any(Array)]]),
+      });
+      expect(next.documents.get(document.uri)?.file).not.toBe(hydrated);
+    });
+  });
+
   describe('プロジェクトと文書を同期する場合', () => {
     test('呼び出し側だけの編集では関数情報の投影を再利用する', () => {
       const root = createSnapshotFixture();

@@ -9,6 +9,7 @@ import type { FunctionTargets } from './target';
 
 export type FunctionSnapshot = {
   readonly hydrator: ZshHydrator;
+  readonly libraryHydrator: ZshHydrator;
   readonly targets: FunctionTargets;
   readonly documents: DocumentSnapshots;
   readonly fileProjections: FileFunctionProjections;
@@ -17,6 +18,7 @@ export type FunctionSnapshot = {
 export function createFunctionSnapshot(): FunctionSnapshot {
   return {
     hydrator: EmptyZshHydrator,
+    libraryHydrator: EmptyZshHydrator,
     targets: new Map(),
     documents: new Map(),
     fileProjections: new Map(),
@@ -25,12 +27,14 @@ export function createFunctionSnapshot(): FunctionSnapshot {
 
 type RefreshInput = {
   readonly projectRoot: string;
+  readonly libraryRoot?: string;
   readonly changedPaths?: readonly string[];
   readonly documents: readonly TextDocument[];
 };
 
 export function refreshFunctionSnapshot({
   projectRoot,
+  libraryRoot = '',
   documents,
   changedPaths,
   previous = createFunctionSnapshot(),
@@ -43,22 +47,44 @@ export function refreshFunctionSnapshot({
     documents,
     changedPaths,
   });
+  const libraryHydrator = libraryRoot
+    ? refreshZshHydrator({
+        previous: previous.libraryHydrator,
+        projectRoot: libraryRoot,
+        documents,
+        changedPaths,
+      })
+    : EmptyZshHydrator;
   const open = documentSnapshots({
     documents,
     project: hydrator,
+    library: libraryHydrator,
     previous: previous.documents,
   });
 
-  if (previous.hydrator === hydrator && open === previous.documents) {
+  if (
+    previous.hydrator === hydrator &&
+    previous.libraryHydrator === libraryHydrator &&
+    open === previous.documents
+  ) {
     return previous;
   }
 
-  const projection = projectFunctions(hydrator.files.values(), previous);
+  const projection = projectFunctions(
+    indexedFiles(hydrator.files, libraryHydrator.files),
+    previous,
+  );
 
   return {
     hydrator,
+    libraryHydrator,
     targets: projection.targets,
     documents: open,
     fileProjections: projection.fileProjections,
   };
+}
+
+function* indexedFiles(project: ZshHydrator['files'], library: ZshHydrator['files']) {
+  yield* project.values();
+  yield* library.values();
 }

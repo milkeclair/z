@@ -85,11 +85,11 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('補完の表示設定を更新する場合', () => {
     test('workspaceの設定を問い合わせ、補完の表示設定だけを更新する', async () => {
       const root = ConfigurationFixture.project('z.open() { : }\nz._private() { : }\n');
-      const fallback = ConfigurationFixture.project('z.elsewhere() { : }\n');
+      const library = ConfigurationFixture.project('z.elsewhere() { : }\n');
       const uri = pathToFileURL(path.join(root, 'caller.zsh')).href;
       const client = createLspClient();
       const fixture = ConfigurationFixture.source(client.connection, {
-        initial: [{ zPath: fallback, completion: { showPrivateFunctions: true } }],
+        initial: [{ zPath: library, completion: { showPrivateFunctions: true } }],
         expected: [{ section: 'z-ls', scopeUri: pathToFileURL(root).href }],
       });
 
@@ -101,11 +101,13 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         await client.documents.open(uri, 'z.');
         await expect
           .poll(completionLabels.bind(null, client.documents, uri))
-          .toEqual(['z._private', 'z.open']);
+          .toEqual(['z._private', 'z.elsewhere', 'z.open']);
 
-        await fixture.change([{ zPath: fallback, completion: { showPrivateFunctions: false } }]);
+        await fixture.change([{ zPath: library, completion: { showPrivateFunctions: false } }]);
 
-        await expect.poll(completionLabels.bind(null, client.documents, uri)).toEqual(['z.open']);
+        await expect
+          .poll(completionLabels.bind(null, client.documents, uri))
+          .toEqual(['z.elsewhere', 'z.open']);
       } finally {
         await client.close();
       }

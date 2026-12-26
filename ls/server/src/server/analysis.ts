@@ -1,10 +1,12 @@
 import { performance } from 'node:perf_hooks';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
+import type { FunctionSnapshot } from '../refreshFunctions/main';
 import { refreshFunctionSnapshot } from '../refreshFunctions/main';
 import { localFilePath } from '../util/localFilePath';
 import { scheduleDiagnosticsRefresh } from './diagnosticRefresh';
 import type { AnalysisScope } from './pendingAnalysis';
 import { planAnalysis } from './pendingAnalysis';
+import type { ProjectRoots } from './projectRoot';
 import type { ServerContext } from './state';
 
 function localFilePaths(uris: readonly string[]): readonly string[] {
@@ -15,8 +17,17 @@ function localFilePaths(uris: readonly string[]): readonly string[] {
   });
 }
 
+function indexedRoots(
+  snapshot: Pick<FunctionSnapshot, 'hydrator' | 'libraryHydrator'>,
+): ProjectRoots {
+  return {
+    projectRoot: snapshot.hydrator.projectRoot,
+    libraryRoot: snapshot.libraryHydrator.projectRoot,
+  };
+}
+
 type RefreshRequest = {
-  readonly root: string;
+  readonly roots: ProjectRoots;
   readonly scope: AnalysisScope;
 };
 
@@ -30,7 +41,7 @@ function refreshAnalysis(context: ServerContext, request: RefreshRequest): void 
   const current = sessionState.read();
   const scope = currentScope(request.scope, current.watching.ready);
   const snapshot = refreshFunctionSnapshot({
-    projectRoot: request.root,
+    ...request.roots,
     documents: documents.all(),
     previous: current.analysis.snapshot,
     changedPaths: scope.kind === 'incremental' ? scope.changedPaths : undefined,
@@ -83,7 +94,7 @@ export function flushAnalysis(context: ServerContext): void {
   }
 
   refreshAnalysis(context, {
-    root: current.analysis.snapshot.hydrator.projectRoot,
+    roots: indexedRoots(current.analysis.snapshot),
     scope: pending.scope,
   });
 }
@@ -125,7 +136,7 @@ export function requestAnalysis(context: ServerContext, change: ChangeRequest): 
 
   if (change.timing === 'immediate') {
     refreshAnalysis(context, {
-      root: current.analysis.snapshot.hydrator.projectRoot,
+      roots: indexedRoots(current.analysis.snapshot),
       scope: pendingAnalysis.scope,
     });
   }
@@ -133,8 +144,8 @@ export function requestAnalysis(context: ServerContext, change: ChangeRequest): 
 
 export function refreshAll(
   context: ServerContext,
-  root = context.sessionState.read().analysis.snapshot.hydrator.projectRoot,
+  roots = indexedRoots(context.sessionState.read().analysis.snapshot),
 ): void {
   cancelAnalysisTimer(context);
-  refreshAnalysis(context, { root, scope: { kind: 'full' } });
+  refreshAnalysis(context, { roots, scope: { kind: 'full' } });
 }

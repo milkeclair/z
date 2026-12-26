@@ -16,6 +16,7 @@ type InitializeClientOptions = {
   projectRoot: string;
   capabilities: WorkspaceSupport;
   includeWorkspace?: boolean;
+  zPath?: string;
 };
 
 export function createLspClient(options: LspClientOptions = {}) {
@@ -35,6 +36,7 @@ export function createLspClient(options: LspClientOptions = {}) {
       projectRoot: root,
       capabilities,
       includeWorkspace: workspace = true,
+      zPath = workspace ? path.join(root, 'unused-legacy-root') : root,
     }: InitializeClientOptions) {
       const configuration = capabilities.configuration === true;
       const params: InitializeParams = {
@@ -49,7 +51,7 @@ export function createLspClient(options: LspClientOptions = {}) {
             diagnostics: { refreshSupport: capabilities.diagnosticRefresh === true },
           },
         },
-        initializationOptions: { zPath: workspace ? path.join(root, 'unused-legacy-root') : root },
+        initializationOptions: { zPath },
       };
       const result = await LspTimeout.request(
         connection.sendRequest(InitializeRequest.type, params),

@@ -6,7 +6,7 @@ import type { FunctionSnapshot } from '../refreshFunctions/main';
 export type LanguageFeatureRequest<Params> = {
   readonly params: Params;
   readonly documents: Pick<TextDocuments<TextDocument>, 'get'>;
-  readonly snapshot: FunctionSnapshot;
+  readonly snapshot: Pick<FunctionSnapshot, 'documents' | 'targets'>;
   readonly programs?: readonly CodeProgram[];
 };
 

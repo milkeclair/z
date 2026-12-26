@@ -13,12 +13,18 @@ afterEach(() => {
 });
 
 function initialize(params: Partial<InitializeParams>) {
-  return zInitialize({ processId: null, rootUri: null, capabilities: {}, ...params });
+  return zInitialize({
+    processId: null,
+    rootUri: null,
+    capabilities: {},
+    initializationOptions: { zPath: '' },
+    ...params,
+  });
 }
 
 describe('zInitialize', () => {
-  describe('プロジェクトを初期化する場合', () => {
-    test('workspaceフォルダをzPathより優先して一般名の関数を取得する', () => {
+  describe('追加ライブラリの索引を選ぶ場合', () => {
+    test('workspaceと外部zPathの索引を初期化してworkspaceを優先する', () => {
       const root = temporaryDirectories.create('z-initialize-');
       const legacy = temporaryDirectories.create('z-initialize-');
       fs.writeFileSync(path.join(root, 'sample.zsh'), 'greet() { : }\n');
@@ -28,11 +34,42 @@ describe('zInitialize', () => {
         initializationOptions: { zPath: legacy },
       });
 
-      expect([...result.snapshot.targets.keys()]).toEqual(['greet']);
+      expect([...result.snapshot.targets.keys()]).toEqual(['greet', 'z.legacy']);
+      expect(result.snapshot.libraryHydrator.projectRoot).toBe(legacy);
       expect(result.snapshot.hydrator.projectRoot).toBe(root);
       expect(result.serverCapabilities.capabilities.textDocumentSync).toMatchObject({ save: true });
     });
 
+    test('workspaceと同じzPathは追加の索引を作らない', () => {
+      const root = temporaryDirectories.create('z-initialize-');
+      fs.writeFileSync(path.join(root, 'sample.zsh'), 'greet() { : }\n');
+      const result = initialize({
+        workspaceFolders: [{ uri: pathToFileURL(root).href, name: 'workspace' }],
+        initializationOptions: { zPath: root },
+      });
+
+      expect(result.snapshot.libraryHydrator.projectRoot).toBe('');
+      expect(result.snapshot.targets.get('greet')).toHaveLength(1);
+    });
+
+    test('workspace配下のzPathも既存の索引を利用する', () => {
+      const root = temporaryDirectories.create('z-initialize-');
+      const library = path.join(root, 'library');
+      fs.mkdirSync(library);
+      fs.writeFileSync(path.join(library, 'sample.zsh'), 'greet() { : }\n');
+      const result = initialize({
+        workspaceFolders: [{ uri: pathToFileURL(root).href, name: 'workspace' }],
+        initializationOptions: { zPath: library },
+      });
+
+      expect(result.snapshot.libraryHydrator.projectRoot).toBe('');
+      expect(result.snapshot.targets.get('greet')).toHaveLength(1);
+    });
+  });
+});
+
+describe('zInitialize', () => {
+  describe('プロジェクトルートを選ぶ場合', () => {
     test('非ローカルのworkspaceを飛ばし、最初のローカルフォルダを採用する', () => {
       const root = temporaryDirectories.create('z-initialize-');
       const result = initialize({

@@ -3,7 +3,7 @@ import type { InitializeParams } from 'vscode-languageserver/node';
 import { type FunctionSnapshot, refreshFunctionSnapshot } from '../refreshFunctions/main';
 import { localFilePath } from '../util/localFilePath';
 import { serverCapability } from './capability';
-import { resolveProjectRoot } from './projectRoot';
+import { resolveProjectRoots } from './projectRoot';
 import { readSettings, type ServerSettings } from './settings';
 
 /** LSP初期化のworkspaceFoldersと旧クライアントのルート表記を解釈する。 */
@@ -33,8 +33,8 @@ export function zInitialize(params: InitializeParams): {
 } {
   const settings = readSettings(params.initializationOptions);
   const workspaceRoot = workspaceProjectRoot(params);
-  const projectRoot = resolveProjectRoot(workspaceRoot, settings.zPath);
-  const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [] });
+  const roots = resolveProjectRoots(workspaceRoot, settings.zPath);
+  const snapshot = refreshFunctionSnapshot({ ...roots, documents: [] });
 
   return {
     workspaceRoot,

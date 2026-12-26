@@ -14,11 +14,7 @@ export function projectFunctions(
   files: Iterable<ZshFileHydration>,
   previous: FunctionProjection,
 ): FunctionProjection {
-  const definitionFiles = Iterator.from(files)
-    .filter((file) =>
-      file.indexes.definitions.some((definition) => definition.syntax.header.names.length > 0),
-    )
-    .toArray();
+  const definitionFiles = uniqueDefinitionFiles(files);
   const previousFiles = previous.fileProjections.keys();
 
   if (
@@ -39,6 +35,26 @@ export function projectFunctions(
   }
 
   return { targets, fileProjections };
+}
+
+/** 同じ原文が複数の索引に含まれる場合は、先に指定した所属を優先する。 */
+function uniqueDefinitionFiles(files: Iterable<ZshFileHydration>): readonly ZshFileHydration[] {
+  const seen = new Set<string>();
+  const definitions: ZshFileHydration[] = [];
+
+  for (const file of files) {
+    if (seen.has(file.sourceFile)) {
+      continue;
+    }
+
+    seen.add(file.sourceFile);
+
+    if (file.indexes.definitions.some((definition) => definition.syntax.header.names.length > 0)) {
+      definitions.push(file);
+    }
+  }
+
+  return definitions;
 }
 
 /** ファイルごとの候補配列を変更せず、現在の索引へ順に加える。 */

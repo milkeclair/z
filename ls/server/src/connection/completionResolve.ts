@@ -35,7 +35,7 @@ export function zCompletionResolve(
     snapshot,
     programsFor = () => [],
   }: {
-    readonly snapshot: FunctionSnapshot;
+    readonly snapshot: Pick<FunctionSnapshot, 'documents' | 'targets'>;
     readonly programsFor?: (uri: string) => readonly CodeProgram[];
   },
 ): CompletionItem {
