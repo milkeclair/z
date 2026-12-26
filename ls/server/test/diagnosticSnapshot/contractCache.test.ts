@@ -71,10 +71,12 @@ function expectCallerInvalidation({
   before,
   after,
   caller,
+  expected,
 }: {
   readonly before: string;
   readonly after: string;
   readonly caller: string;
+  readonly expected: { readonly before: readonly string[]; readonly after: readonly string[] };
 }): void {
   const project = fixture.prepare(caller, { definitions: before });
   const uri = project.textDocument.uri;
@@ -87,6 +89,8 @@ function expectCallerInvalidation({
   expect(report).toBeDefined();
   expect(report).not.toBe(previous);
   expect(report?.resultId).not.toBe(previous?.resultId);
+  expect(messages(project, uri)).toEqual(expected.before);
+  expect(messages(next, uri)).toEqual(expected.after);
   parity(next);
 }
 
@@ -169,6 +173,7 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '# $1: first\ngreet() { print "$1" }\n',
         after: '# $2: second\ngreet() { print "$2" }\n',
         caller: 'greet one\n',
+        expected: { before: [], after: ['Missing required argument(s): $2'] },
       });
     });
 
@@ -177,6 +182,7 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '# $2: second\ngreet() { print "$2" }\n',
         after: '# $2?: second\ngreet() { print "$2" }\n',
         caller: 'greet one\n',
+        expected: { before: ['Missing required argument(s): $2'], after: [] },
       });
     });
 
@@ -185,6 +191,7 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '# $option: value\ngreet() { print "$option" }\n',
         after: '# $other: value\ngreet() { print "$other" }\n',
         caller: 'greet option=value\n',
+        expected: { before: [], after: ['Missing required named argument: other'] },
       });
     });
 
@@ -193,6 +200,7 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '# $1: first\ngreet() { print "$1" }\n',
         after: '# $option: value\ngreet() { print "$option" }\n',
         caller: 'greet one\n',
+        expected: { before: [], after: ['Missing required named argument: option'] },
       });
     });
 
@@ -201,6 +209,7 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '# $@: all\ngreet() { print "$@" }\n',
         after: '# $*: all\ngreet() { print "$*" }\n',
         caller: 'greet\n',
+        expected: { before: [], after: [] },
       });
     });
 
@@ -209,6 +218,10 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\n',
         after: '# $2: second\n# $1: first\ngreet() { print "$1" "$2" }\n',
         caller: 'greet\n',
+        expected: {
+          before: ['Missing required argument(s): $1, $2'],
+          after: ['Missing required argument(s): $2, $1'],
+        },
       });
     });
   });
@@ -219,6 +232,10 @@ describe('refreshDiagnosticSnapshot', () => {
         before: 'greet() { : }\n',
         after: 'renamed() { : }\n',
         caller: 'greet\n',
+        expected: {
+          before: [],
+          after: ['greet is not defined in the project or shell environment.'],
+        },
       });
     });
 
@@ -227,6 +244,10 @@ describe('refreshDiagnosticSnapshot', () => {
         before: '',
         after: 'greet() { : }\n',
         caller: 'greet\n',
+        expected: {
+          before: ['greet is not defined in the project or shell environment.'],
+          after: [],
+        },
       });
     });
 
@@ -235,6 +256,10 @@ describe('refreshDiagnosticSnapshot', () => {
         before: 'greet() { : }\n',
         after: '',
         caller: 'greet\n',
+        expected: {
+          before: [],
+          after: ['greet is not defined in the project or shell environment.'],
+        },
       });
     });
   });
