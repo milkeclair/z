@@ -13,264 +13,137 @@ afterEach(() => {
   fixture.cleanup();
 });
 
+// 同じ関数名の表記が異なっても、説明と定義位置は同じである。
+function expectGreetTarget(source: string): void {
+  const { request, definitionUri } = fixture.prepare(source);
+
+  const hover = zHover(request);
+
+  expect(hover).toMatchObject({
+    contents: { value: expect.stringContaining('Greeting') },
+  });
+  const definition = zDefinition(request);
+
+  expect(definition).toEqual({
+    uri: definitionUri,
+    range: {
+      start: { line: 6, character: 11 },
+      end: { line: 6, character: 16 },
+    },
+  });
+}
+
+// 関数として解釈しない同名の文字列からは、定義にも説明にも到達しない。
+function expectNoTarget(source: string): void {
+  const { request } = fixture.prepare(source);
+
+  const definition = zDefinition(request);
+  const hover = zHover(request);
+
+  expect(definition).toBeNull();
+  expect(hover).toBeNull();
+}
+
+// 値の引用や展開によらず、確定した名前に対応する引数の説明を返す。
+function expectOptionHover(source: string): void {
+  const { request } = fixture.prepare(source);
+
+  const hover = zHover(request);
+
+  expect(hover).toMatchObject({
+    contents: { value: expect.stringContaining('option two') },
+  });
+}
+
+// 同じ位置パラメータの説明は、関数内で確定した別名にだけ引き継ぐ。
+function expectLocalHover(body: string, expected: string | null): void {
+  const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
+
+  const hover = zHover(request);
+
+  if (expected === null) {
+    expect(hover).toBeNull();
+  } else {
+    expect(hover).toMatchObject({
+      contents: { value: expect.stringContaining(expected) },
+    });
+  }
+}
+
 describe('zHover', () => {
   describe('関数名の表記が異なる場合', () => {
     test('通常の関数呼び出しの定義と説明を返す', () => {
-      const source = 'gr¦eet x';
-
-      const { request, definitionUri } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('Greeting') },
-      });
-      const definition = zDefinition(request);
-
-      expect(definition).toEqual({
-        uri: definitionUri,
-        range: {
-          start: { line: 6, character: 11 },
-          end: { line: 6, character: 16 },
-        },
-      });
+      expectGreetTarget('gr¦eet x');
     });
 
     test('引用された関数呼び出しの定義と説明を返す', () => {
-      const source = '"gr¦eet" x';
-
-      const { request, definitionUri } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('Greeting') },
-      });
-      const definition = zDefinition(request);
-
-      expect(definition).toEqual({
-        uri: definitionUri,
-        range: {
-          start: { line: 6, character: 11 },
-          end: { line: 6, character: 16 },
-        },
-      });
+      expectGreetTarget('"gr¦eet" x');
     });
 
     test('エスケープされた関数呼び出しの定義と説明を返す', () => {
-      const source = 'gr\\¦eet x';
-
-      const { request, definitionUri } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('Greeting') },
-      });
-      const definition = zDefinition(request);
-
-      expect(definition).toEqual({
-        uri: definitionUri,
-        range: {
-          start: { line: 6, character: 11 },
-          end: { line: 6, character: 16 },
-        },
-      });
+      expectGreetTarget('gr\\¦eet x');
     });
   });
 
   describe('置換やexec経由で関数を呼び出す場合', () => {
     test('置換内の関数呼び出しの定義と説明を返す', () => {
-      const source = 'print "$(gr¦eet x)"';
-
-      const { request, definitionUri } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('Greeting') },
-      });
-      const definition = zDefinition(request);
-
-      expect(definition).toEqual({
-        uri: definitionUri,
-        range: {
-          start: { line: 6, character: 11 },
-          end: { line: 6, character: 16 },
-        },
-      });
+      expectGreetTarget('print "$(gr¦eet x)"');
     });
 
     test('execで呼び出す関数の定義と説明を返す', () => {
-      const source = 'exec gr¦eet x';
-
-      const { request, definitionUri } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('Greeting') },
-      });
-      const definition = zDefinition(request);
-
-      expect(definition).toEqual({
-        uri: definitionUri,
-        range: {
-          start: { line: 6, character: 11 },
-          end: { line: 6, character: 16 },
-        },
-      });
+      expectGreetTarget('exec gr¦eet x');
     });
   });
 
   describe('引数・文字列・コメントに同名テキストがある場合', () => {
     test('引数の同名テキストから定義へ移動しない', () => {
-      const source = 'print gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('print gr¦eet');
     });
 
     test('文字列の同名テキストから定義へ移動しない', () => {
-      const source = 'print "gr¦eet"';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('print "gr¦eet"');
     });
 
     test('コメントの同名テキストから定義へ移動しない', () => {
-      const source = '# gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('# gr¦eet');
     });
   });
 
   describe('リダイレクトやヒアドキュメントに同名テキストがある場合', () => {
     test('リダイレクト先の同名テキストから定義へ移動しない', () => {
-      const source = 'print > gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('print > gr¦eet');
     });
 
     test('ヒアドキュメント内の同名テキストから定義へ移動しない', () => {
-      const source = 'print <<END\ngr¦eet\nEND';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('print <<END\ngr¦eet\nEND');
     });
   });
 
   describe('条件式・算術式や代入・変数参照の場合', () => {
     test('条件式の同名テキストから定義へ移動しない', () => {
-      const source = '[[ gr¦eet ]]';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('[[ gr¦eet ]]');
     });
 
     test('算術式の同名テキストから定義へ移動しない', () => {
-      const source = '(( gr¦eet ))';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('(( gr¦eet ))');
     });
 
     test('代入値の同名テキストから定義へ移動しない', () => {
-      const source = 'value=gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('value=gr¦eet');
     });
 
     test('変数の同名テキストから定義へ移動しない', () => {
-      const source = '$gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('$gr¦eet');
     });
   });
 
   describe('commandとbuiltinで関数の検索を制限する場合', () => {
     test('command指定の同名テキストから定義へ移動しない', () => {
-      const source = 'command gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('command gr¦eet');
     });
 
     test('builtin指定の同名テキストから定義へ移動しない', () => {
-      const source = 'builtin gr¦eet';
-
-      const { request } = fixture.prepare(source);
-
-      const definition = zDefinition(request);
-
-      expect(definition).toBeNull();
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectNoTarget('builtin gr¦eet');
     });
   });
 
@@ -347,145 +220,57 @@ describe('zHover', () => {
     });
 
     test('直接の位置パラメータへ説明を返す', () => {
-      const body = 'print "$¦1"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('local first') },
-      });
+      expectLocalHover('print "$¦1"', 'local first');
     });
   });
 
   describe('引用された名前付き引数を参照する場合', () => {
     test('二重引用された名前付き引数の説明を返す', () => {
-      const source = 'greet "two=val¦ue"';
-
-      const { request } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('option two') },
-      });
+      expectOptionHover('greet "two=val¦ue"');
     });
 
     test('動的な値を持つ名前付き引数の説明を返す', () => {
-      const source = 'greet "two=$val¦ue"';
-
-      const { request } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('option two') },
-      });
+      expectOptionHover('greet "two=$val¦ue"');
     });
 
     test('単引用された名前付き引数の説明を返す', () => {
-      const source = "greet 'two=val¦ue'";
-
-      const { request } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('option two') },
-      });
+      expectOptionHover("greet 'two=val¦ue'");
     });
 
     test('前の名前付き引数を数えず説明を選ぶ', () => {
-      const source = 'greet "one=value" "two=val¦ue"';
-
-      const { request } = fixture.prepare(source);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('option two') },
-      });
+      expectOptionHover('greet "one=value" "two=val¦ue"');
     });
   });
 
   describe('別名が元の位置パラメータを指す場合', () => {
     test('ローカル変数の別名へ説明を返す', () => {
-      const body = 'local value="$1"; print "$val¦ue"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('local first') },
-      });
+      expectLocalHover('local value="$1"; print "$val¦ue"', 'local first');
     });
 
     test('波括弧から初期化した別名へ説明を返す', () => {
-      const body = `local value=\${1}; print "$val¦ue"`;
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('local first') },
-      });
+      expectLocalHover(`local value=\${1}; print "$val¦ue"`, 'local first');
     });
 
     test('別名の波括弧参照へ説明を返す', () => {
-      const body = `local value=$1; print "\${val¦ue}"`;
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('local first') },
-      });
+      expectLocalHover(`local value=$1; print "\${val¦ue}"`, 'local first');
     });
   });
 
   describe('代入が別名として有効ではない場合', () => {
     test('再代入された別名へ引数説明を引き継がない', () => {
-      const body = 'local value=$1; value=literal; print "$val¦ue"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectLocalHover('local value=$1; value=literal; print "$val¦ue"', null);
     });
 
     test('別の分岐の代入を別名として扱わない', () => {
-      const body = 'if true; then local value=$1; fi; print "$val¦ue"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectLocalHover('if true; then local value=$1; fi; print "$val¦ue"', null);
     });
 
     test('入れ子の関数の代入を別名として扱わない', () => {
-      const body = 'nested() { local value=$1 }; print "$val¦ue"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectLocalHover('nested() { local value=$1 }; print "$val¦ue"', null);
     });
 
     test('パラメータに接尾辞がある代入を別名として扱わない', () => {
-      const body = 'local value=$1suffix; print "$val¦ue"';
-
-      const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toBeNull();
+      expectLocalHover('local value=$1suffix; print "$val¦ue"', null);
     });
   });
 
