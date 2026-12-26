@@ -3,9 +3,20 @@ import { directivesOf } from '../../src/zshHydrator/directivesOf';
 import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { hydrateZshFile } from '../../src/zshHydrator/fileHydration';
 import { hydrateAst } from '../../src/zshHydrator/hydrate';
-import { findAll } from '../../src/zshParser/astTraversal/findAll';
+import type { ListNode } from '../../src/zshParser/ast';
 import { locate } from '../../src/zshParser/astTraversal/query';
 import { commentContaining } from './commentFixture';
+
+/** 既知の構文上の位置からコマンドを取得し、索引の走査処理を検証側では使わない。 */
+function commandAt(body: ListNode, index = 0) {
+  const item = body.items[index]?.sublist;
+
+  if (item?.kind !== 'sublist') {
+    throw new Error('command sublist required');
+  }
+
+  return item.first.first;
+}
 
 /** 関数文書・例の中の制御コメント・実コメントが共存する解析入力。 */
 function documentedFile() {
@@ -42,9 +53,7 @@ describe('hydrateZshFile', () => {
         { raw: 'first' },
         { raw: 'second' },
       ]);
-      expect(result.indexes.definitions[0]).toBe(
-        findAll(result.analysis.ast, 'functionDefinition')[0],
-      );
+      expect(result.indexes.definitions[0]).toBe(commandAt(result.analysis.ast.syntax.body));
     });
 
     test('全関数名の定義を同じASTへの参照として保持する', () => {
@@ -53,21 +62,29 @@ describe('hydrateZshFile', () => {
       expect(result.analysis.diagnostics.lexer).toEqual([]);
       expect(result.analysis.diagnostics.parser).toEqual([]);
       expect(result.analysis.diagnostics.documentation).toEqual([]);
-      const definitions = findAll(result.analysis.ast, 'functionDefinition');
+      const body = result.analysis.ast.syntax.body;
+      const helper = commandAt(body);
+      const conditional = commandAt(body, 1);
+
+      if (helper.kind !== 'functionDefinition' || conditional.kind !== 'ifCommand') {
+        throw new Error('helper and if command required');
+      }
+
+      const nested = commandAt(conditional.branches[0].body);
 
       expect(result.indexes.definitions).toMatchObject([
         { syntax: { header: { names: [{ raw: 'helper' }] } } },
         { syntax: { header: { names: [{ raw: 'other' }] } } },
       ]);
-      expect(result.indexes.definitions[0]).toBe(definitions[0]);
-      expect(result.indexes.definitions[1]).toBe(definitions[1]);
+      expect(result.indexes.definitions[0]).toBe(helper);
+      expect(result.indexes.definitions[1]).toBe(nested);
       const comments = result.analysis.ast.comments;
-      const first = definitions[0].leadingDoc?.comments[0];
+      const first = helper.leadingDoc?.comments[0];
 
       expect(first).toBe(comments[0]);
       const location = locate(result.indexes.query, comments[0].range.start.offset + 2);
 
-      expect(location).toMatchObject({ kind: 'comment', target: definitions[0] });
+      expect(location).toMatchObject({ kind: 'comment', target: helper });
     });
   });
 
@@ -256,7 +273,13 @@ describe('hydrateZshFile', () => {
       const result = hydrateZshFile({ sourceFile: 'x', file: 'x', content: source });
       const again = hydrateAst({ ast: result.analysis.ast, source });
 
-      expect(documentationOf(findAll(again, 'functionDefinition')[0])?.parameters).toHaveLength(1);
+      const definition = commandAt(again.syntax.body);
+
+      if (definition.kind !== 'functionDefinition') {
+        throw new Error('function definition required');
+      }
+
+      expect(documentationOf(definition)?.parameters).toHaveLength(1);
       expect(again).toEqual(result.analysis.ast);
       const configured = hydrateAst({
         ast: result.analysis.ast,
