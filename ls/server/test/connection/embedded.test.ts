@@ -108,235 +108,100 @@ function decodeEditedLayer(source: string): string {
   return decodeCodeFixture(argument).text;
 }
 
+// 引用や埋め込みの深さによらず、元文書のカーソル直前の部分語だけを置換する。
+function expectEmbeddedReplacement(source: string): void {
+  const { request, document, programsFor } = prepareEmbeddedRequest(source);
+  const prefix = 'gr';
+  const end = source.indexOf('¦');
+  const start = end - prefix.length;
+
+  const item = completionByLabel(zCompletion(request), 'greet');
+
+  expect(item).toMatchObject({
+    textEdit: {
+      newText: 'greet',
+      range: { start: document.positionAt(start), end: document.positionAt(end) },
+    },
+  });
+
+  if (!item?.textEdit || !('range' in item.textEdit)) {
+    throw new Error('edit expected');
+  }
+
+  expect(document.getText().slice(start, end)).toBe(prefix);
+  const resolved = zCompletionResolve(item, { snapshot: request.snapshot, programsFor });
+
+  expect(resolved.documentation).toMatchObject({ value: expect.stringContaining('Greeting') });
+}
+
+// 空のコード引数でも、カーソルがコードの開始位置なら候補を提示する。
+function expectEmbeddedCandidate(source: string): void {
+  const { request } = prepareEmbeddedRequest(source);
+
+  const completion = zCompletion(request);
+
+  expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+}
+
+// 静的なコードとして確定できない位置では補完を行わない。
+function expectNoCompletion(source: string): void {
+  const { request } = prepareEmbeddedRequest(source);
+
+  const completion = zCompletion(request);
+
+  expect(completion).toEqual([]);
+}
+
 describe('zCompletion', () => {
-  describe('コード引数内を編集する場合', () => {
+  describe('元文書のコード内の単語を置換する場合', () => {
     test('単引用のコード内を元文書へ補完する', () => {
-      const source = "run_code code='gr¦'";
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code='gr¦'");
     });
 
     test('二重引用のコード内を元文書へ補完する', () => {
-      const source = 'run_code code="gr¦"';
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement('run_code code="gr¦"');
     });
 
     test('ANSI引用のコード内を元文書へ補完する', () => {
-      const source = "run_code code=$'gr¦'";
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code=$'gr¦'");
     });
 
     test('閉じていない単引用のコード内を補完する', () => {
-      const source = "run_code code='gr¦";
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code='gr¦");
     });
 
     test('閉じていない二重引用のコード内を補完する', () => {
-      const source = 'run_code code="gr¦';
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement('run_code code="gr¦');
     });
 
     test('閉じていないANSI引用のコード内を補完する', () => {
-      const source = "run_code code=$'gr¦";
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code code=$'gr¦");
     });
 
     test('引数全体を引用したコード内を補完する', () => {
-      const source = "run_code 'code=gr¦'";
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("run_code 'code=gr¦'");
     });
 
     test('入れ子のコード引数内を補完する', () => {
-      const source = 'run_code code="run_code code=\'gr¦\'"';
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement('run_code code="run_code code=\'gr¦\'"');
     });
 
     test('日本語と絵文字を含む複数行のコード内を補完する', () => {
-      const source = "print 日本😀; run_code code='print value\ngr¦'";
-
-      const { request, document, programsFor } = prepareEmbeddedRequest(source);
-      const item = completionByLabel(zCompletion(request), 'greet');
-
-      expect(item).toMatchObject({ textEdit: { newText: 'greet' } });
-
-      if (!item?.textEdit || !('range' in item.textEdit)) {
-        throw new Error('edit expected');
-      }
-
-      const start = document.offsetAt(item.textEdit.range.start);
-      const end = document.offsetAt(item.textEdit.range.end);
-
-      expect(document.getText().slice(start, end)).toBe('gr');
-      expect(
-        zCompletionResolve(item, { snapshot: request.snapshot, programsFor }).documentation,
-      ).toMatchObject({
-        value: expect.stringContaining('Greeting'),
-      });
+      expectEmbeddedReplacement("print 日本😀; run_code code='print value\ngr¦'");
     });
+  });
 
+  describe('空のコードを入力する場合', () => {
     test('空のコード文字列から候補を返す', () => {
-      const source = "run_code code='¦'";
-
-      const { request } = prepareEmbeddedRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectEmbeddedCandidate("run_code code='¦'");
     });
 
     test('引用符を入力した直後から候補を返す', () => {
-      const source = "run_code code='¦";
-
-      const { request } = prepareEmbeddedRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
+      expectEmbeddedCandidate("run_code code='¦");
     });
+  });
 
+  describe('コード内の定義情報を解決する場合', () => {
     test('コード内のhover・署名・定義を通常の関数へ接続する', () => {
       const { request, definitionUri } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
 
@@ -379,37 +244,23 @@ describe('zCompletion', () => {
 
       expect(definition2).toBeNull();
     });
+  });
 
+  describe('コードとして解析しない位置の場合', () => {
     test('通常の文字列ではコード補完を行わない', () => {
-      const source = "print 'gr¦'";
-
-      const { request } = prepareEmbeddedRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCompletion("print 'gr¦'");
     });
 
     test('許可値の途中ではコード補完を行わない', () => {
-      const source = "run_code code='no¦op'";
-
-      const { request } = prepareEmbeddedRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCompletion("run_code code='no¦op'");
     });
 
     test('変数展開の途中ではコード補完を行わない', () => {
-      const source = 'run_code code="$gr¦"';
-
-      const { request } = prepareEmbeddedRequest(source);
-
-      const completion = zCompletion(request);
-
-      expect(completion).toEqual([]);
+      expectNoCompletion('run_code code="$gr¦"');
     });
+  });
 
+  describe('解析済みの埋め込みASTを参照する場合', () => {
     test('編集中の要求で同じ埋め込みASTを再利用する', () => {
       const { request } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
       const spy = vi.spyOn(Lexer, 'tokenize');
