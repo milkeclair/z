@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { findAliasArgument } from '../../../src/connection/ast/parameterAlias';
-import { documentationOf } from '../../../src/zshHydrator/documentationOf';
 import { locate } from '../../../src/zshParser/astTraversal/query';
 import { hydrateFixture } from '../../support/hydrateFixture';
+import { parameterFixture } from '../../support/parameterFixture';
 
 function aliasAt(body: string) {
-  const source = `# $1: first\n# $2: second\n# $option: named\nowner() { ${body} }\n`;
+  const source = `owner() { ${body} }\n`;
   const offset = source.indexOf('¦');
   const file = hydrateFixture({
     file: 'fixture.zsh',
@@ -14,8 +14,11 @@ function aliasAt(body: string) {
   const definition = file.indexes.definitions[0];
   const location = locate(file.indexes.query, offset);
 
-  const parameters =
-    documentationOf(definition)?.parameters.map(({ parameter }) => parameter) ?? [];
+  const parameters = [
+    parameterFixture({ kind: 'positional', position: 1, description: 'first' }),
+    parameterFixture({ kind: 'positional', position: 2, description: 'second' }),
+    parameterFixture({ kind: 'named', name: 'option', description: 'named' }),
+  ];
 
   if (location?.kind !== 'syntax') {
     throw new Error('syntax required');
