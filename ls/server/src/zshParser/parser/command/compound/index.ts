@@ -10,19 +10,14 @@ import { compoundRules } from './grammar';
 import { takeKeyword } from './syntax';
 import type { CompoundInput, CompoundRule } from './types';
 
-export function isCompoundStart(token: Token): boolean {
-  const keyword = bareWordText(token);
-
-  return keyword !== null && compoundRules.has(keyword);
-}
-
-export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundCommandNode> {
+/** 開始語を認識できる場合だけ複合コマンドとして解析する。 */
+export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundCommandNode> | null {
   const { startState } = input;
-  const syntax = currentToken(startState).value;
-  const rule = compoundRules.get(syntax);
+  const keyword = bareWordText(currentToken(startState));
+  const rule = keyword === null ? undefined : compoundRules.get(keyword);
 
   if (!rule) {
-    throw new Error('Expected compound command keyword');
+    return null;
   }
 
   const shortcut = rule.readShortcut?.(input);

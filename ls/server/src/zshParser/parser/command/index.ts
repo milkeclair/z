@@ -7,7 +7,7 @@ import { addDiagnostic } from '../state/diagnostic';
 import { enterNesting } from '../state/nesting';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ReadInput } from '../state/types';
-import { isCompoundStart, parseCompoundCommand } from './compound';
+import { parseCompoundCommand } from './compound';
 import { parseFunctionDefinition, startsFunctionDefinition } from './function';
 import { parseGroupCommand } from './group';
 import { parseOpaqueCommand } from './opaque';
@@ -95,19 +95,11 @@ function parseCommandInside({
       context,
       redirectOwner,
     });
-  } else if (isCompoundStart(token)) {
-    return parseCompoundCommand({ startState: current, context, redirectOwner });
   } else {
-    const opaqueCommand = parseOpaqueCommand({
-      startState: current,
-      redirectOwner,
-      readWord: context.readWord,
-    });
-
-    if (opaqueCommand) {
-      return opaqueCommand;
-    } else {
-      return parseSimpleCommand(current, context.readWord);
-    }
+    return (
+      parseCompoundCommand({ startState: current, context, redirectOwner }) ??
+      parseOpaqueCommand({ startState: current, redirectOwner, readWord: context.readWord }) ??
+      parseSimpleCommand(current, context.readWord)
+    );
   }
 }
