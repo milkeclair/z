@@ -7,7 +7,6 @@ import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import * as calls from '../../src/diagnostics/calls';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { analyzeFixture, type DiagnosticState } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
@@ -340,15 +339,16 @@ describe('refreshDiagnosticSnapshot', () => {
 
     test('実行環境が変われば同一targetsでも再診断する', () => {
       const project = fixture.prepare('cache_unknown_command\n', { definitions: '' });
+      const previous = project.diagnostics.files.get(project.textDocument.uri);
+
+      expect(previous?.items).toMatchObject([{ code: 'undefined-command' }]);
       const next = refreshDiagnosticSnapshot({
         snapshot: project.snapshot,
-        environment: emptyShellEnvironment(),
+        environment: { kind: 'unavailable', reason: 'timeout' },
         previous: project.diagnostics,
       });
 
-      expect(next.files.get(project.textDocument.uri)).not.toBe(
-        project.diagnostics.files.get(project.textDocument.uri),
-      );
+      expect(next.files.get(project.textDocument.uri)).not.toBe(previous);
       expect(next.files.get(project.textDocument.uri)?.items).toEqual([]);
     });
   });

@@ -4,7 +4,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { analyzeFixture } from '../support/analyzeFixture';
 import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
@@ -595,7 +594,7 @@ describe('validateTextDocument', () => {
 
     test('環境取得失敗時も既知関数の診断を続け、未解決名をエラーと断定しない', () => {
       const project = fixture.prepare('greet one\nfixture-unknown\n', {
-        environment: emptyShellEnvironment(),
+        environment: { kind: 'unavailable', reason: 'timeout' },
       });
 
       const diagnostics = validateTextDocument(project);
