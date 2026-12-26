@@ -1,7 +1,6 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { codeTokenTypes } from '../../protocol/semanticTokenTypes';
 import { again, done, loop } from '../../util/loop';
-import { produce } from '../../util/produce';
 import { MAX_HIGHLIGHT_SPANS, type Span } from './types';
 
 const SEMANTIC_TOKEN_WIDTH = 5;
@@ -65,26 +64,27 @@ function encodeSpan(
   });
 }
 
-export function encodeSpans(document: TextDocument, spans: readonly Span[]): readonly number[] {
+export function encodeSpans(document: TextDocument, spans: readonly Span[]): number[] {
   const content = document.getText();
 
-  return produce<readonly number[]>([], (encodedTokens) => {
-    const initial = { index: 0, encoded: { lastLine: 0, lastCharacter: 0 } };
+  const encodedTokens: number[] = [];
+  const initial = { index: 0, encoded: { lastLine: 0, lastCharacter: 0 } };
 
-    loop<typeof initial, void>(initial, (encodingProgress) => {
-      const span = spans[encodingProgress.index];
+  loop<typeof initial, void>(initial, (encodingProgress) => {
+    const span = spans[encodingProgress.index];
 
-      if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * SEMANTIC_TOKEN_WIDTH) {
-        return done(undefined);
-      }
+    if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * SEMANTIC_TOKEN_WIDTH) {
+      return done(undefined);
+    }
 
-      return again({
-        index: encodingProgress.index + 1,
-        encoded: encodeSpan(
-          { document, content, encodedTokens },
-          { span, initial: encodingProgress.encoded },
-        ),
-      });
+    return again({
+      index: encodingProgress.index + 1,
+      encoded: encodeSpan(
+        { document, content, encodedTokens },
+        { span, initial: encodingProgress.encoded },
+      ),
     });
   });
+
+  return encodedTokens;
 }

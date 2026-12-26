@@ -1,3 +1,4 @@
+import type { SemanticTokens } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { CodeProgram } from '../embeddedCode/program';
 import { disjoint } from './semanticTokens/disjoint';
@@ -12,9 +13,7 @@ export function zSemanticTokens({
 }: {
   readonly document: TextDocument;
   readonly programs: readonly CodeProgram[];
-}): {
-  readonly data: readonly number[];
-} {
+}): SemanticTokens {
   const spans: Span[] = [];
 
   for (const program of programs) {

@@ -15,7 +15,7 @@ afterEach(() => {
   temporaryDirectories.cleanup();
 });
 
-function rawTokens(content: string) {
+function coloringInput(content: string) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-code-colors-'));
   temporaryDirectories.track(root);
   fs.writeFileSync(
@@ -31,13 +31,15 @@ function rawTokens(content: string) {
   const { diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
   const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
 
-  return { document, result: zSemanticTokens({ document, programs }) };
+  return { document, programs };
 }
 
 const SEMANTIC_TOKEN_WIDTH = 5;
 
 function tokens(content: string) {
-  const { document, result } = rawTokens(content);
+  const input = coloringInput(content);
+  const result = zSemanticTokens(input);
+  const { document } = input;
 
   type Decoded = {
     readonly text: string;
@@ -137,6 +139,21 @@ describe('zSemanticTokens', () => {
     });
   });
 
+  describe('同じ解析結果から複数の応答を生成する場合', () => {
+    test('応答の配列を変更しても次の色分け結果に影響しない', () => {
+      const input = coloringInput("run_code code='greet value'\n");
+      const first = zSemanticTokens(input);
+      const expected = [...first.data];
+      first.data.length = 0;
+
+      const next = zSemanticTokens(input);
+
+      expect(expected.length).toBeGreaterThan(0);
+      expect(next.data).toEqual(expected);
+      expect(next.data).not.toBe(first.data);
+    });
+  });
+
   describe('コードとして解釈しない引数の場合', () => {
     test('型指定のない文字列を色分け対象にしない', () => {
       const source = "print 'greet'\n";
@@ -170,7 +187,7 @@ describe('zSemanticTokens', () => {
     test('大量の物理行にまたがる文字列でも出力token数を抑える', () => {
       const lineCount = 50000;
       const lines = 'a\n'.repeat(lineCount);
-      const { result } = rawTokens(`run_code code='print "${lines}"'\n`);
+      const result = zSemanticTokens(coloringInput(`run_code code='print "${lines}"'\n`));
 
       expect(result.data.length).toBeGreaterThan(0);
       expect(result.data.length).toBeLessThan(lineCount * SEMANTIC_TOKEN_WIDTH);

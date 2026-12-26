@@ -86,14 +86,13 @@ function registerColoring({ connection, documents, currentState }: LanguageFeatu
   connection.languages.semanticTokens.on((params) => {
     const { diagnosticSnapshot } = currentState();
     const document = documents.get(params.textDocument.uri);
-    const result = document
+
+    return document
       ? zSemanticTokens({
           document,
           programs: diagnosticSnapshot.files.get(document.uri)?.codePrograms ?? [],
         })
       : { data: [] };
-
-    return { data: [...result.data] };
   });
 }
 
