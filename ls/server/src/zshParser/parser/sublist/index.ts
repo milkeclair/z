@@ -1,91 +1,95 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type { SublistContinuation, SublistNode } from '../../ast';
-import type { ParserContext } from '../context';
+import { laterPosition } from '../../source/laterPosition';
+import type { SourcePosition } from '../../source/location';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parsePipeline } from '../pipeline';
-import { enclosingRange, rangeFromTokens } from '../range';
-import type { NodeResult, ParseState } from '../state';
-import {
-  advanceState,
-  currentToken,
-  skipLineContinuingTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../state';
-import { createLogicalOperatorNode, logicalOperatorType } from './operator';
+import type { ReadCommand } from '../readers';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
+import { logicalOperator } from './operator';
 
-type SublistRestResult = {
+type SublistRestResult = ReadTransition<{
   readonly rest: readonly SublistContinuation[];
-  readonly state: ParseState;
-};
+  readonly end: SourcePosition;
+}>;
 
 export function parseSublist({
-  state,
-  context,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-}): NodeResult<SublistNode> {
-  const startState = skipTrivia(state);
-  const startIndex = startState.index;
+  startState,
+  readCommand,
+}: ReadInput<{
+  readonly readCommand: ReadCommand;
+}>): NodeResult<SublistNode> {
+  const sublistStart = skipTrivia(startState);
+  const startIndex = sublistStart.index;
   const first = parsePipeline({
-    state: startState,
-    context,
+    startState: sublistStart,
+    readCommand,
   });
+
   const rest = readSublistRest({
-    state: first.state,
-    context,
-    rest: [],
+    startState: first.nextState,
+    firstEnd: first.node.range.end,
+    readCommand,
   });
-  const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
+  const tokens = tokenSlice(rest.nextState, { start: startIndex });
+  const range = rangeFromTokens(tokens, first.node.range);
 
   return {
     node: {
       kind: 'sublist',
-      range: enclosingRange(rangeFromTokens(tokens, first.node.range), [
-        first.node,
-        ...rest.rest.map((item) => item.pipeline),
-      ]),
+      range: { start: range.start, end: laterPosition(range.end, rest.end) },
       first: first.node,
       rest: rest.rest,
     },
-    state: rest.state,
+    nextState: rest.nextState,
   };
 }
 
 function readSublistRest({
-  state,
-  context,
-  rest,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly rest: readonly SublistContinuation[];
-}): SublistRestResult {
-  const initial = {
-    current: skipTrivia(state),
-    collected: collectArray<SublistContinuation>(rest),
+  startState,
+  firstEnd,
+  readCommand,
+}: ReadInput<{
+  readonly firstEnd: SourcePosition;
+  readonly readCommand: ReadCommand;
+}>): SublistRestResult {
+  type Progress = {
+    readonly current: ParseState;
+    readonly collected: Stack<SublistContinuation> | null;
+    readonly end: SourcePosition;
   };
 
-  return loop<typeof initial, SublistRestResult>(initial, ({ current, collected }) => {
-    const token = currentToken(current);
-    const type = logicalOperatorType(token);
+  const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
-    if (current.stopped || !type) {
-      return done({ rest: collected, state: current });
+  return loop<Progress, SublistRestResult>(initial, ({ current, collected, end }) => {
+    const operator = current.stopped ? null : logicalOperator(currentToken(current));
+
+    if (!operator) {
+      return done({
+        rest: stackInsertionOrder(collected),
+        nextState: current,
+        end,
+      });
     }
 
     const parsed = parsePipeline({
-      state: skipLineContinuingTrivia(advanceState(current)),
-      context,
+      startState: skipTrivia(advanceState(current), 'continuing'),
+      readCommand,
     });
 
     return again({
-      current: skipTrivia(parsed.state),
-      collected: appendItems(collected, {
-        operator: createLogicalOperatorNode(token, type),
-        pipeline: parsed.node,
-      }),
+      current: skipTrivia(parsed.nextState),
+      end: laterPosition(end, parsed.node.range.end),
+      collected: pushStack(
+        {
+          operator,
+          pipeline: parsed.node,
+        },
+        collected,
+      ),
     });
   });
 }

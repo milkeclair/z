@@ -1,25 +1,26 @@
 import type { ListItemNode } from '../../ast';
-import type { ParserContext } from '../context';
-import { enclosingRange, rangeFromTokens } from '../range';
-import type { NodeResult, ParseState } from '../state';
-import { skipTrivia, tokenSlice } from '../state';
+import { enclosingRange } from '../../source/enclosingRange';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import type { ReadCommand } from '../readers';
+import { tokenSlice } from '../state/cursor';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ReadInput } from '../state/types';
 import { parseSublist } from '../sublist';
 import { readListTerminator } from './terminator';
 
 export function parseListItem({
-  state,
-  context,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-}): NodeResult<ListItemNode> {
-  const startIndex = state.index;
+  startState,
+  readCommand,
+}: ReadInput<{
+  readonly readCommand: ReadCommand;
+}>): NodeResult<ListItemNode> {
+  const startIndex = startState.index;
   const sublist = parseSublist({
-    state,
-    context,
+    startState,
+    readCommand,
   });
-  const terminator = readListTerminator(skipTrivia(sublist.state));
-  const tokens = tokenSlice(terminator.state, startIndex, terminator.state.index);
+  const terminator = readListTerminator(skipTrivia(sublist.nextState));
+  const tokens = tokenSlice(terminator.nextState, { start: startIndex });
 
   return {
     node: {
@@ -28,6 +29,6 @@ export function parseListItem({
       sublist: sublist.node,
       terminator: terminator.node,
     },
-    state: terminator.state,
+    nextState: terminator.nextState,
   };
 }

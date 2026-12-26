@@ -1,6 +1,6 @@
-import type { OptionNode } from '../option';
 import type { VariableNameNode, WordNode } from '../word';
 import type { AssignNode } from './assign';
+import type { OptionNode } from './option';
 
 export type SimpleCommandSemantic =
   | {
@@ -15,23 +15,17 @@ export type SimpleCommandSemantic =
       readonly declaration: DeclarationInfo;
     };
 
-export type SourceInfo = {
+type SourceInfo = {
   readonly form: 'source' | 'dot';
   readonly target: WordNode | null;
 };
 
 export type DeclarationKind =
-  | 'local'
-  | 'typeset'
-  | 'export'
-  | 'readonly'
-  | 'declare'
-  | 'integer'
-  | 'float';
+  'local' | 'typeset' | 'export' | 'readonly' | 'declare' | 'integer' | 'float';
 
 export type DeclarationSyntaxMode = 'reservedWord' | 'builtinInterface';
 
-export type DeclarationInfo = {
+type DeclarationInfo = {
   readonly kind: DeclarationKind;
   readonly syntaxMode: DeclarationSyntaxMode;
   readonly options: readonly OptionNode[];

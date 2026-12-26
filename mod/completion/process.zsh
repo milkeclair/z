@@ -26,6 +26,6 @@ z.completion.enable() {
   z.completion.cache._cancel
 
   z.job.run \
-    name=completion-cache command=z.completion.cache.build._result on_success=z.completion.cache.load._result || return 1 # zls: ignore
+    name=completion-cache command=z.completion.cache.shared._result on_success=z.completion.cache.load._result || return 1 # zls: ignore
   z_completion_cache_job_id=$REPLY
 }

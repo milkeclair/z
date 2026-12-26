@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'vitest';
+import { candidateNames } from '../../src/functionResolution/names';
+import { projectedFixture } from '../support/projectedFixture';
+
+describe('candidateNames', () => {
+  describe('埋め込みスコープの候補を求める場合', () => {
+    test('公開索引を変更せず内側と外側の名前を集める', () => {
+      const sourceFile = 'example.zsh';
+      const { targets: globalTargets } = projectedFixture({
+        file: sourceFile,
+        content: 'global_helper() { : }\n',
+      });
+      const { targets: localTargets } = projectedFixture({
+        file: sourceFile,
+        content: 'local_helper() { : }\n',
+      });
+
+      const target = globalTargets.get('global_helper')?.[0];
+
+      if (!target) {
+        throw new Error('global function required');
+      }
+
+      const names = candidateNames(globalTargets, {
+        scope: { targets: localTargets, offsetInParent: target.nameNode.range.start.offset },
+      });
+
+      expect(names).toEqual(new Set(['global_helper', 'local_helper']));
+      expect([...globalTargets.keys()]).toEqual(['global_helper']);
+    });
+
+    test('文書固有の名前とプロジェクトの名前を混同せず候補へ加える', () => {
+      const { targets: projectTargets } = projectedFixture({
+        file: 'project.zsh',
+        content: 'project_only() { : }',
+      });
+      const { targets: documentTargets } = projectedFixture({
+        file: 'local.zsh',
+        content: 'document_only() { : }',
+      });
+
+      const names = candidateNames(projectTargets, { documentTargets });
+
+      expect(names).toEqual(new Set(['project_only', 'document_only']));
+      expect([...projectTargets.keys()]).toEqual(['project_only']);
+      expect([...documentTargets.keys()]).toEqual(['document_only']);
+    });
+  });
+});

@@ -1,58 +1,51 @@
 import { describe, expect, test } from 'vitest';
-import { diagnosticSummaries, tokenSummaries } from './helper';
-
-function wordSummaries(input: string) {
-  return tokenSummaries(input)
-    .filter((token) => token.kind === 'word')
-    .map((token) => ({
-      value: token.value,
-      quoted: token.quoted,
-      quoteKind: token.quoteKind,
-    }));
-}
+import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
   describe('引用符を読み取る場合', () => {
     test('一重引用符を区切り文字ごとwordとして読む', () => {
-      expect(wordSummaries("'abc'")).toEqual([
-        { value: "'abc'", quoted: true, quoteKind: 'single' },
+      expect(tokenize("'abc'").tokens).toMatchObject([
+        { kind: 'word', value: "'abc'", quoteKind: 'single' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('二重引用符内の空白をwordの一部として読む', () => {
-      expect(wordSummaries('"a b"')).toEqual([
-        { value: '"a b"', quoted: true, quoteKind: 'double' },
+      expect(tokenize('"a b"').tokens).toMatchObject([
+        { kind: 'word', value: '"a b"', quoteKind: 'double' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('ドル付き一重引用符をwordとして読む', () => {
-      expect(wordSummaries("$'\\n'")).toEqual([
-        { value: "$'\\n'", quoted: true, quoteKind: 'dollarSingle' },
+      expect(tokenize("$'\\n'").tokens).toMatchObject([
+        { kind: 'word', value: "$'\\n'", quoteKind: 'dollarSingle' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('複数種類の引用符を含むwordはmixedとして読む', () => {
-      expect(wordSummaries("a\"b\"'c'$'d'")).toEqual([
-        { value: "a\"b\"'c'$'d'", quoted: true, quoteKind: 'mixed' },
+      expect(tokenize("a\"b\"'c'$'d'").tokens).toMatchObject([
+        { kind: 'word', value: "a\"b\"'c'$'d'", quoteKind: 'mixed' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('引用符内の特殊記号はcommentやoperatorにしない', () => {
-      expect(
-        tokenSummaries('"a;b # c"').map((token) => ({
-          kind: token.kind,
-          value: token.value,
-          quoteKind: token.quoteKind,
-        })),
-      ).toEqual([
+      expect(tokenize('"a;b # c"').tokens).toMatchObject([
         { kind: 'word', value: '"a;b # c"', quoteKind: 'double' },
-        { kind: 'eof', value: '', quoteKind: 'none' },
+        { kind: 'eof', value: '' },
       ]);
     });
 
     test('未終了の二重引用符はwordと診断を返す', () => {
-      expect(wordSummaries('"x')).toEqual([{ value: '"x', quoted: true, quoteKind: 'double' }]);
-      expect(diagnosticSummaries('"x')).toEqual([
+      const result = tokenize('"x');
+
+      expect(result.tokens).toMatchObject([
+        { kind: 'word', value: '"x', quoteKind: 'double' },
+        { kind: 'eof', value: '' },
+      ]);
+      expect(result.diagnostics).toEqual([
         {
           kind: 'unclosedQuote',
           message: 'Unclosed double quote.',
@@ -67,8 +60,13 @@ describe('Lexer.tokenize', () => {
     });
 
     test('未終了の一重引用符はwordと診断を返す', () => {
-      expect(wordSummaries("'x")).toEqual([{ value: "'x", quoted: true, quoteKind: 'single' }]);
-      expect(diagnosticSummaries("'x")).toEqual([
+      const result = tokenize("'x");
+
+      expect(result.tokens).toMatchObject([
+        { kind: 'word', value: "'x", quoteKind: 'single' },
+        { kind: 'eof', value: '' },
+      ]);
+      expect(result.diagnostics).toEqual([
         {
           kind: 'unclosedQuote',
           message: 'Unclosed single quote.',
@@ -83,10 +81,13 @@ describe('Lexer.tokenize', () => {
     });
 
     test('未終了のドル付き一重引用符はwordと診断を返す', () => {
-      expect(wordSummaries("$'x")).toEqual([
-        { value: "$'x", quoted: true, quoteKind: 'dollarSingle' },
+      const result = tokenize("$'x");
+
+      expect(result.tokens).toMatchObject([
+        { kind: 'word', value: "$'x", quoteKind: 'dollarSingle' },
+        { kind: 'eof', value: '' },
       ]);
-      expect(diagnosticSummaries("$'x")).toEqual([
+      expect(result.diagnostics).toEqual([
         {
           kind: 'unclosedQuote',
           message: 'Unclosed dollarSingle quote.',

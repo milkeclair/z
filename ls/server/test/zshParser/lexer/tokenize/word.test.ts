@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { TestSourceFile, tokenSummaries } from './helper';
+import { tokenize } from './helper';
+
+const sourceFile = 'words.zsh';
 
 describe('Lexer.tokenize', () => {
   describe('単語を読み取る場合', () => {
     test('引用されていないwordを水平空白で区切る', () => {
-      expect(tokenSummaries('echo foo')).toEqual([
+      expect(tokenize('echo foo', { sourceFile }).tokens).toEqual([
         {
           kind: 'word',
           value: 'echo',
@@ -12,10 +14,8 @@ describe('Lexer.tokenize', () => {
             start: { offset: 0, line: 0, character: 0 },
             end: { offset: 4, line: 0, character: 4 },
           },
-          quoted: false,
           quoteKind: 'none',
-          operatorKind: null,
-          sourceFile: TestSourceFile,
+          sourceFile,
         },
         {
           kind: 'whitespace',
@@ -24,10 +24,7 @@ describe('Lexer.tokenize', () => {
             start: { offset: 4, line: 0, character: 4 },
             end: { offset: 5, line: 0, character: 5 },
           },
-          quoted: false,
-          quoteKind: 'none',
-          operatorKind: null,
-          sourceFile: TestSourceFile,
+          sourceFile,
         },
         {
           kind: 'word',
@@ -36,10 +33,8 @@ describe('Lexer.tokenize', () => {
             start: { offset: 5, line: 0, character: 5 },
             end: { offset: 8, line: 0, character: 8 },
           },
-          quoted: false,
           quoteKind: 'none',
-          operatorKind: null,
-          sourceFile: TestSourceFile,
+          sourceFile,
         },
         {
           kind: 'eof',
@@ -48,16 +43,13 @@ describe('Lexer.tokenize', () => {
             start: { offset: 8, line: 0, character: 8 },
             end: { offset: 8, line: 0, character: 8 },
           },
-          quoted: false,
-          quoteKind: 'none',
-          operatorKind: null,
-          sourceFile: TestSourceFile,
+          sourceFile,
         },
       ]);
     });
 
     test('word内のハッシュはcommentにしない', () => {
-      expect(tokenSummaries('foo#bar')).toEqual([
+      expect(tokenize('foo#bar', { sourceFile }).tokens).toEqual([
         {
           kind: 'word',
           value: 'foo#bar',
@@ -65,10 +57,8 @@ describe('Lexer.tokenize', () => {
             start: { offset: 0, line: 0, character: 0 },
             end: { offset: 7, line: 0, character: 7 },
           },
-          quoted: false,
           quoteKind: 'none',
-          operatorKind: null,
-          sourceFile: TestSourceFile,
+          sourceFile,
         },
         {
           kind: 'eof',
@@ -77,10 +67,7 @@ describe('Lexer.tokenize', () => {
             start: { offset: 7, line: 0, character: 7 },
             end: { offset: 7, line: 0, character: 7 },
           },
-          quoted: false,
-          quoteKind: 'none',
-          operatorKind: null,
-          sourceFile: TestSourceFile,
+          sourceFile,
         },
       ]);
     });

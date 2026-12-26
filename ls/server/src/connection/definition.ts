@@ -1,7 +1,7 @@
-import { targetRange } from '../refreshFunctions/target';
-import { DefinitionParams, Location } from '../vscode_type';
-import { targetAtName } from './ast/context';
-import { cursorAt, protocolRange } from './ast/cursor';
+import { type DefinitionParams, Location } from 'vscode-languageserver/node';
+import { protocolRange } from '../protocol/range';
+import { cursorAt } from './ast/cursor';
+import { targetAtName } from './ast/functionContext';
 import type { LanguageFeatureRequest } from './type';
 
 export function zDefinition({
@@ -16,8 +16,13 @@ export function zDefinition({
     return null;
   }
 
-  const cursor = cursorAt(snapshot, document, document.offsetAt(params.position), programs);
-  const match = cursor && targetAtName(snapshot, cursor);
+  const cursor = cursorAt({
+    documents: snapshot.documents,
+    document,
+    offset: document.offsetAt(params.position),
+    programs,
+  });
+  const match = cursor && targetAtName(snapshot.targets, cursor);
 
-  return match ? Location.create(match.target.uri, protocolRange(targetRange(match.target))) : null;
+  return match ? Location.create(match.location.uri, protocolRange(match.location.range)) : null;
 }

@@ -1,0 +1,17 @@
+{
+  "extends": ["@milkeclair/forme/biome"],
+  "files": {
+    "includes": ["client/src/**/*.ts", "server/src/**/*.ts", "server/test/**/*.ts"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "trailingCommas": "all"
+    }
+  }
+}

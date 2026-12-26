@@ -1,88 +1,85 @@
 import { describe, expect, test } from 'vitest';
-import { argumentDisplay, argumentType } from '../../src/connection/functionDoc';
-import type { FuncArg } from '../../src/getFunctions/type';
+import { functionMarkdown } from '../../src/connection/functionDoc';
+import { parameterFixture } from '../support/parameterFixture';
 
-describe('argumentType', () => {
+describe('functionMarkdown', () => {
   describe('型アノテーションがない場合', () => {
-    test('空の文字列を返す', () => {
-      const argument: FuncArg = { name: 'behavior', position: -1, optional: true, isNamed: true };
+    test('型アノテーションを付与しない', () => {
+      const argument = parameterFixture({
+        name: 'behavior',
+        kind: 'named',
+        optional: true,
+        code: null,
+      });
 
-      const annotation = argumentType(argument);
+      const markdown = functionMarkdown('helper', {
+        documentation: { description: '', reply: '', return: '', example: '' },
+        args: [argument],
+      });
 
-      expect(annotation).toBe('');
+      expect(markdown).toContain('- `$behavior?:` ');
+      expect(markdown).not.toContain('[code');
     });
   });
 
   describe('code型を表示する場合', () => {
     test('型名を角括弧で囲む', () => {
-      const argument: FuncArg = {
+      const argument = parameterFixture({
         name: 'behavior',
-        position: -1,
+        kind: 'named',
         optional: true,
-        isNamed: true,
-        valueType: 'code',
-      };
+        code: [],
+      });
 
-      const annotation = argumentType(argument);
+      const markdown = functionMarkdown('helper', {
+        documentation: { description: '', reply: '', return: '', example: '' },
+        args: [argument],
+      });
 
-      expect(annotation).toBe('[code]');
+      expect(markdown).toContain('- `$behavior? [code]:` ');
     });
 
     test('許可値の引用符とバックスラッシュをエスケープする', () => {
-      const argument: FuncArg = {
+      const argument = parameterFixture({
         name: 'behavior',
-        position: -1,
+        kind: 'named',
         optional: true,
-        isNamed: true,
-        valueType: 'code',
-        literalValues: ['call_original', "a'b", 'a\\b'],
-      };
+        code: ['call_original', "a'b", 'a\\b'],
+      });
 
-      const annotation = argumentType(argument);
+      const markdown = functionMarkdown('helper', {
+        documentation: { description: '', reply: '', return: '', example: '' },
+        args: [argument],
+      });
 
-      expect(annotation).toBe("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
-    });
-  });
-});
-
-describe('argumentDisplay', () => {
-  describe('名前付き引数を表示する場合', () => {
-    test('型アノテーションがなければ引数名と等号を返す', () => {
-      const argument: FuncArg = { name: 'behavior', position: -1, optional: true, isNamed: true };
-
-      const display = argumentDisplay(argument);
-
-      expect(display).toBe('behavior=');
-    });
-
-    test('引数名の後へcode型を付ける', () => {
-      const argument: FuncArg = {
-        name: 'behavior',
-        position: -1,
-        optional: true,
-        isNamed: true,
-        valueType: 'code',
-      };
-
-      const display = argumentDisplay(argument);
-
-      expect(display).toBe('behavior= [code]');
+      expect(markdown).toContain("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
     });
   });
 
-  describe('位置引数を表示する場合', () => {
-    test('位置番号の後へcode型を付ける', () => {
-      const argument: FuncArg = {
-        name: 'command',
+  describe('複数の引数を表示する場合', () => {
+    test('引数の名前と説明を別々の索引から照合せず、その引数の情報を表示する', () => {
+      const comment = { description: '', reply: '', return: '', example: '' };
+      const first = parameterFixture({
+        kind: 'positional',
         position: 1,
-        optional: false,
-        isNamed: false,
-        valueType: 'code',
-      };
+        description: 'first',
+        code: null,
+      });
+      const second = parameterFixture({
+        kind: 'named',
+        name: 'option',
+        optional: true,
+        description: 'second',
+        code: ['skip'],
+      });
 
-      const display = argumentDisplay(argument);
+      const markdown = functionMarkdown('helper', {
+        documentation: comment,
+        args: [first, second],
+      });
 
-      expect(display).toBe('$1 [code]');
+      expect(markdown).toContain('- `$1:` first');
+      expect(markdown).toContain("- `$option? [code | 'skip']:` second");
     });
   });
 });

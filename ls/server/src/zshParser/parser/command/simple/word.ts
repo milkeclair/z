@@ -1,63 +1,68 @@
+import { pushStack } from '../../../../util/stack';
 import type { CommandNameNode, WordNode } from '../../../ast';
-import type { Token } from '../../../lexer';
-import { readWordNode } from '../../word/composite';
-import { createAssignNodeFromWord } from './assign';
-import { precommandModifierType, readPrecommandModifierNode } from './modifier';
+import type { ReadWord } from '../../readers';
+import { assignmentFromWord } from '../../word/assignment';
+import { readModifier } from './modifier';
 import type { SimpleCommandAccumulator } from './types';
 
-export function readSimpleCommandWord(
-  parts: SimpleCommandAccumulator,
-  token: Token,
+export function readCommandWord(
+  accumulator: SimpleCommandAccumulator,
+  readWord: ReadWord,
 ): SimpleCommandAccumulator {
-  const modifierType = parts.commandName ? null : precommandModifierType(token.value);
-  const word = readWordNode(parts.state);
-  const assignment = createAssignNodeFromWord(word.node);
+  const { collected, parseState } = accumulator;
 
-  if (modifierType && canReadPrecommandModifier(parts, modifierType)) {
-    const modifier = readPrecommandModifierNode(parts.state, modifierType);
+  if (collected.commandName) {
+    const word = readWord(parseState);
 
     return {
-      ...parts,
-      state: modifier.state,
-      syntaxEndIndex: modifier.state.index,
-      precommandModifiers: [...parts.precommandModifiers, modifier.node],
+      ...accumulator,
+      parseState: word.nextState,
+      syntaxEndIndex: word.nextState.index,
+      collected: { ...collected, arguments: pushStack(word.node, collected.arguments) },
     };
-  } else if (!parts.commandName && assignment) {
+  }
+
+  const modifier = readModifier({
+    startState: parseState,
+    isFirstModifier: collected.precommandModifiers === null,
+    readWord,
+  });
+
+  if (modifier) {
     return {
-      ...parts,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
-      prefixAssignments: [...parts.prefixAssignments, assignment],
+      ...accumulator,
+      parseState: modifier.nextState,
+      syntaxEndIndex: modifier.nextState.index,
+      collected: {
+        ...collected,
+        precommandModifiers: pushStack(modifier.node, collected.precommandModifiers),
+      },
     };
-  } else if (!parts.commandName) {
+  }
+
+  const word = readWord(parseState);
+  const assignment = assignmentFromWord(word.node);
+
+  if (assignment) {
     return {
-      ...parts,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
-      commandName: createCommandNameNode(word.node),
+      ...accumulator,
+      parseState: word.nextState,
+      syntaxEndIndex: word.nextState.index,
+      collected: {
+        ...collected,
+        prefixAssignments: pushStack(assignment, collected.prefixAssignments),
+      },
     };
   } else {
     return {
-      ...parts,
-      state: word.state,
-      syntaxEndIndex: word.state.index,
-      arguments: [...parts.arguments, word.node],
+      ...accumulator,
+      parseState: word.nextState,
+      syntaxEndIndex: word.nextState.index,
+      collected: { ...collected, commandName: commandNameNode(word.node) },
     };
   }
 }
 
-function canReadPrecommandModifier(
-  parts: SimpleCommandAccumulator,
-  modifierType: NonNullable<ReturnType<typeof precommandModifierType>>,
-): boolean {
-  return modifierType !== 'nocorrect' || parts.precommandModifiers.length === 0;
-}
-
-function createCommandNameNode(word: WordNode): CommandNameNode {
-  return {
-    kind: 'commandName',
-    range: word.range,
-    value: word.raw,
-    word,
-  };
+function commandNameNode(word: WordNode): CommandNameNode {
+  return { kind: 'commandName', range: word.range, value: word.raw, word };
 }

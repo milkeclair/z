@@ -1,177 +1,191 @@
-import { appendItems, collectArray } from '../../../../util/collections';
 import { again, done, loop } from '../../../../util/loop';
-import type { FunctionDefinitionForm, OptionNode, WordNode } from '../../../ast';
-import type { SourceRange, Token } from '../../../lexer';
-import { createOptionNodeFromToken } from '../../option';
-import type { ParseState } from '../../state';
-import { addDiagnostic, advanceState, currentToken, skipTrivia } from '../../state';
-import { createWordNode } from '../../word';
-import { isFunctionKeyword } from './detect';
+import { readAssignmentSyntax } from '../../../../zshGrammar/assignment';
+import type { DelimiterRanges, FunctionHeader } from '../../../ast';
+import type { Token } from '../../../lexer';
+import { isOperator } from '../../../token';
+import { bareWordText } from '../../boundary/bareWord';
+import { dollarExpansionKind } from '../../boundary/dollarExpansionKind';
+import { optionFromToken } from '../../option';
+import { advanceState, currentToken } from '../../state/cursor';
+import { addDiagnostic } from '../../state/diagnostic';
+import { skipTrivia } from '../../state/trivia';
+import type { ParseState, ReadTransition } from '../../state/types';
+import { createWordNode } from '../../wordSyntax';
 
-type HeaderResult = {
-  readonly form: FunctionDefinitionForm;
-  readonly options: readonly OptionNode[];
-  readonly names: readonly WordNode[];
-  readonly openParen: SourceRange | null;
-  readonly closeParen: SourceRange | null;
-  readonly state: ParseState;
-};
+type HeaderResult = ReadTransition<{
+  readonly header: FunctionHeader;
+}>;
 
-export function readFunctionHeader(state: ParseState): HeaderResult {
-  if (isFunctionKeyword(currentToken(state))) {
-    return readFunctionKeywordHeader(state);
+type ParenthesesResult = ReadTransition<{
+  readonly parentheses: DelimiterRanges | null;
+}>;
+
+/** ヘッダーを認識できない場合は入力を消費せず、関数定義以外の解析に任せる。 */
+export function readFunctionHeader(headerStart: ParseState): HeaderResult | null {
+  if (isFunctionKeyword(currentToken(headerStart))) {
+    return readKeywordHeader(headerStart);
+  } else if (hasShHeader(headerStart.source.tokens, headerStart.index)) {
+    return readShHeader(headerStart);
   } else {
-    return readShCompatibleHeader(state);
+    return null;
   }
 }
 
-function readFunctionKeywordHeader(state: ParseState): HeaderResult {
-  const afterKeyword = skipTrivia(advanceState(state));
-  const options = readFunctionOptions({
-    state: afterKeyword,
-    options: [],
+function isFunctionKeyword(token: Token): boolean {
+  return bareWordText(token) === 'function';
+}
+
+/** sh互換のヘッダーは、名前と空の括弧を先読みしてからノードを構築する。 */
+function hasShHeader(tokens: readonly Token[], index: number): boolean {
+  const start = inlineTokenIndex(tokens, index);
+  const afterNames = loop(start, (cursor) => {
+    const token = tokens[cursor];
+
+    return token &&
+      isHeaderName(token) &&
+      !isAssignmentPrefix(token.value) &&
+      dollarExpansionKind(tokens, cursor) === null
+      ? again(inlineTokenIndex(tokens, cursor + 1))
+      : done(cursor);
   });
-  const names = readFunctionNames({
-    state: options.state,
-    names: [],
+
+  return (
+    afterNames > start &&
+    isOperator(tokens[afterNames], 'leftParen') &&
+    isOperator(tokens[inlineTokenIndex(tokens, afterNames + 1)], 'rightParen')
+  );
+}
+
+function inlineTokenIndex(tokens: readonly Token[], index: number): number {
+  return loop(index, (cursor) =>
+    tokens[cursor]?.kind === 'whitespace' || tokens[cursor]?.kind === 'continuation'
+      ? again(cursor + 1)
+      : done(cursor),
+  );
+}
+
+/** 配列の開始をsh互換の関数ヘッダーから区別する。 */
+function isAssignmentPrefix(value: string): boolean {
+  if (!value.endsWith('=')) {
+    return false;
+  }
+
+  const syntax = readAssignmentSyntax(value);
+
+  return syntax !== null && syntax.value.start === value.length;
+}
+
+function readKeywordHeader(keywordStart: ParseState): HeaderResult {
+  const options = readHeaderNodes({
+    startState: advanceState(keywordStart),
+    accepts: isFunctionOption,
+    convert: (token) => optionFromToken(token, null),
   });
-  const parens = readOptionalParens(names.state);
+  const names = readHeaderNodes({
+    startState: options.nextState,
+    accepts: isHeaderName,
+    convert: createWordNode,
+  });
+  const parens = readOptionalParens(names.nextState);
 
   return {
-    form: 'functionKeyword',
-    options: options.options,
-    names: names.names,
-    openParen: parens.openParen,
-    closeParen: parens.closeParen,
-    state: parens.state,
+    header: {
+      form: 'functionKeyword',
+      options: options.nodes,
+      names: names.nodes,
+      parentheses: parens.parentheses,
+    },
+    nextState: parens.nextState,
   };
 }
 
-function readFunctionOptions({
-  state,
-  options,
+function isFunctionOption(token: Token): boolean {
+  return token.kind === 'word' && token.value === '-T';
+}
+
+function isHeaderName(token: Token): boolean {
+  return token.kind === 'word' && !isFunctionKeyword(token);
+}
+
+type HeaderNodesResult<Node> = ReadTransition<{ readonly nodes: readonly Node[] }>;
+
+/** ヘッダーの要素を出現順に直接構築し、途中のトークン配列を作らない。 */
+function readHeaderNodes<Node>({
+  startState,
+  accepts,
+  convert,
 }: {
-  readonly state: ParseState;
-  readonly options: readonly OptionNode[];
-}): {
-  readonly options: readonly OptionNode[];
-  readonly state: ParseState;
-} {
-  const initial = { current: skipTrivia(state), collected: collectArray(options) };
+  readonly startState: ParseState;
+  readonly accepts: (token: Token) => boolean;
+  readonly convert: (token: Token) => Node;
+}): HeaderNodesResult<Node> {
+  const nodes: Node[] = [];
 
-  return loop<
-    typeof initial,
-    {
-      readonly options: readonly OptionNode[];
-      readonly state: ParseState;
+  return loop<ParseState, HeaderNodesResult<Node>>(skipTrivia(startState), (cursor) => {
+    const token = currentToken(cursor);
+
+    if (!accepts(token)) {
+      return done({ nodes, nextState: cursor });
     }
-  >(initial, (progress) => {
-    const token = currentToken(progress.current);
 
-    return token.kind === 'word' && token.value === '-T'
-      ? again({
-          current: skipTrivia(advanceState(progress.current)),
-          collected: appendItems(progress.collected, createOptionNodeFromToken(token, null)),
-        })
-      : done({ options: progress.collected, state: progress.current });
+    nodes.push(convert(token));
+
+    return again(skipTrivia(advanceState(cursor)));
   });
 }
 
-function readFunctionNames({
-  state,
-  names,
-}: {
-  readonly state: ParseState;
-  readonly names: readonly WordNode[];
-}): {
-  readonly names: readonly WordNode[];
-  readonly state: ParseState;
-} {
-  const initial = { current: skipTrivia(state), collected: collectArray(names) };
-
-  return loop<
-    typeof initial,
-    {
-      readonly names: readonly WordNode[];
-      readonly state: ParseState;
-    }
-  >(initial, (progress) => {
-    const token = currentToken(progress.current);
-
-    return token.kind === 'word' && !isFunctionKeyword(token)
-      ? again({
-          current: skipTrivia(advanceState(progress.current)),
-          collected: appendItems(progress.collected, createWordNode(token)),
-        })
-      : done({ names: progress.collected, state: progress.current });
-  });
-}
-
-function readOptionalParens(state: ParseState): {
-  readonly openParen: SourceRange | null;
-  readonly closeParen: SourceRange | null;
-  readonly state: ParseState;
-} {
-  const current = skipTrivia(state);
+function readOptionalParens(headerEnd: ParseState): ParenthesesResult {
+  const current = skipTrivia(headerEnd);
   const openParen = currentToken(current);
 
-  if (openParen.operatorKind !== 'leftParen') {
+  if (!isOperator(openParen, 'leftParen')) {
     return {
-      openParen: null,
-      closeParen: null,
-      state: current,
+      parentheses: null,
+      nextState: current,
     };
   } else {
     return readCloseParen(current, openParen);
   }
 }
 
-function readCloseParen(
-  state: ParseState,
-  openParen: Token,
-): {
-  readonly openParen: SourceRange;
-  readonly closeParen: SourceRange | null;
-  readonly state: ParseState;
-} {
-  const closeState = skipTrivia(advanceState(state));
+function readCloseParen(openState: ParseState, openParen: Token): ParenthesesResult {
+  const closeState = skipTrivia(advanceState(openState));
   const closeParen = currentToken(closeState);
 
-  if (closeParen.operatorKind === 'rightParen') {
+  if (isOperator(closeParen, 'rightParen')) {
     return {
-      openParen: openParen.range,
-      closeParen: closeParen.range,
-      state: advanceState(closeState),
+      parentheses: { open: openParen.range, close: closeParen.range },
+      nextState: advanceState(closeState),
     };
   } else {
     const diagnosed = addDiagnostic({
-      state: closeState,
+      parseState: closeState,
       kind: 'missingClosingParen',
       message: 'Missing closing parenthesis in function definition',
       tokens: [openParen],
     });
 
     return {
-      openParen: openParen.range,
-      closeParen: null,
-      state: diagnosed,
+      parentheses: { open: openParen.range, close: null },
+      nextState: diagnosed,
     };
   }
 }
 
-function readShCompatibleHeader(state: ParseState): HeaderResult {
-  const names = readFunctionNames({
-    state,
-    names: [],
+function readShHeader(nameStart: ParseState): HeaderResult {
+  const names = readHeaderNodes({
+    startState: nameStart,
+    accepts: isHeaderName,
+    convert: createWordNode,
   });
-  const parens = readOptionalParens(names.state);
+  const parens = readOptionalParens(names.nextState);
 
   return {
-    form: 'shCompatible',
-    options: [],
-    names: names.names,
-    openParen: parens.openParen,
-    closeParen: parens.closeParen,
-    state: parens.state,
+    header: {
+      form: 'shCompatible',
+      names: names.nodes,
+      parentheses: parens.parentheses,
+    },
+    nextState: parens.nextState,
   };
 }

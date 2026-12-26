@@ -1,97 +1,96 @@
-import { appendItems, collectArray } from '../../../util/collections';
 import { again, done, loop } from '../../../util/loop';
+import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import type { PipelineNode } from '../../ast';
-import { parseCommand } from '../command';
-import type { ParserContext } from '../context';
-import { enclosingRange, rangeFromTokens } from '../range';
-import type { NodeResult, ParseState } from '../state';
-import {
-  advanceState,
-  currentToken,
-  skipLineContinuingTrivia,
-  skipTrivia,
-  tokenSlice,
-} from '../state';
+import { laterPosition } from '../../source/laterPosition';
+import type { SourcePosition } from '../../source/location';
+import { rangeFromTokens } from '../../source/rangeFromTokens';
+import type { ReadCommand } from '../readers';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { skipTrivia } from '../state/trivia';
+import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
 import { readPipelineModifier } from './modifier';
-import { createPipelineOperatorNode, pipelineOperatorType } from './operator';
+import { pipelineOperator } from './operator';
 import { readPipelineTiming } from './timing';
 
-type PipelineRestResult = {
+type PipelineRestResult = ReadTransition<{
   readonly rest: PipelineNode['rest'];
-  readonly state: ParseState;
-};
+  readonly end: SourcePosition;
+}>;
 
 export function parsePipeline({
-  state,
-  context,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-}): NodeResult<PipelineNode> {
-  const startState = skipTrivia(state);
-  const startIndex = startState.index;
-  const timing = readPipelineTiming(startState);
-  const modifier = readPipelineModifier(timing.state);
-  const command = parseCommand({
-    state: modifier.state,
-    context,
-  });
+  startState,
+  readCommand,
+}: ReadInput<{
+  readonly readCommand: ReadCommand;
+}>): NodeResult<PipelineNode> {
+  const pipelineStart = skipTrivia(startState);
+  const startIndex = pipelineStart.index;
+  const timing = readPipelineTiming(pipelineStart);
+  const modifier = readPipelineModifier(timing.nextState);
+  const command = readCommand(modifier.nextState);
+
   const rest = readPipelineRest({
-    state: command.state,
-    context,
-    rest: [],
+    startState: command.nextState,
+    firstEnd: command.node.range.end,
+    readCommand,
   });
-  const tokens = tokenSlice(rest.state, startIndex, rest.state.index);
+  const tokens = tokenSlice(rest.nextState, { start: startIndex });
+  const range = rangeFromTokens(tokens, command.node.range);
 
   return {
     node: {
       kind: 'pipeline',
-      range: enclosingRange(rangeFromTokens(tokens, command.node.range), [
-        command.node,
-        ...rest.rest.map((item) => item.command),
-      ]),
-      timing: timing.timing,
-      modifier: modifier.modifier,
+      range: { start: range.start, end: laterPosition(range.end, rest.end) },
+      prefix:
+        timing.timing || modifier.modifier
+          ? { timing: timing.timing, modifier: modifier.modifier }
+          : null,
       first: command.node,
       rest: rest.rest,
     },
-    state: rest.state,
+    nextState: rest.nextState,
   };
 }
 
 function readPipelineRest({
-  state,
-  context,
-  rest,
-}: {
-  readonly state: ParseState;
-  readonly context: ParserContext;
-  readonly rest: PipelineNode['rest'];
-}): PipelineRestResult {
-  const initial = {
-    current: skipTrivia(state),
-    collected: collectArray<PipelineNode['rest'][number]>(rest),
+  startState,
+  firstEnd,
+  readCommand,
+}: ReadInput<{
+  readonly firstEnd: SourcePosition;
+  readonly readCommand: ReadCommand;
+}>): PipelineRestResult {
+  type Progress = {
+    readonly current: ParseState;
+    readonly collected: Stack<PipelineNode['rest'][number]> | null;
+    readonly end: SourcePosition;
   };
 
-  return loop<typeof initial, PipelineRestResult>(initial, ({ current, collected }) => {
-    const token = currentToken(current);
-    const type = pipelineOperatorType(token);
+  const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
-    if (current.stopped || !type) {
-      return done({ rest: collected, state: current });
+  return loop<Progress, PipelineRestResult>(initial, ({ current, collected, end }) => {
+    const operator = current.stopped ? null : pipelineOperator(currentToken(current));
+
+    if (!operator) {
+      return done({
+        rest: stackInsertionOrder(collected),
+        nextState: current,
+        end,
+      });
     }
 
-    const parsed = parseCommand({
-      state: skipLineContinuingTrivia(advanceState(current)),
-      context,
-    });
+    const parsed = readCommand(skipTrivia(advanceState(current), 'continuing'));
 
     return again({
-      current: skipTrivia(parsed.state),
-      collected: appendItems(collected, {
-        operator: createPipelineOperatorNode(token, type),
-        command: parsed.node,
-      }),
+      current: skipTrivia(parsed.nextState),
+      end: laterPosition(end, parsed.node.range.end),
+      collected: pushStack(
+        {
+          operator,
+          command: parsed.node,
+        },
+        collected,
+      ),
     });
   });
 }

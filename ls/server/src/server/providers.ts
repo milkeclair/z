@@ -1,17 +1,16 @@
 import type { Connection } from 'vscode-languageserver/node';
+import { DocumentDiagnosticReportKind, type TextDocuments } from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { zCompletion } from '../connection/completion';
+import { zCompletionResolve } from '../connection/completionResolve';
+import { zDefinition } from '../connection/definition';
+import { zHover } from '../connection/hover';
 import { zSemanticTokens } from '../connection/semanticTokens';
-import type { DiagnosticSnapshot } from '../diagnostics/snapshot';
-import {
-  validateTextDocument,
-  workspaceDiagnostics,
-  zCompletion,
-  zCompletionResolve,
-  zDefinition,
-  zHover,
-  zSignatureHelp,
-} from '../main';
+import { zSignatureHelp } from '../connection/signatureHelp';
+import { validateTextDocument } from '../diagnosticSnapshot/document';
+import type { DiagnosticSnapshot } from '../diagnosticSnapshot/model';
+import { workspaceDiagnostics } from '../diagnosticSnapshot/workspace';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
-import { DocumentDiagnosticReportKind, TextDocument, TextDocuments } from '../vscode_type';
 
 type RequestState = {
   readonly snapshot: FunctionSnapshot;
@@ -40,13 +39,11 @@ function registerCompletion({ connection, documents, currentState }: LanguageFea
 
   connection.onCompletionResolve((result) => {
     const { snapshot, diagnosticSnapshot } = currentState();
-    const data: unknown = result.data;
-    const uri =
-      typeof data === 'object' && data !== null && 'uri' in data && typeof data.uri === 'string'
-        ? data.uri
-        : '';
 
-    return zCompletionResolve(result, snapshot, diagnosticSnapshot.files.get(uri)?.codePrograms);
+    return zCompletionResolve(result, {
+      snapshot,
+      programsFor: (uri) => diagnosticSnapshot.files.get(uri)?.codePrograms ?? [],
+    });
   });
 }
 
@@ -89,14 +86,13 @@ function registerColoring({ connection, documents, currentState }: LanguageFeatu
   connection.languages.semanticTokens.on((params) => {
     const { diagnosticSnapshot } = currentState();
     const document = documents.get(params.textDocument.uri);
-    const result = document
+
+    return document
       ? zSemanticTokens({
           document,
           programs: diagnosticSnapshot.files.get(document.uri)?.codePrograms ?? [],
         })
       : { data: [] };
-
-    return { data: [...result.data] };
   });
 }
 

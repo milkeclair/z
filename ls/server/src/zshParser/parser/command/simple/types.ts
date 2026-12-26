@@ -1,3 +1,4 @@
+import type { Stack } from '../../../../util/stack';
 import type {
   AssignNode,
   CommandNameNode,
@@ -5,18 +6,19 @@ import type {
   RedirectNode,
   WordNode,
 } from '../../../ast';
-import type { ParseState } from '../../state';
+import type { ParseState } from '../../state/types';
 
-export type SimpleCommandSemanticInput = {
-  readonly precommandModifiers: readonly PrecommandModifierNode[];
-  readonly prefixAssignments: readonly AssignNode[];
+/** 読んだ順に先頭へ追加し、完了時に一度だけ構文の出現順へ戻す。 */
+export type CollectedSyntax = {
+  readonly precommandModifiers: Stack<PrecommandModifierNode> | null;
+  readonly prefixAssignments: Stack<AssignNode> | null;
   readonly commandName: CommandNameNode | null;
-  readonly arguments: readonly WordNode[];
-  readonly redirects: readonly RedirectNode[];
+  readonly arguments: Stack<WordNode> | null;
+  readonly redirects: Stack<RedirectNode> | null;
 };
 
-export type SimpleCommandAccumulator = SimpleCommandSemanticInput & {
-  readonly state: ParseState;
-  readonly startIndex: number;
+export type SimpleCommandAccumulator = {
+  readonly collected: CollectedSyntax;
+  readonly parseState: ParseState;
   readonly syntaxEndIndex: number;
 };

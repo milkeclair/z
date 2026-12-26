@@ -33,11 +33,8 @@ z.completion.cache.build._docs() {
   z_completion_docs=()
   z_completion_argument_specs=()
 
-  local files=(
-    "${z_root}"/*.zsh(N)
-    "${z_root}"/lib/**/*.zsh(N)
-    "${z_root}"/mod/**/*.zsh(N)
-  )
+  z.completion.cache.build._sources
+  local files=("${REPLY[@]}")
   for file_path in $files; do
     z.completion.cache.build.docs._from_file $file_path
   done

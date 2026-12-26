@@ -1,34 +1,25 @@
-import type { ListTerminatorNode, ListTerminatorType } from '../../ast';
-import { listTerminatorType } from '../list/terminator';
-import type { NodeResult, ParseState } from '../state';
-import { advanceState, currentToken } from '../state';
+import type { ListTerminatorNode } from '../../ast';
+import { listTerminatorType } from '../boundary/listTerminator';
+import { advanceState, currentToken } from '../state/cursor';
+import type { NodeResult, ParseState } from '../state/types';
 
-export function readListTerminator(state: ParseState): NodeResult<ListTerminatorNode | null> {
-  const token = currentToken(state);
-  const type = listTerminatorType(token);
+export function readListTerminator(startState: ParseState): NodeResult<ListTerminatorNode | null> {
+  const token = currentToken(startState);
+  const terminatorType = listTerminatorType(token);
 
-  if (!type) {
+  if (!terminatorType) {
     return {
       node: null,
-      state,
+      nextState: startState,
     };
   } else {
-    return createListTerminatorNode(state, type);
+    return {
+      node: {
+        kind: 'terminator',
+        range: token.range,
+        type: terminatorType,
+      },
+      nextState: advanceState(startState),
+    };
   }
-}
-
-function createListTerminatorNode(
-  state: ParseState,
-  type: ListTerminatorType,
-): NodeResult<ListTerminatorNode> {
-  const token = currentToken(state);
-
-  return {
-    node: {
-      kind: 'terminator',
-      range: token.range,
-      type,
-    },
-    state: advanceState(state),
-  };
 }
