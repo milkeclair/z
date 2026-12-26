@@ -103,11 +103,19 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(next.diagnostics.files.get(project.definitionUri)?.source.file).toBe(
         next.snapshot.hydrator.files.get('definitions.zsh'),
       );
-      expect(
-        next.diagnostics.files
-          .get(project.definitionUri)
-          ?.items.filter((item) => item.code === 'unused-argument'),
-      ).toHaveLength(2);
+      expect(project.diagnostics.files.get(project.definitionUri)?.items).toEqual([]);
+      expect(next.diagnostics.files.get(project.definitionUri)?.items).toMatchObject([
+        {
+          code: 'unused-argument',
+          message: "Argument '$1' is never used.",
+          range: { start: { line: 1, character: 2 }, end: { line: 1, character: 4 } },
+        },
+        {
+          code: 'unused-argument',
+          message: "Argument '$2' is never used.",
+          range: { start: { line: 2, character: 2 }, end: { line: 2, character: 4 } },
+        },
+      ]);
       parity(next);
     });
 
