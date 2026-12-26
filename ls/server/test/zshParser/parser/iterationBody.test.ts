@@ -1,36 +1,57 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, PrintBody, parse } from './helper';
+import { commandFromItem, parse, printBody } from './helper';
 
 /** ヘッダの形式によらず、反復構文の本体は同じListNodeとして保持する。 */
-function expectPrintBody(
-  source: string,
-  kind: 'forCommand' | 'selectCommand' | 'foreachCommand',
-): void {
+function expectPrintBody({
+  source,
+  kind,
+  argument,
+}: {
+  readonly source: string;
+  readonly kind: 'forCommand' | 'selectCommand' | 'foreachCommand';
+  readonly argument: string;
+}): void {
   const result = parse(source);
 
   expect(result.diagnostics).toEqual([]);
   expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
     kind,
-    body: PrintBody,
+    body: printBody(argument),
   });
 }
 
 describe('Parser.parse', () => {
   describe('反復構文の本体を解析する場合', () => {
     test('通常forの本体を構造として保持する', () => {
-      expectPrintBody('for item in one "two three"; do print "$item"; done', 'forCommand');
+      expectPrintBody({
+        source: 'for item in one "two three"; do print "$item"; done',
+        kind: 'forCommand',
+        argument: '"$item"',
+      });
     });
 
     test('算術forの本体を構造として保持する', () => {
-      expectPrintBody('for ((i=0; i<3; i++)); do print "$i"; done', 'forCommand');
+      expectPrintBody({
+        source: 'for ((i=0; i<3; i++)); do print "$i"; done',
+        kind: 'forCommand',
+        argument: '"$i"',
+      });
     });
 
     test('selectの本体を構造として保持する', () => {
-      expectPrintBody('select item in one two; do print "$item"; done', 'selectCommand');
+      expectPrintBody({
+        source: 'select item in one two; do print "$item"; done',
+        kind: 'selectCommand',
+        argument: '"$item"',
+      });
     });
 
     test('foreachの本体を構造として保持する', () => {
-      expectPrintBody('foreach item (one two)\nprint "$item"\nend', 'foreachCommand');
+      expectPrintBody({
+        source: 'foreach item (one two)\nprint "$item"\nend',
+        kind: 'foreachCommand',
+        argument: '"$item"',
+      });
     });
 
     test('算術forは通常の括弧を含むヘッダ全体を保持する', () => {
@@ -45,7 +66,7 @@ describe('Parser.parse', () => {
       }
 
       expect(command.header.arithmetic.raw).toBe('((i=(1+(2)); i<4; i++))');
-      expect(command.body).toMatchObject(PrintBody);
+      expect(command.body).toMatchObject(printBody('"$i"'));
     });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, PrintBody, parse, simpleCommandFromItem } from './helper';
+import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
 
 describe('Parser.parse', () => {
   describe('複合コマンドを解析する場合', () => {
@@ -148,7 +148,7 @@ describe('Parser.parse', () => {
         kind,
         count: { raw: '3' },
         outerSyntax: { keywords: { close: { start: { offset: source.indexOf('done') } } } },
-        body: PrintBody,
+        body: printBody('ok'),
       });
     });
 
@@ -163,7 +163,7 @@ describe('Parser.parse', () => {
         kind,
         count: { raw: '3' },
         outerSyntax: { keywords: { close: null } },
-        body: PrintBody,
+        body: printBody('ok'),
       });
     });
 
@@ -183,7 +183,7 @@ describe('Parser.parse', () => {
           items: [
             {
               sublist: {
-                first: { first: { kind: 'groupCommand', body: PrintBody } },
+                first: { first: { kind: 'groupCommand', body: printBody('ok') } },
               },
             },
           ],
@@ -204,13 +204,13 @@ describe('Parser.parse', () => {
 
       expect(command.count).toMatchObject({
         raw: '$(print 2)',
-        parts: [{ kind: 'commandSubstitution', raw: '$(print 2)', body: PrintBody }],
+        parts: [{ kind: 'commandSubstitution', raw: '$(print 2)', body: printBody('2') }],
       });
       expect(command.body.items).toHaveLength(1);
       expect(commandFromItem(command.body.items[0])).toMatchObject({
         kind: 'groupCommand',
-        body: PrintBody,
-        always: { body: { kind: 'groupCommand', body: PrintBody } },
+        body: printBody('x'),
+        always: { body: { kind: 'groupCommand', body: printBody('cleanup') } },
       });
       expect(command.outerSyntax.postBodyRedirects).toMatchObject([
         {
@@ -220,23 +220,7 @@ describe('Parser.parse', () => {
             parts: [
               {
                 kind: 'commandSubstitution',
-                body: {
-                  items: [
-                    {
-                      sublist: {
-                        first: {
-                          first: {
-                            kind: 'simpleCommand',
-                            syntax: {
-                              commandName: { value: 'print' },
-                              arguments: [{ raw: 'out' }],
-                            },
-                          },
-                        },
-                      },
-                    },
-                  ],
-                },
+                body: printBody('out'),
               },
             ],
           },

@@ -1,25 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, simpleCommandFromItem } from './helper';
-
-const PrintBody = {
-  kind: 'list',
-  items: [
-    {
-      sublist: {
-        first: {
-          first: {
-            kind: 'simpleCommand',
-            syntax: { commandName: { value: 'print' }, arguments: [{ raw: 'x' }] },
-          },
-        },
-      },
-    },
-  ],
-};
+import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
 
 const InputWord = {
   raw: '<(print x)',
-  parts: [{ kind: 'processSubstitution', raw: '<(print x)', direction: 'input', body: PrintBody }],
+  parts: [
+    { kind: 'processSubstitution', raw: '<(print x)', direction: 'input', body: printBody('x') },
+  ],
 };
 
 // 置換本体のリダイレクトにヒアドキュメントが属することを確認するための期待値。
@@ -94,7 +80,7 @@ function expectArgumentSubstitution(raw: string, direction: 'input' | 'output' |
 
   expect(argument).toMatchObject({
     raw,
-    parts: [{ kind: 'processSubstitution', raw, direction, body: PrintBody }],
+    parts: [{ kind: 'processSubstitution', raw, direction, body: printBody('x') }],
   });
 }
 
