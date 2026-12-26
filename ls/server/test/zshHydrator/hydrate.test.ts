@@ -1,11 +1,22 @@
 import { describe, expect, test, vi } from 'vitest';
 import * as directive from '../../src/zshHydrator/directive';
-import { directivesOf } from '../../src/zshHydrator/directivesOf';
-import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { hydrateAst } from '../../src/zshHydrator/hydrate';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
 import * as mapping from '../../src/zshParser/astTraversal/map';
 import { parseSource } from '../support/parseSource';
+
+/** 制御コメントに格納された名前空間・指示・引数をAST上で直接検証する。 */
+function expectIgnoreDirective(
+  comment: unknown,
+  { value, namespace = 'zls' }: { readonly value: string; readonly namespace?: string },
+): void {
+  expect(comment).toMatchObject({
+    hydration: {
+      kind: 'controlComment',
+      directives: [{ namespace, invocation: { command: 'ignore', arguments: [{ value }] } }],
+    },
+  });
+}
 
 describe('hydrateAst', () => {
   describe('付加する情報がない場合', () => {
@@ -32,10 +43,8 @@ describe('hydrateAst', () => {
 
       const hydrated = hydrateAst({ ast, source, options: { directiveNamespaces: ['custom'] } });
 
-      expect(directivesOf(hydrated.comments[0])).toMatchObject([
-        { namespace: 'custom', invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
-      ]);
-      expect(directivesOf(ast.comments[0])).toEqual([]);
+      expectIgnoreDirective(hydrated.comments[0], { value: 'rule', namespace: 'custom' });
+      expect(ast.comments[0]).not.toHaveProperty('hydration');
     });
 
     test('制御コメントの識別とASTへの付加で同じコメントを解析し直さない', () => {
@@ -46,9 +55,7 @@ describe('hydrateAst', () => {
       try {
         const hydrated = hydrateAst({ ast, source });
 
-        expect(directivesOf(hydrated.comments[0])).toMatchObject([
-          { invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
-        ]);
+        expectIgnoreDirective(hydrated.comments[0], { value: 'rule' });
         expect(parseDirective).toHaveBeenCalledTimes(1);
       } finally {
         parseDirective.mockRestore();
@@ -66,8 +73,8 @@ describe('hydrateAst', () => {
         options: { directiveNamespaces: ['custom'] },
       });
 
-      expect(directivesOf(updated.comments[0])).toEqual([]);
-      expect(directivesOf(hydrated.comments[0])).toHaveLength(1);
+      expect(updated.comments[0]).not.toHaveProperty('hydration');
+      expectIgnoreDirective(hydrated.comments[0], { value: 'rule' });
     });
   });
 
@@ -91,15 +98,15 @@ describe('hydrateAst', () => {
       expect(source.slice(block.range.start.offset, block.range.end.offset)).toBe(
         documentationSource,
       );
-      const documentation = documentationOf(definition);
-
-      expect(documentation).toMatchObject({
-        kind: 'functionDocumentation',
-        sections: { description: [{ text: 'description' }] },
-        parameters: [{ parameter: { kind: 'positional', position: 1, description: 'path' } }],
+      expect(block).toMatchObject({
+        hydration: {
+          kind: 'functionDocumentation',
+          sections: { description: [{ text: 'description' }] },
+          parameters: [{ parameter: { kind: 'positional', position: 1, description: 'path' } }],
+        },
       });
-      expect(documentation).not.toHaveProperty('raw');
-      expect(documentation).not.toHaveProperty('range');
+      expect(block).not.toHaveProperty('hydration.raw');
+      expect(block).not.toHaveProperty('hydration.range');
     });
   });
 
@@ -119,22 +126,20 @@ describe('hydrateAst', () => {
 
       const hydrated = hydrateAst({ ast, source });
       const definition = findAll(hydrated, 'functionDefinition')[0];
-      const sourceCommand = findAll(hydrated, 'simpleCommand').find(
-        (command) => command.semantic.role === 'source',
-      );
+      const sourceItem = hydrated.syntax.body.items[1].sublist;
+      const sourceCommand = sourceItem.kind === 'sublist' ? sourceItem.first.first : null;
 
-      expect(documentationOf(definition)?.sections.description).toMatchObject([
-        { text: 'inner function' },
-      ]);
+      expect(definition.leadingDoc).toMatchObject({
+        hydration: {
+          kind: 'functionDocumentation',
+          sections: { description: [{ text: 'inner function' }] },
+        },
+      });
       expect(definition.leadingDoc?.comments[1]).toBe(hydrated.comments[1]);
-      expect(directivesOf(hydrated.comments[1])).toMatchObject([
-        { invocation: { command: 'ignore', arguments: [{ value: 'rule' }] } },
-      ]);
-      expect(directivesOf(hydrated.comments[2])).toMatchObject([
-        { invocation: { command: 'ignore', arguments: [{ value: 'after' }] } },
-      ]);
+      expectIgnoreDirective(hydrated.comments[1], { value: 'rule' });
+      expectIgnoreDirective(hydrated.comments[2], { value: 'after' });
 
-      if (sourceCommand?.semantic.role !== 'source') {
+      if (sourceCommand?.kind !== 'simpleCommand' || sourceCommand.semantic.role !== 'source') {
         throw new Error('sourceコマンドが必要です');
       }
 
@@ -151,9 +156,12 @@ describe('hydrateAst', () => {
       const definition = findAll(hydrated, 'functionDefinition')[0];
 
       expect(diagnostics.length).toBeGreaterThan(0);
-      expect(documentationOf(definition)?.sections.description).toMatchObject([
-        { text: 'inner function' },
-      ]);
+      expect(definition.leadingDoc).toMatchObject({
+        hydration: {
+          kind: 'functionDocumentation',
+          sections: { description: [{ text: 'inner function' }] },
+        },
+      });
       expect(definition.leadingDoc?.comments[0]).toBe(hydrated.comments[0]);
     });
   });
