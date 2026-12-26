@@ -1,21 +1,19 @@
-import type { CommentNode, SimpleCommandNode, WordNode } from '../../zshParser/ast';
+import type { CommentNode, SimpleCommandNode } from '../../zshParser/ast';
 import type { SourcePosition } from '../../zshParser/source/location';
 import type { HydrationOptions } from '../directive';
 import { parseFunctionDocumentation } from '../documentation';
 import type { ClassMethodAccess } from './types';
 
-function methodArguments(command: SimpleCommandNode): { readonly body: WordNode | null } | null {
-  return command.syntax.arguments.length <= 2
-    ? { body: command.syntax.arguments[1] ?? null }
-    : null;
-}
-
 /** メソッドの先行コメントにも、通常の関数と同じ文書の節を適用する。 */
-function methodReceivers(
-  comments: readonly CommentNode[],
-  source: string,
-  options: HydrationOptions,
-) {
+export function methodReceivers({
+  comments,
+  source,
+  options,
+}: {
+  readonly comments: readonly CommentNode[];
+  readonly source: string;
+  readonly options: HydrationOptions;
+}) {
   function startsLine({ offset, character }: SourcePosition): boolean {
     return source.slice(offset - character, offset).trim() === '';
   }
@@ -26,7 +24,7 @@ function methodReceivers(
       .map((comment) => [comment.range.start.line, comment] as const),
   );
 
-  return (command: SimpleCommandNode, className: string): ClassMethodAccess => {
+  return (command: Pick<SimpleCommandNode, 'range'>, className: string): ClassMethodAccess => {
     const start = command.range.start;
 
     if (!startsLine(start)) {
@@ -64,5 +62,3 @@ function methodReceivers(
     return receiver?.parameter.annotation.classReference?.access === 'read' ? 'read' : 'write';
   };
 }
-
-export const Method = { arguments: methodArguments, receivers: methodReceivers };

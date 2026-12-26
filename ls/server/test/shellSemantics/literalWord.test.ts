@@ -2,14 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { namedKey } from '../../src/shellSemantics/namedKey';
 import { findAll } from '../../src/zshParser/astTraversal/findAll';
-import { Lexer } from '../../src/zshParser/lexer';
-import { Parser } from '../../src/zshParser/parser';
+import { parseSource } from '../support/parseSource';
 
 function word(source: string) {
-  const lexed = Lexer.tokenize(source, { sourceFile: 'literal.zsh' });
-  const parsed = Parser.parse(lexed.tokens, { sourceFile: 'literal.zsh', path: 'literal.zsh' });
+  const parsed = parseSource(source, 'literal.zsh');
 
-  expect(lexed.diagnostics).toEqual([]);
+  expect(parsed.lexerDiagnostics).toEqual([]);
   expect(parsed.diagnostics).toEqual([]);
   const argument = findAll(parsed.ast, 'simpleCommand')[0]?.syntax.arguments[0];
 

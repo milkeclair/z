@@ -5,9 +5,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zCompletion } from '../../src/connection/completion';
 import { zDefinition } from '../../src/connection/definition';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
-import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
-import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { writeClassApi } from '../support/classApi';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -30,7 +28,7 @@ afterEach(() => {
 /** 実際のクラス宣言を通常のprovider snapshot経由で索引化する。 */
 function fixture(content = 'z.cls.¦\n') {
   const root = temporaryDirectories.create('z-class-api-');
-  const definitionPath = writeClassApi(root, true);
+  const definitionPath = writeClassApi(root, { shouldIncludeInternals: true });
   const offset = content.indexOf('¦');
 
   if (offset < 0) {
@@ -43,16 +41,15 @@ function fixture(content = 'z.cls.¦\n') {
     1,
     content.replace('¦', ''),
   );
-  const snapshot = refreshFunctionSnapshot({ projectRoot: root, documents: [document] });
+  const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
   const documents = { get: (uri: string) => (uri === document.uri ? document : undefined) };
   const params = { textDocument: { uri: document.uri }, position: document.positionAt(offset) };
 
   return {
     definitionUri: pathToFileURL(definitionPath).href,
     document,
-    snapshot,
-    documents,
-    params,
+    diagnostics,
+    request: { snapshot, documents, params },
   };
 }
 
@@ -82,7 +79,7 @@ describe('validateTextDocument', () => {
 
 function completePublicApi() {
   const scenario = fixture();
-  const items = zCompletion({ ...scenario, showPrivateFunctions: false });
+  const items = zCompletion({ ...scenario.request, showPrivateFunctions: false });
 
   const names = items?.map((item) => item.label) ?? [];
   expect(names).toEqual(expect.arrayContaining(publicCommands));
@@ -92,7 +89,8 @@ function completePublicApi() {
 function completePrivateApi() {
   const scenario = fixture();
   const names =
-    zCompletion({ ...scenario, showPrivateFunctions: true })?.map((item) => item.label) ?? [];
+    zCompletion({ ...scenario.request, showPrivateFunctions: true })?.map((item) => item.label) ??
+    [];
   const internal = names.filter(privateCommand);
 
   expect(names).toEqual(expect.arrayContaining(publicCommands));
@@ -103,23 +101,17 @@ function completePrivateApi() {
 
 function locatePrivateDefinition() {
   const scenario = fixture('z.cls.instance._¦resolve reference result\n');
-  const diagnostics = refreshDiagnosticSnapshot({
-    snapshot: scenario.snapshot,
-    environment: emptyShellEnvironment(),
-  });
+  const { diagnostics } = scenario;
 
   expect(validateTextDocument({ diagnostics, textDocument: scenario.document })).toEqual([]);
-  expect(zDefinition(scenario)?.uri).toBe(scenario.definitionUri);
+  expect(zDefinition(scenario.request)?.uri).toBe(scenario.definitionUri);
 }
 
 function requireDefaultValue() {
   const scenario = fixture(
     ['z.cls.draw MissingDefault', '  z.cls.attr price¦', '  z.cls.drew', ''].join('\n'),
   );
-  const diagnostics = refreshDiagnosticSnapshot({
-    snapshot: scenario.snapshot,
-    environment: emptyShellEnvironment(),
-  });
+  const { diagnostics } = scenario;
   const items = validateTextDocument({ diagnostics, textDocument: scenario.document });
 
   expect(items.filter((item) => item.code === 'missing-named-argument')).toMatchObject([

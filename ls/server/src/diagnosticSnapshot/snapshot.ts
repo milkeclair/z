@@ -1,4 +1,3 @@
-import { ClassMembers } from '../diagnostics/classes';
 import {
   combineDeclarations,
   type Declarations,
@@ -6,6 +5,7 @@ import {
 } from '../diagnostics/declarations';
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { sameCallContracts } from '../diagnostics/sameCallContracts';
+import { sameClassFiles } from '../diagnostics/sameClassFiles';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { DefinitionProject } from '../functionResolution/project';
 import type { FunctionSnapshot } from '../refreshFunctions/main';
@@ -18,7 +18,7 @@ function reuseContext(current: ResolutionContext, previous: ResolutionContext): 
   return current.environment === previous.environment &&
     current.projectRoot === previous.projectRoot &&
     sameDeclarations(current.declarations, previous.declarations) &&
-    ClassMembers.sameClassFiles(current.classFiles ?? [], previous.classFiles ?? [])
+    sameClassFiles(current.classFiles ?? [], previous.classFiles ?? [])
     ? previous
     : current;
 }

@@ -8,7 +8,10 @@ const publicClassFiles = ['lib/cls/process.zsh', 'lib/cls/method/process.zsh'];
 const fullClassFiles = globSync('lib/cls/**/*.zsh', { cwd: repository, nodir: true });
 
 /** 実装の関数コメントを、テスト用プロジェクトでもそのまま索引化する。 */
-export function writeClassApi(root: string, shouldIncludeInternals = false): string {
+export function writeClassApi(
+  root: string,
+  { shouldIncludeInternals = false }: { readonly shouldIncludeInternals?: boolean } = {},
+): string {
   const classFiles = shouldIncludeInternals ? fullClassFiles : publicClassFiles;
   const functions = [...classFiles, 'lib/arg/process.zsh'];
   const source = functions

@@ -6,7 +6,7 @@ import type {
 } from '../../zshParser/ast';
 import type { SourceRange } from '../../zshParser/source/location';
 
-export type ClassDefinitionScopeLocation =
+export type DefinitionScope =
   | { readonly kind: 'file' }
   | {
       readonly kind: 'function';
@@ -14,7 +14,7 @@ export type ClassDefinitionScopeLocation =
     };
 
 export type ClassScopeLocation =
-  | ClassDefinitionScopeLocation
+  | DefinitionScope
   | {
       readonly kind: 'classMethod';
       readonly offset: number;
@@ -22,7 +22,7 @@ export type ClassScopeLocation =
 
 export type ClassMethodAccess = 'read' | 'write';
 
-export type ClassMethodBody =
+type ClassMethodBody =
   | {
       readonly kind: 'inline';
       readonly range: SourceRange;
@@ -36,8 +36,8 @@ export type ClassMethodBody =
 type DefinitionInformation = {
   readonly kind: 'classDefinition';
   readonly name: string;
-  readonly scope: ClassDefinitionScopeLocation;
-  readonly state: 'published' | 'aborted' | 'incomplete';
+  readonly scope: DefinitionScope;
+  readonly publication: 'published' | 'aborted' | 'incomplete';
   readonly range: SourceRange;
 };
 
@@ -81,8 +81,7 @@ export type ClassMethod = {
   readonly kind: 'classMethod';
   readonly name: string;
   readonly access: ClassMethodAccess;
-  readonly declaration: SimpleCommandNode;
-  readonly nameNode: WordNode;
+  readonly source: { readonly declaration: SimpleCommandNode; readonly nameNode: WordNode };
   readonly body:
     | {
         readonly kind: 'inline';
@@ -95,27 +94,35 @@ export type ClassMethod = {
       };
 };
 
-export type ClassDefinition = {
-  readonly kind: 'classDefinition';
-  readonly name: string;
+type DefinitionSource = {
   readonly declaration: SimpleCommandNode;
   readonly file: FileNode;
   readonly nameNode: WordNode;
-  readonly scope: FunctionDefinitionNode | null;
-  readonly state: 'published' | 'aborted' | 'incomplete';
   readonly range: SourceRange;
-  readonly attributes: readonly ClassAttribute[];
-  readonly methods: readonly ClassMethod[];
+  readonly scope: FunctionDefinitionNode | null;
+};
+
+export type ClassDefinition = {
+  readonly kind: 'classDefinition';
+  readonly name: string;
+  readonly source: DefinitionSource;
+  readonly publication: 'published' | 'aborted' | 'incomplete';
+  readonly members: {
+    readonly attributes: readonly ClassAttribute[];
+    readonly methods: readonly ClassMethod[];
+  };
 };
 
 export type ClassInstance = {
   readonly kind: 'classInstance';
   readonly name: string;
   readonly className: string;
-  readonly declaration: SimpleCommandNode;
-  readonly nameNode: WordNode;
-  readonly classNameNode: WordNode;
-  readonly file: FileNode;
+  readonly source: {
+    readonly declaration: SimpleCommandNode;
+    readonly nameNode: WordNode;
+    readonly classNameNode: WordNode;
+    readonly file: FileNode;
+  };
   readonly scope:
     | { readonly kind: 'file' }
     | {

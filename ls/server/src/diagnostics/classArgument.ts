@@ -1,50 +1,54 @@
 import type { CallScope } from '../functionResolution/resolveDefinition';
-import type { ClassReferenceType } from '../zshHydrator/documentation/types';
+import type { ClassReferenceType } from '../zshHydrator/contracts';
 import type { ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zshParser/ast';
-import { ClassContracts } from './classContracts';
-import { type ClassReferenceIssue, Ownership } from './ownership';
-import { Self } from './self';
+import { classArguments } from './classArguments';
+import type { ClassReferenceIssue, Ownership } from './moveTypes';
+import { ownerAt } from './ownerAt';
+import { parameterAt } from './parameterAt';
+import { selfReferenceAt } from './selfReferenceAt';
 
 /** 引数コメントの契約を、呼び出し場所で分かるインスタンスと照合する。 */
 type ArgumentContext = {
-  readonly command: SimpleCommandNode;
+  readonly call: { readonly command: SimpleCommandNode; readonly target: FunctionDefinitionNode };
   readonly file: ZshFileHydration;
-  readonly target: FunctionDefinitionNode;
   readonly ownership: Ownership;
   readonly scopes: readonly CallScope[];
   readonly isUncertain: (word: WordNode) => boolean;
 };
 
-function argumentType(
-  { file, scopes, ownership }: Pick<ArgumentContext, 'file' | 'scopes' | 'ownership'>,
-  binding: string,
-  offset: number,
-) {
+function argumentType({
+  context: { file, scopes, ownership },
+  binding,
+  offset,
+}: {
+  readonly context: Pick<ArgumentContext, 'file' | 'scopes' | 'ownership'>;
+  readonly binding: string;
+  readonly offset: number;
+}) {
   if (binding === 'self') {
-    return Self.referenceAt(file, offset, scopes);
+    return selfReferenceAt({ file, offset, scopes });
   }
 
   return ownership.typedFunctions
-    ? ClassContracts.parameterAt(file, binding, offset)?.annotation.classReference
+    ? parameterAt({ file, binding, offset })?.annotation.classReference
     : undefined;
 }
 
 export function classArgumentIssue({
-  command,
+  call: { command, target },
   file,
-  target,
   ownership,
   scopes,
   isUncertain,
 }: ArgumentContext): ClassReferenceIssue | null {
   const offset = command.range.start.offset;
 
-  for (const { type, binding, literal, ownerName } of ClassContracts.arguments(
+  for (const { type, binding, literal, ownerName } of classArguments({
     command,
-    target,
+    definition: target,
     isUncertain,
-  )) {
+  })) {
     if (isInvalidLiteral(type.access, literal)) {
       return {
         code: 'class-argument-type',
@@ -56,10 +60,14 @@ export function classArgumentIssue({
       continue;
     }
 
-    const parameter = argumentType({ file, scopes, ownership }, binding, offset);
-    const owner = parameter ? null : Ownership.ownerAt(file, binding, offset, ownership.moves);
+    const parameter = argumentType({ context: { file, scopes, ownership }, binding, offset });
+    const owner = parameter ? null : ownerAt({ file, binding, offset, moves: ownership.moves });
 
-    const issue = ownerIssue(owner, binding, type.access === 'owner' && !ownerName);
+    const issue = ownerIssue({
+      owner,
+      binding,
+      isNameRequired: type.access === 'owner' && !ownerName,
+    });
 
     if (issue) {
       return issue;
@@ -78,7 +86,7 @@ export function classArgumentIssue({
   return null;
 }
 
-function ownerType(owner: ReturnType<typeof Ownership.ownerAt>): ClassReferenceType | null {
+function ownerType(owner: ReturnType<typeof ownerAt>): ClassReferenceType | null {
   return owner ? { className: owner.className, access: 'owner' } : null;
 }
 
@@ -94,22 +102,26 @@ function allowsAccess(actual: ClassReferenceType, expected: ClassReferenceType) 
   );
 }
 
-function ownerIssue(
-  owner: ReturnType<typeof Ownership.ownerAt>,
-  binding: string,
-  isNameRequired: boolean,
-): ClassReferenceIssue | null {
-  if (owner?.state === 'maybe-uninitialized') {
+function ownerIssue({
+  owner,
+  binding,
+  isNameRequired,
+}: {
+  readonly owner: ReturnType<typeof ownerAt>;
+  readonly binding: string;
+  readonly isNameRequired: boolean;
+}): ClassReferenceIssue | null {
+  if (owner?.lifetime === 'maybe-uninitialized') {
     return {
       code: 'class-reference-uninitialized',
       message: binding + ' may refer to an uninitialized instance.',
     };
   }
 
-  if (owner?.state === 'moved' || owner?.state === 'maybe-moved') {
+  if (owner?.lifetime === 'moved' || owner?.lifetime === 'maybe-moved') {
     return {
       code: 'class-reference-moved',
-      message: binding + (owner.state === 'moved' ? ' was moved.' : ' may have moved.'),
+      message: binding + (owner.lifetime === 'moved' ? ' was moved.' : ' may have moved.'),
     };
   }
 

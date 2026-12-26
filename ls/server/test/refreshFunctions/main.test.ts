@@ -138,45 +138,7 @@ describe('refreshFunctionSnapshot', () => {
       expect(result.targets.get('alternative')).toMatchObject([
         { name: 'alternative', location: { range: { start: { line: alternativeLine } } } },
       ]);
-      expect(result.targets.get('greet')?.[0].info).toMatchObject({
-        args: [
-          {
-            kind: 'positional',
-            position: 1,
-            description: 'first',
-            optional: false,
-            annotation: { code: null },
-          },
-          {
-            kind: 'positional',
-            position: 2,
-            description: 'second',
-            optional: true,
-            annotation: { code: null },
-          },
-          {
-            kind: 'rest',
-            name: '@',
-            description: 'tail',
-            optional: false,
-            annotation: { code: null },
-          },
-          {
-            kind: 'named',
-            name: 'two',
-            description: 'option two',
-            optional: true,
-            annotation: { code: null },
-          },
-          {
-            kind: 'named',
-            name: 'one',
-            description: 'option one',
-            optional: false,
-            annotation: { code: null },
-          },
-        ],
-      });
+      expectGreetingParameters(result);
       expect(refreshFunctionSnapshot({ projectRoot: root, documents: [] }).targets).toEqual(
         result.targets,
       );
@@ -368,3 +330,47 @@ describe('refreshFunctionSnapshot', () => {
     });
   });
 });
+
+function expectGreetingParameters(
+  result: Pick<ReturnType<typeof refreshFunctionSnapshot>, 'targets'>,
+) {
+  expect(result.targets.get('greet')?.[0].info).toMatchObject({
+    args: [
+      {
+        kind: 'positional',
+        position: 1,
+        description: 'first',
+        optional: false,
+        annotation: { code: null },
+      },
+      {
+        kind: 'positional',
+        position: 2,
+        description: 'second',
+        optional: true,
+        annotation: { code: null },
+      },
+      {
+        kind: 'rest',
+        name: '@',
+        description: 'tail',
+        optional: false,
+        annotation: { code: null },
+      },
+      {
+        kind: 'named',
+        name: 'two',
+        description: 'option two',
+        optional: true,
+        annotation: { code: null },
+      },
+      {
+        kind: 'named',
+        name: 'one',
+        description: 'option one',
+        optional: false,
+        annotation: { code: null },
+      },
+    ],
+  });
+}

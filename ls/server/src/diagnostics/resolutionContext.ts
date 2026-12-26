@@ -1,4 +1,4 @@
-import type { ClassFileHydration } from '../zshHydrator/classes';
+import type { ClassFileHydration } from '../zshHydrator/contracts';
 import type { Declarations } from './declarations';
 import type { ShellEnvironment } from './shellEnvironment';
 

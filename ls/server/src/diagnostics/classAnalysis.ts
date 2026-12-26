@@ -6,25 +6,32 @@ import type { FunctionDefinitionNode, SimpleCommandNode, WordNode } from '../zsh
 import type { SourceRange } from '../zshParser/source/location';
 import type { CallSource } from './callSource';
 import { classArgumentIssue } from './classArgument';
-import { type ClassCommandTarget, ClassMembers } from './classes';
+import { resolveInstanceCommand } from './classes';
+import { classMemberReference } from './classMemberReference';
 import type { IgnoreControls } from './controls';
-import { type ClassReferenceIssue, Ownership } from './ownership';
-import { Self } from './self';
+import type { ClassCommandTarget } from './memberTarget';
+import type { ClassReferenceIssue } from './moveTypes';
+import { classOwnership } from './ownership';
+import { ownershipOperationIssue } from './ownershipOperationIssue';
+import { resolveSelfCommand } from './self';
 import type { Diagnostics } from './type';
 import { uncertainWord } from './uncertainWord';
 
-export type { ClassCommandTarget } from './classes';
-
 type CallIssue =
   ClassReferenceIssue | { readonly code: 'undefined-command'; readonly message: string };
-function report(
-  command: SimpleCommandNode,
-  issue: CallIssue,
-  options: {
+
+function report({
+  command,
+  issue,
+  options,
+}: {
+  readonly command: SimpleCommandNode;
+  readonly issue: CallIssue;
+  readonly options: {
     readonly ignores?: IgnoreControls;
     readonly mapRange?: (range: SourceRange) => SourceRange;
-  },
-) {
+  };
+}) {
   const range = command.syntax.commandName?.word.range ?? command.range;
 
   if (options.ignores?.matches(range.start.line, issue.code)) {
@@ -54,19 +61,19 @@ export function createClassAnalysis({
 }) {
   const { file, context } = source;
   const isUncertain = (word: WordNode) => uncertainWord(word, context);
-  const ownership = Ownership.analyze(
+  const ownership = classOwnership({
     file,
-    incomplete ? [] : source.calls,
-    (name, offset) => resolve(name, offset) ?? null,
+    commands: incomplete ? [] : source.calls,
+    resolve: (name, offset) => resolve(name, offset) ?? null,
     isUncertain,
-  );
+  });
   const member = (command: SimpleCommandNode) =>
     resolveMember(command, { source, ownership, scopes });
 
   function argument(command: SimpleCommandNode, target: FunctionDefinitionNode) {
     return incomplete
       ? null
-      : classArgumentIssue({ command, target, file, ownership, scopes, isUncertain });
+      : classArgumentIssue({ call: { command, target }, file, ownership, scopes, isUncertain });
   }
 
   return { member, report, diagnostics: argumentDiagnostics(argument) };
@@ -80,7 +87,7 @@ function resolveMember(
     scopes,
   }: {
     readonly source: CallSource;
-    readonly ownership: ReturnType<typeof Ownership.analyze>;
+    readonly ownership: ReturnType<typeof classOwnership>;
     readonly scopes: readonly CallScope[];
   },
 ): ClassCommandTarget | CallIssue | null {
@@ -91,21 +98,23 @@ function resolveMember(
     return null;
   }
 
-  const issue = Ownership.operationIssue(file, command, ownership);
+  const issue = ownershipOperationIssue({ file, command, ownership });
 
   if (issue) {
     return issue;
   }
 
-  const reference = ClassMembers.reference(word);
+  const reference = classMemberReference(word);
 
   if (!reference) {
     return null;
   }
 
   const result =
-    ClassMembers.resolve(file, word, reference, context.classFiles ?? [], ownership) ??
-    (reference.binding === 'self' ? Self.resolve(file, word, reference.member, scopes) : null);
+    resolveInstanceCommand({ file, word, reference, files: context.classFiles ?? [], ownership }) ??
+    (reference.binding === 'self'
+      ? resolveSelfCommand({ file, word, name: reference.member, scopes })
+      : null);
 
   if (!result || 'code' in result) {
     return result;
@@ -125,21 +134,25 @@ function argumentDiagnostics(
     target: FunctionDefinitionNode,
   ) => ClassReferenceIssue | null,
 ) {
-  return function diagnostics(
-    command: SimpleCommandNode,
-    resolved: {
+  return function diagnostics({
+    command,
+    resolved,
+    options,
+  }: {
+    readonly command: SimpleCommandNode;
+    readonly resolved: {
       readonly target: FunctionDefinitionNode | null;
       readonly diagnostics: readonly Diagnostics[];
-    },
-    options: Parameters<typeof report>[2],
-  ) {
+    };
+    readonly options: Parameters<typeof report>[0]['options'];
+  }) {
     const issue = resolved.target && argument(command, resolved.target);
 
     if (!issue) {
       return resolved.diagnostics;
     }
 
-    const reported = report(command, issue, options);
+    const reported = report({ command, issue, options });
 
     return reported.length ? reported : resolved.diagnostics;
   };

@@ -1,6 +1,7 @@
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
-import { type ClassFileHydration, ClassHydration } from '../zshHydrator/classes';
+import { classMethodAt } from '../zshHydrator/classMethodAt';
+import type { ClassFileHydration } from '../zshHydrator/contracts';
 import { documentationOf } from '../zshHydrator/documentationOf';
 import type { AstNode, FunctionDefinitionNode } from '../zshParser/ast';
 import { type ArgumentUsage, observeArgumentUsage } from './argumentUsage';
@@ -122,11 +123,11 @@ function observeScopes(
   if (
     usage &&
     classes &&
-    ClassHydration.methodAt(
+    classMethodAt({
       classes,
-      entered.active?.value.definition ?? null,
-      node.range.start.offset,
-    )
+      scope: entered.active?.value.definition ?? null,
+      offset: node.range.start.offset,
+    })
   ) {
     return entered;
   }

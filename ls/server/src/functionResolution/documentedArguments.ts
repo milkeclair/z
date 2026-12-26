@@ -1,8 +1,8 @@
 import { castDraft } from 'immer';
-import { namedKey } from '../../shellSemantics/namedKey';
-import { produce } from '../../util/produce';
-import type { WordNode } from '../../zshParser/ast';
-import type { FunctionParameter } from './types';
+import { namedKey } from '../shellSemantics/namedKey';
+import { produce } from '../util/produce';
+import type { FunctionParameter } from '../zshHydrator/contracts';
+import type { WordNode } from '../zshParser/ast';
 
 export type DocumentedArgument = {
   readonly word: WordNode;
@@ -12,11 +12,15 @@ export type DocumentedArgument = {
 };
 
 /** 個数の不明な展開以降は、静的なキーで対応付けられる引数だけを返す。 */
-export function documentedArguments(
-  words: readonly WordNode[],
-  parameters: readonly FunctionParameter[],
-  isUncertain: (word: WordNode) => boolean,
-): readonly DocumentedArgument[] {
+export function documentedArguments({
+  words,
+  parameters,
+  isUncertain,
+}: {
+  readonly words: readonly WordNode[];
+  readonly parameters: readonly FunctionParameter[];
+  readonly isUncertain: (word: WordNode) => boolean;
+}): readonly DocumentedArgument[] {
   const named = new Map(
     parameters.flatMap((parameter) =>
       parameter.kind === 'named' ? [[parameter.name, parameter]] : [],

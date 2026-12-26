@@ -1,4 +1,4 @@
-import { zArgNamedKey } from '../../shellSemantics/zArgNamedKey';
+import { namedArgumentKey } from '../../shellSemantics/namedArgumentKey';
 import { readParameterReference } from '../../zshGrammar/parameterReference';
 import type { AssignNode, SimpleCommandNode, SublistNode, WordNode } from '../../zshParser/ast';
 import { parameterName } from './parameterReference';
@@ -54,7 +54,7 @@ function namedReply(command: SimpleCommandNode, sublist: SublistNode | undefined
     return null;
   }
 
-  return zArgNamedKey(preceding.first);
+  return namedArgumentKey(preceding.first);
 }
 
 type AliasSource = {

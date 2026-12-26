@@ -4,7 +4,7 @@ import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import type { HydratedAnalysis, ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
-import { ClassContracts } from './classContracts';
+import { invalidOwnerParameters } from './classContracts';
 import { declarationFacts } from './declarationFacts';
 import { type DeclarationFact, type Declarations, materializeDeclarations } from './declarations';
 import { formatDiagnostics } from './format';
@@ -78,7 +78,7 @@ export function collectFileFacts(analysis: HydratedAnalysis, file?: ZshFileHydra
     ...syntaxDiagnostics(analysis.diagnostics),
     ...(!uncertain && file
       ? file.indexes.definitions.flatMap((definition) =>
-          ClassContracts.invalidOwnerParameters(file, definition).map(
+          invalidOwnerParameters(file, definition).map(
             ({ syntax }): Diagnostics => ({
               severity: DiagnosticSeverity.Error,
               code: 'class-owner-contract',

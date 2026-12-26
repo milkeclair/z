@@ -2,7 +2,7 @@ import { lowerBound } from '../util/search';
 import type { CommentNode, DocBlockNode, FileNode, FunctionDefinitionNode } from '../zshParser/ast';
 import { findAll } from '../zshParser/astTraversal/findAll';
 import { mapAst } from '../zshParser/astTraversal/map';
-import { ClassHydration } from './classes';
+import { hydrateClasses } from './classes/index';
 import type { ControlComment, HydrationOptions } from './directive';
 import type { FunctionDocumentation } from './documentation';
 import { hydrationPlan } from './hydrationPlan';
@@ -59,7 +59,7 @@ export function hydrateAst({
     plan.controlByOffset.size === 0 &&
     !ast.comments.some((comment) => hasHydration(comment, 'controlComment'))
   ) {
-    return ClassHydration.hydrate(ast, source, options);
+    return hydrateClasses({ ast, source, options });
   }
 
   const documented = mapAst(ast, {
@@ -85,5 +85,5 @@ export function hydrateAst({
     },
   });
 
-  return ClassHydration.hydrate(documented, source, options);
+  return hydrateClasses({ ast: documented, source, options });
 }

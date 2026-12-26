@@ -20,87 +20,7 @@ function hydrate(comment: string) {
 }
 
 describe('parseFunctionDocumentation', () => {
-  describe('引数のcode型と原文範囲を保持する場合', () => {
-    test('名前付き引数にcode型と任意指定を付加する', () => {
-      const comment = '# $behavior? [code]: commands to execute';
-      const kind = 'named';
-
-      const result = hydrate(comment);
-
-      expect(result.file.analysis.diagnostics.documentation).toEqual([]);
-      expect(result.documentation?.parameters).toMatchObject([
-        {
-          parameter: {
-            kind,
-            optional: true,
-            annotation: { code: [] },
-            description: 'commands to execute',
-          },
-        },
-      ]);
-      expect(result.firstParameterText).toBe(comment);
-    });
-
-    test('位置引数にcode型を付加する', () => {
-      const comment = '# $1 [code]: commands to execute';
-      const kind = 'positional';
-
-      const result = hydrate(comment);
-
-      expect(result.file.analysis.diagnostics.documentation).toEqual([]);
-      expect(result.documentation?.parameters).toMatchObject([
-        {
-          parameter: {
-            kind,
-            optional: false,
-            annotation: { code: [] },
-            description: 'commands to execute',
-          },
-        },
-      ]);
-      expect(result.firstParameterText).toBe(comment);
-    });
-
-    test('可変長引数にcode型と任意指定を付加する', () => {
-      const comment = '# $@? [code]: commands to execute';
-      const kind = 'rest';
-
-      const result = hydrate(comment);
-
-      expect(result.file.analysis.diagnostics.documentation).toEqual([]);
-      expect(result.documentation?.parameters).toMatchObject([
-        {
-          parameter: {
-            kind,
-            optional: true,
-            annotation: { code: [] },
-            description: 'commands to execute',
-          },
-        },
-      ]);
-      expect(result.firstParameterText).toBe(comment);
-    });
-
-    test('タブ区切りの宣言にもcode型を付加する', () => {
-      const comment = '# $behavior?\t[code]\t:\tcommands to execute';
-      const kind = 'named';
-
-      const result = hydrate(comment);
-
-      expect(result.file.analysis.diagnostics.documentation).toEqual([]);
-      expect(result.documentation?.parameters).toMatchObject([
-        {
-          parameter: {
-            kind,
-            optional: true,
-            annotation: { code: [] },
-            description: 'commands to execute',
-          },
-        },
-      ]);
-      expect(result.firstParameterText).toBe(comment);
-    });
-  });
+  describe('引数のcode型と原文範囲を保持する場合', codeParameterCases);
 
   describe('許可値のunionを読む場合', () => {
     test('codeと許可する文字列のunionを保持する', () => {
@@ -185,3 +105,41 @@ describe('parseFunctionDocumentation', () => {
     });
   });
 });
+
+function codeParameterCases() {
+  test.each([
+    {
+      title: '名前付き引数にcode型と任意指定を付加する',
+      comment: '# $behavior? [code]: commands to execute',
+      kind: 'named',
+      optional: true,
+    },
+    {
+      title: '位置引数にcode型を付加する',
+      comment: '# $1 [code]: commands to execute',
+      kind: 'positional',
+      optional: false,
+    },
+    {
+      title: '可変長引数にcode型と任意指定を付加する',
+      comment: '# $@? [code]: commands to execute',
+      kind: 'rest',
+      optional: true,
+    },
+    {
+      title: 'タブ区切りの宣言にもcode型を付加する',
+      comment: '# $behavior?\t[code]\t:\tcommands to execute',
+      kind: 'named',
+      optional: true,
+    },
+  ])('$title', ({ comment, kind, optional }) => {
+    const result = hydrate(comment);
+    expect(result.file.analysis.diagnostics.documentation).toEqual([]);
+    expect(result.documentation?.parameters).toMatchObject([
+      {
+        parameter: { kind, optional, annotation: { code: [] }, description: 'commands to execute' },
+      },
+    ]);
+    expect(result.firstParameterText).toBe(comment);
+  });
+}
