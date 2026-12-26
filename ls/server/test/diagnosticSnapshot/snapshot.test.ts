@@ -8,6 +8,7 @@ import { workspaceDiagnostics } from '../../src/diagnosticSnapshot/workspace';
 import * as declarations from '../../src/diagnostics/declarations';
 import * as facts from '../../src/diagnostics/facts';
 import { analyzeFixture } from '../support/analyzeFixture';
+import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
@@ -24,13 +25,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   fixture.cleanupProjects();
 });
-
-const semantic = (items: ReturnType<typeof validateTextDocument>) =>
-  items.filter((item) =>
-    ['missing-positional-argument', 'missing-named-argument', 'undefined-command'].includes(
-      item.code ?? '',
-    ),
-  );
 
 // workspace外の文書を開いたときも、project内の文書は既存snapshotから引き継ぐ。
 function openOutside({
@@ -67,7 +61,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('指定された診断コードをignoreで除外する', () => {
@@ -75,7 +69,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('文字列内のignoreを制御コメントとして扱わない', () => {
@@ -83,7 +77,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toHaveLength(1);
+      expect(callDiagnostics(diagnostics)).toHaveLength(1);
     });
 
     test('ignoredをignoreとして扱わない', () => {
@@ -91,7 +85,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toHaveLength(1);
+      expect(callDiagnostics(diagnostics)).toHaveLength(1);
     });
 
     test('example内のignoreを含む文書に余計な診断を出さない', () => {
@@ -139,7 +133,7 @@ describe('refreshDiagnosticSnapshot', () => {
       );
       const diagnostics2 = validateTextDocument({ diagnostics: next, textDocument: changed });
 
-      expect(semantic(diagnostics2)).toHaveLength(1);
+      expect(callDiagnostics(diagnostics2)).toHaveLength(1);
       const diagnostics3 = validateTextDocument({
         diagnostics: next,
         textDocument: project.textDocument,
@@ -155,7 +149,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const diagnostics2 = validateTextDocument(project);
 
-      expect(semantic(diagnostics2)).toEqual([]);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
       const changed = TextDocument.create(project.definitionUri, 'shellscript', 1, '');
       const revision = analyzeFixture({
         projectRoot: project.root,
@@ -173,7 +167,7 @@ describe('refreshDiagnosticSnapshot', () => {
         textDocument: project.textDocument,
       });
 
-      expect(semantic(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
       const restored = TextDocument.create(
         project.definitionUri,
         'shellscript',
@@ -192,7 +186,7 @@ describe('refreshDiagnosticSnapshot', () => {
         textDocument: project.textDocument,
       });
 
-      expect(semantic(diagnostics4)).toEqual([]);
+      expect(callDiagnostics(diagnostics4)).toEqual([]);
     });
 
     test('calleeのドキュメント変更で未編集の呼び出しを再評価する', () => {
@@ -220,7 +214,7 @@ describe('refreshDiagnosticSnapshot', () => {
         textDocument: project.textDocument,
       });
 
-      expect(semantic(diagnostics2)).toHaveLength(1);
+      expect(callDiagnostics(diagnostics2)).toHaveLength(1);
     });
   });
 
@@ -234,9 +228,11 @@ describe('refreshDiagnosticSnapshot', () => {
         previous: project.diagnostics,
       });
 
-      expect(semantic(validateTextDocument({ diagnostics, textDocument: outside }))).toEqual([]);
+      expect(callDiagnostics(validateTextDocument({ diagnostics, textDocument: outside }))).toEqual(
+        [],
+      );
       expect(
-        semantic(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
+        callDiagnostics(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
       ).toHaveLength(1);
       expect(workspaceDiagnostics({ diagnostics }).items).not.toContainEqual(
         expect.objectContaining({ uri: outside.uri }),
@@ -251,9 +247,11 @@ describe('refreshDiagnosticSnapshot', () => {
         content: 'zmodload zsh/zpty\nzpty\n',
       });
 
-      expect(semantic(validateTextDocument({ diagnostics, textDocument: outside }))).toEqual([]);
+      expect(callDiagnostics(validateTextDocument({ diagnostics, textDocument: outside }))).toEqual(
+        [],
+      );
       expect(
-        semantic(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
+        callDiagnostics(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
       ).toMatchObject([{ code: 'undefined-command' }]);
     });
 
@@ -266,11 +264,11 @@ describe('refreshDiagnosticSnapshot', () => {
           '# $1: value\nfixture-outside-function() { print "$1" }\nfixture-outside-function\n',
       });
 
-      expect(semantic(validateTextDocument({ diagnostics, textDocument: outside }))).toMatchObject([
-        { code: 'missing-positional-argument' },
-      ]);
       expect(
-        semantic(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
+        callDiagnostics(validateTextDocument({ diagnostics, textDocument: outside })),
+      ).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(
+        callDiagnostics(validateTextDocument({ diagnostics, textDocument: project.textDocument })),
       ).toMatchObject([{ code: 'undefined-command' }]);
     });
   });

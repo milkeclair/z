@@ -6,6 +6,7 @@ import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
 import { analyzeFixture } from '../support/analyzeFixture';
+import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
@@ -23,13 +24,6 @@ afterEach(() => {
   fixture.cleanupProjects();
 });
 
-const semantic = (items: ReturnType<typeof validateTextDocument>) =>
-  items.filter((item) =>
-    ['missing-positional-argument', 'missing-named-argument', 'undefined-command'].includes(
-      item.code ?? '',
-    ),
-  );
-
 describe('validateTextDocument', () => {
   describe('シェル環境のbuiltinや外部コマンドを解決する場合', () => {
     test('シェルのbuiltinを解決する', () => {
@@ -39,7 +33,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('外部コマンドを解決する', () => {
@@ -49,7 +43,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('シェル関数を解決する', () => {
@@ -59,7 +53,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('autoload関数を解決する', () => {
@@ -69,7 +63,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -81,7 +75,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('suffix aliasを解決する', () => {
@@ -91,7 +85,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -103,7 +97,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('project内のglobal aliasを解決する', () => {
@@ -113,7 +107,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('project内のsuffix aliasを解決する', () => {
@@ -123,7 +117,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('project内のautoload宣言を解決する', () => {
@@ -133,7 +127,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -145,7 +139,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('commandの照会対象を未定義として診断しない', () => {
@@ -155,13 +149,13 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('command -pでは現在のPATHから未定義と断定しない', () => {
       const project = fixture.prepare('command -p fixture-missing-command\n');
 
-      expect(semantic(validateTextDocument(project))).toEqual([]);
+      expect(callDiagnostics(validateTextDocument(project))).toEqual([]);
     });
 
     test('引用されたalias名と明示modifierを区別する', () => {
@@ -169,17 +163,17 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
       const project2 = fixture.prepare('builtin greet\n');
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
       const project3 = fixture.prepare('command greet\n');
 
       const diagnostics3 = validateTextDocument(project3);
 
-      expect(semantic(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -192,7 +186,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('zsh/zselectのzselectを解決する', () => {
@@ -203,7 +197,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('zsh/systemのsysreadを解決する', () => {
@@ -214,7 +208,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('zsh/systemのzsystemを解決する', () => {
@@ -225,7 +219,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -238,7 +232,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('zsh/datetimeのstrftimeを解決する', () => {
@@ -249,7 +243,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -266,7 +260,7 @@ describe('validateTextDocument', () => {
         });
       }
 
-      expect(semantic(validateTextDocument(project))).toMatchObject(expected);
+      expect(callDiagnostics(validateTextDocument(project))).toMatchObject(expected);
     });
 
     test('アンロード指定を読み込み宣言にしない', () => {
@@ -276,7 +270,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('存在確認を読み込み宣言にしない', () => {
@@ -286,7 +280,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('一覧表示を読み込み宣言にしない', () => {
@@ -296,7 +290,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('依存関係の照会を読み込み宣言にしない', () => {
@@ -306,7 +300,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -318,7 +312,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('featureの有効一覧を読み込み宣言にしない', () => {
@@ -328,7 +322,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('featureの存在確認を読み込み宣言にしない', () => {
@@ -338,7 +332,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -350,7 +344,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('module builtinのautoload指定を解決する', () => {
@@ -360,7 +354,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('module builtinのfeature autoloadを解決する', () => {
@@ -371,7 +365,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('有効化したmodule builtinを解決する', () => {
@@ -381,7 +375,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -393,7 +387,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('未知のmoduleを読み込んだと断定しない', () => {
@@ -403,7 +397,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -415,7 +409,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('feature名がない指定でbuiltinを有効にしない', () => {
@@ -425,7 +419,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('有効化直後に無効化したbuiltinを解決しない', () => {
@@ -435,7 +429,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -447,7 +441,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('printの引数をmodule読み込みとみなさない', () => {
@@ -457,7 +451,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -471,12 +465,12 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
       const project2 = fixture.prepare(`${declaration}command zpty\n`);
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics2)).toMatchObject([{ code: 'undefined-command' }]);
 
       if (environment.kind !== 'available') {
         throw new Error('shell unavailable');
@@ -489,7 +483,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics3 = validateTextDocument(project3);
 
-      expect(semantic(diagnostics3)).toEqual([]);
+      expect(callDiagnostics(diagnostics3)).toEqual([]);
     });
   });
 
@@ -506,7 +500,7 @@ describe('validateTextDocument', () => {
         textDocument: project.textDocument,
       });
 
-      expect(semantic(diagnostics2)).toEqual([]);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
       const nonExecutableMode = 0o644;
       fs.chmodSync(path.join(project.root, 'tool'), nonExecutableMode);
       const unavailable = refreshDiagnosticSnapshot({ snapshot: project.snapshot, environment });
@@ -516,7 +510,7 @@ describe('validateTextDocument', () => {
         textDocument: project.textDocument,
       });
 
-      expect(semantic(diagnostics3)).toEqual([]);
+      expect(callDiagnostics(diagnostics3)).toEqual([]);
       const absolute = TextDocument.create(
         project.textDocument.uri,
         'shellscript',
@@ -532,7 +526,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics4 = validateTextDocument({ diagnostics: checked, textDocument: absolute });
 
-      expect(semantic(diagnostics4)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics4)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
 
@@ -544,7 +538,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('ホームディレクトリに依存するパスを未定義と断定しない', () => {
@@ -554,7 +548,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('イコール展開を含むコマンド名を未定義と断定しない', () => {
@@ -564,7 +558,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('グロブによるコマンド名を未定義と断定しない', () => {
@@ -574,7 +568,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -586,7 +580,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('z名の未定義コマンドも同じコードで診断する', () => {
@@ -596,7 +590,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
 
     test('環境取得失敗時も既知関数の診断を続け、未解決名をエラーと断定しない', () => {
@@ -606,7 +600,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
   });
 });

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { analyzeCalls } from '../../src/diagnostics/calls';
 import { collectFileFacts } from '../../src/diagnostics/facts';
+import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
@@ -21,13 +22,6 @@ afterEach(() => {
   fixture.cleanupProjects();
 });
 
-const semantic = (items: ReturnType<typeof validateTextDocument>) =>
-  items.filter((item) =>
-    ['missing-positional-argument', 'missing-named-argument', 'undefined-command'].includes(
-      item.code ?? '',
-    ),
-  );
-
 describe('validateTextDocument', () => {
   describe('一般の関数呼び出しや置換内の呼び出しを診断する場合', () => {
     test('一般名の関数・正確なコマンドrangeと位置番号で不足を判定する', () => {
@@ -35,7 +29,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         {
           code: 'missing-positional-argument',
           message: 'Missing required argument(s): $2',
@@ -48,7 +42,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toMatchObject([
+      expect(callDiagnostics(diagnostics2)).toMatchObject([
         { message: 'Missing required argument(s): $3' },
       ]);
     });
@@ -60,7 +54,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -72,7 +66,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('文字列中の関数名を呼び出しにしない', () => {
@@ -82,7 +76,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('コメント中の関数名を呼び出しにしない', () => {
@@ -92,7 +86,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('リダイレクト先の関数名を呼び出しにしない', () => {
@@ -102,7 +96,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -114,7 +108,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('行継続でつながる引数を同じ呼び出しで数える', () => {
@@ -124,7 +118,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('引用したscalar展開は一つの引数として扱う', () => {
@@ -132,7 +126,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { message: 'Missing required argument(s): $2' },
       ]);
     });
@@ -146,7 +140,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
 
     test('リダイレクト先を引数に数えない', () => {
@@ -156,7 +150,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
 
     test('セミコロンの後のコマンドを引数に数えない', () => {
@@ -166,7 +160,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
 
     test('論理積の後のコマンドを引数に数えない', () => {
@@ -176,7 +170,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
+      expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'missing-positional-argument' }]);
     });
   });
 
@@ -188,7 +182,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('全位置引数の展開数を保留する', () => {
@@ -198,7 +192,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('globの展開数を保留する', () => {
@@ -208,7 +202,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('グローバルaliasの展開数を保留する', () => {
@@ -218,7 +212,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('配列の展開数を保留する', () => {
@@ -228,7 +222,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -240,17 +234,17 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
       const project2 = fixture.prepare('greet option=\n', { definitions: doc });
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toEqual([]);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
       const project3 = fixture.prepare('greet "option=value"\n', { definitions: doc });
 
       const diagnostics3 = validateTextDocument(project3);
 
-      expect(semantic(diagnostics3)).toEqual([]);
+      expect(callDiagnostics(diagnostics3)).toEqual([]);
     });
 
     test('名前のエスケープを除いて照合する', () => {
@@ -262,7 +256,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -276,7 +270,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('二重引用された空の名前付き引数を数える', () => {
@@ -288,7 +282,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('二重引用された動的な値も同じ名前へ対応付ける', () => {
@@ -300,7 +294,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -314,7 +308,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('名前の途中に引用があっても照合する', () => {
@@ -326,7 +320,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('名前と値が別々に引用されても照合する', () => {
@@ -338,7 +332,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('値だけが引用された名前付き引数を数える', () => {
@@ -350,7 +344,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 
@@ -364,7 +358,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -378,7 +372,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -392,7 +386,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -406,7 +400,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-named-argument', message: 'Missing required named argument: option' },
       ]);
     });
@@ -420,14 +414,14 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'missing-positional-argument', message: 'Missing required argument(s): $1' },
       ]);
       const project2 = fixture.prepare('greet "option=$value" first\n', { definitions: doc });
 
       const diagnostics2 = validateTextDocument(project2);
 
-      expect(semantic(diagnostics2)).toEqual([]);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
     });
 
     test('失敗ログの実例を名前付き引数として認識する', () => {
@@ -439,7 +433,7 @@ describe('validateTextDocument', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(semantic(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
 

@@ -6,10 +6,10 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import type { ShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import type { Diagnostics } from '../../src/diagnostics/type';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
 import { Lexer } from '../../src/zshParser/lexer';
 import { analyzeFixture } from '../support/analyzeFixture';
+import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
@@ -83,21 +83,14 @@ function embeddedAnalysisInput(project: ReturnType<typeof createDiagnosticProjec
   };
 }
 
-const calls = (items: readonly Diagnostics[]) =>
-  items.filter((item) =>
-    ['undefined-command', 'missing-positional-argument', 'missing-named-argument'].includes(
-      item.code ?? '',
-    ),
-  );
-
 // コードを解析して、呼び出しに関する診断だけを入力ごとに検証する。
 function expectCallDiagnostics(
   project: ReturnType<typeof createDiagnosticProject>,
-  expected: readonly Partial<Diagnostics>[],
+  expected: readonly Partial<ReturnType<typeof validateTextDocument>[number]>[],
 ): void {
   const diagnostics = validateTextDocument(project);
 
-  expect(calls(diagnostics)).toMatchObject(expected);
+  expect(callDiagnostics(diagnostics)).toMatchObject(expected);
 }
 
 // 認識した埋め込みコードの未定義コマンドは、元の文字列上の正確な範囲で報告する。
@@ -108,7 +101,7 @@ function expectMissingCommand(source: string, documentation = definitions): void
 
   const diagnostics = validateTextDocument(project);
 
-  expect(calls(diagnostics)).toMatchObject([
+  expect(callDiagnostics(diagnostics)).toMatchObject([
     {
       code: 'undefined-command',
       message: 'missing-command is not defined in the project or shell environment.',
@@ -148,7 +141,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('許可された特殊値はコードへ変換しない', () => {
@@ -180,7 +173,7 @@ describe('analyzeEmbeddedCode', () => {
     });
 
     test('command modifierでは関数のコード引数として扱わない', () => {
-      const items = calls(
+      const items = callDiagnostics(
         validateTextDocument(createDiagnosticProject("command run_code code='missing-command'\n")),
       );
 
@@ -215,7 +208,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'undefined-command', message: expect.stringMatching(/^missing-one /) },
         { code: 'undefined-command', message: expect.stringMatching(/^missing-two /) },
       ]);
@@ -239,7 +232,7 @@ describe('analyzeEmbeddedCode', () => {
     test('ANSI escapeのコマンド位置を元のescape範囲へ戻す', () => {
       const rawCommand = String.raw`\x6dissing-command`;
       const source = `${String.raw`run_code code=$'print ok\n${rawCommand}'`}\n`;
-      const item = calls(validateTextDocument(createDiagnosticProject(source)))[0];
+      const item = callDiagnostics(validateTextDocument(createDiagnosticProject(source)))[0];
 
       expect(item?.code).toBe('undefined-command');
       expect(item?.range).toEqual({
@@ -255,7 +248,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         {
           range: { start: { line: 1, character: 2 }, end: { line: 1, character: 17 } },
         },
@@ -269,7 +262,9 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)[0]?.range.start.character).toBe(source.indexOf('missing-command'));
+      expect(callDiagnostics(diagnostics)[0]?.range.start.character).toBe(
+        source.indexOf('missing-command'),
+      );
     });
   });
 
@@ -281,7 +276,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         {
           code: 'undefined-command',
           range: { start: { line: 0, character: source.indexOf('missing-command') } },
@@ -330,7 +325,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toMatchObject([
+      expect(callDiagnostics(diagnostics)).toMatchObject([
         { code: 'undefined-command', range: { start: { line: 1, character: 0 } } },
       ]);
     });
@@ -351,7 +346,7 @@ describe('analyzeEmbeddedCode', () => {
         previous: { snapshot: project.snapshot },
       });
 
-      expect(calls(reportFor(next.files, document.uri).items)).toMatchObject([
+      expect(callDiagnostics(reportFor(next.files, document.uri).items)).toMatchObject([
         { code: 'undefined-command' },
       ]);
     });
@@ -368,7 +363,7 @@ describe('analyzeEmbeddedCode', () => {
   describe('診断の抑制と重複を制御する場合', () => {
     test('内側のignoreを仮想行へ適用し、外側へ漏らさない', () => {
       const source = `${String.raw`run_code code=$'missing-one # zls: ignore\nmissing-two'`}\nmissing-three\n`;
-      const items = calls(validateTextDocument(createDiagnosticProject(source)));
+      const items = callDiagnostics(validateTextDocument(createDiagnosticProject(source)));
 
       expect(items).toMatchObject([
         {
@@ -397,7 +392,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toEqual([]);
+      expect(callDiagnostics(diagnostics)).toEqual([]);
     });
 
     test('外側のコマンド置換は重複診断しない', () => {
@@ -407,7 +402,7 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics = validateTextDocument(project);
 
-      expect(calls(diagnostics)).toHaveLength(1);
+      expect(callDiagnostics(diagnostics)).toHaveLength(1);
     });
   });
 
@@ -418,10 +413,12 @@ describe('analyzeEmbeddedCode', () => {
         '# $code: text\nrun_code() { print "$code" }\n',
       );
 
-      expect(calls(validateTextDocument(project))).toEqual([]);
+      expect(callDiagnostics(validateTextDocument(project))).toEqual([]);
       const next = refreshDefinition(project, definitions);
 
-      expect(calls(reportFor(next.files, project.textDocument.uri).items)).toHaveLength(1);
+      expect(callDiagnostics(reportFor(next.files, project.textDocument.uri).items)).toHaveLength(
+        1,
+      );
     });
 
     test('許可値の編集で未編集のコードを再診断する', () => {
@@ -432,10 +429,12 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics2 = validateTextDocument(project);
 
-      expect(calls(diagnostics2)).toEqual([]);
+      expect(callDiagnostics(diagnostics2)).toEqual([]);
       const next = refreshDefinition(project, definitions);
 
-      expect(calls(reportFor(next.files, project.textDocument.uri).items)).toHaveLength(1);
+      expect(callDiagnostics(reportFor(next.files, project.textDocument.uri).items)).toHaveLength(
+        1,
+      );
     });
 
     test('重複した許可値を変更しても正しく再評価する', () => {
@@ -446,13 +445,13 @@ describe('analyzeEmbeddedCode', () => {
 
       const diagnostics2 = validateTextDocument(project);
 
-      expect(calls(diagnostics2)).toHaveLength(1);
+      expect(callDiagnostics(diagnostics2)).toHaveLength(1);
       const next = refreshDefinition(
         project,
         "# $code [code | 'old' | 'new_value']: commands\nrun_code() { print \"$code\" }\n",
       );
 
-      expect(calls(reportFor(next.files, project.textDocument.uri).items)).toEqual([]);
+      expect(callDiagnostics(reportFor(next.files, project.textDocument.uri).items)).toEqual([]);
     });
   });
 
