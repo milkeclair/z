@@ -256,6 +256,16 @@ describe('zHover', () => {
     });
   });
 
+  describe('行継続を含む引数の別名を参照する場合', () => {
+    test('行継続の後にある位置引数を別名へ引き継ぐ', () => {
+      expectLocalHover('local value="$\\\n1"; print "$val¦ue"', 'local first');
+    });
+
+    test('波括弧内の変数名の行継続を越えて別名を読む', () => {
+      expectLocalHover(`local value=$1; print "\${val\\\n¦ue}"`, 'local first');
+    });
+  });
+
   describe('代入が別名として有効ではない場合', () => {
     test('再代入された別名へ引数説明を引き継がない', () => {
       expectLocalHover('local value=$1; value=literal; print "$val¦ue"', null);

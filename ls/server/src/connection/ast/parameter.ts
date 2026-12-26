@@ -1,4 +1,4 @@
-import { readVariableName } from '../../zshGrammar/variableName';
+import { readParameterReference } from '../../zshGrammar/parameterReference';
 import type { FunctionParameter } from '../../zshHydrator/contracts';
 import type { FunctionDefinitionNode } from '../../zshParser/ast';
 import { argumentByName } from './argumentByName';
@@ -47,14 +47,11 @@ export function parameterArgument({
     return alias(reference.name.value);
   }
 
-  const direct = argumentByName(parameters, parameterName(reference.raw));
+  const parameter = readParameterReference(reference.raw);
 
-  if (direct) {
-    return direct;
+  if (parameter?.kind === 'named' && parameter.braced) {
+    return alias(parameter.name);
+  } else {
+    return argumentByName(parameters, parameterName(parameter));
   }
-
-  const name =
-    reference.raw[1] === '{' && reference.raw.endsWith('}') ? reference.raw.slice(2, -1) : '';
-
-  return readVariableName(name) === name.length ? alias(name) : null;
 }

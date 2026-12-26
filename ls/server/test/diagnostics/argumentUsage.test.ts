@@ -64,3 +64,52 @@ describe('observeArgumentUsage', () => {
     });
   });
 });
+
+describe('observeArgumentUsage', () => {
+  describe('行継続を含む位置引数を追跡する場合', () => {
+    test('ドル記号の後に行継続があっても位置引数を記録する', () => {
+      const usage = observeArgumentUsage(
+        { kind: 'tracked', reads: null },
+        argumentWord('"$\\\n1"'),
+      );
+
+      expect(usage).toEqual({
+        kind: 'tracked',
+        reads: { value: { kind: 'positional', position: 1 }, next: null },
+      });
+    });
+
+    test('数字間の行継続を越えて一つの位置引数として読む', () => {
+      const usage = observeArgumentUsage(
+        { kind: 'tracked', reads: null },
+        argumentWord('"$1\\\n2"'),
+      );
+
+      expect(usage).toEqual({
+        kind: 'tracked',
+        reads: { value: { kind: 'positional', position: 12 }, next: null },
+      });
+    });
+
+    test('波括弧内に行継続がある位置引数も記録する', () => {
+      const usage = observeArgumentUsage(
+        { kind: 'tracked', reads: null },
+        argumentWord(`"\${\\\n1}"`),
+      );
+
+      expect(usage).toEqual({
+        kind: 'tracked',
+        reads: { value: { kind: 'positional', position: 1 }, next: null },
+      });
+    });
+
+    test('可変長引数の前にある行継続を無視する', () => {
+      const usage = observeArgumentUsage(
+        { kind: 'tracked', reads: null },
+        argumentWord('"$\\\n@"'),
+      );
+
+      expect(usage).toEqual({ kind: 'all' });
+    });
+  });
+});

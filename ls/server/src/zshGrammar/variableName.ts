@@ -1,6 +1,5 @@
-import { again, done, loop } from '../util/loop';
 import { textWhileEnd } from '../util/textWhileEnd';
-import { skipLineContinuations } from './lineContinuations';
+import { continuedTextEnd } from './continuedTextEnd';
 
 function isStart(char: string): boolean {
   return char === '_' || (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z');
@@ -27,11 +26,5 @@ export function readVariableName(
     return textWhileEnd({ text, start: start + 1 }, isPart);
   }
 
-  return loop(textWhileEnd({ text, start: start + 1 }, isPart), (end) => {
-    const next = skipLineContinuations(text, end);
-
-    return next > end && isPart(text[next] ?? '')
-      ? again(textWhileEnd({ text, start: next + 1 }, isPart))
-      : done(end);
-  });
+  return continuedTextEnd({ text, start: start + 1 }, isPart);
 }

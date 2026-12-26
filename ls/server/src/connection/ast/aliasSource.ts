@@ -1,4 +1,5 @@
 import { literalWord } from '../../shellSemantics/literalWord';
+import { readParameterReference } from '../../zshGrammar/parameterReference';
 import type { AssignNode, SimpleCommandNode, SublistNode, WordNode } from '../../zshParser/ast';
 import { parameterName } from './parameterReference';
 
@@ -82,6 +83,6 @@ export function aliasSource({ assignment, command, sublist }: AliasSource): stri
   if (raw === '$REPLY') {
     return namedReply(command, sublist);
   } else {
-    return raw ? parameterName(raw) : null;
+    return raw ? parameterName(readParameterReference(raw)) : null;
   }
 }

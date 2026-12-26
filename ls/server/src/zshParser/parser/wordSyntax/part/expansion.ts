@@ -117,7 +117,7 @@ function readSpecialParameter(
   index: number,
 ): ExpansionReadResult | null {
   const { text, rangeAt } = source;
-  const end = specialParameterEnd(text, index + 1);
+  const end = specialParameterEnd(text, skipLineContinuations(text, index + 1));
 
   if (end === null) {
     return null;
@@ -143,12 +143,13 @@ function specialParameterEnd(text: string, start: number): number | null {
   } else if (SpecialParameterChars.has(char)) {
     return start + 1;
   } else {
-    return readDecimal(text, start);
+    return readDecimal(text, { start, skipContinuations: true });
   }
 }
 
 function hashParameterEnd(text: string, start: number): number {
-  const afterHash = start + 1;
+  const afterHash = skipLineContinuations(text, start + 1);
+  const options = { start: afterHash, skipContinuations: true };
 
-  return readVariableName(text, { start: afterHash }) ?? readDecimal(text, afterHash) ?? afterHash;
+  return readVariableName(text, options) ?? readDecimal(text, options) ?? start + 1;
 }
