@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { sourceAt } from '../../../src/connection/ast/cursorSource';
-import { refreshFunctionSnapshot } from '../../../src/refreshFunctions/main';
 import { analyzeFixture } from '../../support/analyzeFixture';
+import { cursorFixture } from '../../support/cursorFixture';
 
 describe('sourceAt', () => {
   describe('解析済み文書を選択する場合', () => {
     test('文書のversionが変化した場合は古い解析結果を返さない', () => {
-      const original = TextDocument.create('file:///fixture.zsh', 'shellscript', 1, 'greet');
-      const snapshot = refreshFunctionSnapshot({ projectRoot: '', documents: [original] });
+      const { documents, document: original, offset } = cursorFixture('¦greet');
       const document = TextDocument.create(
         original.uri,
         original.languageId,
@@ -16,12 +15,11 @@ describe('sourceAt', () => {
         original.getText(),
       );
 
-      expect(sourceAt({ documents: snapshot.documents, document, offset: 0 })).toBeNull();
+      expect(sourceAt({ documents, document, offset })).toBeNull();
     });
 
     test('同じversionでも内容が異なれば古い解析結果を返さない', () => {
-      const original = TextDocument.create('file:///fixture.zsh', 'shellscript', 1, 'greet');
-      const snapshot = refreshFunctionSnapshot({ projectRoot: '', documents: [original] });
+      const { documents, document: original, offset } = cursorFixture('¦greet');
       const document = TextDocument.create(
         original.uri,
         original.languageId,
@@ -29,7 +27,7 @@ describe('sourceAt', () => {
         'other',
       );
 
-      expect(sourceAt({ documents: snapshot.documents, document, offset: 0 })).toBeNull();
+      expect(sourceAt({ documents, document, offset })).toBeNull();
     });
 
     test('二重に埋め込まれたコードは最も内側の位置へ対応付ける', () => {
