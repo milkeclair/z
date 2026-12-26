@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ArgumentUsage } from '../../src/diagnostics/argumentUsage';
 import { unusedArguments } from '../../src/diagnostics/unusedArguments';
-import { pushStack } from '../../src/util/stack';
 import { hydrateFixture } from '../support/hydrateFixture';
 
 function documentedFunction() {
@@ -16,10 +15,10 @@ describe('unusedArguments', () => {
     test('重複した読み取りを一度の使用とみなし、未使用を文書順に報告する', () => {
       const usage: ArgumentUsage = {
         kind: 'tracked',
-        reads: pushStack(
-          { kind: 'positional', position: 1 },
-          pushStack({ kind: 'positional', position: 1 }),
-        ),
+        reads: {
+          value: { kind: 'positional', position: 1 },
+          next: { value: { kind: 'positional', position: 1 }, next: null },
+        },
       };
 
       const diagnostics = unusedArguments(documentedFunction(), usage);

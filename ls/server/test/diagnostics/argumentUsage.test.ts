@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { type ArgumentUsage, observeArgumentUsage } from '../../src/diagnostics/argumentUsage';
-import { stackValues } from '../../src/util/stack';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
@@ -24,9 +23,9 @@ describe('observeArgumentUsage', () => {
       const initial: ArgumentUsage = { kind: 'tracked', reads: null };
       const usage = observeArgumentUsage(initial, argumentWord('"$01"'));
 
-      expect(usage).toMatchObject({
+      expect(usage).toEqual({
         kind: 'tracked',
-        reads: { value: { kind: 'positional', position: 1 } },
+        reads: { value: { kind: 'positional', position: 1 }, next: null },
       });
       expect(initial.reads).toBeNull();
     });
@@ -37,16 +36,13 @@ describe('observeArgumentUsage', () => {
         argumentWord('"$args[key]"'),
       );
 
-      expect(usage.kind).toBe('tracked');
-
-      if (usage.kind !== 'tracked') {
-        throw new Error('tracked usage expected');
-      }
-
-      expect(Array.from(stackValues(usage.reads))).toEqual([
-        { kind: 'named', name: 'key' },
-        { kind: 'named', name: 'args' },
-      ]);
+      expect(usage).toEqual({
+        kind: 'tracked',
+        reads: {
+          value: { kind: 'named', name: 'key' },
+          next: { value: { kind: 'named', name: 'args' }, next: null },
+        },
+      });
     });
 
     test('全引数を読み取った時点で以後の個別追跡を行わない', () => {
