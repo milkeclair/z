@@ -1,5 +1,5 @@
-import { literalWord } from '../shellSemantics/literalWord';
 import { simpleParameter } from '../shellSemantics/simpleParameter';
+import { zArgNamedKey } from '../shellSemantics/zArgNamedKey';
 import { pushStack, type Stack } from '../util/stack';
 import { readDecimal } from '../zshGrammar/decimal';
 import { readVariableName } from '../zshGrammar/variableName';
@@ -77,12 +77,8 @@ export function observeArgumentUsage(usage: ArgumentUsage, node: AstNode): Argum
     return { kind: 'uncertain' };
   } else if (node.kind === 'word') {
     return wordArgumentUsage(node, usage);
-  } else if (
-    node.kind === 'simpleCommand' &&
-    node.syntax.commandName &&
-    literalWord(node.syntax.commandName.word) === 'z.arg.named'
-  ) {
-    const named = node.syntax.arguments[0] && literalWord(node.syntax.arguments[0]);
+  } else if (node.kind === 'simpleCommand') {
+    const named = zArgNamedKey(node);
 
     return named ? use(usage, named) : usage;
   } else {

@@ -17,6 +17,7 @@ import type {
 import type { SourceRange } from '../zshParser/source/location';
 import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
 import type { CallSource } from './callSource';
+import { type ClassCommandTarget, createClassAnalysis } from './classAnalysis';
 import type { IgnoreControls } from './controls';
 import { isAliasReference } from './isAliasReference';
 import { isKnownCommand } from './isKnownCommand';
@@ -31,6 +32,7 @@ type CallAnalysisOptions = {
 };
 
 type CallAnalysis = {
+  readonly classTargets: ReadonlyMap<SimpleCommandNode, readonly ClassCommandTarget[]>;
   readonly diagnostics: readonly Diagnostics[];
   readonly targets: ReadonlyMap<SimpleCommandNode, FunctionDefinitionNode>;
 };
@@ -165,24 +167,51 @@ export function analyzeCalls({
       ignores: options.ignores,
     },
   };
+
+  return collectCalls(source, analysis, options);
+}
+
+function collectCalls(
+  source: CallSource,
+  analysis: AnalysisContext,
+  options: CallAnalysisOptions,
+): CallAnalysis {
   const diagnostics: Diagnostics[] = [];
   const targets = new Map<SimpleCommandNode, FunctionDefinitionNode>();
 
+  const classes = createClassAnalysis({
+    source,
+    resolve: analysis.resolve,
+    incomplete: analysis.report.incomplete,
+    scopes: options.scopes ?? [],
+  });
+  const classTargets = new Map<SimpleCommandNode, readonly ClassCommandTarget[]>();
+
   for (const command of source.calls) {
+    const member = classes.member(command);
+
+    if (member) {
+      if ('code' in member) {
+        diagnostics.push(...classes.report(command, member, options));
+      } else {
+        classTargets.set(command, [member]);
+      }
+
+      continue;
+    }
+
     const resolved = analyzeCommand(command.syntax, analysis);
 
     if (!resolved) {
       continue;
     }
 
-    for (const diagnostic of resolved.diagnostics) {
-      diagnostics.push(diagnostic);
-    }
+    diagnostics.push(...classes.diagnostics(command, resolved, options));
 
     if (resolved.target) {
       targets.set(command, resolved.target);
     }
   }
 
-  return { diagnostics, targets };
+  return { diagnostics, targets, classTargets };
 }

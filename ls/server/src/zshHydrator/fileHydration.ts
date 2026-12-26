@@ -6,6 +6,7 @@ import type { LexerDiagnostic, Token } from '../zshParser/lexer';
 import { Lexer } from '../zshParser/lexer';
 import type { ParserDiagnostic } from '../zshParser/parser';
 import { Parser } from '../zshParser/parser';
+import { type ClassFileHydration, ClassHydration } from './classes';
 import type { HydrationOptions } from './directive';
 import type { HydrationDiagnostic } from './documentation';
 import { documentationOf } from './documentationOf';
@@ -29,6 +30,7 @@ export type ZshFileHydration = {
   readonly analysis: HydratedAnalysis;
   readonly indexes: {
     readonly definitions: readonly FunctionDefinitionNode[];
+    readonly classes: ClassFileHydration;
     readonly query: QueryContext;
   };
 };
@@ -67,6 +69,10 @@ export function hydrateZshFile({
         documentation: definitions.flatMap((node) => documentationOf(node)?.diagnostics ?? []),
       },
     },
-    indexes: { definitions, query: createQueryContext(ast, definitions) },
+    indexes: {
+      definitions,
+      classes: ClassHydration.fromAst(ast, definitions),
+      query: createQueryContext(ast, definitions),
+    },
   };
 }

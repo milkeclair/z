@@ -25,7 +25,7 @@ describe('createFunctionSnapshot', () => {
       const second = createFunctionSnapshot();
 
       expect(first.targets).not.toBe(second.targets);
-      expect(first.fileProjections).not.toBe(second.fileProjections);
+      expect(first.cache.fileProjections).not.toBe(second.cache.fileProjections);
       expect(first.hydrator.files.size).toBe(0);
     });
   });
@@ -43,8 +43,8 @@ describe('refreshFunctionSnapshot', () => {
 
       expect([...snapshot.targets.keys()]).toEqual(['shared', 'library']);
       expect(snapshot.targets.get('shared')).toHaveLength(1);
-      expect(snapshot.fileProjections.size).toBe(2);
-      expect([...snapshot.fileProjections.keys()][0]).toBe(
+      expect(snapshot.cache.fileProjections.size).toBe(2);
+      expect([...snapshot.cache.fileProjections.keys()][0]).toBe(
         snapshot.hydrator.files.get('sample.zsh'),
       );
     });
@@ -105,7 +105,7 @@ describe('refreshFunctionSnapshot', () => {
       expect(next).not.toBe(first);
       expect(next.hydrator.files.has('caller.zsh')).toBe(true);
       expect(next.targets).toBe(first.targets);
-      expect(next.fileProjections).toBe(first.fileProjections);
+      expect(next.cache.fileProjections).toBe(first.cache.fileProjections);
       expect(first.hydrator.files.has('caller.zsh')).toBe(false);
     });
 
@@ -140,11 +140,41 @@ describe('refreshFunctionSnapshot', () => {
       ]);
       expect(result.targets.get('greet')?.[0].info).toMatchObject({
         args: [
-          { kind: 'positional', position: 1, description: 'first', optional: false, code: null },
-          { kind: 'positional', position: 2, description: 'second', optional: true, code: null },
-          { kind: 'rest', name: '@', description: 'tail', optional: false, code: null },
-          { kind: 'named', name: 'two', description: 'option two', optional: true, code: null },
-          { kind: 'named', name: 'one', description: 'option one', optional: false, code: null },
+          {
+            kind: 'positional',
+            position: 1,
+            description: 'first',
+            optional: false,
+            annotation: { code: null },
+          },
+          {
+            kind: 'positional',
+            position: 2,
+            description: 'second',
+            optional: true,
+            annotation: { code: null },
+          },
+          {
+            kind: 'rest',
+            name: '@',
+            description: 'tail',
+            optional: false,
+            annotation: { code: null },
+          },
+          {
+            kind: 'named',
+            name: 'two',
+            description: 'option two',
+            optional: true,
+            annotation: { code: null },
+          },
+          {
+            kind: 'named',
+            name: 'one',
+            description: 'option one',
+            optional: false,
+            annotation: { code: null },
+          },
         ],
       });
       expect(refreshFunctionSnapshot({ projectRoot: root, documents: [] }).targets).toEqual(
@@ -167,7 +197,13 @@ describe('refreshFunctionSnapshot', () => {
       });
 
       expect(result.targets.get('helper')?.[0].info.args).toEqual([
-        { kind: 'positional', position: 1, description: 'real', optional: false, code: null },
+        {
+          kind: 'positional',
+          position: 1,
+          description: 'real',
+          optional: false,
+          annotation: { code: null },
+        },
       ]);
     });
 

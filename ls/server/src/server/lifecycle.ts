@@ -11,8 +11,11 @@ import type { ServerContext } from './state';
 async function initializeServer(context: ServerContext, params: InitializeParams) {
   const { sessionState, connection } = context;
 
-  const initialized = zInitialize(params);
   const environment = await readShellEnvironment();
+  const initialized = zInitialize(
+    params,
+    environment.kind === 'available' ? environment.functionSources : undefined,
+  );
 
   if (environment.kind === 'unavailable') {
     connection.console.warn(`Shell environment unavailable: ${environment.reason}`);

@@ -43,7 +43,7 @@ function inspectCodeArgument({
   const current = { ...previous, cursor: selected.next };
   const { parameter, prefix } = selected;
 
-  if (!parameter || parameter.code === null || selected.uncertainWord) {
+  if (!parameter || parameter.annotation.code === null || selected.uncertainWord) {
     return current;
   }
 
@@ -60,7 +60,7 @@ function inspectCodeArgument({
 
   const source = literalValue(decoded, prefix);
 
-  if (parameter.code.includes(source.text)) {
+  if (parameter.annotation.code.includes(source.text)) {
     return bounded;
   }
 
@@ -97,7 +97,7 @@ export function codeArguments({
   readonly arguments: readonly CodeArgument[];
   readonly inspected: number;
 } {
-  if (!parameters.some((parameter) => parameter.code !== null)) {
+  if (!parameters.some((parameter) => parameter.annotation.code !== null)) {
     return { arguments: [], inspected: 0 };
   }
 

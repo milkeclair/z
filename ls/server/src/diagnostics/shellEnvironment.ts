@@ -11,6 +11,7 @@ export type ShellEnvironment =
   | {
       readonly kind: 'available';
       readonly symbols: SymbolTables;
+      readonly functionSources?: ReadonlyMap<string, string>;
       readonly commandBuiltins: boolean;
     }
   | {

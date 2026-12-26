@@ -6,9 +6,13 @@ type ParameterIdentity =
   | { readonly kind: 'rest'; readonly name: '@' | '*' };
 
 type ParameterInput = ParameterIdentity &
-  Partial<Pick<FunctionParameter, 'optional' | 'description' | 'code'>>;
+  Partial<Pick<FunctionParameter, 'optional' | 'description'>> & {
+    readonly code?: readonly string[] | null;
+  };
 
 /** 説明やcode型を必要としない引数契約にも、必須・説明なし・型なしの既定値を与える。 */
 export function parameterFixture(input: ParameterInput): FunctionParameter {
-  return { optional: false, description: '', code: null, ...input };
+  const { code = null, ...parameter } = input;
+
+  return { optional: false, description: '', annotation: { code }, ...parameter };
 }

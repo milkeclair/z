@@ -1,7 +1,10 @@
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import { protocolRange } from '../protocol/range';
 import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
-import type { HydratedAnalysis } from '../zshHydrator/fileHydration';
+import type { HydratedAnalysis, ZshFileHydration } from '../zshHydrator/fileHydration';
 import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
+import { ClassContracts } from './classContracts';
 import { declarationFacts } from './declarationFacts';
 import { type DeclarationFact, type Declarations, materializeDeclarations } from './declarations';
 import { formatDiagnostics } from './format';
@@ -21,17 +24,21 @@ type FactsProgress = {
   readonly declarations: Stack<readonly DeclarationFact[]> | null;
 };
 
+type NodeFactsInput = {
+  readonly previous: FactsProgress;
+  readonly node: AstNode;
+  readonly depth: number;
+  readonly uncertain: boolean;
+  readonly classes?: ZshFileHydration['indexes']['classes'];
+};
+
 function collectNodeFacts({
   previous,
   node,
   depth,
   uncertain,
-}: {
-  readonly previous: FactsProgress;
-  readonly node: AstNode;
-  readonly depth: number;
-  readonly uncertain: boolean;
-}): FactsProgress {
+  classes,
+}: NodeFactsInput): FactsProgress {
   const declarations = node.kind === 'simpleCommand' ? declarationFacts(node.syntax) : [];
 
   return {
@@ -42,11 +49,11 @@ function collectNodeFacts({
     declarations: declarations.length
       ? pushStack(declarations, previous.declarations)
       : previous.declarations,
-    scopes: UsageScopes.observe(previous.scopes, { node, depth, uncertain }),
+    scopes: UsageScopes.observe(previous.scopes, { node, depth, uncertain, classes }),
   };
 }
 
-export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
+export function collectFileFacts(analysis: HydratedAnalysis, file?: ZshFileHydration): FileFacts {
   const initial: FactsProgress = {
     calls: null,
     scopes: UsageScopes.create(),
@@ -56,13 +63,32 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   const facts = foldAst(analysis.ast, {
     initial,
     reduce: (previous, { node, depth }) => ({
-      accumulator: collectNodeFacts({ previous, node, depth, uncertain }),
+      accumulator: collectNodeFacts({
+        previous,
+        node,
+        depth,
+        uncertain,
+        classes: file?.indexes.classes,
+      }),
     }),
   });
   const base: readonly Diagnostics[] = [
     ...formatDiagnostics({ tokens: analysis.tokens, eof: analysis.ast.syntax.eof.range.start }),
     ...UsageScopes.diagnostics(facts.scopes),
     ...syntaxDiagnostics(analysis.diagnostics),
+    ...(!uncertain && file
+      ? file.indexes.definitions.flatMap((definition) =>
+          ClassContracts.invalidOwnerParameters(file, definition).map(
+            ({ syntax }): Diagnostics => ({
+              severity: DiagnosticSeverity.Error,
+              code: 'class-owner-contract',
+              range: protocolRange(syntax.markerRange),
+              source: 'z-ls',
+              message: 'An owner parameter must be moved on every returning path.',
+            }),
+          ),
+        )
+      : []),
   ];
 
   return {

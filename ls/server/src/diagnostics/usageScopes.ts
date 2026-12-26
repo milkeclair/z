@@ -1,5 +1,6 @@
 import { again, done, loop } from '../util/loop';
 import { pushStack, type Stack, stackValues } from '../util/stack';
+import { type ClassFileHydration, ClassHydration } from '../zshHydrator/classes';
 import { documentationOf } from '../zshHydrator/documentationOf';
 import type { AstNode, FunctionDefinitionNode } from '../zshParser/ast';
 import { type ArgumentUsage, observeArgumentUsage } from './argumentUsage';
@@ -103,7 +104,13 @@ function observeScopes(
     node,
     depth,
     uncertain,
-  }: { readonly node: AstNode; readonly depth: number; readonly uncertain: boolean },
+    classes,
+  }: {
+    readonly classes?: ClassFileHydration;
+    readonly node: AstNode;
+    readonly depth: number;
+    readonly uncertain: boolean;
+  },
 ): UsageScopes {
   const closed = closeScopes(scopes, depth);
   const entered =
@@ -111,6 +118,18 @@ function observeScopes(
       ? openScope(closed, { definition: node, depth, uncertain })
       : closed;
   const usage = entered.active?.value.usage;
+
+  if (
+    usage &&
+    classes &&
+    ClassHydration.methodAt(
+      classes,
+      entered.active?.value.definition ?? null,
+      node.range.start.offset,
+    )
+  ) {
+    return entered;
+  }
 
   return usage ? recordUsage(entered, observeArgumentUsage(usage, node)) : entered;
 }

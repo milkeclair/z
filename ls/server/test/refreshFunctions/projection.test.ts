@@ -206,8 +206,8 @@ describe('projectFunctions', () => {
         changedPaths: ['a.zsh', 'c.zsh'],
       });
 
-      expect([...renamed.fileProjections.keys()]).not.toContain(oldFile);
-      expect(renamed.fileProjections.size).toBe(2);
+      expect([...renamed.cache.fileProjections.keys()]).not.toContain(oldFile);
+      expect(renamed.cache.fileProjections.size).toBe(2);
       expect([...renamed.targets.entries()]).toMatchObject([
         ['second', [{ location: { displayPath: 'b.zsh' } }]],
         ['first', [{ location: { displayPath: 'c.zsh' } }]],
@@ -228,9 +228,9 @@ describe('projectFunctions', () => {
         changedPaths: ['b.zsh', 'c.zsh'],
       });
 
-      expect(removed.fileProjections.size).toBe(0);
+      expect(removed.cache.fileProjections.size).toBe(0);
       expect(removed.targets.size).toBe(0);
-      expect(previous.fileProjections.size).toBe(2);
+      expect(previous.cache.fileProjections.size).toBe(2);
     });
 
     test('連続編集でも現在のhydrationだけをキャッシュに保持する', () => {
@@ -256,12 +256,12 @@ describe('projectFunctions', () => {
           ],
         });
 
-        expect(next.fileProjections.size).toBe(1);
-        expect([...next.fileProjections.keys()]).toEqual([...next.hydrator.files.values()]);
-        expect([...next.fileProjections.keys()]).not.toContain(
-          [...previous.fileProjections.keys()][0],
+        expect(next.cache.fileProjections.size).toBe(1);
+        expect([...next.cache.fileProjections.keys()]).toEqual([...next.hydrator.files.values()]);
+        expect([...next.cache.fileProjections.keys()]).not.toContain(
+          [...previous.cache.fileProjections.keys()][0],
         );
-        expect(previous.fileProjections.size).toBe(1);
+        expect(previous.cache.fileProjections.size).toBe(1);
         history.push(next);
       }
 
@@ -272,8 +272,10 @@ describe('projectFunctions', () => {
         expect(revision.targets.get('helper')?.[0].info.documentation?.description).toBe(
           `edit ${version}`,
         );
-        expect(revision.fileProjections.size).toBe(1);
-        expect([...revision.fileProjections.keys()]).toEqual([...revision.hydrator.files.values()]);
+        expect(revision.cache.fileProjections.size).toBe(1);
+        expect([...revision.cache.fileProjections.keys()]).toEqual([
+          ...revision.hydrator.files.values(),
+        ]);
       }
     });
 
@@ -292,12 +294,12 @@ describe('projectFunctions', () => {
       expect(next.targets.get('helper')?.[0].location.uri).toBe(
         pathToFileURL(path.join(other, 'a.zsh')).href,
       );
-      expect([...next.fileProjections.keys()]).not.toContain(
-        [...previous.fileProjections.keys()][0],
+      expect([...next.cache.fileProjections.keys()]).not.toContain(
+        [...previous.cache.fileProjections.keys()][0],
       );
       const cleared = refreshFunctionSnapshot({ projectRoot: '', previous: next, documents: [] });
 
-      expect(cleared.fileProjections.size).toBe(0);
+      expect(cleared.cache.fileProjections.size).toBe(0);
       expect(cleared.targets.size).toBe(0);
       expect(previous.targets.get('helper')?.[0].info.documentation?.description).toBe(
         'First root',

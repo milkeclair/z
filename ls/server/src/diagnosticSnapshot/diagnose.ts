@@ -33,6 +33,7 @@ export function diagnoseFile(
     ? environment.context
     : {
         ...environment.context,
+        classFiles: [...(environment.context.classFiles ?? []), input.file.indexes.classes],
         declarations: mergeDeclarations(environment.context.declarations, input.facts.declarations),
       };
   const embedded = analyzeEmbeddedCode({

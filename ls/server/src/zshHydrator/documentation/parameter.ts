@@ -5,7 +5,7 @@ import type { CommentNode } from '../../zshParser/ast';
 import { rangeWithinText } from '../../zshParser/source/rangeWithinText';
 import { commentPayload } from '../comment';
 import { parseCodeType } from './parameterType';
-import type { ParameterDoc } from './types';
+import type { ClassReferenceType, ParameterDoc } from './types';
 
 function parameterMarkerEnd(text: string, first: string): number | null {
   if (first === '@' || first === '*') {
@@ -38,6 +38,42 @@ function parameterIdentity(name: string): ParameterIdentity | null {
   return { kind: 'named', name };
 }
 
+function parseClassType(
+  text: string,
+  start: number,
+): { readonly type: ClassReferenceType; readonly end: number } | null {
+  const match = /^\[([A-Za-z_][A-Za-z_0-9]*)<(read|write|owner)>\]/.exec(text.slice(start));
+  const access = match?.[2];
+
+  if (!match || (access !== 'read' && access !== 'write' && access !== 'owner')) {
+    return null;
+  }
+
+  return { type: { className: match[1], access }, end: start + match[0].length };
+}
+
+function parameterAnnotation({
+  text,
+  start,
+  first,
+}: {
+  readonly text: string;
+  readonly start: number;
+  readonly first: string;
+}) {
+  const annotation = text[start] === '[' ? parseCodeType(text, start) : null;
+  const reference =
+    !annotation && first !== '@' && first !== '*' ? parseClassType(text, start) : null;
+  const end = annotation?.end ?? reference?.end ?? start;
+
+  return {
+    cursor: horizontalWhitespaceEnd(text, end),
+    annotation: annotation
+      ? { code: annotation.literalValues }
+      : { code: null, classReference: reference?.type },
+  };
+}
+
 export function parseParameter(comment: CommentNode): ParameterDoc | null {
   const payload = commentPayload(comment);
   const text = payload.text;
@@ -56,8 +92,7 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
   const name = text.slice(1, markerEnd);
   const optional = text[markerEnd] === '?';
   const beforeType = horizontalWhitespaceEnd(text, markerEnd + (optional ? 1 : 0));
-  const annotation = text[beforeType] === '[' ? parseCodeType(text, beforeType) : null;
-  const cursor = annotation ? horizontalWhitespaceEnd(text, annotation.end) : beforeType;
+  const { cursor, annotation } = parameterAnnotation({ text, start: beforeType, first });
 
   if (text[cursor] !== ':') {
     return null;
@@ -70,8 +105,8 @@ export function parseParameter(comment: CommentNode): ParameterDoc | null {
   };
   const details = {
     optional,
+    annotation,
     description: text.slice(cursor + 1).trim(),
-    code: annotation?.literalValues ?? null,
   };
 
   const identity = parameterIdentity(name);

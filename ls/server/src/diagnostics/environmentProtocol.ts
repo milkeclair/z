@@ -2,6 +2,8 @@ import { again, done, loop } from '../util/loop';
 import { produce } from '../util/produce';
 import type { ShellEnvironment, SymbolTables } from './shellEnvironment';
 
+const sourceRecordWidth = 3;
+
 const query = [
   'builtin zmodload zsh/parameter || exit 1',
   'builtin rehash',
@@ -12,6 +14,19 @@ const query = [
   `for zlsName in "\${(@k)galiases}"; do builtin printf "global-alias\\0%s\\0" "$zlsName"; done`,
   `for zlsName in "\${(@k)saliases}"; do builtin printf "suffix-alias\\0%s\\0" "$zlsName"; done`,
   `for zlsName in "\${(@k)functions}"; do builtin printf "function\\0%s\\0" "$zlsName"; done`,
+  "builtin 'typeset' -A zlsSourcePaths",
+  `for zlsName in "\${(@k)functions_source}"; do`,
+  `  [[ \${functions[$zlsName]} == "builtin autoload -X"* ]] && continue`,
+  `  zlsSource=\${functions_source[$zlsName]}`,
+  '  [[ -n $zlsSource ]] || continue',
+  `  if (( ! \${+zlsSourcePaths[$zlsSource]} )); then`,
+  '    zlsSourcePaths[$zlsSource]=""',
+  `    [[ -f $zlsSource ]] && zlsSourcePaths[$zlsSource]=\${zlsSource:A}`,
+  '  fi',
+  `  if [[ -n \${zlsSourcePaths[$zlsSource]} ]]; then`,
+  '    builtin printf "function-source\\0%s\\0%s\\0" "$zlsName" "$zlsSourcePaths[$zlsSource]"',
+  '  fi',
+  'done',
   'if [[ -o POSIX_BUILTINS ]]; then builtin printf "option\\0command-builtins\\0"; fi',
   "builtin printf '__ZLS_ENV_END__\\0'",
 ].join('\n');
@@ -27,11 +42,13 @@ const TABLE_NAMES: Readonly<Record<string, keyof SymbolTables | undefined>> = {
 
 type ProtocolRecords = {
   readonly tables: SymbolTables;
+  readonly functionSources: ReadonlyMap<string, string>;
   readonly valid: boolean;
   readonly commandBuiltins: boolean;
 };
 
 type ProtocolRecord =
+  | { readonly kind: 'source'; readonly name: string; readonly file: string }
   | { readonly kind: 'end' }
   | { readonly kind: 'invalid' }
   | { readonly kind: 'commandBuiltins' }
@@ -51,6 +68,12 @@ function recordAt(words: readonly string[], index: number): ProtocolRecord {
     return { kind: 'invalid' };
   }
 
+  if (kind === 'function-source') {
+    const file = words[index + 2];
+
+    return file ? { kind: 'source', name, file } : { kind: 'invalid' };
+  }
+
   if (kind === 'option' && name === 'command-builtins') {
     return { kind: 'commandBuiltins' };
   }
@@ -64,6 +87,7 @@ function recordAt(words: readonly string[], index: number): ProtocolRecord {
 function parseProtocolRecords(words: readonly string[]): ProtocolRecords {
   const initial: ProtocolRecords = {
     valid: false,
+    functionSources: new Map(),
     commandBuiltins: false,
     tables: {
       commands: new Set(),
@@ -89,6 +113,9 @@ function parseProtocolRecords(words: readonly string[]): ProtocolRecords {
         case 'commandBuiltins':
           draft.commandBuiltins = true;
           break;
+        case 'source':
+          draft.functionSources.set(record.name, record.file);
+          return again(index + sourceRecordWidth);
         case 'symbol':
           draft.tables[record.table].add(record.name);
           break;
@@ -111,7 +138,12 @@ function parseShellEnvironment(output: string): ShellEnvironment {
   const parsed = parseProtocolRecords(words);
 
   return parsed.valid
-    ? { symbols: parsed.tables, kind: 'available', commandBuiltins: parsed.commandBuiltins }
+    ? {
+        symbols: parsed.tables,
+        functionSources: parsed.functionSources,
+        kind: 'available',
+        commandBuiltins: parsed.commandBuiltins,
+      }
     : { kind: 'unavailable', reason: 'invalid-output' };
 }
 

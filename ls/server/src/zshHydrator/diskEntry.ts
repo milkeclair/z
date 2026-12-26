@@ -6,21 +6,25 @@ import { hydrateZshFile } from './fileHydration';
 import { statRegularFile } from './statRegularFile';
 import { whenAvailable } from './whenAvailable';
 
+type DiskInput = {
+  readonly cached: ZshHydrationEntry | undefined;
+  readonly projectRoot: string;
+  readonly relativePath: string;
+  readonly options: HydrationOptions;
+  readonly maxBytes?: number;
+};
+
 export function hydrateDiskFile({
   cached,
   projectRoot,
   relativePath,
   options,
-}: {
-  readonly cached: ZshHydrationEntry | undefined;
-  readonly projectRoot: string;
-  readonly relativePath: string;
-  readonly options: HydrationOptions;
-}): ZshHydrationEntry | null {
+  maxBytes = Infinity,
+}: DiskInput): ZshHydrationEntry | null {
   const absolutePath = path.join(projectRoot, relativePath);
   const stat = statRegularFile(absolutePath);
 
-  if (!stat) {
+  if (!stat || stat.size > maxBytes) {
     return null;
   }
 

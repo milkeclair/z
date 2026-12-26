@@ -25,7 +25,10 @@ function localRoot(uri: string | null | undefined): string {
   return file === null ? '' : path.resolve(file);
 }
 
-export function zInitialize(params: InitializeParams): {
+export function zInitialize(
+  params: InitializeParams,
+  functionSources?: ReadonlyMap<string, string>,
+): {
   readonly workspaceRoot: string;
   readonly snapshot: FunctionSnapshot;
   readonly settings: ServerSettings;
@@ -34,7 +37,7 @@ export function zInitialize(params: InitializeParams): {
   const settings = readSettings(params.initializationOptions);
   const workspaceRoot = workspaceProjectRoot(params);
   const roots = resolveProjectRoots(workspaceRoot, settings.zPath);
-  const snapshot = refreshFunctionSnapshot({ ...roots, documents: [] });
+  const snapshot = refreshFunctionSnapshot({ ...roots, documents: [] }, functionSources);
 
   return {
     workspaceRoot,

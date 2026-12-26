@@ -29,7 +29,14 @@ describe('parseFunctionDocumentation', () => {
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional: true, code: [], description: 'commands to execute' } },
+        {
+          parameter: {
+            kind,
+            optional: true,
+            annotation: { code: [] },
+            description: 'commands to execute',
+          },
+        },
       ]);
       expect(result.firstParameterText).toBe(comment);
     });
@@ -42,7 +49,14 @@ describe('parseFunctionDocumentation', () => {
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional: false, code: [], description: 'commands to execute' } },
+        {
+          parameter: {
+            kind,
+            optional: false,
+            annotation: { code: [] },
+            description: 'commands to execute',
+          },
+        },
       ]);
       expect(result.firstParameterText).toBe(comment);
     });
@@ -55,7 +69,14 @@ describe('parseFunctionDocumentation', () => {
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional: true, code: [], description: 'commands to execute' } },
+        {
+          parameter: {
+            kind,
+            optional: true,
+            annotation: { code: [] },
+            description: 'commands to execute',
+          },
+        },
       ]);
       expect(result.firstParameterText).toBe(comment);
     });
@@ -68,7 +89,14 @@ describe('parseFunctionDocumentation', () => {
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters).toMatchObject([
-        { parameter: { kind, optional: true, code: [], description: 'commands to execute' } },
+        {
+          parameter: {
+            kind,
+            optional: true,
+            annotation: { code: [] },
+            description: 'commands to execute',
+          },
+        },
       ]);
       expect(result.firstParameterText).toBe(comment);
     });
@@ -82,7 +110,7 @@ describe('parseFunctionDocumentation', () => {
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
       expect(result.documentation?.parameters[0].parameter).toMatchObject({
-        code: ['call_original', 'disabled'],
+        annotation: { code: ['call_original', 'disabled'] },
       });
     });
 
@@ -143,7 +171,7 @@ describe('parseFunctionDocumentation', () => {
       const result = hydrate('# $text?: [code] is ordinary description text');
 
       expect(result.file.analysis.diagnostics.documentation).toEqual([]);
-      expect(result.documentation?.parameters[0].parameter.code).toBeNull();
+      expect(result.documentation?.parameters[0].parameter.annotation.code).toBeNull();
       expect(result.documentation?.parameters[0].parameter.description).toBe(
         '[code] is ordinary description text',
       );

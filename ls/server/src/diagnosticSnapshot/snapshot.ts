@@ -1,3 +1,4 @@
+import { ClassMembers } from '../diagnostics/classes';
 import {
   combineDeclarations,
   type Declarations,
@@ -16,7 +17,8 @@ import type { AnalyzedInput, DiagnosticSnapshot, FileDiagnostics } from './model
 function reuseContext(current: ResolutionContext, previous: ResolutionContext): ResolutionContext {
   return current.environment === previous.environment &&
     current.projectRoot === previous.projectRoot &&
-    sameDeclarations(current.declarations, previous.declarations)
+    sameDeclarations(current.declarations, previous.declarations) &&
+    ClassMembers.sameClassFiles(current.classFiles ?? [], previous.classFiles ?? [])
     ? previous
     : current;
 }
@@ -95,7 +97,10 @@ export function refreshDiagnosticSnapshot({
   readonly environment: ShellEnvironment;
   readonly previous?: DiagnosticSnapshot;
 }): DiagnosticSnapshot {
-  const project: DefinitionProject = { files: snapshot.hydrator.files, targets: snapshot.targets };
+  const project: DefinitionProject = {
+    files: snapshot.hydrator.files,
+    targets: snapshot.targets,
+  };
   const inputs = diagnosticInputs({
     projectFiles: project.files,
     documents: snapshot.documents,
@@ -104,6 +109,9 @@ export function refreshDiagnosticSnapshot({
   const context = reuseContext(
     {
       declarations: projectDeclarations(inputs, previous),
+      classFiles: [...snapshot.libraryHydrator.files.values(), ...project.files.values()]
+        .map((file) => file.indexes.classes)
+        .filter((classes) => classes.instances.length || classes.definitions.length),
       environment,
       projectRoot: snapshot.hydrator.projectRoot,
     },

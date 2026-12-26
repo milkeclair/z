@@ -73,13 +73,14 @@ export function expandArgument(
     argument,
   });
   const child = program.document.parsed;
-  const facts = collectFileFacts(child.analysis);
+  const facts = collectFileFacts(child.analysis, child);
 
   const pending: Pending = {
     file: child,
     calls: facts.calls,
     context: {
       ...current.context,
+      classFiles: [...(current.context.classFiles ?? []), child.indexes.classes],
       declarations: mergeDeclarations(current.context.declarations, facts.declarations),
     },
     program,
