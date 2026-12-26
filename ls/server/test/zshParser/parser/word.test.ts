@@ -235,21 +235,11 @@ describe('Parser.parse', () => {
         parse('local args=($@) pids=($!)\n').ast.syntax.body.items[0],
       );
 
-      expect(
-        command.syntax.arguments.map((argument) => ({
-          raw: argument.raw,
-          partsRaw: partsRaw(argument.parts),
-        })),
-      ).toEqual([
-        {
-          raw: 'args=($@)',
-          partsRaw: 'args=($@)',
-        },
-        {
-          raw: 'pids=($!)',
-          partsRaw: 'pids=($!)',
-        },
-      ]);
+      const args = command.syntax.arguments;
+
+      expect(args).toMatchObject([{ raw: 'args=($@)' }, { raw: 'pids=($!)' }]);
+      expect(partsRaw(args[0].parts)).toBe('args=($@)');
+      expect(partsRaw(args[1].parts)).toBe('pids=($!)');
     });
 
     test('配列代入は括弧内を含めてassignとして読む', () => {

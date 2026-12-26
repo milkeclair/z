@@ -237,37 +237,44 @@ describe('projectFunctions', () => {
       const root = createSnapshotFixture({ 'a.zsh': 'helper() { : }\n' });
       const editCount = 20;
       const initial = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
-      const latest = Array.from({ length: editCount })
-        .keys()
-        .reduce((previous, index) => {
-          const version = index + 1;
-          const next = refreshFunctionSnapshot({
-            projectRoot: root,
-            previous,
-            changedPaths: [],
-            documents: [
-              createShellDocument({
-                root,
-                file: 'a.zsh',
-                version,
-                content: `# edit ${version}\nhelper() { : }\n`,
-              }),
-            ],
-          });
+      const history = [initial];
 
-          expect(next.fileProjections.size).toBe(1);
-          expect([...next.fileProjections.keys()]).toEqual([...next.hydrator.files.values()]);
-          expect([...next.fileProjections.keys()]).not.toContain(
-            [...previous.fileProjections.keys()][0],
-          );
-          expect(previous.fileProjections.size).toBe(1);
+      for (const index of Array.from({ length: editCount }).keys()) {
+        const version = index + 1;
+        const previous = history[index];
+        const next = refreshFunctionSnapshot({
+          projectRoot: root,
+          previous,
+          changedPaths: [],
+          documents: [
+            createShellDocument({
+              root,
+              file: 'a.zsh',
+              version,
+              content: `# edit ${version}\nhelper() { : }\n`,
+            }),
+          ],
+        });
 
-          return next;
-        }, initial);
+        expect(next.fileProjections.size).toBe(1);
+        expect([...next.fileProjections.keys()]).toEqual([...next.hydrator.files.values()]);
+        expect([...next.fileProjections.keys()]).not.toContain(
+          [...previous.fileProjections.keys()][0],
+        );
+        expect(previous.fileProjections.size).toBe(1);
+        history.push(next);
+      }
 
-      expect(latest.targets.get('helper')?.[0].info.documentation?.description).toBe(
-        `edit ${editCount}`,
-      );
+      for (const index of Array.from({ length: editCount }).keys()) {
+        const version = index + 1;
+        const revision = history[version];
+
+        expect(revision.targets.get('helper')?.[0].info.documentation?.description).toBe(
+          `edit ${version}`,
+        );
+        expect(revision.fileProjections.size).toBe(1);
+        expect([...revision.fileProjections.keys()]).toEqual([...revision.hydrator.files.values()]);
+      }
     });
 
     test('同じ相対パスのroot切替とproject解除で古い投影を解放する', () => {
