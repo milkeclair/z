@@ -9,7 +9,7 @@
 #  # z_completion_function_namesの要素例: "z.example"
 z.completion.cache.build._names() {
   z_completion_function_names=()
-  z.hash.keys functions
+  z.var.hash.keys functions
   for function_name in "${REPLY[@]}"; do
     if z.str.start_with "$function_name" "z." && ! z.completion.function.is._private "$function_name"; then
       z_completion_function_names+=("$function_name")

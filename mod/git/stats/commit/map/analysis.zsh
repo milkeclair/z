@@ -30,7 +30,7 @@ z.git.stats._commit.map.split() {
     [deleted]=$deleted
     [total]=$total
   )
-  z.hash.entries result
+  z.var.hash.entries result
 }
 
 # コミット情報の重複するエントリを取り除く

@@ -91,12 +91,12 @@ z.fn.delete() {
 #
 # example:
 #  z.fn.delete_all
-#  z.hash.keys z_fn_set
+#  z.var.hash.keys z_fn_set
 #  # REPLY: ()
 z.fn.delete_all() {
   z.fn._ensure_store
 
-  z.hash.values z_fn_set
+  z.var.hash.values z_fn_set
   for value in $REPLY; do
     unfunction $value
   done

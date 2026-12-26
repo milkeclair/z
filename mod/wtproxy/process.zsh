@@ -141,7 +141,7 @@ z.wtproxy.start() {
   z.wtproxy._entry.current activate=true || return 1
   local -A entry=("${(@)REPLY}")
   z.wtproxy.start._daemon || return 1
-  z.hash.entries entry
+  z.var.hash.entries entry
   z.wtproxy._print.entry "${REPLY[@]}"
 }
 

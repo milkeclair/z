@@ -13,7 +13,7 @@ z.wtproxy._port.keys.from_config() {
   local -A seen=()
   local max_index=0
 
-  z.hash.keys $config_name
+  z.var.hash.keys $config_name
   for config_key in ${(@)REPLY}; do
     z.wtproxy._port.proxy.index $config_key || continue
     local port_index=$REPLY

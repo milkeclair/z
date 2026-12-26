@@ -58,7 +58,7 @@ z.process.list._ports() {
     return 1
   fi
 
-  z.hash.keys ports
+  z.var.hash.keys ports
   for pid in "${REPLY[@]}"; do
     local values=(${=ports[$pid]})
     z.arr.unique "${values[@]}"
@@ -68,5 +68,5 @@ z.process.list._ports() {
     ports[$pid]=$REPLY
   done
 
-  z.hash.entries ports
+  z.var.hash.entries ports
 }

@@ -275,3 +275,71 @@ z.t.describe "z.cls.instance.call._run"; {
     }
   }
 }
+
+z.t.describe "z.cls.instance.call._collection"; {
+  z.t.context "同じクラスから二つのインスタンスを作る場合"; {
+    z.t.it "一つ目の更新が二つ目の既定値に影響しない"; {
+      () {
+        z.cls.draw SharedDefaults
+          z.cls.attr settings type=hash default='{"user":{"team":"ops"}}'
+        z.cls.drew
+        local first="" second=""
+        z.cls.new SharedDefaults first
+        z.cls.new SharedDefaults second
+
+        $first.settings.set path=/user/team type=string build
+        $first.settings.get path=/user/team
+
+        z.t.expect.reply build
+
+        $second.settings.get path=/user/team
+
+        z.t.expect.reply ops
+
+        z.cls.delete first
+        z.cls.delete second
+      }
+    }
+  }
+
+  z.t.context "既定値の辞書を空の辞書で置き換える場合"; {
+    z.t.it "元の辞書のキーが取得結果から消える"; {
+      () {
+        z.cls.draw ReplacedDefault
+          z.cls.attr settings type=hash default='{"user":{"team":"ops"}}'
+        z.cls.drew
+        local object=""
+        z.cls.new ReplacedDefault object
+
+        $object.settings.set path=/user type=hash
+        $object.settings.get path=/user/team
+
+        z.t.expect.status.is.false
+
+        z.cls.delete object
+      }
+    }
+  }
+
+  z.t.context "配列の既定値を省略した場合"; {
+    z.t.it "設定した配列をZsh配列として取得できる"; {
+      () {
+        z.cls.draw ArraySettings
+          z.cls.attr tags type=array
+        z.cls.drew
+        local object=""
+        z.cls.new ArraySettings object
+
+        $object.tags.set path= type=array 'read only' admin
+        $object.tags.get
+        local -a tags=("${REPLY[@]}")
+
+        z.t.expect "${#tags}" 2
+        z.t.expect "$tags[1]" 'read only'
+        z.t.expect "$tags[2]" admin
+
+        z.cls.delete object
+      }
+    }
+  }
+}

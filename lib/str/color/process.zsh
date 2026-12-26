@@ -11,7 +11,7 @@ z.str.color.strip() {
   local message=$1
 
   local stripped=$message
-  z.hash.values z_color_palette
+  z.var.hash.values z_color_palette
   for code in $REPLY; do
     stripped=${stripped//$code/}
   done

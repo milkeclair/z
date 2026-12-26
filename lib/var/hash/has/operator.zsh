@@ -7,9 +7,9 @@
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.has.key hash key=name
+#  z.var.hash.has.key hash key=name
 #  # return: 0
-z.hash.has.key() {
+z.var.hash.has.key() {
   z.arg.named.shift key $@ && local hash_name=$REPLY
   z.arg.named key $@ && local key=$REPLY
 
@@ -27,9 +27,9 @@ z.hash.has.key() {
 #
 # example:
 #  local -A hash=(name "John")
-#  z.hash.has.value hash key=name
+#  z.var.hash.has.value hash key=name
 #  # return: 0
-z.hash.has.value() {
+z.var.hash.has.value() {
   z.arg.named key $@ && local key=$REPLY
   z.arg.named.shift key $@ && local hash_name=$REPLY
 

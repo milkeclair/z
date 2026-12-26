@@ -26,7 +26,7 @@ z.wtproxy.start._serve.pipe.pair() {
     local -A ready=()
     zselect -A ready $left_fd $right_fd || return
 
-    z.hash.keys ready
+    z.var.hash.keys ready
     for fd in "${REPLY[@]}"; do
       local out_fd=$right_fd
       z.is.eq $fd $right_fd && out_fd=$left_fd

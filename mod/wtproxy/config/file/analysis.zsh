@@ -95,7 +95,7 @@ z.wtproxy._config.file.values() {
   z.wtproxy._config.file.path
   local file=$REPLY
   if z.is.null $file || z.file.not.exists $file; then
-    z.hash.entries config
+    z.var.hash.entries config
     return
   fi
 
@@ -105,7 +105,7 @@ z.wtproxy._config.file.values() {
     config[$entry[1]]=$entry[2]
   done < "$file"
 
-  z.hash.entries config
+  z.var.hash.entries config
 }
 
 # wtproxyの既定のプロジェクト名を推定する

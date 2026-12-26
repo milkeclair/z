@@ -9,7 +9,7 @@
 #  # 変更後: z_cls_instances=()とz_cls_scalars=()を初期化済み
 z.cls.store._ensure() {
   if z.is.eq "${z_cls_store_ready}" 1 && z.var.exists z_cls_dispatch_programs &&
-    z.var.exists z_cls_owner_markers; then
+    z.var.exists z_cls_owner_markers && z.var.exists z_cls_attribute_types; then
     return 0
   fi
 
@@ -19,6 +19,7 @@ z.cls.store._ensure() {
   z.var.exists z_cls_class_attrs || typeset -gA z_cls_class_attrs
   z.var.exists z_cls_class_methods || typeset -gA z_cls_class_methods
   z.var.exists z_cls_defaults || typeset -gA z_cls_defaults
+  z.var.exists z_cls_attribute_types || typeset -gA z_cls_attribute_types
   z.var.exists z_cls_bodies || typeset -gA z_cls_bodies
 
   z.var.exists z_cls_instances || typeset -gA z_cls_instances
@@ -84,6 +85,9 @@ z.cls.store._discard() {
 
   z.cls.store._names "$z_cls_class_attrs[$1]"
   for member in "${REPLY[@]}"; do
+    if z.var.exists "z_cls_attribute_types[$1:$member]"; then
+      unset "$z_cls_defaults[$1:$member]" "z_cls_attribute_types[$1:$member]"
+    fi
     unset "z_cls_defaults[$1:$member]"
   done
 

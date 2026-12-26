@@ -98,7 +98,7 @@ z.arg.parse() {
   }
 
   z.var.get $input_name && local args=("${REPLY[@]}")
-  z.hash.entries $named_name && local -A values=("${REPLY[@]}")
+  z.var.hash.entries $named_name && local -A values=("${REPLY[@]}")
   z.arg.parse._names values && local accepted_names=("${REPLY[@]}")
 
   local remaining=()
@@ -126,7 +126,7 @@ z.arg.parse() {
     z.is.false $matched && remaining+=("$arg")
   done
 
-  z.hash.entries values
+  z.var.hash.entries values
   set -A "$named_name" "${REPLY[@]}"
   set -A "$rest_name" "${remaining[@]}"
   REPLY=""

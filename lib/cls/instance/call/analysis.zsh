@@ -2,7 +2,8 @@
 #
 # $1: インスタンス参照
 # $2: 属性名
-# REPLY: 属性の文字列
+# $path?: 辞書・配列属性を読むパス
+# REPLY: 文字列、配列の要素、辞書のキーと値の組
 # return: 0|1
 #
 # example:
@@ -14,11 +15,18 @@
 #  $counter.count.get
 #  # REPLY: "0"
 z.cls.instance.call._get() {
-  z.is.eq "$#" 2 || return
   local instance_id=""
   z.cls.instance._resolve "$1" instance_id || return
 
-  local default_key="$z_cls_instances[$instance_id]:$2"
+  local attribute=$2
+  local default_key="$z_cls_instances[$instance_id]:$attribute"
+  if z.var.exists "z_cls_attribute_types[$default_key]"; then
+    shift 2
+    z.cls.instance.call._collection "$instance_id" "$attribute" get "$@"
+    return
+  fi
+
+  z.is.eq "$#" 2 || return
   z.var.exists "z_cls_defaults[$default_key]" || return
 
   REPLY=${z_cls_scalars[$instance_id:$2]-$z_cls_defaults[$default_key]}

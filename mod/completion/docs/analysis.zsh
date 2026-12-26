@@ -12,7 +12,7 @@
 z.completion.docs._get() {
   local function_name=$1
 
-  if z.hash.has.key z_completion_docs "key=$function_name"; then
+  if z.var.hash.has.key z_completion_docs "key=$function_name"; then
     REPLY="${z_completion_docs[$function_name]}"
     return
   fi
