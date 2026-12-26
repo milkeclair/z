@@ -28,10 +28,11 @@ describe('projectFileFunctions', () => {
       const targets = projectFileFunctions(hydration);
 
       expect([...targets.keys()]).toEqual(['first', 'second']);
-      expect(targets.get('first')?.map(({ definition }) => definition)).toEqual([
-        hydration.indexes.definitions[0],
-        hydration.indexes.definitions[2],
-      ]);
+      const first = targets.get('first');
+
+      expect(first).toHaveLength(2);
+      expect(first?.[0].definition).toBe(hydration.indexes.definitions[0]);
+      expect(first?.[1].definition).toBe(hydration.indexes.definitions[2]);
     });
 
     test('動的名だけの定義からは候補を生成しない', () => {

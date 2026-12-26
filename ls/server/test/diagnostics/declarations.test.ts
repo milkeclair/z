@@ -13,7 +13,13 @@ describe('emptyDeclarations', () => {
     test('各記号表が空である', () => {
       const declarations = emptyDeclarations();
 
-      expect(Object.values(declarations).every((symbols) => symbols.size === 0)).toBe(true);
+      expect(declarations).toEqual({
+        aliases: new Set(),
+        globalAliases: new Set(),
+        suffixAliases: new Set(),
+        autoloads: new Set(),
+        builtins: new Set(),
+      });
     });
   });
 });

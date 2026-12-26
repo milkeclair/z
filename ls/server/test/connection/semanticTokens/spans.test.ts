@@ -31,13 +31,19 @@ describe('programSpans', () => {
   describe('物理範囲を返す場合', () => {
     test('構文の範囲を先に返し、演算子とコメントを後から追加する', () => {
       const { source, program } = embedded("run_code 'print value; # comment\n'\n");
+      const commandStart = source.indexOf('print');
+      const argumentStart = source.indexOf('value');
+      const separatorStart = source.indexOf(';');
+      const commentStart = source.indexOf('# comment');
+
       const spans = programSpans(program, SUFFICIENT_SPAN_LIMIT);
-      expect(spans.map((span) => [source.slice(span.start, span.end), span.type])).toEqual([
-        ['print', 'function'],
-        ['print', 'parameter'],
-        ['value', 'parameter'],
-        [';', 'operator'],
-        ['# comment', 'comment'],
+
+      expect(spans).toMatchObject([
+        { start: commandStart, end: commandStart + 'print'.length, type: 'function' },
+        { start: commandStart, end: commandStart + 'print'.length, type: 'parameter' },
+        { start: argumentStart, end: argumentStart + 'value'.length, type: 'parameter' },
+        { start: separatorStart, end: separatorStart + ';'.length, type: 'operator' },
+        { start: commentStart, end: commentStart + '# comment'.length, type: 'comment' },
       ]);
     });
   });
