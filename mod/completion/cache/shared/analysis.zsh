@@ -7,9 +7,9 @@
 #  print -rn abc | z.completion.cache.shared._sha256
 #  # 出力: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  -
 z.completion.cache.shared._sha256() {
-  if z.hash.has.key commands key=sha256sum; then
+  if z.var.hash.has.key commands key=sha256sum; then
     command sha256sum "$@"
-  elif z.hash.has.key commands key=shasum; then
+  elif z.var.hash.has.key commands key=shasum; then
     command shasum -a 256 "$@"
   else
     return 1
@@ -46,7 +46,7 @@ z.completion.cache.shared._key() {
   local files=("${REPLY[@]}")
   z.int.is.positive ${#files} || return 1
 
-  z.hash.keys functions
+  z.var.hash.keys functions
   z.arr.quote style=double "${REPLY[@]}"
   z.arr.sort "${REPLY[@]}"
   z.arr.join.line "${REPLY[@]}"
