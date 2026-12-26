@@ -320,9 +320,23 @@ describe('analyzeEmbeddedCode', () => {
       const source = `${String.raw`run_code code=$'missing-one # zls: ignore\nmissing-two'`}\nmissing-three\n`;
       const items = calls(validateTextDocument(createDiagnosticProject(source)));
 
-      expect(items.map((item) => item.message.split(' ')[0])).toEqual([
-        'missing-two',
-        'missing-three',
+      expect(items).toMatchObject([
+        {
+          code: 'undefined-command',
+          message: 'missing-two is not defined in the project or shell environment.',
+          range: {
+            start: { line: 0, character: source.indexOf('missing-two') },
+            end: { line: 0, character: source.indexOf('missing-two') + 'missing-two'.length },
+          },
+        },
+        {
+          code: 'undefined-command',
+          message: 'missing-three is not defined in the project or shell environment.',
+          range: {
+            start: { line: 1, character: 0 },
+            end: { line: 1, character: 'missing-three'.length },
+          },
+        },
       ]);
     });
 

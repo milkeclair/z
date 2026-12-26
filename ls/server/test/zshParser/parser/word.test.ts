@@ -162,14 +162,19 @@ describe('Parser.parse', () => {
 
       const assignment = command.semantic.declaration.assignments[0];
 
-      expect(
-        tokensInRange(result.tokens, assignment.target.name.range).map((token) => token.value),
-      ).toEqual(['somevar=$other']);
-      expect(
-        tokensInRange(result.tokens, assignment.value?.range ?? assignment.range).map(
-          (token) => token.value,
-        ),
-      ).toEqual(['somevar=$other']);
+      if (!assignment.value) {
+        throw new Error('assignment value required');
+      }
+
+      const originalToken = result.tokens[2];
+      const nameTokens = tokensInRange(result.tokens, assignment.target.name.range);
+      const valueTokens = tokensInRange(result.tokens, assignment.value.range);
+
+      expect(originalToken.value).toBe('somevar=$other');
+      expect(nameTokens).toHaveLength(1);
+      expect(nameTokens[0]).toBe(originalToken);
+      expect(valueTokens).toHaveLength(1);
+      expect(valueTokens[0]).toBe(originalToken);
     });
 
     test('複数tokenの展開構文を1つのwordとして読む', () => {

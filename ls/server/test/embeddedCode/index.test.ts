@@ -45,13 +45,26 @@ describe('analyzeEmbeddedCode', () => {
         source,
         limits: { maxDepth: 1 },
       });
-      const limits = diagnostics.filter(
-        (diagnostic) => diagnostic.code === 'embedded-analysis-limit',
-      );
-
       expect(programs).toHaveLength(2);
-      expect(limits).toHaveLength(2);
-      expect(limits[0].range.start.line).toBeGreaterThan(limits[1].range.start.line);
+      const prefix = 'run_code "run_code ';
+      const start = prefix.length;
+
+      expect(diagnostics).toMatchObject([
+        {
+          code: 'embedded-analysis-limit',
+          range: {
+            start: { line: 3, character: start },
+            end: { line: 3, character: start + "'print second'".length },
+          },
+        },
+        {
+          code: 'embedded-analysis-limit',
+          range: {
+            start: { line: 2, character: start },
+            end: { line: 2, character: start + "'print first'".length },
+          },
+        },
+      ]);
     });
   });
 });
