@@ -1,14 +1,15 @@
 import { describe, expect, test, vi } from 'vitest';
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { syntaxDiagnostics } from '../../src/diagnostics/syntax';
-import type { AnalysisDiagnostics } from '../../src/zshHydrator/fileHydration';
+
+type SyntaxDiagnosticsInput = Parameters<typeof syntaxDiagnostics>[0];
 
 const DiagnosticRange = {
   start: { offset: 1, line: 0, character: 1 },
   end: { offset: 2, line: 0, character: 2 },
 };
 
-const SyntaxInput: AnalysisDiagnostics = {
+const SyntaxInput: SyntaxDiagnosticsInput = {
   lexer: [{ kind: 'unclosedQuote', message: 'quote', sourceFile: 'x.zsh', range: DiagnosticRange }],
   parser: [
     { kind: 'missingClosingBrace', message: 'brace', sourceFile: 'x.zsh', range: DiagnosticRange },
@@ -21,7 +22,7 @@ function isQuoteIgnored(line: number, code?: string): boolean {
 }
 
 /** 埋め込まれたコードの範囲を、指定された元文書の行へ投影する。 */
-function shiftRange(lineOffset: number, range: AnalysisDiagnostics['lexer'][number]['range']) {
+function shiftRange(lineOffset: number, range: SyntaxDiagnosticsInput['lexer'][number]['range']) {
   return {
     start: { ...range.start, line: range.start.line + lineOffset },
     end: { ...range.end, line: range.end.line + lineOffset },

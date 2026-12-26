@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { PendingAnalysis } from '../../src/server/pendingAnalysis';
-import { planAnalysis } from '../../src/server/pendingAnalysis';
+import { type PendingAnalysis, planAnalysis } from '../../src/server/pendingAnalysis';
 
 const DEBOUNCE_MS = 50;
 const MAX_WAIT_MS = 200;

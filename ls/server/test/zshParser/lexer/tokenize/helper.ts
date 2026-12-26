@@ -1,6 +1,8 @@
 import { Lexer } from '../../../../src/zshParser/lexer';
-import type { TokenizeOptions } from '../../../../src/zshParser/token';
 
-export function tokenize(input: string, options: TokenizeOptions = { sourceFile: 'test.zsh' }) {
+export function tokenize(
+  input: string,
+  options: Parameters<typeof Lexer.tokenize>[1] = { sourceFile: 'test.zsh' },
+) {
   return Lexer.tokenize(input, options);
 }
