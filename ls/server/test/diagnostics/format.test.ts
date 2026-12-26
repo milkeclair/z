@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { formatDiagnostics } from '../../src/diagnostics/format';
-import { Lexer } from '../../src/zshParser/lexer';
-import { Parser } from '../../src/zshParser/parser';
+import { parseSource } from '../support/parseSource';
 
 function warnings(source: string) {
-  const { tokens } = Lexer.tokenize(source);
-  const { ast } = Parser.parse(tokens);
+  const { lexerTokens: tokens, ast } = parseSource(source);
 
   return formatDiagnostics({ tokens, eof: ast.syntax.eof.range.start });
 }

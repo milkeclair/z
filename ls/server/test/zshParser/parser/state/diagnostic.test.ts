@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { Lexer } from '../../../../src/zshParser/lexer';
 import { collectDiagnostics } from '../../../../src/zshParser/parser/diagnostic';
-import { createParseState } from '../../../../src/zshParser/parser/state/create';
 import { addDiagnostic } from '../../../../src/zshParser/parser/state/diagnostic';
+import { parseStateFixture } from '../../../support/parseStateFixture';
 
 describe('addDiagnostic', () => {
   describe('解析中に問題が見つかった場合', () => {
     test('以前の状態を変更せず診断を発生順に保持する', () => {
-      const tokens = Lexer.tokenize('echo hi', { sourceFile: 'example.zsh' }).tokens;
-      const initial = createParseState(tokens);
+      const initial = parseStateFixture('echo hi', 'example.zsh');
+      const tokens = initial.source.tokens;
       const first = addDiagnostic({
         parseState: initial,
         kind: 'unexpectedToken',
@@ -33,8 +32,9 @@ describe('addDiagnostic', () => {
     });
 
     test('解析停止後は診断を追加せず状態を共有する', () => {
-      const tokens = Lexer.tokenize('echo hi', { sourceFile: 'example.zsh' }).tokens;
-      const stopped = { ...createParseState(tokens), stopped: true };
+      const initial = parseStateFixture('echo hi', 'example.zsh');
+      const stopped = { ...initial, stopped: true };
+      const tokens = initial.source.tokens;
 
       expect(
         addDiagnostic({
