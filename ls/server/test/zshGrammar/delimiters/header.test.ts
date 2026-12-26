@@ -20,7 +20,10 @@ describe('readHeader', () => {
     test('終端語に現れるコマンド置換は全体の原文と終端語自身の原文で区別して読み取る', () => {
       const raw = '"a$(print b)"';
       const text = `<<${raw} tail`;
-      const readRegion = vi.fn<RegionReader>(({ text, start }) => text.indexOf(')', start) + 1);
+      const readRegion = vi
+        .fn<RegionReader>()
+        .mockReturnValueOnce(text.indexOf(')') + 1)
+        .mockReturnValueOnce(raw.indexOf(')') + 1);
 
       expect(readHeader({ text, readRegion }, 0)).toEqual({
         delimiter: 'a$(print b)',
@@ -28,6 +31,7 @@ describe('readHeader', () => {
         stripTabs: false,
         end: text.indexOf(' tail'),
       });
+      expect(readRegion).toHaveBeenCalledTimes(2);
       expect(readRegion).toHaveBeenNthCalledWith(1, {
         text,
         start: text.indexOf('('),

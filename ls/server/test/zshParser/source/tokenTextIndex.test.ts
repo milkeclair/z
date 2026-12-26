@@ -83,7 +83,9 @@ describe('tokenTextFrom', () => {
     test('元の索引を共有しても現在の終端より後ろの文字列を含めない', () => {
       const { tokens } = Lexer.tokenize('print a\nnext');
       const tokenText = indexTokenText(tokens);
-      const next = tokens.findIndex((token) => token.value === 'next');
+      const next = 4;
+
+      expect(tokens[next]).toMatchObject({ kind: 'word', value: 'next' });
       const current = [...tokens.slice(0, next), tokens[tokens.length - 1]];
 
       expect(tokenTextFrom({ tokens: current, tokenText }, 0)).toBe('print a\n');

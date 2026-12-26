@@ -42,9 +42,12 @@ describe('trivia', () => {
       const source = 'cat <<EOF\nbody\nEOF\necho after\n';
       const initial = parseStateFixture(source);
       const { tokens } = initial.source;
-      const bodyIndex = tokens.findIndex((token) => token.kind === 'hereDocBody');
+      const bodyIndex = 5;
 
-      expect(bodyIndex).toBeGreaterThanOrEqual(0);
+      expect(tokens[bodyIndex]).toMatchObject({
+        kind: 'hereDocBody',
+        range: { start: { offset: source.indexOf('body') } },
+      });
 
       const cursor = { ...initial, index: bodyIndex };
       const continuing = skipTrivia(cursor, 'continuing');

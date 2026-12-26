@@ -23,9 +23,9 @@ describe('closingTokenIndex', () => {
 
     test('回復用の末尾より後ろにある元の閉じ括弧を使用しない', () => {
       const { tokens, tokenText } = tokenSourceFixture('(( i + 1 )) next');
-      const closing = tokens.findIndex(
-        (token) => token.kind === 'operator' && token.operatorKind === 'arithmeticEnd',
-      );
+      const closing = 8;
+
+      expect(tokens[closing]).toMatchObject({ kind: 'operator', operatorKind: 'arithmeticEnd' });
       const truncated = [...tokens.slice(0, closing), tokens[tokens.length - 1]];
       const source = { tokens: truncated, tokenText };
 

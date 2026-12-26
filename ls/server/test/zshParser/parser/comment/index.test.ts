@@ -7,7 +7,10 @@ describe('mergeComments', () => {
     test('既存ノードを保持したまま原文順に並べる', () => {
       const { tokens } = Lexer.tokenize('# first\n# middle\n# last\n');
       const { comments } = createCommentContext(tokens);
-      const previous = createCommentContext(tokens.filter((token) => token.value === '# middle'));
+      const middle = tokens[2];
+
+      expect(middle).toMatchObject({ kind: 'comment', value: '# middle' });
+      const previous = createCommentContext([middle]);
       const result = mergeComments(previous, [comments[2], comments[0], comments[1]]);
 
       expect(result.comments).toMatchObject([

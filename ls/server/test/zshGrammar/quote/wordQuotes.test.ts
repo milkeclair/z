@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { removeWordQuotes } from '../../../src/zshGrammar/quote/wordQuotes';
 
 function noCommandEnd(): null {
@@ -17,14 +17,20 @@ describe('removeWordQuotes', () => {
     });
 
     test('展開を評価せず原文のまま残す', () => {
-      const raw = '$(print hello)';
+      const raw = '$(print "hello")';
+      const commandEnd = vi.fn().mockReturnValue(raw.length);
 
-      expect(removeWordQuotes({ raw, commandEnd: () => raw.length, context: 'word' })).toEqual({
+      expect(removeWordQuotes({ raw, commandEnd, context: 'word' })).toEqual({
         value: raw,
         quoted: false,
       });
+      expect(commandEnd).toHaveBeenCalledExactlyOnceWith(0);
     });
+  });
+});
 
+describe('removeWordQuotes', () => {
+  describe('ANSI引用内のバイト列を文字に復号する場合', () => {
     test('連続するANSIバイトをUTF-8として復号し、通常のエスケープとの順序を保つ', () => {
       const raw = "$'\\xe6\\xa1\\x9c\\n\\x41'";
 
@@ -51,7 +57,11 @@ describe('removeWordQuotes', () => {
         quoted: true,
       });
     });
+  });
+});
 
+describe('removeWordQuotes', () => {
+  describe('行継続の引用状態を解釈する場合', () => {
     test('二重引用では行継続後の波括弧を展開せずドル記号も残さない', () => {
       const raw = '"$\\\n{x}"';
 
