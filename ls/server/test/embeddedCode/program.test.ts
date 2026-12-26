@@ -4,6 +4,7 @@ import { decodeLiteral } from '../../src/embeddedSource/literal';
 import { codeRange } from '../../src/embeddedSource/sourceMap';
 import type { ListNode } from '../../src/zshParser/ast';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { rangeFixture } from '../support/rangeFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function argument(body: ListNode) {
@@ -36,11 +37,13 @@ describe('createCodeProgram', () => {
       expect(child.embedding.parent).toBe(parent.embedding);
       expect(child.scope.parent).toBe(parent.scope);
       expect(child.depth).toBe(parent.depth + 1);
-      expect(content.slice(range.start.offset, range.end.offset)).toBe('print ok');
+      const start = content.indexOf('print ok');
+
+      expect(range).toEqual(rangeFixture(content, { start, end: start + 'print ok'.length }));
     });
 
     test('コード内の関数を元文書の位置を持つローカル定義として扱う', () => {
-      const content = "run 'local_function() { : }'\n";
+      const content = "\n  run 'local_function() { : }'\n";
       const root = hydrateFixture({ file: 'root.zsh', content });
       const program = createCodeProgram({
         root,
@@ -57,12 +60,11 @@ describe('createCodeProgram', () => {
 
       expect(target.location.displayPath).toBe(root.file);
       expect(target.location.isEmbedded).toBe(true);
+      const start = content.indexOf('local_function');
+
       expect(target.location.range).toEqual(
-        codeRange(program.embedding.positions.root, target.nameNode.range),
+        rangeFixture(content, { start, end: start + 'local_function'.length }),
       );
-      expect(
-        content.slice(target.location.range.start.offset, target.location.range.end.offset),
-      ).toBe('local_function');
     });
   });
 
