@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'vitest';
-import { argumentDiagnostics } from '../../src/diagnostics/argumentDiagnostics';
+import { describe, expect, test, vi } from 'vitest';
+import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import { argumentDiagnostics, type CallArguments } from '../../src/diagnostics/argumentDiagnostics';
 import { documentedParameters } from '../../src/functionResolution/documentedParameters';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
@@ -18,18 +19,28 @@ describe('argumentDiagnostics', () => {
         throw new Error('helper call required');
       }
 
+      const range = command.syntax.commandName.range;
+      const mapRange = vi
+        .fn<(value: CallArguments['range']) => CallArguments['range']>()
+        .mockReturnValue(range);
       const diagnostics = argumentDiagnostics({
-        call: {
-          words: command.syntax.arguments,
-          range: command.syntax.commandName?.range ?? command.range,
-        },
+        call: { words: command.syntax.arguments, range },
         parameters: documentedParameters(file.indexes.definitions[0]),
         context: isolatedResolutionContext(),
-        mapRange: (range) => range,
+        mapRange,
       });
 
-      expect(diagnostics).toMatchObject([{ code: 'missing-positional-argument' }]);
-      expect(diagnostics[0].message).toBe('Missing required argument(s): $1');
+      expect(mapRange).toHaveBeenCalledTimes(1);
+      expect(mapRange).toHaveBeenCalledWith(range);
+      expect(diagnostics).toEqual([
+        {
+          code: 'missing-positional-argument',
+          message: 'Missing required argument(s): $1',
+          severity: DiagnosticSeverity.Error,
+          source: 'z-ls',
+          range: { start: { line: 3, character: 0 }, end: { line: 3, character: 6 } },
+        },
+      ]);
     });
   });
 });
