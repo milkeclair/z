@@ -7,6 +7,7 @@ import {
 } from '../../src/embeddedSource/sourceMap';
 import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { rangeFixture } from '../support/rangeFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
 type FileBody = ReturnType<typeof hydrateFixture>['analysis']['ast']['syntax']['body'];
@@ -90,10 +91,7 @@ describe('codeRanges', () => {
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
 
       const decodedLength = 'greet'.length;
-      const range = {
-        start: { offset: 0, line: 0, character: 0 },
-        end: { offset: decodedLength, line: 0, character: decodedLength },
-      };
+      const range = rangeFixture('greet', { start: 0, end: decodedLength });
       const ranges = codeRanges({ source, range });
 
       expect(physicalSlices(content, ranges)).toEqual(['gr', 'e', 'et']);
@@ -109,10 +107,7 @@ describe('codeRanges', () => {
       const file = hydrateFixture({ file: 'x', content });
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
       const original = structuredClone(source.spans);
-      const range = {
-        start: { offset: 0, line: 0, character: 0 },
-        end: { offset: 2, line: 0, character: 2 },
-      };
+      const range = rangeFixture('😀', { start: 0, end: '😀'.length });
 
       expect(physicalSlices(content, codeRanges({ source, range }))).toEqual([
         String.raw`\U0001f600`,
@@ -131,12 +126,7 @@ describe('codeOffset', () => {
       const point = content.indexOf("'") + 1;
 
       expect(codeOffset(source, point)).toBe(0);
-      expect(
-        codeRange(source, {
-          start: { offset: 0, line: 0, character: 0 },
-          end: { offset: 0, line: 0, character: 0 },
-        }).start.offset,
-      ).toBe(point);
+      expect(codeRange(source, rangeFixture('', { start: 0, end: 0 })).start.offset).toBe(point);
     });
 
     test('未完成の引用の内側も位置0へ対応付ける', () => {
@@ -146,12 +136,7 @@ describe('codeOffset', () => {
       const point = content.indexOf("'") + 1;
 
       expect(codeOffset(source, point)).toBe(0);
-      expect(
-        codeRange(source, {
-          start: { offset: 0, line: 0, character: 0 },
-          end: { offset: 0, line: 0, character: 0 },
-        }).start.offset,
-      ).toBe(point);
+      expect(codeRange(source, rangeFixture('', { start: 0, end: 0 })).start.offset).toBe(point);
     });
 
     test('escapeの途中に対応するコード位置を作らない', () => {
