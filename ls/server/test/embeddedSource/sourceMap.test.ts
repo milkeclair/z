@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { type DecodeMode, decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import {
   codeOffset,
   codeRange,
@@ -7,14 +6,13 @@ import {
   flattenSourceMap,
 } from '../../src/embeddedSource/sourceMap';
 import { numberRange } from '../../src/util/numberRange';
+import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
-const codePrefix = 'code=';
-
 type FileBody = ReturnType<typeof hydrateFixture>['analysis']['ast']['syntax']['body'];
 
-function codeArgument(body: FileBody, mode: DecodeMode = 'complete') {
+function codeArgument(body: FileBody, mode: Parameters<typeof decodeCodeFixture>[1] = 'complete') {
   const call = body.items
     .map(({ sublist }) => (sublist.kind === 'sublist' ? sublist.first.first : null))
     .find(
@@ -27,13 +25,8 @@ function codeArgument(body: FileBody, mode: DecodeMode = 'complete') {
   }
 
   const word = call.syntax.arguments[0];
-  const decoded = decodeLiteral(word, mode);
 
-  if (!decoded) {
-    throw new Error('literal required');
-  }
-
-  return { word, literal: literalValue(decoded, codePrefix.length) };
+  return { word, literal: decodeCodeFixture(word, mode) };
 }
 
 /** 検査対象のコードを、次の引用されたrunコード引数へ埋め込む。 */

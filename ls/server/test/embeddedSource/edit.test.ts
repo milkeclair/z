@@ -1,21 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { codeEditPlan } from '../../src/embeddedSource/edit';
-import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { flattenSourceMap } from '../../src/embeddedSource/sourceMap';
+import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 
 function prepare(content: string) {
   const file = hydrateFixture({ file: 'x', content });
   const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
-  const decoded = decodeLiteral(word);
+  const literal = decodeCodeFixture(word);
 
-  if (!decoded) {
-    throw new Error('literal required');
-  }
-
-  const literal = literalValue(decoded, 'code='.length);
   const document = TextDocument.create('file:///code.zsh', 'shellscript', 1, literal.text);
   const lineStarts = Array.from(Array.from({ length: document.lineCount }).keys(), (line) =>
     document.offsetAt({ line, character: 0 }),

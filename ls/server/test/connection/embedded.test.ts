@@ -9,11 +9,11 @@ import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
-import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { numberRange } from '../../src/util/numberRange';
 import { Lexer } from '../../src/zshParser/lexer';
 import { analyzeFixture } from '../support/analyzeFixture';
+import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { markedDocument } from '../support/markedDocument';
 import { requireFirstCommand } from '../support/requireFirstCommand';
@@ -86,13 +86,7 @@ function insertedCommand(source: string) {
   const edited = TextDocument.applyEdits(document, [item.textEdit]);
   const outer = hydrateFixture({ file: 'x', content: edited });
   const word = requireFirstCommand(outer.analysis.ast.syntax.body).syntax.arguments[0];
-  const decoded = decodeLiteral(word);
-
-  if (!decoded) {
-    throw new Error('literal expected');
-  }
-
-  const inner = hydrateFixture({ file: 'x', content: literalValue(decoded, 'code='.length).text });
+  const inner = hydrateFixture({ file: 'x', content: decodeCodeFixture(word).text });
   const command = requireFirstCommand(inner.analysis.ast.syntax.body);
 
   if (!command.syntax.commandName) {
@@ -103,6 +97,16 @@ function insertedCommand(source: string) {
     lexerDiagnostics: outer.analysis.diagnostics.lexer,
     name: literalWord(command.syntax.commandName.word),
   };
+}
+
+/** 各階層で補完後の原文を再解析して、意図しない展開や字句診断がないことを確認する。 */
+function decodeEditedLayer(source: string): string {
+  const file = hydrateFixture({ file: 'x', content: source });
+
+  expect(file.analysis.diagnostics.lexer).toEqual([]);
+  const argument = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
+
+  return decodeCodeFixture(argument).text;
 }
 
 describe('zCompletion', () => {
@@ -509,21 +513,7 @@ describe('zCompletion', () => {
         }
 
         const initial = TextDocument.applyEdits(document, [item.textEdit]);
-        const text = numberRange({ start: 0, end: 2 }).reduce((previous) => {
-          const file = hydrateFixture({ file: 'x', content: previous });
-
-          expect(file.analysis.diagnostics.lexer).toEqual([]);
-          const argument = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
-          const decoded = decodeLiteral(argument);
-
-          if (!decoded) {
-            throw new Error(`outer expansion introduced: ${name}`);
-          }
-
-          expect(decoded.text.startsWith('code=')).toBe(true);
-
-          return literalValue(decoded, 'code='.length).text;
-        }, initial);
+        const text = numberRange({ start: 0, end: 2 }).reduce(decodeEditedLayer, initial);
         const file = hydrateFixture({ file: 'x', content: text });
         const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
 
