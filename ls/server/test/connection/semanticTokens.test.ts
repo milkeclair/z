@@ -28,7 +28,7 @@ function rawTokens(content: string) {
     1,
     content,
   );
-  const { diagnostics } = analyzeFixture({ projectRoot: root, document });
+  const { diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
   const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
 
   return { document, result: zSemanticTokens({ document, programs }) };

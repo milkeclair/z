@@ -5,12 +5,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
-import type { DiagnosticSnapshot } from '../../src/diagnosticSnapshot/model';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import * as calls from '../../src/diagnostics/calls';
 import { emptyShellEnvironment } from '../../src/diagnostics/shellEnvironment';
-import type { FunctionSnapshot } from '../../src/refreshFunctions/main';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { analyzeFixture, type DiagnosticState } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture({ definitionFile: 'definitions.zsh', zshrc: '' });
@@ -31,11 +30,6 @@ afterEach(() => {
 const original =
   '# Original docs\n# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\nsecond() { : }\n';
 
-type DiagnosticState = {
-  readonly snapshot: FunctionSnapshot;
-  readonly diagnostics: DiagnosticSnapshot;
-};
-
 function refreshDefinition({
   project,
   text,
@@ -48,20 +42,13 @@ function refreshDefinition({
   readonly version?: number;
 }): DiagnosticState {
   const changed = TextDocument.create(project.definitionUri, 'shellscript', version, text);
-  const snapshot = refreshFunctionSnapshot({
+
+  return analyzeFixture({
     projectRoot: project.root,
     documents: [project.textDocument, changed],
-    previous: previous.snapshot,
+    environment: fixture.environment(),
+    previous,
   });
-
-  return {
-    snapshot,
-    diagnostics: refreshDiagnosticSnapshot({
-      snapshot,
-      environment: fixture.environment(),
-      previous: previous.diagnostics,
-    }),
-  };
 }
 
 function parity(revision: DiagnosticState): void {

@@ -8,6 +8,7 @@ import { workspaceDiagnostics } from '../../src/diagnosticSnapshot/workspace';
 import * as declarations from '../../src/diagnostics/declarations';
 import * as facts from '../../src/diagnostics/facts';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
@@ -50,15 +51,11 @@ function openOutside({
     1,
     content,
   );
-  const snapshot = refreshFunctionSnapshot({
+  const { diagnostics } = analyzeFixture({
     projectRoot: project.root,
     documents: [project.textDocument, outside],
-    previous: project.snapshot,
-  });
-  const diagnostics = refreshDiagnosticSnapshot({
-    snapshot,
     environment: fixture.environment(),
-    previous,
+    previous: { snapshot: project.snapshot, diagnostics: previous },
   });
 
   return { outside, diagnostics };

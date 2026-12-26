@@ -59,7 +59,11 @@ export function createDiagnosticFixture({
       1,
       content,
     );
-    const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, document, environment });
+    const { snapshot, diagnostics } = analyzeFixture({
+      projectRoot: root,
+      documents: [document],
+      environment,
+    });
 
     return { root, snapshot, diagnostics, textDocument: document, definitionUri };
   }

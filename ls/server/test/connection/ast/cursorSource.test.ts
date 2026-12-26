@@ -36,7 +36,10 @@ describe('sourceAt', () => {
       const content =
         '# $code [code]: commands\nrun_code() { : }\nrun_code code=\'run_code code="greet"\'\n';
       const document = TextDocument.create('file:///fixture.zsh', 'shellscript', 1, content);
-      const { snapshot, diagnostics: diagnostic } = analyzeFixture({ projectRoot: '', document });
+      const { snapshot, diagnostics: diagnostic } = analyzeFixture({
+        projectRoot: '',
+        documents: [document],
+      });
       const programs = diagnostic.files.get(document.uri)?.codePrograms;
 
       const offset = content.indexOf('greet') + 2;

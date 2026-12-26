@@ -10,7 +10,10 @@ describe('lookupLocation', () => {
     test('埋め込みコードの座標とスコープを文書固有の定義と分けて保持する', () => {
       const content = "# $code [code]: commands\nrun_code() { : }\nrun_code code='greet'\n";
       const document = TextDocument.create('file:///fixture.zsh', 'shellscript', 1, content);
-      const { snapshot, diagnostics: diagnostic } = analyzeFixture({ projectRoot: '', document });
+      const { snapshot, diagnostics: diagnostic } = analyzeFixture({
+        projectRoot: '',
+        documents: [document],
+      });
       const programs = diagnostic.files.get(document.uri)?.codePrograms;
 
       const cursor = cursorAt({

@@ -10,6 +10,7 @@ import type { Diagnostics } from '../../src/diagnostics/type';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
@@ -50,13 +51,13 @@ function refreshDefinition(
   documentation: string,
 ) {
   fs.writeFileSync(fileURLToPath(project.definitionUri), documentation);
-  const snapshot = refreshFunctionSnapshot({
+
+  return analyzeFixture({
     projectRoot: project.root,
     documents: [project.textDocument],
-    previous: project.snapshot,
-  });
-
-  return refreshDiagnosticSnapshot({ snapshot, environment, previous: project.diagnostics });
+    environment,
+    previous: project,
+  }).diagnostics;
 }
 
 function reportFor(files: ReturnType<typeof refreshDiagnosticSnapshot>['files'], uri: string) {

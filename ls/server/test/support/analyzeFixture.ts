@@ -6,18 +6,33 @@ import {
 } from '../../src/diagnostics/shellEnvironment';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 
-/** 開いているテスト文書と同じ関数索引・シェル環境から診断snapshotを構築する。 */
+export type DiagnosticState = {
+  readonly snapshot: ReturnType<typeof refreshFunctionSnapshot>;
+  readonly diagnostics: ReturnType<typeof refreshDiagnosticSnapshot>;
+};
+
+/** 開いている文書とシェル環境の解析結果を構築し、編集時は直前の状態から更新する。 */
 export function analyzeFixture({
   projectRoot,
-  document,
+  documents,
   environment = emptyShellEnvironment(),
+  previous,
 }: {
   readonly projectRoot: string;
-  readonly document: TextDocument;
+  readonly documents: readonly TextDocument[];
   readonly environment?: ShellEnvironment;
-}) {
-  const snapshot = refreshFunctionSnapshot({ projectRoot, documents: [document] });
-  const diagnostics = refreshDiagnosticSnapshot({ snapshot, environment });
+  readonly previous?: Partial<DiagnosticState>;
+}): DiagnosticState {
+  const snapshot = refreshFunctionSnapshot({
+    projectRoot,
+    documents,
+    previous: previous?.snapshot,
+  });
+  const diagnostics = refreshDiagnosticSnapshot({
+    snapshot,
+    environment,
+    previous: previous?.diagnostics,
+  });
 
   return { snapshot, diagnostics };
 }
