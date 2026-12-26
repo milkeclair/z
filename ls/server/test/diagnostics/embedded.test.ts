@@ -304,16 +304,21 @@ describe('analyzeEmbeddedCode', () => {
 
     test('内側の構文エラーを元の文字列内へ返す', () => {
       const source = "run_code code='if true; then print ok'\n";
-      const items = validateTextDocument(createDiagnosticProject(source));
-      const parserItems = items.filter((item) => item.source === 'z-ls/parser');
-      const embeddedStart = source.indexOf('if');
+      const closingQuote = source.lastIndexOf("'");
+      const diagnostics = validateTextDocument(createDiagnosticProject(source));
 
-      expect(parserItems.length).toBeGreaterThan(0);
-
-      for (const item of parserItems) {
-        expect(item.range.start.line).toBe(0);
-        expect(item.range.start.character).toBeGreaterThanOrEqual(embeddedStart);
-      }
+      expect(diagnostics).toEqual([
+        {
+          code: 'missingCompoundEnd',
+          message: 'Expected fi',
+          severity: 1,
+          source: 'z-ls/parser',
+          range: {
+            start: { line: 0, character: closingQuote },
+            end: { line: 0, character: closingQuote },
+          },
+        },
+      ]);
     });
 
     test('内側のignoreを仮想行へ適用し、外側へ漏らさない', () => {
