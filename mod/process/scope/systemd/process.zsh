@@ -30,3 +30,19 @@ z.process.scope.systemd._await() {
   done
   return 1
 }
+
+# 現在のプロセスを指定sliceの新規scopeへ移す
+#
+# $1: slice名
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.process.scope.systemd._create app.slice
+#  # 結果: 現在のプロセスをapp.sliceに配置する
+z.process.scope.systemd._create() {
+  local pid=$sysparams[pid] slice=$1
+  local unit="z-shell-$pid.scope"
+  z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail 3 Delegate b true PIDs au 1 "$pid" Slice s "$slice" 0 || return 1
+  z.process.scope.systemd._await "$unit" || return 1
+}
