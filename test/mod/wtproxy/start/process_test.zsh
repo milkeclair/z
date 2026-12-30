@@ -81,9 +81,9 @@ z.t.describe "z.wtproxy.start._serve"; {
   }
 
 
-  z.t.context "listenerのselectに失敗した場合"; {
+  z.t.context "全ポートの待受後に準備完了の通知に失敗した場合"; {
     z.t.it "falseを返してcleanupする"; {
-      local base_dir=/tmp/z_t/wtproxy_serve_select_failure
+      local base_dir=/tmp/z_t/wtproxy_serve_ready_failure
       local cleanup_calls=$base_dir/cleanup_calls
       local -A config=(
         state_dir $base_dir/state
@@ -91,7 +91,6 @@ z.t.describe "z.wtproxy.start._serve"; {
       z.dir.make path=$base_dir
       z.file.write path=$cleanup_calls content=""
       disable zmodload 2>/dev/null
-      disable zselect 2>/dev/null
       disable ztcp 2>/dev/null
       z.t.mock name="zmodload" behavior="return 0"
       z.t.mock name="ztcp" behavior="REPLY=11"
@@ -99,7 +98,7 @@ z.t.describe "z.wtproxy.start._serve"; {
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
       z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=worktree_port_1"
       z.t.mock name="z.wtproxy.port._proxy" behavior="REPLY=3000"
-      z.t.mock name="z.wtproxy.start.serve._cleanup" behavior="print -r -- \"\$*\" >> /tmp/z_t/wtproxy_serve_select_failure/cleanup_calls"
+      z.t.mock name="z.wtproxy.start.serve._cleanup" behavior="print -r -- \"\$*\" >> /tmp/z_t/wtproxy_serve_ready_failure/cleanup_calls"
 
       (z.wtproxy.start._serve)
 
