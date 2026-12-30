@@ -265,6 +265,14 @@ $
 
 ### mod一覧
 
+- `z.process`
+  - プロセス情報の取得とscope管理。[README](mod/process/README.md)
+- `z.socket`
+  - TCP・Unixソケット通信。[README](mod/socket/README.md)
+- `z.daemon`
+  - 常駐処理の起動と停止。[README](mod/daemon/README.md)
+- `z.governor`
+  - 複数のシェルで実行する処理の負荷を調整します。[README](mod/governor/README.md)
 - `z.reload`
   - ホームのZsh設定を読み直します。[README](mod/reload/README.md)
 - `z.pj`
