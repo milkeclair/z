@@ -33,6 +33,7 @@ z.daemon._spawn() {
   local dir=$1 key=$2 fn=$3
   Z_ROOT=$z_root command zsh -fc '
     umask 077
+    unset z_mode
     source "$Z_ROOT/main.zsh" || exit 1
     if [[ -n $Z_PROCESS_SCOPE_PID ]]; then
       z.process.scope.create || exit 1
