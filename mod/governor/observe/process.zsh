@@ -49,6 +49,7 @@ z.governor.observe._tick() {
       zgov_hot[$id]=0
     fi
   done
+  if z.governor.adapter._pressure; then zgov_pressure=1; fi
   z.governor.regulate._order "$EPOCHSECONDS"
 }
 
