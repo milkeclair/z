@@ -35,3 +35,17 @@ z.process.is.running pid=$$
 ```
 
 CPU時間は累積マイクロ秒、常駐メモリはバイトです。開始時刻はLinuxでは起動後のtick数、macOSではpsのlstartです。commandはLinuxでは引数の配列、macOSでは表示用文字列です。is.runningは終了ステータスで生存を返します。
+
+## scopeを分ける
+
+`z.process.scope.create` は現在のプロセスを起点とするscopeを作成し、PIDを返します。子プロセスだけを分離する場合はサブシェルで呼び出します。
+
+```zsh
+(
+  z.process.scope.create || exit 1
+  z.process.scope.list pid=$REPLY
+  print -l -- "${REPLY[@]}"
+)
+```
+
+Linuxではsystemdのユーザーマネージャーとcgroup v2が必要です。既定の配置先は `app.slice` です。`z.process.scope.join pid=123` は起点が生存する既存のscopeへ参加します。macOSでは起点とその子孫を対象とし、joinは所属を確認します。
