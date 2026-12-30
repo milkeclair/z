@@ -183,6 +183,9 @@ z.governor.bench() {
   local dir=$REPLY
   (
     zmodload zsh/system || exit 1
+    z.governor.bench._wait "$dir" || exit 1
+    local ticket=$REPLY
+    trap 'rm -f -- "$ticket"' EXIT
     local lock pid=$sysparams[pid] acknowledged=false
     : >> "$dir/bench.lock" || exit 1
     zsystem flock -f lock "$dir/bench.lock" || exit 1
