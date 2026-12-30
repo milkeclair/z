@@ -64,25 +64,25 @@ z.git.c.g() {
 #  z.git.commit feat "add new feature" TICKET-123
 #  # 新しいコミットのメッセージ: "feat: #TICKET-123 add new feature"
 z.git.commit() {
-  z.git.commit._arg.is.enough $@ || return 1
+  z.git.commit.arg.is._enough $@ || return 1
 
   z.group "extract arguments"; {
-    z.git.commit._arg.extract $@
+    z.git.commit.arg._extract $@
     local -A args=("${(@)REPLY}")
     local tag=$args[tag] && local message=$args[message] && local ticket=$args[ticket]
 
     z.hash.entries args
-    z.git.commit._arg.extract.opts "${REPLY[@]}"
+    z.git.commit.arg.extract._opts "${REPLY[@]}"
     local opts=(${(@)REPLY})
   }
 
-  z.git.commit._tag.is.valid $tag || return 1
+  z.git.commit.tag.is._valid $tag || return 1
 
-  if z.is.null $ticket && z.git.commit._arg.is.not.no_ticket ${opts[@]}; then
-    z.git._hp.ticket && ticket=$REPLY
+  if z.is.null $ticket && z.git.commit.arg.is.not._no_ticket ${opts[@]}; then
+    z.git.hp._ticket && ticket=$REPLY
   fi
 
-  z.git.commit._msg.build tag=$tag message=$message ticket=$ticket
+  z.git.commit.msg._build tag=$tag message=$message ticket=$ticket
   z.git.commit._with_committer "$REPLY" ${opts[@]}
 }
 
@@ -104,26 +104,26 @@ z.git.commit() {
 z.git.commit.tdd() {
   local cycle=$1 && shift
 
-  z.git.commit.tdd._cycle.is.valid $cycle || return 1
-  z.git.commit._arg.is.enough $@ || return 1
+  z.git.commit.tdd.cycle.is._valid $cycle || return 1
+  z.git.commit.arg.is._enough $@ || return 1
 
   z.group "extract arguments"; {
-    z.git.commit._arg.extract $@
+    z.git.commit.arg._extract $@
     local -A args=("${(@)REPLY}")
     local tag=$args[tag] && local message=$args[message] && local ticket=$args[ticket]
 
     z.hash.entries args
-    z.git.commit._arg.extract.opts "${REPLY[@]}"
+    z.git.commit.arg.extract._opts "${REPLY[@]}"
     local opts=(${(@)REPLY})
   }
 
-  z.git.commit._tag.is.valid $tag || return 1
+  z.git.commit.tag.is._valid $tag || return 1
 
-  if z.is.null $ticket && z.git.commit._arg.is.not.no_ticket ${opts[@]}; then
-    z.git._hp.ticket && ticket=$REPLY
+  if z.is.null $ticket && z.git.commit.arg.is.not._no_ticket ${opts[@]}; then
+    z.git.hp._ticket && ticket=$REPLY
   fi
 
-  z.git.commit._msg.build tag=$tag message=$message ticket=$ticket cycle=$cycle
+  z.git.commit.msg._build tag=$tag message=$message ticket=$ticket cycle=$cycle
   z.git.commit._with_committer "$REPLY" ${opts[@]}
 }
 
@@ -142,7 +142,7 @@ z.git.commit.tdd() {
 z.git.commit._with_committer() {
   local message=$1 && shift
 
-  z.git.commit._opts.extract $@
+  z.git.commit.opts._extract $@
   local opts=(${(@)REPLY})
 
   git commit -m $message ${opts[@]}
@@ -158,7 +158,7 @@ z.git.commit._with_committer() {
 #  z.git.commit.help
 #  # 表示例（一部）: commit:   z.git.c [tag] message ?[ticket] ?[-nt|-ca|-ae]
 z.git.commit.help() {
-  z.git.commit._tag.list && local tags=$REPLY
+  z.git.commit.tag._list && local tags=$REPLY
 
   z.io.empty
   z.io indent=1 "Usage:"

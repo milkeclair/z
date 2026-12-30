@@ -11,10 +11,10 @@
 #  # config[state_file]: "/tmp/state/wtproxy/sample.state"
 #  # config[host]: "127.0.0.1"
 z.wtproxy._config() {
-  z.wtproxy._config.values
+  z.wtproxy.config._values
   local -A config=("${(@)REPLY}")
 
-  z.wtproxy._config.file.default_project || {
+  z.wtproxy.config.file._default_project || {
     z.io.error "git worktree root is required"
     return 1
   }
@@ -40,10 +40,10 @@ z.wtproxy._config() {
 #
 # example:
 #  # Gitプロジェクト名がsample、XDG_STATE_HOME=/tmp/stateの場合
-#  z.wtproxy._config.value state_file
+#  z.wtproxy.config._value state_file
 #  # REPLY: "/tmp/state/wtproxy/sample.state"
 #  # return: 0
-z.wtproxy._config.value() {
+z.wtproxy.config._value() {
   local config_key=$1
 
   z.wtproxy._config || return 1
@@ -58,21 +58,21 @@ z.wtproxy._config.value() {
 #
 # example:
 #  # ファイル・環境変数による上書きがない場合
-#  z.wtproxy._config.values
+#  z.wtproxy.config._values
 #  local -A config=($REPLY)
 #  # config: proxy_port_1=3000、proxy_port_2=5432、proxy_port_3=5173
-z.wtproxy._config.values() {
+z.wtproxy.config._values() {
   z.hash.entries z_wtproxy_default_config_values
   local -A config=("${REPLY[@]}")
 
-  z.wtproxy._config.file.values
+  z.wtproxy.config.file._values
   local -A file_config=("${(@)REPLY}")
 
   z.hash.merge base=config other=file_config
   config=("${(@)REPLY}")
 
   # envがconfig fileより優先
-  z.wtproxy._config.port.env.values
+  z.wtproxy.config.port.env._values
   local -A env_config=("${(@)REPLY}")
 
   z.hash.merge base=config other=env_config

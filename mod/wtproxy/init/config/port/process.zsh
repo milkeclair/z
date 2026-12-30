@@ -6,15 +6,15 @@
 # return: null
 #
 # example:
-#  z.wtproxy.init._config.port.value proxy_port_1 proxy_port_1=3000
+#  z.wtproxy.init.config.port._value proxy_port_1 proxy_port_1=3000
 #  # REPLY: "3000"
-z.wtproxy.init._config.port.value() {
+z.wtproxy.init.config.port._value() {
   local key=$1 && shift
   z.arg.named $key $@
   local value=$REPLY
 
   if z.is.null "$value"; then
-    z.wtproxy._port.proxy.env $key
+    z.wtproxy.port.proxy._env $key
     value=$REPLY
   fi
 
@@ -33,9 +33,9 @@ z.wtproxy.init._config.port.value() {
 #
 # example:
 #  # 既定の3ポート以外に環境変数の追加指定がない場合
-#  z.wtproxy.init._config.port.keys proxy_port_4=8080
+#  z.wtproxy.init.config.port._keys proxy_port_4=8080
 #  # REPLY: ("proxy_port_1" "proxy_port_2" "proxy_port_3" "proxy_port_4")
-z.wtproxy.init._config.port.keys() {
+z.wtproxy.init.config.port._keys() {
   z.group "default values"; {
     z.hash.keys z_wtproxy_default_config_values
     local -a keys=("${(@)REPLY}")
@@ -45,13 +45,13 @@ z.wtproxy.init._config.port.keys() {
     for arg in "$@"; do
       z.str.split str="$arg" delimiter="="
       local key=$REPLY[1]
-      z.wtproxy._port.proxy.index $key || continue
+      z.wtproxy.port.proxy._index $key || continue
       keys+=($key)
     done
   }
 
   z.group "environment proxy config"; {
-    z.wtproxy._config.port.env.values
+    z.wtproxy.config.port.env._values
     local -A env_config=("${(@)REPLY}")
     z.hash.keys env_config
     keys+=("${(@)REPLY}")
@@ -65,14 +65,14 @@ z.wtproxy.init._config.port.keys() {
     key_config[$key]=true
   done
 
-  z.wtproxy._port.keys.from_config key_config
+  z.wtproxy.port.keys._from_config key_config
   local -a port_keys=("${(@)REPLY}")
   local -a result=()
 
   for port_key in $port_keys; do
-    z.wtproxy._port.worktree.index $port_key
+    z.wtproxy.port.worktree._index $port_key
     local port_index=$REPLY
-    z.wtproxy._port.proxy.key $port_index
+    z.wtproxy.port.proxy._key $port_index
     result+=($REPLY)
   done
 

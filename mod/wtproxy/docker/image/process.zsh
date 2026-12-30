@@ -6,10 +6,10 @@
 #
 # example:
 #  # 指定したイメージが存在し、削除できる場合
-#  z.wtproxy._docker.image.remove 0123456789ab
+#  z.wtproxy.docker.image._remove 0123456789ab
 #  # return: 0
 #  # 結果: イメージ0123456789abが削除される
-z.wtproxy._docker.image.remove() {
+z.wtproxy.docker.image._remove() {
   local exit_status=0
 
   for image_id in "$@"; do

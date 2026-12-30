@@ -6,18 +6,18 @@
 #
 # example:
 #  # 状態ファイルに/tmp/worktreeのエントリがある場合
-#  z.wtproxy.rm._current.entry.locked /tmp/worktree
+#  z.wtproxy.rm.current.entry._locked /tmp/worktree
 #  local -A entry=($REPLY)
 #  # entry[path]: "/tmp/worktree"
 #  # return: 0
-z.wtproxy.rm._current.entry.locked() {
+z.wtproxy.rm.current.entry._locked() {
   local worktree_path=$1
 
-  z.wtproxy._state.load || return 1
-  z.wtproxy._state.path.has "$worktree_path" || {
+  z.wtproxy.state._load || return 1
+  z.wtproxy.state.path._has "$worktree_path" || {
     z.io.error "entry not found: $worktree_path"
     return 1
   }
 
-  z.wtproxy._state.entry "$worktree_path"
+  z.wtproxy.state._entry "$worktree_path"
 }

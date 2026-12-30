@@ -27,8 +27,8 @@ z.git.stats() {
 #  z.git.stats._show exclude_exts=md exclude_dirs=docs
 #  # 表示例（一部、色と余白を省略）: │ milkeclair │ 2 │ 3 │ 1 │ 4 │
 z.git.stats._show() {
-  z.git.stats._exclude.exts $@ && local exclude_exts=($REPLY)
-  z.git.stats._exclude.dirs $@ && local exclude_dirs=($REPLY)
+  z.git.stats.exclude._exts $@ && local exclude_exts=($REPLY)
+  z.git.stats.exclude._dirs $@ && local exclude_dirs=($REPLY)
 
   z.git.stats._exclude exclude_exts="${exclude_exts[*]}" exclude_dirs="${exclude_dirs[*]}"
   z.git.stats._author exclude_exts="${exclude_exts[*]}" exclude_dirs="${exclude_dirs[*]}"
@@ -70,7 +70,7 @@ z.git.stats._author() {
   z.arg.named exclude_exts $@ && local exclude_exts=$REPLY
   z.arg.named exclude_dirs $@ && local exclude_dirs=$REPLY
 
-  z.git.stats._author.header
-  z.git.stats._author.body exclude_exts="$exclude_exts" exclude_dirs="$exclude_dirs"
-  z.git.stats._author.footer
+  z.git.stats.author._header
+  z.git.stats.author._body exclude_exts="$exclude_exts" exclude_dirs="$exclude_dirs"
+  z.git.stats.author._footer
 }

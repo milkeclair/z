@@ -8,9 +8,9 @@
 #
 # example:
 #  # FD11と12が接続済みで、/tmp/worktreeが有効な中継先の場合
-#  z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree
+#  z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree
 #  # 結果: FD11で受信した"hello"がFD12へ渡される
-z.wtproxy.start._serve.pipe.pair() {
+z.wtproxy.start.serve.pipe._pair() {
   local left_fd=$1
   local right_fd=$2
   local active_path=$3
@@ -39,7 +39,7 @@ z.wtproxy.start._serve.pipe.pair() {
       fi
 
       if z.is.true "$should_check_active"; then
-        z.wtproxy.start._serve.pipe.active.is.current "$active_path" || return
+        z.wtproxy.start.serve.pipe.active.is._current "$active_path" || return
       fi
 
       # サイズは8kbだが、適当なので変えてもいい

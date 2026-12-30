@@ -6,10 +6,10 @@
 #
 # example:
 #  # 設定のprojectがsampleの場合
-#  z.wtproxy._entry.compose.name feat/example
+#  z.wtproxy.entry.compose._name feat/example
 #  # REPLY: "sample_feat_example_b671591e"
 #  # return: 0
-z.wtproxy._entry.compose.name() {
+z.wtproxy.entry.compose._name() {
   local branch=$1
 
   z.wtproxy._config || return 1
@@ -23,7 +23,7 @@ z.wtproxy._entry.compose.name() {
   elif (( $+commands[shasum] )); then
     branch_hash=$(print -rn -- "$branch" | shasum -a 1) || return 1
   else
-    print -u2 "z.wtproxy._entry.compose.name: sha1sum or shasum is required"
+    print -u2 "z.wtproxy.entry.compose._name: sha1sum or shasum is required"
     return 1
   fi
   z.str.partition "$branch_hash" "[[:space:]]+"

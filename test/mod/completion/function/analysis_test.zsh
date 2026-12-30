@@ -93,14 +93,14 @@ z.t.describe "z.completion.function._candidates"; {
 
   z.t.context "private関数がprefixに一致する場合"; {
     z.t.it "候補に含めない"; {
-      z_completion_function_names=(z.wtproxy.start z.wtproxy.start._daemon z.wtproxy._state.init)
+      z_completion_function_names=(z.wtproxy.start z.wtproxy.start._daemon z.wtproxy.state._init)
 
       z.completion.function._candidates z.wtproxy
       local candidates=$REPLY
 
       z.t.expect.includes "$candidates" "z.wtproxy.start"
       z.t.expect.excludes "$candidates" "z.wtproxy.start._daemon"
-      z.t.expect.excludes "$candidates" "z.wtproxy._state.init"
+      z.t.expect.excludes "$candidates" "z.wtproxy.state._init"
     }
   }
 

@@ -1,11 +1,11 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy._docker.volume.remove"; {
+z.t.describe "z.wtproxy.docker.volume._remove"; {
   z.t.context "volume名を指定した場合"; {
     z.t.it "docker volume rmを実行する"; {
       z.t.mock name="docker" behavior=":"
 
-      z.wtproxy._docker.volume.remove volume_a volume_b
+      z.wtproxy.docker.volume._remove volume_a volume_b
 
       z.t.expect.status.is.true skip_unmock=true
       z.t.mock.result name="docker"
@@ -20,7 +20,7 @@ z.t.describe "z.wtproxy._docker.volume.remove"; {
         return 0
       '
 
-      z.wtproxy._docker.volume.remove volume_a volume_b
+      z.wtproxy.docker.volume._remove volume_a volume_b
 
       z.t.expect.status.is.false
     }

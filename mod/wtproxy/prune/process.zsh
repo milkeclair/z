@@ -11,5 +11,5 @@
 #  # result[pruned_projects]: "sample_feat_example_b671591e"
 #  # return: 0
 z.wtproxy.prune._stale() {
-  z.wtproxy._state.with_lock z.wtproxy.prune._stale.locked
+  z.wtproxy.state._with_lock z.wtproxy.prune.stale._locked
 }

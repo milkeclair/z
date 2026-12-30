@@ -4,11 +4,11 @@ z.t.describe "z.wtproxy._config"; {
   z.t.context "default projectが取得できる場合"; {
     z.t.it "state関連pathを含むconfigを返す"; {
       local XDG_STATE_HOME=/tmp/z_t/state_home
-      z.t.mock name="z.wtproxy._config.values" behavior='
+      z.t.mock name="z.wtproxy.config._values" behavior='
         local -A config=(proxy_port_1 3000)
         z.hash.entries config
       '
-      z.t.mock name="z.wtproxy._config.file.default_project" behavior="REPLY=sample"
+      z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
 
       z.wtproxy._config
       local -A config=("${(@)REPLY}")
@@ -23,11 +23,11 @@ z.t.describe "z.wtproxy._config"; {
 
   z.t.context "default projectが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._config.values" behavior='
+      z.t.mock name="z.wtproxy.config._values" behavior='
         local -A config=()
         z.hash.entries config
       '
-      z.t.mock name="z.wtproxy._config.file.default_project" behavior="return 1"
+      z.t.mock name="z.wtproxy.config.file._default_project" behavior="return 1"
       z.t.mock name="z.io.error"
 
       z.wtproxy._config
@@ -39,7 +39,7 @@ z.t.describe "z.wtproxy._config"; {
   }
 }
 
-z.t.describe "z.wtproxy._config.value"; {
+z.t.describe "z.wtproxy.config._value"; {
   z.t.context "config keyを指定した場合"; {
     z.t.it "configの値を返す"; {
       z.t.mock name="z.wtproxy._config" behavior='
@@ -47,7 +47,7 @@ z.t.describe "z.wtproxy._config.value"; {
         z.hash.entries config
       '
 
-      z.wtproxy._config.value state_file
+      z.wtproxy.config._value state_file
 
       z.t.expect.reply /tmp/sample.state
     }
@@ -56,30 +56,30 @@ z.t.describe "z.wtproxy._config.value"; {
   z.t.context "実際のconfigを使う場合"; {
     z.t.it "pid file pathを返す"; {
       local XDG_STATE_HOME=/tmp/z_t/state_home
-      z.t.mock name="z.wtproxy._config.file.default_project" behavior="REPLY=sample"
-      z.t.mock name="z.wtproxy._config.file.values" behavior="local -A config=(); z.hash.entries config"
-      z.t.mock name="z.wtproxy._config.port.env.values" behavior="local -A config=(proxy_port_3 5173); z.hash.entries config"
+      z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
+      z.t.mock name="z.wtproxy.config.file._values" behavior="local -A config=(); z.hash.entries config"
+      z.t.mock name="z.wtproxy.config.port.env._values" behavior="local -A config=(proxy_port_3 5173); z.hash.entries config"
 
-      z.wtproxy._config.value pid_file
+      z.wtproxy.config._value pid_file
 
       z.t.expect.reply /tmp/z_t/state_home/wtproxy/sample.pid
     }
   }
 }
 
-z.t.describe "z.wtproxy._config.values"; {
+z.t.describe "z.wtproxy.config._values"; {
   z.t.context "file configとenv configがある場合"; {
     z.t.it "default, file, envの順で上書きする"; {
-      z.t.mock name="z.wtproxy._config.file.values" behavior='
+      z.t.mock name="z.wtproxy.config.file._values" behavior='
         local -A config=(proxy_port_1 3100 proxy_port_4 8080)
         z.hash.entries config
       '
-      z.t.mock name="z.wtproxy._config.port.env.values" behavior='
+      z.t.mock name="z.wtproxy.config.port.env._values" behavior='
         local -A config=(proxy_port_1 3200)
         z.hash.entries config
       '
 
-      z.wtproxy._config.values
+      z.wtproxy.config._values
       local -A config=("${(@)REPLY}")
 
       z.t.expect "$config[proxy_port_1]" 3200

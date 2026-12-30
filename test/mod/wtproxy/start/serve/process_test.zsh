@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy.start._serve.accept"; {
+z.t.describe "z.wtproxy.start.serve._accept"; {
   z.t.context "clientのacceptに失敗した場合"; {
     z.t.it "falseを返して後続処理を呼ばない"; {
       z.t.mock name="ztcp" behavior='
@@ -8,15 +8,15 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
           return 1
         fi
       '
-      z.t.mock name="z.wtproxy.start._serve.remote.host" behavior="REPLY=127.0.0.1"
-      z.t.mock name="z.wtproxy._entry.active" behavior="return 0"
+      z.t.mock name="z.wtproxy.start.serve.remote._host" behavior="REPLY=127.0.0.1"
+      z.t.mock name="z.wtproxy.entry._active" behavior="return 0"
 
-      z.wtproxy.start._serve.accept 10 worktree_port_1
+      z.wtproxy.start.serve._accept 10 worktree_port_1
 
       z.t.expect.status.is.false skip_unmock=true
-      z.t.mock.result name="z.wtproxy.start._serve.remote.host"
+      z.t.mock.result name="z.wtproxy.start.serve.remote._host"
       z.t.expect.reply.is.arr skip_unmock=true
-      z.t.mock.result name="z.wtproxy._entry.active"
+      z.t.mock.result name="z.wtproxy.entry._active"
       z.t.expect.reply.is.arr
     }
   }
@@ -28,9 +28,9 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
           REPLY=20
         fi
       '
-      z.t.mock name="z.wtproxy.start._serve.remote.host" behavior="REPLY=192.168.1.1"
+      z.t.mock name="z.wtproxy.start.serve.remote._host" behavior="REPLY=192.168.1.1"
 
-      z.wtproxy.start._serve.accept 10 worktree_port_1
+      z.wtproxy.start.serve._accept 10 worktree_port_1
 
       z.t.mock.result name="ztcp"
       z.t.expect.reply.is.arr "-a -t 10" "-c 20"
@@ -49,17 +49,17 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
         fi
         return 1
       '
-      z.t.mock name="z.wtproxy.start._serve.remote.host" behavior="REPLY=127.0.0.1"
-      z.t.mock name="z.wtproxy._entry.active" behavior='
+      z.t.mock name="z.wtproxy.start.serve.remote._host" behavior="REPLY=127.0.0.1"
+      z.t.mock name="z.wtproxy.entry._active" behavior='
         local -A entry=(path /tmp/worktree worktree_port_1 3001)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy.start._serve.pipe.pair" behavior="return 0"
+      z.t.mock name="z.wtproxy.start.serve.pipe._pair" behavior="return 0"
 
-      z.wtproxy.start._serve.accept 10 worktree_port_1
+      z.wtproxy.start.serve._accept 10 worktree_port_1
 
       z.t.expect.status.is.true skip_unmock=true
-      z.t.mock.result name="z.wtproxy.start._serve.pipe.pair"
+      z.t.mock.result name="z.wtproxy.start.serve.pipe._pair"
       z.t.expect.reply.is.arr
     }
   }
@@ -82,16 +82,16 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
         fi
         REPLY=30
       '
-      z.t.mock name="z.wtproxy.start._serve.remote.host" behavior="REPLY=127.0.0.1"
-      z.t.mock name="z.wtproxy._entry.active" behavior='
+      z.t.mock name="z.wtproxy.start.serve.remote._host" behavior="REPLY=127.0.0.1"
+      z.t.mock name="z.wtproxy.entry._active" behavior='
         local -A entry=(path /tmp/worktree worktree_port_1 3001)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy.start._serve.pipe.pair" behavior='
+      z.t.mock name="z.wtproxy.start.serve.pipe._pair" behavior='
         print -r -- "$*" >> /tmp/z_t/wtproxy_accept_success_pipe_calls
       '
 
-      z.wtproxy.start._serve.accept 10 worktree_port_1 10 11 12
+      z.wtproxy.start.serve._accept 10 worktree_port_1 10 11 12
       z.t.expect.status.is.true skip_unmock=true
       sleep 0.1
       z.file.read path=$ztcp_calls
@@ -131,15 +131,15 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
         fi
         REPLY=30
       "
-      z.t.mock name="z.wtproxy.start._serve.remote.host" behavior="REPLY=127.0.0.1"
-      z.t.mock name="z.wtproxy._entry.active" behavior="return 1"
-      z.t.mock name="z.wtproxy.start._serve.pipe.pair" behavior="
+      z.t.mock name="z.wtproxy.start.serve.remote._host" behavior="REPLY=127.0.0.1"
+      z.t.mock name="z.wtproxy.entry._active" behavior="return 1"
+      z.t.mock name="z.wtproxy.start.serve.pipe._pair" behavior="
         print -r -- \"\$*\" >> /tmp/z_t/wtproxy_accept_cached_active/pipe_calls
       "
 
-      z.wtproxy.start._serve.accept 10 worktree_port_1 10 11
+      z.wtproxy.start.serve._accept 10 worktree_port_1 10 11
       z.t.expect.status.is.true skip_unmock=true
-      z.t.mock.result name="z.wtproxy._entry.active"
+      z.t.mock.result name="z.wtproxy.entry._active"
       z.t.expect.reply.is.arr skip_unmock=true
       z.file.read path=$pipe_calls
       z.t.expect.reply "20 30 /tmp/worktree" skip_unmock=true
@@ -156,10 +156,10 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
           REPLY=20
         fi
       '
-      z.t.mock name="z.wtproxy.start._serve.remote.host" behavior="REPLY=127.0.0.1"
-      z.t.mock name="z.wtproxy._entry.active" behavior="return 1"
+      z.t.mock name="z.wtproxy.start.serve.remote._host" behavior="REPLY=127.0.0.1"
+      z.t.mock name="z.wtproxy.entry._active" behavior="return 1"
 
-      z.wtproxy.start._serve.accept 10 worktree_port_1
+      z.wtproxy.start.serve._accept 10 worktree_port_1
 
       z.t.mock.result name="ztcp"
       z.t.expect.reply.is.arr "-a -t 10" "-c 20"
@@ -167,7 +167,7 @@ z.t.describe "z.wtproxy.start._serve.accept"; {
   }
 }
 
-z.t.describe "z.wtproxy.start._serve.cleanup"; {
+z.t.describe "z.wtproxy.start.serve._cleanup"; {
   z.t.context "pid fileが自分のpidの場合"; {
     z.t.it "listener fdとpid fileを削除する"; {
       local pid_file=/tmp/z_t/wtproxy_cleanup/project.pid
@@ -176,9 +176,9 @@ z.t.describe "z.wtproxy.start._serve.cleanup"; {
       typeset -ga z_wtproxy_serve_pipe_pids=(12345 23456)
       z.t.mock name="kill" behavior=":"
       z.t.mock name="ztcp" behavior=":"
-      z.t.mock name="z.wtproxy._config.value" behavior="REPLY=$pid_file"
+      z.t.mock name="z.wtproxy.config._value" behavior="REPLY=$pid_file"
 
-      z.wtproxy.start._serve.cleanup 11 12
+      z.wtproxy.start.serve._cleanup 11 12
 
       z.t.mock.result name="kill"
       z.t.expect.reply.is.arr "-TERM 12345" "-TERM 23456" skip_unmock=true

@@ -7,10 +7,10 @@
 #
 # example:
 #  # 現在のmainへfeature/aだけがマージ済みの場合
-#  z.git.branch._merged.get
+#  z.git.branch.merged._get
 #  # REPLY: "feature/a"
-z.git.branch._merged.get() {
-  z.git.branch._merged.get.excludes "$@"
+z.git.branch.merged._get() {
+  z.git.branch.merged.get._excludes "$@"
   local exclude_branches=($REPLY)
 
   local result=$(git branch --merged)
@@ -18,7 +18,7 @@ z.git.branch._merged.get() {
 
   local branches=()
   while IFS= read -r branch; do
-    z.git.branch._merged.get.remove_symbols $branch && branch=$REPLY
+    z.git.branch.merged.get._remove_symbols $branch && branch=$REPLY
     z.str.is.empty "$branch" && continue
 
     z.arr.includes target="$branch" $exclude_branches && continue

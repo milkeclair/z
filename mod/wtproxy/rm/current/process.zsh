@@ -5,15 +5,15 @@
 #
 # example:
 #  # 現在のworktreeが/tmp/worktreeで、状態ファイルにエントリがある場合
-#  z.wtproxy.rm._current.entry
+#  z.wtproxy.rm.current._entry
 #  local -A entry=($REPLY)
 #  # entry[path]: "/tmp/worktree"
 #  # return: 0
-z.wtproxy.rm._current.entry() {
+z.wtproxy.rm.current._entry() {
   z.git.wt.current.root || return 1
   local worktree_path=$REPLY
 
-  z.wtproxy._state.with_lock z.wtproxy.rm._current.entry.locked "$worktree_path"
+  z.wtproxy.state._with_lock z.wtproxy.rm.current.entry._locked "$worktree_path"
 }
 
 # 状態のロックを保持しながら現在のworktreeエントリを削除する
@@ -25,18 +25,18 @@ z.wtproxy.rm._current.entry() {
 #
 # example:
 #  # /tmp/worktreeが唯一のエントリで、Compose名が一致する場合
-#  z.wtproxy.rm._current.locked /tmp/worktree sample_feat_example_b671591e
+#  z.wtproxy.rm.current._locked /tmp/worktree sample_feat_example_b671591e
 #  local -A result=($REPLY)
 #  # result[removed_path]: "/tmp/worktree"
 #  # result[removed_project]: "sample_feat_example_b671591e"
 #  # result[entries_count]: 0
 #  # return: 0
-z.wtproxy.rm._current.locked() {
+z.wtproxy.rm.current._locked() {
   local worktree_path=$1
   local expected_project=$2
 
-  z.wtproxy._state.load || return 1
-  z.wtproxy._state.path.has "$worktree_path" || {
+  z.wtproxy.state._load || return 1
+  z.wtproxy.state.path._has "$worktree_path" || {
     z.io.error "entry not found: $worktree_path"
     return 1
   }
@@ -47,8 +47,8 @@ z.wtproxy.rm._current.locked() {
     return 1
   fi
 
-  z.wtproxy._state.path.remove "$worktree_path"
-  z.wtproxy._state.save || return 1
+  z.wtproxy.state.path._remove "$worktree_path"
+  z.wtproxy.state._save || return 1
 
   local -A result=(
     removed_path $worktree_path

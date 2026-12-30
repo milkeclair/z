@@ -6,9 +6,9 @@
 #
 # example:
 #  # milkeclairのマージ以外のコミットが2件ある場合
-#  z.git.stats._commit.count milkeclair
+#  z.git.stats.commit._count milkeclair
 #  # REPLY: 2
-z.git.stats._commit.count() {
+z.git.stats.commit._count() {
   local author=$1
 
   # wc -l: 行数を数える

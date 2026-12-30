@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy._port.keys.from_config"; {
+z.t.describe "z.wtproxy.port.keys._from_config"; {
   z.t.context "proxy port keyを持つconfigの場合"; {
     z.t.it "対応するworktree port keyをindex順で返す"; {
       local -A config=(
@@ -9,7 +9,7 @@ z.t.describe "z.wtproxy._port.keys.from_config"; {
         other value
       )
 
-      z.wtproxy._port.keys.from_config config
+      z.wtproxy.port.keys._from_config config
 
       z.t.expect.reply.is.arr worktree_port_1 worktree_port_2
     }
@@ -23,7 +23,7 @@ z.t.describe "z.wtproxy._port.keys.from_config"; {
         proxy_port_3 5173
       )
 
-      z.wtproxy._port.keys.from_config config
+      z.wtproxy.port.keys._from_config config
 
       z.t.expect.reply.is.arr worktree_port_1 worktree_port_3
     }

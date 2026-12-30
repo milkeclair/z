@@ -5,13 +5,13 @@
 # return: 0|1
 #
 # example:
-#  z.git.commit._tag.is.valid "feat"
+#  z.git.commit.tag.is._valid "feat"
 #  # return: 0
-#  z.git.commit._tag.is.valid "invalid_tag"
+#  z.git.commit.tag.is._valid "invalid_tag"
 #  # 出力: コミットコマンドのヘルプ
 #  # return: 1
-z.git.commit._tag.is.valid() {
-  z.git.commit._tag.list && local tag_list="${REPLY[*]}"
+z.git.commit.tag.is._valid() {
+  z.git.commit.tag._list && local tag_list="${REPLY[*]}"
   local tag=$1
   z.str.split str="$tag_list" delimiter=" "
   local -a tags=("${(@)REPLY}")

@@ -6,16 +6,16 @@
 #
 # example:
 #  local -A config=(proxy_port_1 3000 proxy_port_3 5173)
-#  z.wtproxy._port.keys.from_config config
+#  z.wtproxy.port.keys._from_config config
 #  # REPLY: ("worktree_port_1" "worktree_port_3")
-z.wtproxy._port.keys.from_config() {
+z.wtproxy.port.keys._from_config() {
   local config_name=$1
   local -A seen=()
   local max_index=0
 
   z.hash.keys $config_name
   for config_key in ${(@)REPLY}; do
-    z.wtproxy._port.proxy.index $config_key || continue
+    z.wtproxy.port.proxy._index $config_key || continue
     local port_index=$REPLY
 
     local value_ref="${config_name}[$config_key]"
@@ -29,7 +29,7 @@ z.wtproxy._port.keys.from_config() {
   local keys=()
   for ((port_index=1; port_index<=max_index; port_index++)); do
     z.is.true $seen[$port_index] || continue
-    z.wtproxy._port.worktree.key $port_index
+    z.wtproxy.port.worktree._key $port_index
     keys+=($REPLY)
   done
 

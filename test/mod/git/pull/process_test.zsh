@@ -3,7 +3,7 @@ source ${z_main}
 z.t.describe "z.git.pull"; {
 	z.t.context "引数にoriginが含まれる場合"; {
 		z.t.it "git pullを渡された引数で実行する"; {
-			z.t.mock name="z.git._hp.arg.has.origin" behavior="return 0"
+			z.t.mock name="z.git.hp.arg.has._origin" behavior="return 0"
 			z.t.mock name="git"
 
 			z.git.pull origin main
@@ -15,8 +15,8 @@ z.t.describe "z.git.pull"; {
 
 	z.t.context "引数にdevelopが含まれる場合"; {
 		z.t.it "z.git.pull._developを呼び出す"; {
-			z.t.mock name="z.git._hp.arg.has.origin" behavior="return 1"
-			z.t.mock name="z.git._hp.arg.has.develop" behavior="return 0"
+			z.t.mock name="z.git.hp.arg.has._origin" behavior="return 1"
+			z.t.mock name="z.git.hp.arg.has._develop" behavior="return 0"
 			z.t.mock name="z.git.pull._develop" behavior="REPLY=called"
 
 			z.git.pull dev
@@ -27,8 +27,8 @@ z.t.describe "z.git.pull"; {
 
 	z.t.context "z.git.pull._prが成功した場合"; {
 		z.t.it "z.git.pull._currentを呼ばない"; {
-			z.t.mock name="z.git._hp.arg.has.origin" behavior="return 1"
-			z.t.mock name="z.git._hp.arg.has.develop" behavior="return 1"
+			z.t.mock name="z.git.hp.arg.has._origin" behavior="return 1"
+			z.t.mock name="z.git.hp.arg.has._develop" behavior="return 1"
 			z.t.mock name="z.git.pull._pr" behavior="REPLY=called"
 			z.t.mock name="z.git.pull._current" behavior="REPLY=current"
 
@@ -40,8 +40,8 @@ z.t.describe "z.git.pull"; {
 
 	z.t.context "z.git.pull._prが失敗した場合"; {
 		z.t.it "z.git.pull._currentを呼ぶ"; {
-			z.t.mock name="z.git._hp.arg.has.origin" behavior="return 1"
-			z.t.mock name="z.git._hp.arg.has.develop" behavior="return 1"
+			z.t.mock name="z.git.hp.arg.has._origin" behavior="return 1"
+			z.t.mock name="z.git.hp.arg.has._develop" behavior="return 1"
 			z.t.mock name="z.git.pull._pr" behavior="return 1"
 			z.t.mock name="z.git.pull._current" behavior="REPLY=called"
 

@@ -3,7 +3,7 @@ source ${z_main}
 z.t.describe "z.git.push"; {
   z.t.context "引数にoriginが含まれる場合"; {
     z.t.it "git pushを引数付きで実行する"; {
-      z.t.mock name="z.git._hp.arg.has.origin" behavior="return 0"
+      z.t.mock name="z.git.hp.arg.has._origin" behavior="return 0"
       z.t.mock name="git"
 
       z.git.push origin main
@@ -15,7 +15,7 @@ z.t.describe "z.git.push"; {
 
   z.t.context "z.git.push._prが成功した場合"; {
     z.t.it "z.git.push._currentを呼ばない"; {
-      z.t.mock name="z.git._hp.arg.has.origin" behavior="return 1"
+      z.t.mock name="z.git.hp.arg.has._origin" behavior="return 1"
       z.t.mock name="z.git.push._pr" behavior="REPLY=called"
       z.t.mock name="z.git.push._current" behavior="REPLY=current"
 
@@ -27,7 +27,7 @@ z.t.describe "z.git.push"; {
 
   z.t.context "z.git.push._prが失敗した場合"; {
     z.t.it "z.git.push._currentを呼ぶ"; {
-      z.t.mock name="z.git._hp.arg.has.origin" behavior="return 1"
+      z.t.mock name="z.git.hp.arg.has._origin" behavior="return 1"
       z.t.mock name="z.git.push._pr" behavior="return 1"
       z.t.mock name="z.git.push._current" behavior="REPLY=called"
 

@@ -5,11 +5,11 @@
 # return: 0|1
 #
 # example:
-#  z.git._hp.arg.has.origin origin develop
+#  z.git.hp.arg.has._origin origin develop
 #  # return: 0
-#  z.git._hp.arg.has.origin develop
+#  z.git.hp.arg.has._origin develop
 #  # return: 1
-z.git._hp.arg.has.origin() {
+z.git.hp.arg.has._origin() {
   for arg in "$@"; do
     if z.is.eq "$arg" "origin"; then
       return 0
@@ -25,13 +25,13 @@ z.git._hp.arg.has.origin() {
 # return: 0|1
 #
 # example:
-#  z.git._hp.arg.has.develop origin develop
+#  z.git.hp.arg.has._develop origin develop
 #  # return: 0
-#  z.git._hp.arg.has.develop origin dev
+#  z.git.hp.arg.has._develop origin dev
 #  # return: 0
-#  z.git._hp.arg.has.develop origin main
+#  z.git.hp.arg.has._develop origin main
 #  # return: 1
-z.git._hp.arg.has.develop() {
+z.git.hp.arg.has._develop() {
   for arg in "$@"; do
     if z.is.eq "$arg" "dev" || z.is.eq "$arg" "develop"; then
       return 0

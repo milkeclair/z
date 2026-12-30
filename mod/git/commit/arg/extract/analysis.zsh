@@ -5,9 +5,9 @@
 # return: null
 #
 # example:
-#  z.git.commit._arg.extract.opts opts_count 2 opts_1 "-ca" opts_2 "-ae"
+#  z.git.commit.arg.extract._opts opts_count 2 opts_1 "-ca" opts_2 "-ae"
 #  # REPLY: ("-ca" "-ae")
-z.git.commit._arg.extract.opts() {
+z.git.commit.arg.extract._opts() {
   local -A args=("${(@)@}")
   local opts=()
 

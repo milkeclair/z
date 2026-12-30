@@ -5,9 +5,9 @@
 # return: null
 #
 # example:
-#  z.git.branch._merged.get.excludes exclude_branches="main master feature/a"
+#  z.git.branch.merged.get._excludes exclude_branches="main master feature/a"
 #  # REPLY: ("main" "master" "feature/a")
-z.git.branch._merged.get.excludes() {
+z.git.branch.merged.get._excludes() {
   local exclude_branches=(main master develop release)
 
   z.arg.named exclude_branches "$@" && local exclude_arg=$REPLY
@@ -26,9 +26,9 @@ z.git.branch._merged.get.excludes() {
 # return: null
 #
 # example:
-#  z.git.branch._merged.get.remove_symbols "* feature/branch"
+#  z.git.branch.merged.get._remove_symbols "* feature/branch"
 #  # REPLY: "feature/branch"
-z.git.branch._merged.get.remove_symbols() {
+z.git.branch.merged.get._remove_symbols() {
   z.str.trim "$1" && local trimmed=$REPLY
   if z.str.start_with "$trimmed" "*" || z.str.start_with "$trimmed" "+"; then
     z.arr.split "$trimmed"

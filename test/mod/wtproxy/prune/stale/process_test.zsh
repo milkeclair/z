@@ -1,22 +1,22 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy.prune._stale.locked"; {
+z.t.describe "z.wtproxy.prune.stale._locked"; {
   z.t.context "存在しないworktree pathがある場合"; {
     z.t.it "Docker resourceを削除してからstale entryを削除する"; {
       local alive=/tmp/z_t/wtproxy_prune/alive
       local stale=/tmp/z_t/wtproxy_prune/stale
       z.dir.make path=$alive
-      z.t.mock name="z.wtproxy._state.load" behavior="
-        z.wtproxy._state.init
+      z.t.mock name="z.wtproxy.state._load" behavior="
+        z.wtproxy.state._init
         z_wtproxy_state_active_path=$stale
         z_wtproxy_state_paths=($alive $stale)
         z_wtproxy_state_compose[$alive]=project_alive
         z_wtproxy_state_compose[$stale]=project_stale
       "
-      z.t.mock name="z.wtproxy._docker.prune" behavior="return 0"
-      z.t.mock name="z.wtproxy._state.save" behavior="return 0"
+      z.t.mock name="z.wtproxy.docker._prune" behavior="return 0"
+      z.t.mock name="z.wtproxy.state._save" behavior="return 0"
 
-      z.wtproxy.prune._stale.locked
+      z.wtproxy.prune.stale._locked
       local -A result=("${(@)REPLY}")
 
       z.t.expect "$result[entries_count]" 1
@@ -31,17 +31,17 @@ z.t.describe "z.wtproxy.prune._stale.locked"; {
       local alive=/tmp/z_t/wtproxy_prune/alive_failure
       local stale=/tmp/z_t/wtproxy_prune/stale_failure
       z.dir.make path=$alive
-      z.t.mock name="z.wtproxy._state.load" behavior="
-        z.wtproxy._state.init
+      z.t.mock name="z.wtproxy.state._load" behavior="
+        z.wtproxy.state._init
         z_wtproxy_state_active_path=$stale
         z_wtproxy_state_paths=($alive $stale)
         z_wtproxy_state_compose[$alive]=project_alive
         z_wtproxy_state_compose[$stale]=project_stale
       "
-      z.t.mock name="z.wtproxy._docker.prune" behavior="return 1"
-      z.t.mock name="z.wtproxy._state.save" behavior="return 0"
+      z.t.mock name="z.wtproxy.docker._prune" behavior="return 1"
+      z.t.mock name="z.wtproxy.state._save" behavior="return 0"
 
-      z.wtproxy.prune._stale.locked
+      z.wtproxy.prune.stale._locked
 
       z.t.expect.status.is.false
       z.t.expect "$z_wtproxy_state_active_path" "$stale"

@@ -6,11 +6,11 @@
 #
 # example:
 #  # 状態ファイルのactiveが/tmp/worktreeの場合
-#  z.wtproxy.start._serve.pipe.active.is.current /tmp/worktree
+#  z.wtproxy.start.serve.pipe.active.is._current /tmp/worktree
 #  # return: 0
-#  z.wtproxy.start._serve.pipe.active.is.current /tmp/other-worktree
+#  z.wtproxy.start.serve.pipe.active.is._current /tmp/other-worktree
 #  # return: 1
-z.wtproxy.start._serve.pipe.active.is.current() {
+z.wtproxy.start.serve.pipe.active.is._current() {
   local active_path=$1
 
   z.is.null "$active_path" && return 1
@@ -29,7 +29,7 @@ z.wtproxy.start._serve.pipe.active.is.current() {
     return
   fi
 
-  z.wtproxy._entry.active || return 1
+  z.wtproxy.entry._active || return 1
   local -A active_entry=("${(@)REPLY}")
   z.is.eq "$active_entry[path]" "$active_path"
 }

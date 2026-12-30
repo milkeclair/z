@@ -27,11 +27,11 @@ z.t.describe "z.wtproxy.help"; {
 z.t.describe "z.wtproxy.init"; {
   z.t.context "引数を指定した場合"; {
     z.t.it "init.config.fileに引数を渡す"; {
-      z.t.mock name="z.wtproxy.init._config.file"
+      z.t.mock name="z.wtproxy.init.config._file"
 
       z.wtproxy.init proxy_port_1=3000 force=true
 
-      z.t.mock.result name="z.wtproxy.init._config.file"
+      z.t.mock.result name="z.wtproxy.init.config._file"
       z.t.expect.reply.is.arr proxy_port_1=3000 force=true
     }
   }
@@ -40,11 +40,11 @@ z.t.describe "z.wtproxy.init"; {
 z.t.describe "z.wtproxy.env"; {
   z.t.context "commandが渡されない場合"; {
     z.t.it "worktree用のenvを出力する"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(compose_project_name project_feat worktree_port_1 3001)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._port.keys" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._keys" behavior="REPLY=worktree_port_1"
 
       local result=$(z.wtproxy.env)
 
@@ -54,11 +54,11 @@ z.t.describe "z.wtproxy.env"; {
 
   z.t.context "commandが渡された場合"; {
     z.t.it "worktree用のenvを付けてcommandを実行する"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(compose_project_name project_feat worktree_port_1 3001)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._port.keys" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._keys" behavior="REPLY=worktree_port_1"
 
       local result=$(z.wtproxy.env zsh -f -c 'print -r -- "$COMPOSE_PROJECT_NAME:$Z_WTPROXY_WORKTREE_PORT_1"')
 
@@ -68,11 +68,11 @@ z.t.describe "z.wtproxy.env"; {
 
   z.t.context "commandがshell functionの場合"; {
     z.t.it "worktree用のenvを付けてfunctionを実行する"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior="
+      z.t.mock name="z.wtproxy.entry._current" behavior="
         local -A entry=(compose_project_name project_feat worktree_port_1 3001)
         z.hash.entries entry
       "
-      z.t.mock name="z.wtproxy._port.keys" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._keys" behavior="REPLY=worktree_port_1"
       wtproxy_test_dev() {
         print -r -- "$COMPOSE_PROJECT_NAME:$Z_WTPROXY_WORKTREE_PORT_1:$*"
       }
@@ -86,7 +86,7 @@ z.t.describe "z.wtproxy.env"; {
 
   z.t.context "current entryが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior="return 1"
+      z.t.mock name="z.wtproxy.entry._current" behavior="return 1"
 
       z.wtproxy.env
 
@@ -96,11 +96,11 @@ z.t.describe "z.wtproxy.env"; {
 
   z.t.context "port keyが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(compose_project_name project_feat)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._port.keys" behavior="return 1"
+      z.t.mock name="z.wtproxy.port._keys" behavior="return 1"
 
       z.wtproxy.env
 
@@ -110,11 +110,11 @@ z.t.describe "z.wtproxy.env"; {
 
   z.t.context "commandが失敗した場合"; {
     z.t.it "commandのstatusを返す"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(compose_project_name project_feat worktree_port_1 3001)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._port.keys" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._keys" behavior="REPLY=worktree_port_1"
 
       z.wtproxy.env zsh -f -c 'exit 7'
 
@@ -126,24 +126,24 @@ z.t.describe "z.wtproxy.env"; {
 z.t.describe "z.wtproxy.use"; {
   z.t.context "current entryが取得できる場合"; {
     z.t.it "entryを出力する"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(path /tmp/worktree)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._print.entry"
+      z.t.mock name="z.wtproxy.print._entry"
 
       z.wtproxy.use
 
-      z.t.mock.result name="z.wtproxy._entry.current"
+      z.t.mock.result name="z.wtproxy.entry._current"
       z.t.expect.reply "activate=true" skip_unmock=true
-      z.t.mock.result name="z.wtproxy._print.entry"
+      z.t.mock.result name="z.wtproxy.print._entry"
       z.t.expect.reply.is.arr path /tmp/worktree
     }
   }
 
   z.t.context "current entryが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior="return 1"
+      z.t.mock name="z.wtproxy.entry._current" behavior="return 1"
 
       z.wtproxy.use
 
@@ -155,24 +155,24 @@ z.t.describe "z.wtproxy.use"; {
 z.t.describe "z.wtproxy.start"; {
   z.t.context "daemonを開始できる場合"; {
     z.t.it "entryを出力する"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(path /tmp/worktree)
         z.hash.entries entry
       '
       z.t.mock name="z.wtproxy.start._daemon" behavior="return 0"
-      z.t.mock name="z.wtproxy._print.entry"
+      z.t.mock name="z.wtproxy.print._entry"
 
       z.wtproxy.start
 
       z.t.expect.status.is.true skip_unmock=true
-      z.t.mock.result name="z.wtproxy._print.entry"
+      z.t.mock.result name="z.wtproxy.print._entry"
       z.t.expect.reply.is.arr path /tmp/worktree
     }
   }
 
   z.t.context "current entryが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior="return 1"
+      z.t.mock name="z.wtproxy.entry._current" behavior="return 1"
 
       z.wtproxy.start
 
@@ -182,7 +182,7 @@ z.t.describe "z.wtproxy.start"; {
 
   z.t.context "daemonを開始できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._entry.current" behavior='
+      z.t.mock name="z.wtproxy.entry._current" behavior='
         local -A entry=(path /tmp/worktree)
         z.hash.entries entry
       '
@@ -220,11 +220,11 @@ z.t.describe "z.wtproxy.stop"; {
 z.t.describe "z.wtproxy.rm"; {
   z.t.context "current entryが存在する場合"; {
     z.t.it "Docker resourceを削除してentry削除結果を出力する"; {
-      z.t.mock name="z.wtproxy.rm._current.entry" behavior='
+      z.t.mock name="z.wtproxy.rm.current._entry" behavior='
         local -A entry=(compose_project_name project_feat)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._docker.prune" behavior='
+      z.t.mock name="z.wtproxy.docker._prune" behavior='
         z.is.eq "$1" project_feat
       '
       z.t.mock name="z.wtproxy.rm._current" behavior='
@@ -243,7 +243,7 @@ z.t.describe "z.wtproxy.rm"; {
 
   z.t.context "current entryが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy.rm._current.entry" behavior="return 1"
+      z.t.mock name="z.wtproxy.rm.current._entry" behavior="return 1"
 
       z.wtproxy.rm
 
@@ -253,11 +253,11 @@ z.t.describe "z.wtproxy.rm"; {
 
   z.t.context "Docker resource削除に失敗した場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy.rm._current.entry" behavior='
+      z.t.mock name="z.wtproxy.rm.current._entry" behavior='
         local -A entry=(compose_project_name project_feat)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._docker.prune" behavior="return 1"
+      z.t.mock name="z.wtproxy.docker._prune" behavior="return 1"
 
       z.wtproxy.rm
 
@@ -267,11 +267,11 @@ z.t.describe "z.wtproxy.rm"; {
 
   z.t.context "compose projectが空の場合"; {
     z.t.it "Docker resourceを削除せずentry削除結果を出力する"; {
-      z.t.mock name="z.wtproxy.rm._current.entry" behavior='
+      z.t.mock name="z.wtproxy.rm.current._entry" behavior='
         local -A entry=()
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._docker.prune" behavior="return 1"
+      z.t.mock name="z.wtproxy.docker._prune" behavior="return 1"
       z.t.mock name="z.wtproxy.rm._current" behavior='
         z.is.eq "$1" expected_project= || return 1
         local -A result=(removed_path /tmp/worktree entries_count 0)
@@ -294,7 +294,7 @@ z.t.describe "z.wtproxy.prune"; {
         local -A result=(entries_count 1 pruned_projects "project_a project_b")
         z.hash.entries result
       '
-      z.t.mock name="z.wtproxy._docker.prune" behavior="return 0"
+      z.t.mock name="z.wtproxy.docker._prune" behavior="return 0"
 
       local result=$(z.wtproxy.prune)
 
@@ -309,7 +309,7 @@ z.t.describe "z.wtproxy.prune"; {
         local -A result=(entries_count 1)
         z.hash.entries result
       '
-      z.t.mock name="z.wtproxy._docker.prune" behavior="return 1"
+      z.t.mock name="z.wtproxy.docker._prune" behavior="return 1"
 
       local result=$(z.wtproxy.prune)
 
@@ -332,12 +332,12 @@ z.t.describe "z.wtproxy.prune"; {
 z.t.describe "z.wtproxy.status"; {
   z.t.context "active entryがありproxyが起動している場合"; {
     z.t.it "entryとrunningを出力する"; {
-      z.t.mock name="z.wtproxy._entry.active" behavior='
+      z.t.mock name="z.wtproxy.entry._active" behavior='
         local -A entry=(path /tmp/worktree)
         z.hash.entries entry
       '
-      z.t.mock name="z.wtproxy._print.entry" behavior="print -r -- entry"
-      z.t.mock name="z.wtproxy._proxy.is.running" behavior="return 0"
+      z.t.mock name="z.wtproxy.print._entry" behavior="print -r -- entry"
+      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 0"
 
       local result=$(z.wtproxy.status)
 
@@ -348,8 +348,8 @@ z.t.describe "z.wtproxy.status"; {
 
   z.t.context "active entryがなくproxyが停止している場合"; {
     z.t.it "noneとstoppedを出力する"; {
-      z.t.mock name="z.wtproxy._entry.active" behavior="return 1"
-      z.t.mock name="z.wtproxy._proxy.is.running" behavior="return 1"
+      z.t.mock name="z.wtproxy.entry._active" behavior="return 1"
+      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
 
       local result=$(z.wtproxy.status)
 

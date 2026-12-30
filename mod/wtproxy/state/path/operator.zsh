@@ -6,9 +6,9 @@
 #
 # example:
 #  z_wtproxy_state_paths=(/tmp/worktree)
-#  z.wtproxy._state.path.has /tmp/worktree
+#  z.wtproxy.state.path._has /tmp/worktree
 #  # return: 0
-z.wtproxy._state.path.has() {
+z.wtproxy.state.path._has() {
   local target_path=$1
   local worktree_path
 

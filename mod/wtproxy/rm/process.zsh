@@ -17,5 +17,5 @@ z.wtproxy.rm._current() {
   z.git.wt.current.root || return 1
   local worktree_path=$REPLY
 
-  z.wtproxy._state.with_lock z.wtproxy.rm._current.locked "$worktree_path" "$expected_project"
+  z.wtproxy.state._with_lock z.wtproxy.rm.current._locked "$worktree_path" "$expected_project"
 }

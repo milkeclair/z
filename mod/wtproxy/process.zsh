@@ -71,7 +71,7 @@ z.wtproxy.help() {
 #  # return: 0
 #  # 保存される行の例: Z_WTPROXY_PROXY_PORT_1=3000
 z.wtproxy.init() {
-  z.wtproxy.init._config.file "$@"
+  z.wtproxy.init.config._file "$@"
 }
 
 # Docker Composeの環境変数を表示するか、その環境でコマンドを実行する
@@ -86,15 +86,15 @@ z.wtproxy.init() {
 #  # 出力: sample_feat_example_b671591e
 #  # return: 0
 z.wtproxy.env() {
-  z.wtproxy._entry.current || return 1
+  z.wtproxy.entry._current || return 1
   local -A entry=("${(@)REPLY}")
   local -a env_values=(
     "COMPOSE_PROJECT_NAME=$entry[compose_project_name]"
   )
 
-  z.wtproxy._port.keys || return 1
+  z.wtproxy.port._keys || return 1
   for port_key in ${(@)REPLY}; do
-    z.wtproxy._port.worktree.index $port_key
+    z.wtproxy.port.worktree._index $port_key
     local port_index=$REPLY
     env_values+=("$z_wtproxy_worktree_port_env_prefix$port_index=$entry[$port_key]")
   done
@@ -123,8 +123,8 @@ z.wtproxy.env() {
 #  # 保存後のactive: "/tmp/worktree"
 #  # 表示例（一部）: path: /tmp/worktree
 z.wtproxy.use() {
-  z.wtproxy._entry.current activate=true || return 1
-  z.wtproxy._print.entry "${(@)REPLY}"
+  z.wtproxy.entry._current activate=true || return 1
+  z.wtproxy.print._entry "${(@)REPLY}"
 }
 
 # 現在のworktreeを有効にし、プロキシデーモンを起動する
@@ -138,11 +138,11 @@ z.wtproxy.use() {
 #  # return: 0
 #  # 結果: 現在のworktreeが有効になり、プロキシが待受を開始する
 z.wtproxy.start() {
-  z.wtproxy._entry.current activate=true || return 1
+  z.wtproxy.entry._current activate=true || return 1
   local -A entry=("${(@)REPLY}")
   z.wtproxy.start._daemon || return 1
   z.hash.entries entry
-  z.wtproxy._print.entry "${REPLY[@]}"
+  z.wtproxy.print._entry "${REPLY[@]}"
 }
 
 # プロキシデーモンを停止する
@@ -174,13 +174,13 @@ z.wtproxy.stop() {
 #  # active: none
 #  # proxy: stopped
 z.wtproxy.status() {
-  if z.wtproxy._entry.active; then
-    z.wtproxy._print.entry "${(@)REPLY}"
+  if z.wtproxy.entry._active; then
+    z.wtproxy.print._entry "${(@)REPLY}"
   else
     z.io "active: none"
   fi
 
-  if z.wtproxy._proxy.is.running; then
+  if z.wtproxy.proxy.is._running; then
     z.io "proxy: running"
   else
     z.io "proxy: stopped"
@@ -201,12 +201,12 @@ z.wtproxy.status() {
 #  # entries: 0
 #  # docker_resource_project: sample_feat_example_b671591e
 z.wtproxy.rm() {
-  z.wtproxy.rm._current.entry || return 1
+  z.wtproxy.rm.current._entry || return 1
   local -A entry=("${(@)REPLY}")
 
   local project_name=$entry[compose_project_name]
   if z.is.not.null "$project_name"; then
-    z.wtproxy._docker.prune "$project_name" || return 1
+    z.wtproxy.docker._prune "$project_name" || return 1
   fi
 
   z.wtproxy.rm._current expected_project="$project_name" || return 1

@@ -5,11 +5,11 @@
 # return: 0|1
 #
 # example:
-#  z.git.commit._arg.is.not.no_ticket opts="-ca -ae"
+#  z.git.commit.arg.is.not._no_ticket opts="-ca -ae"
 #  # return: 0
-#  z.git.commit._arg.is.not.no_ticket opts="-nt -ae"
+#  z.git.commit.arg.is.not._no_ticket opts="-nt -ae"
 #  # return: 1
-z.git.commit._arg.is.not.no_ticket() {
+z.git.commit.arg.is.not._no_ticket() {
   z.arg.named opts $@ && local opts=$REPLY
 
   z.str.is.not.match " $opts " "[[:space:]]-nt[[:space:]]"

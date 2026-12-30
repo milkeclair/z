@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
+z.t.describe "z.wtproxy.start.serve.pipe._pair"; {
   z.t.context "zselectが失敗した場合"; {
     z.t.it "両方のfdをcloseして終了する"; {
       local calls=/tmp/z_t/wtproxy_pipe_close_calls
@@ -12,7 +12,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       z.t.mock name="zselect" behavior="return 1"
       z.t.mock name="ztcp" behavior='print -r -- "$*" >> /tmp/z_t/wtproxy_pipe_close_calls'
 
-      (z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree)
+      (z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree)
       local content=$(cat $calls)
 
       z.t.expect.includes "$content" "-c 11"
@@ -38,7 +38,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       '
       z.t.mock name="ztcp" behavior=":"
 
-      (z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree)
+      (z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree)
       local content=$(cat $calls)
 
       z.t.expect.includes "$content" "-i 11 -o 12 -s 8192"
@@ -57,7 +57,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       z.t.mock name="zselect" behavior="
         eval \"\$2[\$3]=1\"
       "
-      z.t.mock name="z.wtproxy._entry.active" behavior="
+      z.t.mock name="z.wtproxy.entry._active" behavior="
         local -A entry=(path /tmp/worktree)
         z.hash.entries entry
       "
@@ -67,7 +67,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       "
       z.t.mock name="ztcp" behavior=":"
 
-      (z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree)
+      (z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree)
       local content=$(cat $calls)
 
       z.t.expect.includes "$content" "-i 11 -o 12 -s 8192"
@@ -87,7 +87,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       z.t.mock name="zselect" behavior="
         eval \"\$2[\$3]=1\"
       "
-      z.t.mock name="z.wtproxy._entry.active" behavior="
+      z.t.mock name="z.wtproxy.entry._active" behavior="
         local -A entry=(path /tmp/other-worktree)
         z.hash.entries entry
       "
@@ -98,7 +98,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
         print -r -- \"ztcp \$*\" >> /tmp/z_t/wtproxy_pipe_active_changed_calls
       "
 
-      (z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree)
+      (z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree)
       local content=$(cat $calls)
 
       z.t.expect.includes "$content" "ztcp -c 11"
@@ -124,7 +124,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       z.t.mock name="zselect" behavior="
         eval \"\$2[\$3]=1\"
       "
-      z.t.mock name="z.wtproxy._entry.active" behavior="
+      z.t.mock name="z.wtproxy.entry._active" behavior="
         print -r -- \"active\" >> /tmp/z_t/wtproxy_pipe_state_active_same/calls
         return 1
       "
@@ -138,7 +138,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       "
       z.t.mock name="ztcp" behavior=":"
 
-      (z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree)
+      (z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree)
       local content=$(cat $calls)
 
       z.t.expect.includes "$content" "sysread 1 -i 11 -o 12 -s 8192" skip_unmock=true
@@ -162,7 +162,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       z.t.mock name="zselect" behavior="
         eval \"\$2[\$4]=1\"
       "
-      z.t.mock name="z.wtproxy._entry.active" behavior="
+      z.t.mock name="z.wtproxy.entry._active" behavior="
         print -r -- \"active\" >> /tmp/z_t/wtproxy_pipe_upstream_ready_calls
         return 1
       "
@@ -172,7 +172,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.pair"; {
       "
       z.t.mock name="ztcp" behavior=":"
 
-      (z.wtproxy.start._serve.pipe.pair 11 12 /tmp/worktree)
+      (z.wtproxy.start.serve.pipe._pair 11 12 /tmp/worktree)
       local content=$(cat $calls)
 
       z.t.expect.includes "$content" "-i 12 -o 11 -s 8192"
