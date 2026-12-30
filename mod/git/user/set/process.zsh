@@ -27,7 +27,7 @@ z.git.user.set() {
 #  # 変更後のローカル設定: user.name=milkeclair、user.email=milkeclair@example.com
 z.git.user.set.local() {
   z.io "--- set local user info ---"
-  z.git.user.set._arg.is.enough "$1" "$2" || return 1
+  z.git.user.set.arg.is._enough "$1" "$2" || return 1
 
   git config --local user.name "$1" || return 1
   git config --local user.email "$2" || return 1
@@ -48,7 +48,7 @@ z.git.user.set.local() {
 #  # 変更後のグローバル設定: user.name=milkeclair、user.email=milkeclair@example.com
 z.git.user.set.global() {
   z.io "--- set global user info ---"
-  z.git.user.set._arg.is.enough "$1" "$2" || return 1
+  z.git.user.set.arg.is._enough "$1" "$2" || return 1
 
   git config --global user.name "$1"
   git config --global user.email "$2"

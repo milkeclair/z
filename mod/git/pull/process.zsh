@@ -12,12 +12,12 @@
 #  # 出力の先頭: Pulling latest changes for current branch main
 #  # return: 0
 z.git.pull() {
-  if z.git._hp.arg.has.origin "$@"; then
+  if z.git.hp.arg.has._origin "$@"; then
     git pull "$@"
     return 0
   fi
 
-  if z.git._hp.arg.has.develop "$@"; then
+  if z.git.hp.arg.has._develop "$@"; then
     z.git.pull._develop
     return 0
   fi

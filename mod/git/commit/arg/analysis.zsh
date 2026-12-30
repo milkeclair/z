@@ -6,9 +6,9 @@
 # return: null
 #
 # example:
-#  z.git.commit._arg.extract feat "add new feature" TICKET-123 -ca -ae
+#  z.git.commit.arg._extract feat "add new feature" TICKET-123 -ca -ae
 #  # REPLY: ("tag" "feat" "message" "add new feature" "ticket" "TICKET-123" "opts_count" "2" "opts_1" "-ca" "opts_2" "-ae")
-z.git.commit._arg.extract() {
+z.git.commit.arg._extract() {
   local tag=$1
   local message=$2
   local ticket=""

@@ -6,9 +6,9 @@
 # return: null
 #
 # example:
-#  z.git.stats._exclude.exts exclude_exts=md
+#  z.git.stats.exclude._exts exclude_exts=md
 #  # REPLY: ("md")
-z.git.stats._exclude.exts() {
+z.git.stats.exclude._exts() {
   z.arg.named exclude_exts $@ && local exts=($REPLY)
   if z.is.null $REPLY; then
     exts=(
@@ -28,9 +28,9 @@ z.git.stats._exclude.exts() {
 # return: null
 #
 # example:
-#  z.git.stats._exclude.dirs exclude_dirs=docs
+#  z.git.stats.exclude._dirs exclude_dirs=docs
 #  # REPLY: ("docs")
-z.git.stats._exclude.dirs() {
+z.git.stats.exclude._dirs() {
   z.arg.named exclude_dirs $@ && local dirs=($REPLY)
   if z.is.null $REPLY; then
     dirs=(

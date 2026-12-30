@@ -5,9 +5,9 @@
 #
 # example:
 #  # コミットの作成者がAlice、Bob、Charlieだけの場合
-#  z.git.stats._author.names
+#  z.git.stats.author._names
 #  # REPLY: ("Alice" "Bob" "Charlie")
-z.git.stats._author.names() {
+z.git.stats.author._names() {
   local author_name="%an"
   local strip_regex="^[[:space:]]*//;s/[[:space:]]*$"
   local names=$(git log --format=$author_name |

@@ -4,9 +4,9 @@
 # return: null
 #
 # example:
-#  z.git.commit._tag.list
+#  z.git.commit.tag._list
 #  # REPLY: ("feat" "fix" "chore" "docs" "style" "refactor" "test")
-z.git.commit._tag.list() {
+z.git.commit.tag._list() {
   local tags=(
     feat
     fix

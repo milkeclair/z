@@ -4,12 +4,12 @@
 # return: null
 #
 # example:
-#  z.git.stats._author.header
+#  z.git.stats.author._header
 #  # 出力:
 #  # ┌──────────────────────┬────────────┬────────────┬────────────┬────────────┐
 #  # │ author               │ commit     │ add        │ delete     │ total      │
 #  # ├──────────────────────┼────────────┼────────────┼────────────┼────────────┤
-z.git.stats._author.header() {
+z.git.stats.author._header() {
   # 22, 12, 12, 12, 12
   z.io "┌──────────────────────┬────────────┬────────────┬────────────┬────────────┐"
   z.io "│ author               │ commit     │ add        │ delete     │ total      │"
@@ -25,19 +25,19 @@ z.git.stats._author.header() {
 #
 # example:
 #  # milkeclairのコミット2件、追加3行、削除1行が対象の場合
-#  z.git.stats._author.body exclude_exts=md exclude_dirs=docs
+#  z.git.stats.author._body exclude_exts=md exclude_dirs=docs
 #  # 表示例（色と余白を省略）: │ milkeclair │ 2 │ 3 │ 1 │ 4 │
-z.git.stats._author.body() {
+z.git.stats.author._body() {
   z.arg.named exclude_exts $@ && local exclude_exts=($REPLY)
   z.arg.named exclude_dirs $@ && local exclude_dirs=($REPLY)
-  z.git.stats._author.names && local authors=($REPLY)
+  z.git.stats.author._names && local authors=($REPLY)
 
   local commit_map=()
-  z.git.stats._commit.map authors="${authors[*]}" exclude_exts="${exclude_exts[*]}" exclude_dirs="${exclude_dirs[*]}"
-  z.git.stats._commit.map.distinct "${REPLY[@]}" && commit_map=("${REPLY[@]}")
+  z.git.stats.commit._map authors="${authors[*]}" exclude_exts="${exclude_exts[*]}" exclude_dirs="${exclude_dirs[*]}"
+  z.git.stats.commit.map._distinct "${REPLY[@]}" && commit_map=("${REPLY[@]}")
 
   for entry in "${commit_map[@]}"; do
-    z.git.stats._commit.map.split entry="$entry"
+    z.git.stats.commit.map._split entry="$entry"
     local -A parsed=($REPLY)
     local author=$parsed[author]
     local commit_count=$parsed[commit_count]
@@ -46,7 +46,7 @@ z.git.stats._author.body() {
     local total=$parsed[total]
 
     # 例: author_name commit: 100 add: 1000 delete: 1000 total: 2000
-    z.git.stats._author.show \
+    z.git.stats.author._show \
       author="$author" \
       commit_count="$commit_count" \
       inserted="$inserted" \
@@ -54,7 +54,7 @@ z.git.stats._author.body() {
       total="$total"
 
     if z.is.not.eq "$entry" "${commit_map[-1]}"; then
-      z.git.stats._author.border
+      z.git.stats.author._border
     fi
   done
 }
@@ -71,10 +71,10 @@ z.git.stats._author.body() {
 # return: null
 #
 # example:
-#  z.git.stats._author.show author="milkeclair" commit_count=100 inserted=1000 deleted=1000 total=2000
+#  z.git.stats.author._show author="milkeclair" commit_count=100 inserted=1000 deleted=1000 total=2000
 #  # 出力（色指定と列幅の空白を省略）:
 #  # │ milkeclair │ 100 │ 1000 │ 1000 │ 2000 │
-z.git.stats._author.show() {
+z.git.stats.author._show() {
   z.arg.named author $@ && local author=$REPLY
   z.arg.named commit_count $@ && local commit_count=$REPLY
   z.arg.named inserted $@ && local inserted=$REPLY
@@ -101,10 +101,10 @@ z.git.stats._author.show() {
 # return: null
 #
 # example:
-#  z.git.stats._author.border
+#  z.git.stats.author._border
 #  # 出力:
 #  # ├──────────────────────┼────────────┼────────────┼────────────┼────────────┤
-z.git.stats._author.border() {
+z.git.stats.author._border() {
   # 22, 12, 12, 12, 12
   z.io "├──────────────────────┼────────────┼────────────┼────────────┼────────────┤"
 }
@@ -115,10 +115,10 @@ z.git.stats._author.border() {
 # return: null
 #
 # example:
-#  z.git.stats._author.footer
+#  z.git.stats.author._footer
 #  # 出力:
 #  # └──────────────────────┴────────────┴────────────┴────────────┴────────────┘
-z.git.stats._author.footer() {
+z.git.stats.author._footer() {
   # 22, 12, 12, 12, 12
   z.io "└──────────────────────┴────────────┴────────────┴────────────┴────────────┘"
 }

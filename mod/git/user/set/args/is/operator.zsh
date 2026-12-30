@@ -6,13 +6,13 @@
 # return: 0|1
 #
 # example:
-#  z.git.user.set._arg.is.enough "milkeclair" "milkeclair@example.com"
+#  z.git.user.set.arg.is._enough "milkeclair" "milkeclair@example.com"
 #  # return: 0
-#  z.git.user.set._arg.is.enough "" "milkeclair@example.com"
+#  z.git.user.set.arg.is._enough "" "milkeclair@example.com"
 #  # return: 1
-#  z.git.user.set._arg.is.enough "milkeclair" ""
+#  z.git.user.set.arg.is._enough "milkeclair" ""
 #  # return: 1
-z.git.user.set._arg.is.enough() {
+z.git.user.set.arg.is._enough() {
   if z.is.null $1 && z.is.null $2; then
     z.io "require user.name"
     z.io "require user.email"

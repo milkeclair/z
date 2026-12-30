@@ -5,9 +5,9 @@
 #
 # example:
 #  # カレントブランチがfeature/some-description-123の場合
-#  z.git._hp.ticket
+#  z.git.hp._ticket
 #  # REPLY: "123"
-z.git._hp.ticket() {
+z.git.hp._ticket() {
   z.git.branch.current._get && local branch=$REPLY
 
   # 例: feature/some-description-123 => some-description-123

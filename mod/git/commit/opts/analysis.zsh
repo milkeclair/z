@@ -5,9 +5,9 @@
 # return: null
 #
 # example:
-#  z.git.commit._opts.extract -m "commit message" -ca -ae
+#  z.git.commit.opts._extract -m "commit message" -ca -ae
 #  # REPLY: ("--amend" "--allow-empty")
-z.git.commit._opts.extract() {
+z.git.commit.opts._extract() {
   local opts=()
   local valid_opts=()
 

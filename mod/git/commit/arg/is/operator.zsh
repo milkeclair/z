@@ -6,9 +6,9 @@
 # return: 0|1
 #
 # example:
-#  z.git.commit._arg.is.enough feat "add new feature"
+#  z.git.commit.arg.is._enough feat "add new feature"
 #  # return: 0
-z.git.commit._arg.is.enough() {
+z.git.commit.arg.is._enough() {
   local tag_and_message=2
 
   z.arr.count $@

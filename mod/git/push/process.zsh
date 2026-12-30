@@ -11,7 +11,7 @@
 #  # 出力の先頭: Pushing latest changes for current branch main
 #  # return: 0
 z.git.push() {
-  if z.git._hp.arg.has.origin "$@"; then
+  if z.git.hp.arg.has._origin "$@"; then
     git push "$@"
     return 0
   fi
