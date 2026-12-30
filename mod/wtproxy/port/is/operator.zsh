@@ -11,14 +11,13 @@
 z.wtproxy.port.is._free() {
   local port=$1
 
-  zmodload zsh/net/tcp
   # 一時的にリッスンして確認する
   # 確認が取れたらcloseして準備
-  z.io.null ztcp -l "$port"
+  z.io.null z.socket.tcp.listen port="$port"
   local exit_status=$?
   local fd=$REPLY
   if z.int.is.zero $exit_status; then
-    z.io.null ztcp -c "$fd"
+    z.io.null z.socket.close fd="$fd"
   fi
 
   return $exit_status

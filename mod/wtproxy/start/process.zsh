@@ -39,10 +39,6 @@ z.wtproxy.start._daemon() {
 #  z.wtproxy.start._serve
 #  # return: 0
 z.wtproxy.start._serve() {
-  zmodload zsh/net/tcp
-  zmodload zsh/zselect
-  zmodload zsh/system
-
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
   z.dir.make path=$config[state_dir]
@@ -59,7 +55,7 @@ z.wtproxy.start._serve() {
   for port_key in ${(@)REPLY}; do
     z.wtproxy.port._proxy $port_key || return 1
     local proxy_port=$REPLY
-    z.io.null ztcp -l $proxy_port || return 1
+    z.io.null z.socket.tcp.listen port=$proxy_port || return 1
     local listener_fd=$REPLY
     listener_keys[$listener_fd]=$port_key
     listener_fds+=($listener_fd)
@@ -71,10 +67,8 @@ z.wtproxy.start._serve() {
   trap "$cleanup" EXIT
 
   while true; do
-    local -A ready=()
-    zselect -A ready $listener_fds || return 1
+    z.socket.select $listener_fds || return 1
 
-    z.hash.keys ready
     for listener_fd in "${REPLY[@]}"; do
       z.wtproxy.start.serve._accept "$listener_fd" "$listener_keys[$listener_fd]" "${(@)listener_fds}"
     done
