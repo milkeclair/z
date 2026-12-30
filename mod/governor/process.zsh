@@ -157,11 +157,19 @@ z.governor._serve() {
 #  # 結果: 稼働中の処理を残して制限を解除する
 z.governor.dismiss() {
   z.daemon._dir || return 1
-  local zgov_dir=$REPLY
-  if z.daemon._identify "$zgov_dir/governor@default"; then
-    z.daemon.stop name=governor || return 1
-  fi
-  z.governor.adapter._release
+  local zgov_dir=$REPLY lock
+  zmodload zsh/system || return 1
+  # 後処理中に別シェルが新しい任期の制限を設定しないよう起動予約を保持する。
+  : >> "$zgov_dir/governor@default.start" || return 1
+  zsystem flock -t 10 -f lock "$zgov_dir/governor@default.start" || return 1
+  {
+    if z.daemon._identify "$zgov_dir/governor@default"; then
+      z.daemon.stop name=governor || return 1
+    fi
+    z.governor.adapter._release
+  } always {
+    zsystem flock -u $lock
+  }
 }
 
 # 測定対象のコマンドや関数を制御対象の外で実行する

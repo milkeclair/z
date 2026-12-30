@@ -44,3 +44,26 @@ z.t.describe "z.governor.bench"; {
     z.t.expect "$marker" before
   }
 }
+
+z.t.describe "z.governor.dismiss"; {
+  z.t.it "制限を解除し終えるまで新しい起動予約を待たせる"; {
+    local Z_DAEMON_DIR=$(mktemp -d /tmp/zgov-term.XXXXXXXX)
+    [[ -d $Z_DAEMON_DIR ]] || return 1
+    local reserved=false
+    {
+      zmodload zsh/system
+      z.t.mock name=z.governor.adapter._release behavior='
+        if ! (zsystem flock -t 0 -f probe "$Z_DAEMON_DIR/governor@default.start") 2>/dev/null; then
+          reserved=true
+        fi
+      '
+      z.governor.dismiss
+      z.t.expect "$reserved" true
+      (zsystem flock -t 0 -f probe "$Z_DAEMON_DIR/governor@default.start")
+      z.t.expect.status.is.true
+    } always {
+      rm -f -- "$Z_DAEMON_DIR/governor@default.start"
+      rmdir "$Z_DAEMON_DIR"
+    }
+  }
+}
