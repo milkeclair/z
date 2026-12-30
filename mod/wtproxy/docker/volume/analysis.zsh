@@ -6,9 +6,9 @@
 #
 # example:
 #  # Dockerへ接続でき、対象のボリュームがこの1件だけの場合
-#  z.wtproxy._docker.volume.names sample_project
+#  z.wtproxy.docker.volume._names sample_project
 #  # REPLY: ("sample_project_data")
-z.wtproxy._docker.volume.names() {
+z.wtproxy.docker.volume._names() {
   local project_name=$1
   local label_filter="label=$z_wtproxy_docker_compose_project_label=$project_name"
   local output

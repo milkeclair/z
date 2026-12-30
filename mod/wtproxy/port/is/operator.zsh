@@ -6,9 +6,9 @@
 #
 # example:
 #  # TCP41080が空いており、待受可能な場合
-#  z.wtproxy._port.is.free 41080
+#  z.wtproxy.port.is._free 41080
 #  # return: 0
-z.wtproxy._port.is.free() {
+z.wtproxy.port.is._free() {
   local port=$1
 
   zmodload zsh/net/tcp
@@ -32,11 +32,11 @@ z.wtproxy._port.is.free() {
 # return: ポートが使用中の場合は0、それ以外は1
 #
 # example:
-#  z.wtproxy._port.is.used 41080 41080 41081
+#  z.wtproxy.port.is._used 41080 41080 41081
 #  # return: 0
-#  z.wtproxy._port.is.used 41082 41080 41081
+#  z.wtproxy.port.is._used 41082 41080 41081
 #  # return: 1
-z.wtproxy._port.is.used() {
+z.wtproxy.port.is._used() {
   local port=$1
   shift
   local used_port

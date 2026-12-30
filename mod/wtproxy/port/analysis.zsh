@@ -5,14 +5,14 @@
 #
 # example:
 #  # 既定の3ポートが有効な場合
-#  z.wtproxy._port.keys
+#  z.wtproxy.port._keys
 #  # REPLY: ("worktree_port_1" "worktree_port_2" "worktree_port_3")
 #  # return: 0
-z.wtproxy._port.keys() {
+z.wtproxy.port._keys() {
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
 
-  z.wtproxy._port.keys.from_config config
+  z.wtproxy.port.keys._from_config config
 }
 
 # 設定からプロキシポートを取得する
@@ -22,19 +22,19 @@ z.wtproxy._port.keys() {
 #
 # example:
 #  # 既定の3ポートを使う場合
-#  z.wtproxy._port.proxies
+#  z.wtproxy.port._proxies
 #  # REPLY: ("3000" "5432" "5173")
 #  # return: 0
-z.wtproxy._port.proxies() {
+z.wtproxy.port._proxies() {
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
   local ports=()
 
-  z.wtproxy._port.keys.from_config config
+  z.wtproxy.port.keys._from_config config
   for port_key in ${(@)REPLY}; do
-    z.wtproxy._port.worktree.index $port_key
+    z.wtproxy.port.worktree._index $port_key
     local port_index=$REPLY
-    z.wtproxy._port.proxy.key $port_index
+    z.wtproxy.port.proxy._key $port_index
     local config_key=$REPLY
     ports+=($config[$config_key])
   done
@@ -49,9 +49,9 @@ z.wtproxy._port.proxies() {
 #
 # example:
 #  z_wtproxy_state_port=("/tmp/worktree|worktree_port_1" 3001)
-#  z.wtproxy._port.used
+#  z.wtproxy.port._used
 #  # REPLY: ("3001")
-z.wtproxy._port.used() {
+z.wtproxy.port._used() {
   local ports=()
 
   z.hash.keys z_wtproxy_state_port
@@ -70,21 +70,21 @@ z.wtproxy._port.used() {
 #
 # example:
 #  # proxy_port_1=3000の設定の場合
-#  z.wtproxy._port.proxy worktree_port_1
+#  z.wtproxy.port._proxy worktree_port_1
 #  # REPLY: "3000"
 #  # return: 0
-z.wtproxy._port.proxy() {
+z.wtproxy.port._proxy() {
   local port_key=$1
 
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
-  z.wtproxy._port.worktree.index $port_key || {
+  z.wtproxy.port.worktree._index $port_key || {
     z.io.error "Unknown port key: $port_key"
     return 1
   }
 
   local port_index=$REPLY
-  z.wtproxy._port.proxy.key $port_index
+  z.wtproxy.port.proxy._key $port_index
   local config_key=$REPLY
 
   if z.is.null $config[$config_key]; then

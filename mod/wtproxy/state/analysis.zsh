@@ -6,12 +6,12 @@
 #
 # example:
 #  # /tmp/worktreeにfeat/exampleとworktree_port_1=3001を記録済みの場合
-#  z.wtproxy._state.entry /tmp/worktree
+#  z.wtproxy.state._entry /tmp/worktree
 #  local -A entry=($REPLY)
 #  # entry[path]: "/tmp/worktree"
 #  # entry[branch]: "feat/example"
 #  # entry[worktree_port_1]: "3001"
-z.wtproxy._state.entry() {
+z.wtproxy.state._entry() {
   local worktree_path=$1
 
   local -A entry=(
@@ -20,9 +20,9 @@ z.wtproxy._state.entry() {
     compose_project_name $z_wtproxy_state_compose[$worktree_path]
   )
 
-  z.wtproxy._port.keys
+  z.wtproxy.port._keys
   for port_key in ${(@)REPLY}; do
-    z.wtproxy._state.port.get "$worktree_path" "$port_key"
+    z.wtproxy.state.port._get "$worktree_path" "$port_key"
     entry[$port_key]=$REPLY
   done
 

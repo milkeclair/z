@@ -7,26 +7,26 @@
 #
 # example:
 #  # proxy_port_1=3000、既存の割当なし、TCP3001が空いている場合
-#  z.wtproxy._port.allocate /tmp/worktree worktree_port_1
+#  z.wtproxy.port._allocate /tmp/worktree worktree_port_1
 #  # REPLY: 3001
 #  # return: 0
-z.wtproxy._port.allocate() {
+z.wtproxy.port._allocate() {
   local worktree_path=$1
   local port_key=$2
 
-  z.wtproxy._port.proxy $port_key || return 1
+  z.wtproxy.port._proxy $port_key || return 1
   local base_port=$REPLY
 
-  z.wtproxy._port.used
+  z.wtproxy.port._used
   local used_ports=("${(@)REPLY}")
-  z.wtproxy._port.proxies
+  z.wtproxy.port._proxies
   used_ports+=("${(@)REPLY}")
 
   for ((step=0; step<z_wtproxy_port_range; step++)); do
     local port=$((base_port + step))
 
-    z.wtproxy._port.is.used $port ${used_ports[@]} && continue
-    z.wtproxy._port.is.free $port || continue
+    z.wtproxy.port.is._used $port ${used_ports[@]} && continue
+    z.wtproxy.port.is._free $port || continue
 
     REPLY=$port
     return

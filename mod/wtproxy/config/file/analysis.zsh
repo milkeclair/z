@@ -6,10 +6,10 @@
 # example:
 #  # Gitプロジェクト名がsampleの場合
 #  local XDG_CONFIG_HOME=/tmp/config
-#  z.wtproxy._config.file.path
+#  z.wtproxy.config.file._path
 #  # REPLY: "/tmp/config/wtproxy/sample.env"
-z.wtproxy._config.file.path() {
-  z.wtproxy._config.file.default_project || { REPLY=""; return; }
+z.wtproxy.config.file._path() {
+  z.wtproxy.config.file._default_project || { REPLY=""; return; }
   local project=$REPLY
   local config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 
@@ -23,15 +23,15 @@ z.wtproxy._config.file.path() {
 # return: null
 #
 # example:
-#  z.wtproxy._config.file.key Z_WTPROXY_PROXY_PORT_1
+#  z.wtproxy.config.file._key Z_WTPROXY_PROXY_PORT_1
 #  # REPLY: "proxy_port_1"
-z.wtproxy._config.file.key() {
+z.wtproxy.config.file._key() {
   local env_name=$1
 
-  z.wtproxy._port.proxy.env.index $env_name || { REPLY=""; return; }
+  z.wtproxy.port.proxy.env._index $env_name || { REPLY=""; return; }
   local port_index=$REPLY
 
-  z.wtproxy._port.proxy.key $port_index
+  z.wtproxy.port.proxy._key $port_index
 }
 
 # wtproxy設定ファイルの1行を解析する
@@ -41,10 +41,10 @@ z.wtproxy._config.file.key() {
 # return: 行に既知の設定が含まれる場合は0、それ以外は1
 #
 # example:
-#  z.wtproxy._config.file.line "Z_WTPROXY_PROXY_PORT_1=3000"
+#  z.wtproxy.config.file._line "Z_WTPROXY_PROXY_PORT_1=3000"
 #  # REPLY: ("proxy_port_1" "3000")
 #  # return: 0
-z.wtproxy._config.file.line() {
+z.wtproxy.config.file._line() {
   local line=$1
   z.str.trim "$line"
   line=$REPLY
@@ -72,7 +72,7 @@ z.wtproxy._config.file.line() {
   z.str.trim "$value"
   value=$REPLY
 
-  z.wtproxy._config.file.key $env_name
+  z.wtproxy.config.file._key $env_name
   local key=$REPLY
 
   z.is.null $key && return 1
@@ -87,12 +87,12 @@ z.wtproxy._config.file.line() {
 #
 # example:
 #  # 設定ファイルの内容がZ_WTPROXY_PROXY_PORT_1=3000の1行だけの場合
-#  z.wtproxy._config.file.values
+#  z.wtproxy.config.file._values
 #  # REPLY: ("proxy_port_1" "3000")
-z.wtproxy._config.file.values() {
+z.wtproxy.config.file._values() {
   local -A config=()
 
-  z.wtproxy._config.file.path
+  z.wtproxy.config.file._path
   local file=$REPLY
   if z.is.null $file || z.file.not.exists $file; then
     z.hash.entries config
@@ -100,7 +100,7 @@ z.wtproxy._config.file.values() {
   fi
 
   while IFS= read -r line || [[ -n $line ]]; do
-    z.wtproxy._config.file.line "$line" || continue
+    z.wtproxy.config.file._line "$line" || continue
     local -a entry=("${(@)REPLY}")
     config[$entry[1]]=$entry[2]
   done < "$file"
@@ -115,9 +115,9 @@ z.wtproxy._config.file.values() {
 #
 # example:
 #  # Gitの共通ディレクトリが/tmp/sample/.gitの場合
-#  z.wtproxy._config.file.default_project
+#  z.wtproxy.config.file._default_project
 #  # REPLY: "sample"
-z.wtproxy._config.file.default_project() {
+z.wtproxy.config.file._default_project() {
   z.git.wt.current.common_dir || {
     REPLY=""
     return 1

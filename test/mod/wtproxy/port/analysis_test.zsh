@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy._port.keys"; {
+z.t.describe "z.wtproxy.port._keys"; {
   z.t.context "configが取得できる場合"; {
     z.t.it "configからworktree port keyを返す"; {
       z.t.mock name="z.wtproxy._config" behavior='
@@ -8,14 +8,14 @@ z.t.describe "z.wtproxy._port.keys"; {
         z.hash.entries config
       '
 
-      z.wtproxy._port.keys
+      z.wtproxy.port._keys
 
       z.t.expect.reply.is.arr worktree_port_1 worktree_port_2
     }
   }
 }
 
-z.t.describe "z.wtproxy._port.proxies"; {
+z.t.describe "z.wtproxy.port._proxies"; {
   z.t.context "configが取得できる場合"; {
     z.t.it "proxy portをindex順で返す"; {
       z.t.mock name="z.wtproxy._config" behavior='
@@ -23,21 +23,21 @@ z.t.describe "z.wtproxy._port.proxies"; {
         z.hash.entries config
       '
 
-      z.wtproxy._port.proxies
+      z.wtproxy.port._proxies
 
       z.t.expect.reply.is.arr 3000 5432
     }
   }
 }
 
-z.t.describe "z.wtproxy._port.used"; {
+z.t.describe "z.wtproxy.port._used"; {
   z.t.context "stateにportがある場合"; {
     z.t.it "保存済みportを返す"; {
-      z.wtproxy._state.init
-      z.wtproxy._state.port.set /tmp/worktree worktree_port_1 13000
-      z.wtproxy._state.port.set /tmp/worktree worktree_port_2 15432
+      z.wtproxy.state._init
+      z.wtproxy.state.port._set /tmp/worktree worktree_port_1 13000
+      z.wtproxy.state.port._set /tmp/worktree worktree_port_2 15432
 
-      z.wtproxy._port.used
+      z.wtproxy.port._used
       local ports=("${(@)REPLY}")
       z.arr.sort ${ports[@]}
 
@@ -46,7 +46,7 @@ z.t.describe "z.wtproxy._port.used"; {
   }
 }
 
-z.t.describe "z.wtproxy._port.proxy"; {
+z.t.describe "z.wtproxy.port._proxy"; {
   z.t.context "worktree port keyを指定した場合"; {
     z.t.it "対応するproxy portを返す"; {
       z.t.mock name="z.wtproxy._config" behavior='
@@ -54,7 +54,7 @@ z.t.describe "z.wtproxy._port.proxy"; {
         z.hash.entries config
       '
 
-      z.wtproxy._port.proxy worktree_port_1
+      z.wtproxy.port._proxy worktree_port_1
 
       z.t.expect.reply 3000
     }
@@ -68,7 +68,7 @@ z.t.describe "z.wtproxy._port.proxy"; {
       '
       z.t.mock name="z.io.error"
 
-      z.wtproxy._port.proxy worktree_port_2
+      z.wtproxy.port._proxy worktree_port_2
 
       z.t.expect.status.is.false skip_unmock=true
       z.t.mock.result name="z.io.error"

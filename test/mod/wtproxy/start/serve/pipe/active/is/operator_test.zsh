@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy.start._serve.pipe.active.is.current"; {
+z.t.describe "z.wtproxy.start.serve.pipe.active.is._current"; {
   z.t.context "state fileのactive pathが同じ場合"; {
     z.t.it "active entryを読まずにtrueを返す"; {
       local state_file=/tmp/z_t/wtproxy_pipe_active_is_current_same/state
@@ -9,12 +9,12 @@ z.t.describe "z.wtproxy.start._serve.pipe.active.is.current"; {
       z.file.write path=$state_file content="active \"/tmp/worktree\""
       z.file.write path=$calls content=""
       z_wtproxy_serve_state_file=$state_file
-      z.t.mock name="z.wtproxy._entry.active" behavior="
+      z.t.mock name="z.wtproxy.entry._active" behavior="
         print -r -- active >> /tmp/z_t/wtproxy_pipe_active_is_current_same/calls
         return 1
       "
 
-      z.wtproxy.start._serve.pipe.active.is.current /tmp/worktree
+      z.wtproxy.start.serve.pipe.active.is._current /tmp/worktree
 
       z.t.expect.status.is.true skip_unmock=true
       z.file.read path=$calls
@@ -30,7 +30,7 @@ z.t.describe "z.wtproxy.start._serve.pipe.active.is.current"; {
       z.file.write path=$state_file content="active \"/tmp/other-worktree\""
       z_wtproxy_serve_state_file=$state_file
 
-      z.wtproxy.start._serve.pipe.active.is.current /tmp/worktree
+      z.wtproxy.start.serve.pipe.active.is._current /tmp/worktree
 
       z.t.expect.status.is.false
       z_wtproxy_serve_state_file=""
@@ -40,12 +40,12 @@ z.t.describe "z.wtproxy.start._serve.pipe.active.is.current"; {
   z.t.context "state fileがない場合"; {
     z.t.it "active entryで判定する"; {
       z_wtproxy_serve_state_file=""
-      z.t.mock name="z.wtproxy._entry.active" behavior="
+      z.t.mock name="z.wtproxy.entry._active" behavior="
         local -A entry=(path /tmp/worktree)
         z.hash.entries entry
       "
 
-      z.wtproxy.start._serve.pipe.active.is.current /tmp/worktree
+      z.wtproxy.start.serve.pipe.active.is._current /tmp/worktree
 
       z.t.expect.status.is.true
     }

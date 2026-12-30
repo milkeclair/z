@@ -5,12 +5,12 @@
 # return: null
 #
 # example:
-#  z.wtproxy._port.proxy.env.key proxy_port_1
+#  z.wtproxy.port.proxy.env._key proxy_port_1
 #  # REPLY: "Z_WTPROXY_PROXY_PORT_1"
-z.wtproxy._port.proxy.env.key() {
+z.wtproxy.port.proxy.env._key() {
   local key=$1
 
-  z.wtproxy._port.proxy.index $key || { REPLY=""; return; }
+  z.wtproxy.port.proxy._index $key || { REPLY=""; return; }
   local port_index=$REPLY
 
   REPLY="$z_wtproxy_proxy_port_env_prefix$port_index"
@@ -23,10 +23,10 @@ z.wtproxy._port.proxy.env.key() {
 # return: 連番のプロキシポート環境変数名の場合は0、それ以外は1
 #
 # example:
-#  z.wtproxy._port.proxy.env.index Z_WTPROXY_PROXY_PORT_1
+#  z.wtproxy.port.proxy.env._index Z_WTPROXY_PROXY_PORT_1
 #  # REPLY: "1"
 #  # return: 0
-z.wtproxy._port.proxy.env.index() {
+z.wtproxy.port.proxy.env._index() {
   local env_name=$1
 
   if z.str.is.match "$env_name" "^${z_wtproxy_proxy_port_env_prefix}[0-9]+$"; then

@@ -6,10 +6,10 @@
 #
 # example:
 #  # 指定したボリュームが存在し、使用されていない場合
-#  z.wtproxy._docker.volume.remove sample_project_data
+#  z.wtproxy.docker.volume._remove sample_project_data
 #  # return: 0
 #  # 結果: ボリュームsample_project_dataが削除される
-z.wtproxy._docker.volume.remove() {
+z.wtproxy.docker.volume._remove() {
   local exit_status=0
 
   for volume_name in "$@"; do

@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy._print.entry"; {
+z.t.describe "z.wtproxy.print._entry"; {
   z.t.context "entryを指定した場合"; {
     z.t.it "entryとport mappingを出力する"; {
       z.t.mock name="z.wtproxy._config" behavior='
@@ -9,7 +9,7 @@ z.t.describe "z.wtproxy._print.entry"; {
       '
       z.t.mock name="z.io"
 
-      z.wtproxy._print.entry \
+      z.wtproxy.print._entry \
         path /tmp/worktree \
         branch feat/example \
         compose_project_name project_feat \

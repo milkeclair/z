@@ -3,7 +3,7 @@ source ${z_main}
 z.t.describe "z.wtproxy.start._daemon"; {
   z.t.context "proxy daemonがすでに起動している場合"; {
     z.t.it "何もしないでtrueを返す"; {
-      z.t.mock name="z.wtproxy._proxy.is.running" behavior="return 0"
+      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 0"
       z.t.mock name="z.wtproxy._config" behavior="return 1"
 
       z.wtproxy.start._daemon
@@ -14,7 +14,7 @@ z.t.describe "z.wtproxy.start._daemon"; {
 
   z.t.context "configが取得できない場合"; {
     z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy._proxy.is.running" behavior="return 1"
+      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
       z.t.mock name="z.wtproxy._config" behavior="return 1"
 
       z.wtproxy.start._daemon
@@ -39,9 +39,9 @@ z.t.describe "z.wtproxy.start._daemon"; {
       z.dir.make path=$fake_bin
       z.file.write path=$fake_zsh content=$'#!/bin/sh\nprintf "%s\\n" "$@"\n'
       z.perm path=$fake_zsh mode=700
-      z.t.mock name="z.wtproxy._proxy.is.running" behavior="return 1"
+      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy._proxy.is.pid" behavior="return 0"
+      z.t.mock name="z.wtproxy.proxy.is._pid" behavior="return 0"
 
       PATH=$fake_bin:$PATH z.wtproxy.start._daemon
 
@@ -73,9 +73,9 @@ z.t.describe "z.wtproxy.start._daemon"; {
       z.dir.make path=$fake_bin
       z.file.write path=$fake_zsh content=$'#!/bin/sh\nexit 0\n'
       z.perm path=$fake_zsh mode=700
-      z.t.mock name="z.wtproxy._proxy.is.running" behavior="return 1"
+      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy._proxy.is.pid" behavior="return 1"
+      z.t.mock name="z.wtproxy.proxy.is._pid" behavior="return 1"
       z.t.mock name="kill" behavior="print -r -- \"$*\" >> /tmp/z_t/wtproxy_daemon_failure/kill_calls"
       z.t.mock name="z.io.error" behavior=":"
 
@@ -117,8 +117,8 @@ z.t.describe "z.wtproxy.start._serve"; {
       z.t.mock name="zmodload" behavior="return 0"
       z.t.mock name="ztcp" behavior="return 0"
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy._port.keys.from_config" behavior="REPLY=worktree_port_1"
-      z.t.mock name="z.wtproxy._port.proxy" behavior="return 1"
+      z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._proxy" behavior="return 1"
 
       z.wtproxy.start._serve
 
@@ -146,8 +146,8 @@ z.t.describe "z.wtproxy.start._serve"; {
         return 1
       '
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy._port.keys.from_config" behavior="REPLY=worktree_port_1"
-      z.t.mock name="z.wtproxy._port.proxy" behavior="REPLY=3000"
+      z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._proxy" behavior="REPLY=3000"
 
       z.wtproxy.start._serve
 
@@ -175,9 +175,9 @@ z.t.describe "z.wtproxy.start._serve"; {
       z.t.mock name="ztcp" behavior="REPLY=11"
       z.t.mock name="zselect" behavior="return 1"
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy._port.keys.from_config" behavior="REPLY=worktree_port_1"
-      z.t.mock name="z.wtproxy._port.proxy" behavior="REPLY=3000"
-      z.t.mock name="z.wtproxy.start._serve.cleanup" behavior="print -r -- \"\$*\" >> /tmp/z_t/wtproxy_serve_select_failure/cleanup_calls"
+      z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=worktree_port_1"
+      z.t.mock name="z.wtproxy.port._proxy" behavior="REPLY=3000"
+      z.t.mock name="z.wtproxy.start.serve._cleanup" behavior="print -r -- \"\$*\" >> /tmp/z_t/wtproxy_serve_select_failure/cleanup_calls"
 
       (z.wtproxy.start._serve)
 
@@ -223,8 +223,8 @@ z.t.describe "z.wtproxy.start._serve"; {
         fi
       '
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy._port.keys.from_config" behavior="REPLY=(\"worktree_port_1\" \"worktree_port_2\")"
-      z.t.mock name="z.wtproxy._port.proxy" behavior='
+      z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=(\"worktree_port_1\" \"worktree_port_2\")"
+      z.t.mock name="z.wtproxy.port._proxy" behavior='
         if z.is.eq "$1" "worktree_port_1"; then
           REPLY=3000
         elif z.is.eq "$1" "worktree_port_2"; then
@@ -233,11 +233,11 @@ z.t.describe "z.wtproxy.start._serve"; {
           return 1
         fi
       '
-      z.t.mock name="z.wtproxy.start._serve.accept" behavior='
+      z.t.mock name="z.wtproxy.start.serve._accept" behavior='
         print -r -- "$*" >> /tmp/z_t/wtproxy_serve_accept/accept_calls
         exit 0
       '
-      z.t.mock name="z.wtproxy.start._serve.cleanup" behavior='
+      z.t.mock name="z.wtproxy.start.serve._cleanup" behavior='
         print -r -- "$*" >> /tmp/z_t/wtproxy_serve_accept/cleanup_calls
       '
 

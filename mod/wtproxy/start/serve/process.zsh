@@ -8,9 +8,9 @@
 #
 # example:
 #  # FD10が待受中で、activeのworktree_port_1が3001の場合
-#  z.wtproxy.start._serve.accept 10 worktree_port_1
+#  z.wtproxy.start.serve._accept 10 worktree_port_1
 #  # 結果: localhostからの接続が127.0.0.1:3001へ中継される
-z.wtproxy.start._serve.accept() {
+z.wtproxy.start.serve._accept() {
   local listener_fd=$1
   local target_key=$2
   local listener_fds=("${(@)argv[3,-1]}")
@@ -18,17 +18,17 @@ z.wtproxy.start._serve.accept() {
   z.io.null ztcp -a -t $listener_fd || return
   local client_fd=$REPLY
 
-  z.wtproxy.start._serve.remote.host $client_fd
+  z.wtproxy.start.serve.remote._host $client_fd
   local remote_host=$REPLY
   # 0.0.0.0は閉じる(怖いので)
-  if ! z.wtproxy.start._serve.host.is.localhost $remote_host; then
+  if ! z.wtproxy.start.serve.host.is._localhost $remote_host; then
     z.io.null ztcp -c $client_fd
     return
   fi
 
   local -A entry=()
   if z.is.null "$z_wtproxy_serve_state_file"; then
-    z.wtproxy._entry.active || { z.io.null ztcp -c $client_fd; return; }
+    z.wtproxy.entry._active || { z.io.null ztcp -c $client_fd; return; }
     entry=("${(@)REPLY}")
   else
     local active_line=""
@@ -36,7 +36,7 @@ z.wtproxy.start._serve.accept() {
 
     # active lineが違う、またはキャッシュがなければキャッシュミスとする
     if ! z.is.eq "$active_line" "$z_wtproxy_serve_active_line" || z.int.is.zero ${#z_wtproxy_serve_active_entry[@]}; then
-      z.wtproxy._entry.active || { z.io.null ztcp -c $client_fd; return; }
+      z.wtproxy.entry._active || { z.io.null ztcp -c $client_fd; return; }
       z_wtproxy_serve_active_line=$active_line
       z_wtproxy_serve_active_entry=("${(@)REPLY}")
     fi
@@ -56,7 +56,7 @@ z.wtproxy.start._serve.accept() {
       z.io.null ztcp -c $fd
     done
 
-    z.wtproxy.start._serve.pipe.pair $client_fd $upstream_fd "$entry[path]"
+    z.wtproxy.start.serve.pipe._pair $client_fd $upstream_fd "$entry[path]"
   ) &
   z_wtproxy_serve_pipe_pids+=($!)
   z.io.null ztcp -c $client_fd
@@ -71,9 +71,9 @@ z.wtproxy.start._serve.accept() {
 #
 # example:
 #  # このデーモンがFD11、12、13を待受用に開いている場合
-#  z.wtproxy.start._serve.cleanup 11 12 13
+#  z.wtproxy.start.serve._cleanup 11 12 13
 #  # 結果: 待受FD11、12、13が閉じられる
-z.wtproxy.start._serve.cleanup() {
+z.wtproxy.start.serve._cleanup() {
   for pid in $z_wtproxy_serve_pipe_pids; do
     z.io.null kill -TERM "$pid"
   done
@@ -82,7 +82,7 @@ z.wtproxy.start._serve.cleanup() {
     z.io.null ztcp -c $fd
   done
 
-  z.io.null z.wtproxy._config.value pid_file || return
+  z.io.null z.wtproxy.config._value pid_file || return
   local pid_file=$REPLY
   z.file.read path=$pid_file
   if z.file.exists $pid_file && z.is.eq "$REPLY" "$$"; then

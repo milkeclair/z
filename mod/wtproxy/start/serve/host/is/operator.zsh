@@ -5,11 +5,11 @@
 # return: ホストがlocalhostの場合は0、それ以外は1
 #
 # example:
-#  z.wtproxy.start._serve.host.is.localhost 127.0.0.1
+#  z.wtproxy.start.serve.host.is._localhost 127.0.0.1
 #  # return: 0
-#  z.wtproxy.start._serve.host.is.localhost 192.0.2.1
+#  z.wtproxy.start.serve.host.is._localhost 192.0.2.1
 #  # return: 1
-z.wtproxy.start._serve.host.is.localhost() {
+z.wtproxy.start.serve.host.is._localhost() {
   local host=$1
 
   for localhost_host in $z_wtproxy_localhost_hosts; do

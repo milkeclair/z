@@ -8,7 +8,7 @@
 #  z.wtproxy.start._daemon
 #  # return: 0
 z.wtproxy.start._daemon() {
-  z.wtproxy._proxy.is.running && return 0
+  z.wtproxy.proxy.is._running && return 0
 
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
@@ -21,7 +21,7 @@ z.wtproxy.start._daemon() {
   z.file.write path=$config[pid_file] content=$pid
   sleep 0.3
 
-  z.wtproxy._proxy.is.pid "$pid" && return 0
+  z.wtproxy.proxy.is._pid "$pid" && return 0
 
   z.io.null kill -TERM "$pid"
   rm -f "$config[pid_file]"
@@ -55,9 +55,9 @@ z.wtproxy.start._serve() {
   typeset -ga z_wtproxy_serve_active_entry=()
   typeset -ga z_wtproxy_serve_pipe_pids=()
 
-  z.wtproxy._port.keys.from_config config
+  z.wtproxy.port.keys._from_config config
   for port_key in ${(@)REPLY}; do
-    z.wtproxy._port.proxy $port_key || return 1
+    z.wtproxy.port._proxy $port_key || return 1
     local proxy_port=$REPLY
     z.io.null ztcp -l $proxy_port || return 1
     local listener_fd=$REPLY
@@ -66,7 +66,7 @@ z.wtproxy.start._serve() {
   done
 
   z.arr.join "${listener_fds[@]}"
-  local cleanup="z.wtproxy.start._serve.cleanup $REPLY"
+  local cleanup="z.wtproxy.start.serve._cleanup $REPLY"
   trap "$cleanup; exit 0" INT TERM
   trap "$cleanup" EXIT
 
@@ -76,7 +76,7 @@ z.wtproxy.start._serve() {
 
     z.hash.keys ready
     for listener_fd in "${REPLY[@]}"; do
-      z.wtproxy.start._serve.accept "$listener_fd" "$listener_keys[$listener_fd]" "${(@)listener_fds}"
+      z.wtproxy.start.serve._accept "$listener_fd" "$listener_keys[$listener_fd]" "${(@)listener_fds}"
     done
   done
 }

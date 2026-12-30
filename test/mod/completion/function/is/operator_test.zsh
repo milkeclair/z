@@ -3,7 +3,7 @@ source ${z_main}
 z.t.describe "z.completion.function.is._private"; {
   z.t.context "private関数名を指定した場合"; {
     z.t.it "trueを返す"; {
-      z.completion.function.is._private z.wtproxy._state.init
+      z.completion.function.is._private z.wtproxy.state._init
 
       z.t.expect.status.is.true
     }

@@ -5,10 +5,10 @@
 #
 # example:
 #  # 有効な設定があり、PIDファイルが存在しない場合
-#  z.wtproxy._proxy.is.running
+#  z.wtproxy.proxy.is._running
 #  # return: 1
-z.wtproxy._proxy.is.running() {
-  z.wtproxy._config.value pid_file || return 1
+z.wtproxy.proxy.is._running() {
+  z.wtproxy.config._value pid_file || return 1
   local pid_file=$REPLY
 
   z.file.not.exists $pid_file && return 1
@@ -16,7 +16,7 @@ z.wtproxy._proxy.is.running() {
   z.file.read path=$pid_file
   local pid=$REPLY
 
-  z.wtproxy._proxy.is.pid "$pid"
+  z.wtproxy.proxy.is._pid "$pid"
 }
 
 # PIDがwtproxyデーモンのものか確認する
@@ -27,9 +27,9 @@ z.wtproxy._proxy.is.running() {
 #
 # example:
 #  # PID12345が生存し、コマンド行にz.wtproxy.start._serveを含む場合
-#  z.wtproxy._proxy.is.pid 12345
+#  z.wtproxy.proxy.is._pid 12345
 #  # return: 0
-z.wtproxy._proxy.is.pid() {
+z.wtproxy.proxy.is._pid() {
   local pid=$1
 
   z.is.null "$pid" && return 1

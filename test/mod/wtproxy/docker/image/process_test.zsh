@@ -1,11 +1,11 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy._docker.image.remove"; {
+z.t.describe "z.wtproxy.docker.image._remove"; {
   z.t.context "image IDを指定した場合"; {
     z.t.it "docker image rmを実行する"; {
       z.t.mock name="docker" behavior=":"
 
-      z.wtproxy._docker.image.remove image_a image_b
+      z.wtproxy.docker.image._remove image_a image_b
 
       z.t.expect.status.is.true skip_unmock=true
       z.t.mock.result name="docker"
@@ -20,7 +20,7 @@ z.t.describe "z.wtproxy._docker.image.remove"; {
         return 0
       '
 
-      z.wtproxy._docker.image.remove image_a image_b
+      z.wtproxy.docker.image._remove image_a image_b
 
       z.t.expect.status.is.false
     }

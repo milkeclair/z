@@ -6,19 +6,19 @@
 #
 # example:
 #  # 環境変数による上書きがない場合
-#  z.wtproxy.init._config.content proxy_port_1=3000
+#  z.wtproxy.init.config._content proxy_port_1=3000
 #  # REPLY: $'Z_WTPROXY_PROXY_PORT_1=3000\nZ_WTPROXY_PROXY_PORT_2=5432\nZ_WTPROXY_PROXY_PORT_3=5173\n'
-z.wtproxy.init._config.content() {
+z.wtproxy.init.config._content() {
   local -a lines=()
-  z.wtproxy.init._config.port.keys "$@"
+  z.wtproxy.init.config.port._keys "$@"
   local -a keys=("${(@)REPLY}")
 
   for key in $keys; do
-    z.wtproxy.init._config.port.value $key "$@"
+    z.wtproxy.init.config.port._value $key "$@"
     local value=$REPLY
     z.is.null "$value" && continue
 
-    z.wtproxy._port.proxy.env.key $key
+    z.wtproxy.port.proxy.env._key $key
     local env_name=$REPLY
 
     lines+=("$env_name=$value")
@@ -37,14 +37,14 @@ z.wtproxy.init._config.content() {
 #
 # example:
 #  # 有効なGitプロジェクトで、設定ファイルが未作成の場合
-#  z.wtproxy.init._config.file proxy_port_1=3000
+#  z.wtproxy.init.config._file proxy_port_1=3000
 #  # return: 0
 #  # 保存される行の例: Z_WTPROXY_PROXY_PORT_1=3000
-z.wtproxy.init._config.file() {
+z.wtproxy.init.config._file() {
   z.arg.named force $@ default=false
   local force=$REPLY
 
-  z.wtproxy._config.file.path
+  z.wtproxy.config.file._path
   local file=$REPLY
 
   if z.is.null $file; then
@@ -57,7 +57,7 @@ z.wtproxy.init._config.file() {
     return 1
   fi
 
-  z.wtproxy.init._config.content "$@"
+  z.wtproxy.init.config._content "$@"
   local content=$REPLY
 
   z.file.make path=$file with_dir=true

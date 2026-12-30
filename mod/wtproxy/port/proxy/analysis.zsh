@@ -5,9 +5,9 @@
 # return: null
 #
 # example:
-#  z.wtproxy._port.proxy.key 1
+#  z.wtproxy.port.proxy._key 1
 #  # REPLY: "proxy_port_1"
-z.wtproxy._port.proxy.key() {
+z.wtproxy.port.proxy._key() {
   local port_index=$1
 
   REPLY="$z_wtproxy_proxy_port_key_prefix$port_index"
@@ -20,10 +20,10 @@ z.wtproxy._port.proxy.key() {
 # return: 連番のプロキシポートキーの場合は0、それ以外は1
 #
 # example:
-#  z.wtproxy._port.proxy.index proxy_port_1
+#  z.wtproxy.port.proxy._index proxy_port_1
 #  # REPLY: "1"
 #  # return: 0
-z.wtproxy._port.proxy.index() {
+z.wtproxy.port.proxy._index() {
   local key=$1
 
   if z.str.is.match "$key" "^${z_wtproxy_proxy_port_key_prefix}[0-9]+$"; then
@@ -43,11 +43,11 @@ z.wtproxy._port.proxy.index() {
 #
 # example:
 #  local Z_WTPROXY_PROXY_PORT_1=3000
-#  z.wtproxy._port.proxy.env proxy_port_1
+#  z.wtproxy.port.proxy._env proxy_port_1
 #  # REPLY: "3000"
-z.wtproxy._port.proxy.env() {
+z.wtproxy.port.proxy._env() {
   local key=$1
 
-  z.wtproxy._port.proxy.env.key $key
+  z.wtproxy.port.proxy.env._key $key
   z.var.get $REPLY
 }
