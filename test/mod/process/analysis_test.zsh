@@ -318,3 +318,30 @@ z.t.describe "z.process.list"; {
     }
   }
 }
+
+z.t.describe "z.process の属性"; {
+  z.t.it "実行中のシェルについて名前・親PID・グループ・状態・開始時刻を読み取る"; {
+    z.process.name pid=$$
+    z.t.expect.includes "$REPLY" "zsh"
+    z.process.ppid pid=$$
+    z.t.expect.reply "$PPID"
+    z.process.pgid pid=$$
+    local group=$REPLY
+    z.t.expect "$group" "$(ps -p $$ -o pgid= | tr -d ' ')"
+    z.process.state pid=$$
+    [[ $REPLY == ? ]]
+    z.t.expect.status.is.true
+    z.process.started pid=$$
+    [[ -n $REPLY ]]
+    z.t.expect.status.is.true
+    z.process.command pid=$$
+    z.t.expect.includes "$REPLY" "zsh"
+  }
+
+  z.t.it "PID以外の条件や複数指定を受け付けない"; {
+    z.process.name name=zsh
+    z.t.expect.status.is.false
+    z.process.ppid pid=1 pid=2 2>/dev/null
+    z.t.expect.status.is.false
+  }
+}

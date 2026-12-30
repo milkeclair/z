@@ -140,3 +140,104 @@ z.process.list() {
   z.is.not.null "$result" && z.io message="$result"
   REPLY="$result"
 }
+
+# PIDを検証しプロセス属性を読み取る
+#
+# $1: 属性
+# $pid: 正のプロセスID
+# REPLY: 属性値
+# return: 0|1
+#
+# example:
+#  z.process._field name pid=123
+#  # REPLYの例: zsh
+z.process._field() {
+  local field=$1
+  shift
+  [[ $1 == pid=* ]] || return 1
+  z.process._pids "$@" || return 1
+  local pid=$REPLY[1]
+  REPLY=""
+  case $OSTYPE in
+    linux*) z.process.adapter._linux "$pid" "$field" ;;
+    *) z.process.adapter._ps "$pid" "$field" ;;
+  esac
+}
+
+# プロセス名を取得する
+#
+# $pid: 正のプロセスID
+# REPLY: プロセス名
+# return: 0|1
+#
+# example:
+#  z.process.name pid=123
+#  # REPLYの例: zsh
+z.process.name() {
+  z.process._field name "$@"
+}
+
+# コマンド（Linuxは引数配列、その他は表示文字列）を取得する
+#
+# $pid: 正のプロセスID
+# REPLY: コマンド（Linuxは引数配列、その他は表示文字列）
+# return: 0|1
+#
+# example:
+#  z.process.command pid=123
+#  # REPLYの例: ("sleep" "30")
+z.process.command() {
+  z.process._field command "$@"
+}
+
+# 親PIDを取得する
+#
+# $pid: 正のプロセスID
+# REPLY: 親PID
+# return: 0|1
+#
+# example:
+#  z.process.ppid pid=123
+#  # REPLYの例: 1
+z.process.ppid() {
+  z.process._field ppid "$@"
+}
+
+# プロセスグループIDを取得する
+#
+# $pid: 正のプロセスID
+# REPLY: プロセスグループID
+# return: 0|1
+#
+# example:
+#  z.process.pgid pid=123
+#  # REPLYの例: 123
+z.process.pgid() {
+  z.process._field pgid "$@"
+}
+
+# 起動時刻（Linuxは起動後のtick数、その他はlstart）を取得する
+#
+# $pid: 正のプロセスID
+# REPLY: 起動時刻（Linuxは起動後のtick数、その他はlstart）
+# return: 0|1
+#
+# example:
+#  z.process.started pid=123
+#  # REPLYの例: 53717
+z.process.started() {
+  z.process._field started "$@"
+}
+
+# プロセスの状態を取得する
+#
+# $pid: 正のプロセスID
+# REPLY: プロセスの状態
+# return: 0|1
+#
+# example:
+#  z.process.state pid=123
+#  # REPLYの例: S
+z.process.state() {
+  z.process._field state "$@"
+}
