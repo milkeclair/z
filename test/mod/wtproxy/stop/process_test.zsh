@@ -1,31 +1,18 @@
 source ${z_main}
 
 z.t.describe "z.wtproxy.stop._daemon"; {
-  z.t.context "pid fileがありdaemon pidの場合"; {
-    z.t.it "TERMを送る"; {
-      local pid_file=/tmp/z_t/wtproxy_stop/project.pid
-      z.dir.make path=${pid_file:h}
-      print -r -- 12345 > $pid_file
-      z.t.mock name="z.wtproxy.config._value" behavior="REPLY=$pid_file"
-      z.t.mock name="z.wtproxy.proxy.is._pid" behavior="return 0"
-      z.t.mock name="kill" behavior=":"
-      z.t.mock name="sleep" behavior=":"
+  z.t.it "同じプロジェクトのworktreeはデーモンを共有する"; {
+    z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
+    z.t.mock name="z.daemon.stop" behavior='[[ "$*" == "name=wtproxy scope=sample" ]]'
 
-      z.wtproxy.stop._daemon
+    z.wtproxy.stop._daemon
 
-      z.t.expect.status.is.true skip_unmock=true
-      z.t.mock.result name="kill"
-      z.t.expect.reply "-TERM 12345"
-    }
+    z.t.expect.status.is.true
   }
 
-  z.t.context "pid fileが存在しない場合"; {
-    z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy.config._value" behavior="REPLY=/tmp/z_t/missing.pid"
-
-      z.wtproxy.stop._daemon
-
-      z.t.expect.status.is.false
-    }
+  z.t.it "プロジェクトの特定に失敗した場合は失敗を返す"; {
+    z.t.mock name="z.wtproxy.config.file._default_project" behavior="return 1"
+    z.wtproxy.stop._daemon
+    z.t.expect.status.is.false
   }
 }

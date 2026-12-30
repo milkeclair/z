@@ -1,94 +1,19 @@
 source ${z_main}
 
 z.t.describe "z.wtproxy.start._daemon"; {
-  z.t.context "proxy daemonがすでに起動している場合"; {
-    z.t.it "何もしないでtrueを返す"; {
-      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 0"
-      z.t.mock name="z.wtproxy._config" behavior="return 1"
+  z.t.it "同じプロジェクトのworktreeはデーモンを共有する"; {
+    z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
+    z.t.mock name="z.daemon.start" behavior='[[ "$*" == "name=wtproxy scope=sample command=z.wtproxy.start._serve" ]]'
 
-      z.wtproxy.start._daemon
+    z.wtproxy.start._daemon
 
-      z.t.expect.status.is.true
-    }
+    z.t.expect.status.is.true
   }
 
-  z.t.context "configが取得できない場合"; {
-    z.t.it "falseを返す"; {
-      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
-      z.t.mock name="z.wtproxy._config" behavior="return 1"
-
-      z.wtproxy.start._daemon
-
-      z.t.expect.status.is.false
-    }
-  }
-
-  z.t.context "daemonを開始できる場合"; {
-    z.t.it "state dirとlog fileを用意してpid fileを書き込む"; {
-      local base_dir=/tmp/z_t/wtproxy_daemon_success
-      local fake_bin=$base_dir/bin
-      local fake_zsh=$fake_bin/zsh
-      local state_dir=$base_dir/state
-      local log_file=$base_dir/log/wtproxy.log
-      local pid_file=$base_dir/wtproxy.pid
-      local -A config=(
-        state_dir $state_dir
-        log_file $log_file
-        pid_file $pid_file
-      )
-      z.dir.make path=$fake_bin
-      z.file.write path=$fake_zsh content=$'#!/bin/sh\nprintf "%s\\n" "$@"\n'
-      z.perm path=$fake_zsh mode=700
-      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
-      z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy.proxy.is._pid" behavior="return 0"
-
-      PATH=$fake_bin:$PATH z.wtproxy.start._daemon
-
-      z.t.expect.status.is.true skip_unmock=true
-      z.dir.exists $state_dir
-      z.t.expect.status.is.true skip_unmock=true
-      z.file.exists $log_file
-      z.t.expect.status.is.true skip_unmock=true
-      z.file.read path=$log_file
-      z.t.expect.reply.includes "z.wtproxy.start._serve" skip_unmock=true
-      z.file.read path=$pid_file
-      z.t.expect.reply.is.not.null
-    }
-  }
-
-  z.t.context "起動したprocessがdaemonではない場合"; {
-    z.t.it "pid fileを削除してfalseを返す"; {
-      local base_dir=/tmp/z_t/wtproxy_daemon_failure
-      local fake_bin=$base_dir/bin
-      local fake_zsh=$fake_bin/zsh
-      local state_dir=$base_dir/state
-      local log_file=$base_dir/log/wtproxy.log
-      local pid_file=$base_dir/wtproxy.pid
-      local -A config=(
-        state_dir $state_dir
-        log_file $log_file
-        pid_file $pid_file
-      )
-      z.dir.make path=$fake_bin
-      z.file.write path=$fake_zsh content=$'#!/bin/sh\nexit 0\n'
-      z.perm path=$fake_zsh mode=700
-      z.t.mock name="z.wtproxy.proxy.is._running" behavior="return 1"
-      z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy.proxy.is._pid" behavior="return 1"
-      z.t.mock name="kill" behavior="print -r -- \"$*\" >> /tmp/z_t/wtproxy_daemon_failure/kill_calls"
-      z.t.mock name="z.io.error" behavior=":"
-
-      PATH=$fake_bin:$PATH z.wtproxy.start._daemon
-
-      z.t.expect.status.is.false skip_unmock=true
-      z.file.not.exists $pid_file
-      z.t.expect.status.is.true skip_unmock=true
-      z.t.mock.result name="kill"
-      z.t.expect.reply.includes "-TERM" skip_unmock=true
-      z.t.mock.result name="z.io.error"
-      z.t.expect.reply "Proxy failed to start. See $log_file"
-    }
+  z.t.it "プロジェクトの特定に失敗した場合は失敗を返す"; {
+    z.t.mock name="z.wtproxy.config.file._default_project" behavior="return 1"
+    z.wtproxy.start._daemon
+    z.t.expect.status.is.false
   }
 }
 
@@ -110,7 +35,6 @@ z.t.describe "z.wtproxy.start._serve"; {
       local base_dir=/tmp/z_t/wtproxy_serve_proxy_port_failure
       local -A config=(
         state_dir $base_dir/state
-        pid_file $base_dir/wtproxy.pid
       )
       disable zmodload 2>/dev/null
       disable ztcp 2>/dev/null
@@ -134,7 +58,6 @@ z.t.describe "z.wtproxy.start._serve"; {
       local ztcp_calls=$base_dir/ztcp_calls
       local -A config=(
         state_dir $base_dir/state
-        pid_file $base_dir/wtproxy.pid
       )
       z.dir.make path=$base_dir
       z.file.write path=$ztcp_calls content=""
@@ -164,7 +87,6 @@ z.t.describe "z.wtproxy.start._serve"; {
       local cleanup_calls=$base_dir/cleanup_calls
       local -A config=(
         state_dir $base_dir/state
-        pid_file $base_dir/wtproxy.pid
       )
       z.dir.make path=$base_dir
       z.file.write path=$cleanup_calls content=""
@@ -173,7 +95,7 @@ z.t.describe "z.wtproxy.start._serve"; {
       disable ztcp 2>/dev/null
       z.t.mock name="zmodload" behavior="return 0"
       z.t.mock name="ztcp" behavior="REPLY=11"
-      z.t.mock name="zselect" behavior="return 1"
+      z.t.mock name="z.daemon.ready" behavior="return 1"
       z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
       z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=worktree_port_1"
       z.t.mock name="z.wtproxy.port._proxy" behavior="REPLY=3000"
@@ -196,7 +118,6 @@ z.t.describe "z.wtproxy.start._serve"; {
       local zselect_calls=$base_dir/zselect_calls
       local -A config=(
         state_dir $base_dir/state
-        pid_file $base_dir/wtproxy.pid
       )
       z.dir.make path=$base_dir
       z.file.write path=$accept_calls content=""
@@ -210,6 +131,7 @@ z.t.describe "z.wtproxy.start._serve"; {
       z.t.mock name="zmodload" behavior='
         print -r -- "$*" >> /tmp/z_t/wtproxy_serve_accept/zmodload_calls
       '
+      z.t.mock name="z.daemon.ready" behavior=":"
       z.t.mock name="zselect" behavior='
         print -r -- "$*" >> /tmp/z_t/wtproxy_serve_accept/zselect_calls
         eval "$2[12]=1"
@@ -258,9 +180,7 @@ z.t.describe "z.wtproxy.start._serve"; {
       z.t.expect.includes "$zmodload_content" "zsh/zselect" skip_unmock=true
       z.t.expect.includes "$ztcp_content" "-l 3000" skip_unmock=true
       z.t.expect.includes "$ztcp_content" "-l 3002" skip_unmock=true
-      z.t.expect "$zselect_content" "-A ready 11 12" skip_unmock=true
-      z.file.exists $base_dir/wtproxy.pid
-      z.t.expect.status.is.true skip_unmock=true
+      z.t.expect "$zselect_content" "-A ready -t 100 11 12" skip_unmock=true
       z.t.expect "$accept_content" "12 worktree_port_2 11 12" skip_unmock=true
       z.t.expect "$cleanup_content" "11 12"
     }
