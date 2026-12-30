@@ -6,10 +6,10 @@ z_t_states[compact]="${Z_TEST_COMPACT:-false}"
 # return: null
 #
 # example:
-#  z.t._state.compact.set false
-#  z.t._state.compact
+#  z.t.state.compact._set false
+#  z.t.state._compact
 #  # REPLY: "false"
-z.t._state.compact() {
+z.t.state._compact() {
   REPLY=${z_t_states[compact]}
 }
 
@@ -20,9 +20,9 @@ z.t._state.compact() {
 # return: null
 #
 # example:
-#  z.t._state.compact.set true
-#  z.t._state.compact
+#  z.t.state.compact._set true
+#  z.t.state._compact
 #  # REPLY: "true"
-z.t._state.compact.set() {
+z.t.state.compact._set() {
   z_t_states[compact]=$1
 }

@@ -7,9 +7,9 @@ z_t_states[tests]=0
 #
 # example:
 #  z_t_states[tests]=10
-#  z.t._state.tests
+#  z.t.state._tests
 #  # REPLY: 10
-z.t._state.tests() {
+z.t.state._tests() {
   REPLY=$z_t_states[tests]
 }
 
@@ -20,9 +20,9 @@ z.t._state.tests() {
 #
 # example:
 #  # tests=0の場合
-#  z.t._state.tests.increment
-#  z.t._state.tests
+#  z.t.state.tests._increment
+#  z.t.state._tests
 #  # REPLY: 1
-z.t._state.tests.increment() {
+z.t.state.tests._increment() {
   (( z_t_states[tests]++ ))
 }

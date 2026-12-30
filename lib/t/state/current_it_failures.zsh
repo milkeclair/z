@@ -7,9 +7,9 @@ z_t_states[current_it_failures]=0
 #
 # example:
 #  z_t_states[current_it_failures]=0
-#  z.t._state.current_it_failures
+#  z.t.state._current_it_failures
 #  # REPLY: 0
-z.t._state.current_it_failures() {
+z.t.state._current_it_failures() {
   REPLY=$z_t_states[current_it_failures]
 }
 
@@ -20,10 +20,10 @@ z.t._state.current_it_failures() {
 #
 # example:
 #  # current_it_failures=0の場合
-#  z.t._state.current_it_failures.increment
-#  z.t._state.current_it_failures
+#  z.t.state.current_it_failures._increment
+#  z.t.state._current_it_failures
 #  # REPLY: 1
-z.t._state.current_it_failures.increment() {
+z.t.state.current_it_failures._increment() {
   (( z_t_states[current_it_failures]++ ))
 }
 
@@ -33,9 +33,9 @@ z.t._state.current_it_failures.increment() {
 # return: null
 #
 # example:
-#  z.t._state.current_it_failures.reset
-#  z.t._state.current_it_failures
+#  z.t.state.current_it_failures._reset
+#  z.t.state._current_it_failures
 #  # REPLY: 0
-z.t._state.current_it_failures.reset() {
+z.t.state.current_it_failures._reset() {
   z_t_states[current_it_failures]=0
 }

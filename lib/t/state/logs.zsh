@@ -7,9 +7,9 @@ typeset z_t_logs=()
 #
 # example:
 #  z_t_logs=("Suite" "Case")
-#  z.t._state.logs
+#  z.t.state._logs
 #  # REPLY: ("Suite" "Case")
-z.t._state.logs() {
+z.t.state._logs() {
   REPLY=("${z_t_logs[@]}")
 }
 
@@ -21,10 +21,10 @@ z.t._state.logs() {
 #
 # example:
 #  z_t_logs=()
-#  z.t._state.logs.add "This is a log entry"
-#  z.t._state.logs
+#  z.t.state.logs._add "This is a log entry"
+#  z.t.state._logs
 #  # REPLY: ("This is a log entry")
-z.t._state.logs.add() {
+z.t.state.logs._add() {
   z_t_logs+=($1)
 }
 
@@ -36,9 +36,9 @@ z.t._state.logs.add() {
 #
 # example:
 #  z_t_logs=("Suite" "Case")
-#  z.t._state.logs.context 1
+#  z.t.state.logs._context 1
 #  # REPLY: "Suite"
-z.t._state.logs.context() {
+z.t.state.logs._context() {
   local context=$1
   z.is.null $context && { REPLY=""; return 0; }
   REPLY=${z_t_logs[$context]:-""}
@@ -53,10 +53,10 @@ z.t._state.logs.context() {
 #
 # example:
 #  z_t_logs=("Original log entry")
-#  z.t._state.logs.context.set index=1 "Updated log entry"
-#  z.t._state.logs.context 1
+#  z.t.state.logs.context._set index=1 "Updated log entry"
+#  z.t.state.logs._context 1
 #  # REPLY: "Updated log entry"
-z.t._state.logs.context.set() {
+z.t.state.logs.context._set() {
   local REPLY
   z.arg.named index $@ && local context=$REPLY
   z.arg.named.shift index $@ && local value=$REPLY

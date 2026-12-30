@@ -7,9 +7,9 @@ z_t_states[failures]=0
 #
 # example:
 #  z_t_states[failures]=2
-#  z.t._state.failures
+#  z.t.state._failures
 #  # REPLY: 2
-z.t._state.failures() {
+z.t.state._failures() {
   REPLY=${z_t_states[failures]}
 }
 
@@ -20,9 +20,9 @@ z.t._state.failures() {
 #
 # example:
 #  # failures=0の場合
-#  z.t._state.failures.increment
-#  z.t._state.failures
+#  z.t.state.failures._increment
+#  z.t.state._failures
 #  # REPLY: 1
-z.t._state.failures.increment() {
+z.t.state.failures._increment() {
   (( z_t_states[failures]++ ))
 }

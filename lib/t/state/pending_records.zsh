@@ -7,9 +7,9 @@ typeset z_t_pending_records=()
 #
 # example:
 #  z_t_pending_records=("1:2:3:4")
-#  z.t._state.pending_records
+#  z.t.state._pending_records
 #  # REPLY: ("1:2:3:4")
-z.t._state.pending_records() {
+z.t.state._pending_records() {
   REPLY=("${z_t_pending_records[@]}")
 }
 
@@ -21,9 +21,9 @@ z.t._state.pending_records() {
 #
 # example:
 #  z_t_pending_records=()
-#  z.t._state.pending_records.add "1:2:3"
-#  z.t._state.pending_records
+#  z.t.state.pending_records._add "1:2:3"
+#  z.t.state._pending_records
 #  # REPLY: ("1:2:3")
-z.t._state.pending_records.add() {
+z.t.state.pending_records._add() {
   z_t_pending_records+=($1)
 }

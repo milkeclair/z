@@ -8,10 +8,10 @@ z_t_states[skip_it]="false"
 # return: null
 #
 # example:
-#  z.t._state.skip.describe.set false
-#  z.t._state.skip.describe
+#  z.t.state.skip.describe._set false
+#  z.t.state.skip._describe
 #  # REPLY: "false"
-z.t._state.skip.describe() {
+z.t.state.skip._describe() {
   REPLY=${z_t_states[skip_describe]}
 }
 
@@ -22,10 +22,10 @@ z.t._state.skip.describe() {
 # return: null
 #
 # example:
-#  z.t._state.skip.describe.set true
-#  z.t._state.skip.describe
+#  z.t.state.skip.describe._set true
+#  z.t.state.skip._describe
 #  # REPLY: "true"
-z.t._state.skip.describe.set() {
+z.t.state.skip.describe._set() {
   z_t_states[skip_describe]=$1
 }
 
@@ -35,10 +35,10 @@ z.t._state.skip.describe.set() {
 # return: null
 #
 # example:
-#  z.t._state.skip.context.set false
-#  z.t._state.skip.context
+#  z.t.state.skip.context._set false
+#  z.t.state.skip._context
 #  # REPLY: "false"
-z.t._state.skip.context() {
+z.t.state.skip._context() {
   REPLY=${z_t_states[skip_context]}
 }
 
@@ -49,10 +49,10 @@ z.t._state.skip.context() {
 # return: null
 #
 # example:
-#  z.t._state.skip.context.set true
-#  z.t._state.skip.context
+#  z.t.state.skip.context._set true
+#  z.t.state.skip._context
 #  # REPLY: "true"
-z.t._state.skip.context.set() {
+z.t.state.skip.context._set() {
   z_t_states[skip_context]=$1
 }
 
@@ -62,10 +62,10 @@ z.t._state.skip.context.set() {
 # return: null
 #
 # example:
-#  z.t._state.skip.it.set false
-#  z.t._state.skip.it
+#  z.t.state.skip.it._set false
+#  z.t.state.skip._it
 #  # REPLY: "false"
-z.t._state.skip.it() {
+z.t.state.skip._it() {
   REPLY=${z_t_states[skip_it]}
 }
 
@@ -76,9 +76,9 @@ z.t._state.skip.it() {
 # return: null
 #
 # example:
-#  z.t._state.skip.it.set true
-#  z.t._state.skip.it
+#  z.t.state.skip.it._set true
+#  z.t.state.skip._it
 #  # REPLY: "true"
-z.t._state.skip.it.set() {
+z.t.state.skip.it._set() {
   z_t_states[skip_it]=$1
 }

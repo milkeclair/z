@@ -6,10 +6,10 @@ z_t_states[failed_only]="${Z_TEST_FAILED_ONLY:-false}"
 # return: null
 #
 # example:
-#  z.t._state.failed_only.set false
-#  z.t._state.failed_only
+#  z.t.state.failed_only._set false
+#  z.t.state._failed_only
 #  # REPLY: "false"
-z.t._state.failed_only() {
+z.t.state._failed_only() {
   REPLY=${z_t_states[failed_only]}
 }
 
@@ -20,9 +20,9 @@ z.t._state.failed_only() {
 # return: null
 #
 # example:
-#  z.t._state.failed_only.set true
-#  z.t._state.failed_only
+#  z.t.state.failed_only._set true
+#  z.t.state._failed_only
 #  # REPLY: "true"
-z.t._state.failed_only.set() {
+z.t.state.failed_only._set() {
   z_t_states[failed_only]=$1
 }

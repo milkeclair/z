@@ -21,30 +21,30 @@ z.t.teardown() {
     local i
     for ((i=1; i<=error_count; i++)); do
       local error_message=${error_lines[$i]}
-      z.t._log.failure.handle message=$error_message
+      z.t.log.failure._handle message=$error_message
     done
 
     z.dir.remove path=$error_flag_file
   fi
 
-  z.t._state.compact
+  z.t.state._compact
   if z.is.true $REPLY; then
-    z.t._state.tests
+    z.t.state._tests
     local test_count=$REPLY
     if z.int.is.gt $test_count 0; then
-      z.t._state.current_it_failures
+      z.t.state._current_it_failures
       local failures=$REPLY
       if z.int.is.zero $failures; then
-        z.t._state.skip.it
-        z.is.false $REPLY && z.t._log.dot.success
+        z.t.state.skip._it
+        z.is.false $REPLY && z.t.log.dot._success
       else
-        z.t._log.dot.failure
+        z.t.log.dot._failure
       fi
     fi
   fi
 
-  z.t._log.show
+  z.t.log._show
 
-  z.t._state.failures
+  z.t.state._failures
   z.int.is.not.zero $REPLY && exit 1
 }

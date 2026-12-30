@@ -13,59 +13,59 @@ z.t.it() {
 
   local it=$1
 
-  z.t._state.fn_originals.restore
+  z.t.state.fn_originals._restore
 
-  z.t._state.skip.describe
+  z.t.state.skip._describe
   local describe_skip=$REPLY
-  z.t._state.skip.context
+  z.t.state.skip._context
   local context_skip=$REPLY
 
-  z.t._state.compact
+  z.t.state._compact
   local is_compact=$REPLY
 
   if z.is.true $is_compact; then
-    z.t._state.tests
+    z.t.state._tests
     local test_count=$REPLY
     if z.int.is.gt $test_count 0; then
-      z.t._state.current_it_failures
+      z.t.state._current_it_failures
       local failures=$REPLY
       if z.int.is.zero $failures; then
-        z.t._state.skip.it
-        z.is.false $REPLY && z.t._log.dot.success
+        z.t.state.skip._it
+        z.is.false $REPLY && z.t.log.dot._success
       else
-        z.t._log.dot.failure
+        z.t.log.dot._failure
       fi
     fi
-    z.t._state.current_it_failures.reset
+    z.t.state.current_it_failures._reset
   fi
 
   if z.is.true $describe_skip || z.is.true $context_skip; then
-    z.t._log.format "      " yellow "$it"
+    z.t.log._format "      " yellow "$it"
   else
-    z.t._log.format "      " green "$it"
+    z.t.log._format "      " green "$it"
   fi
 
-  z.t._state.logs.add $REPLY
-  z.t._state.current_idx.add "it"
-  z.t._state.tests.increment
+  z.t.state.logs._add $REPLY
+  z.t.state.current_idx._add "it"
+  z.t.state.tests._increment
 
   if z.is.true $describe_skip || z.is.true $context_skip; then
-    z.t._state.skip.it.set "true"
-    z.t._state.pendings.increment
+    z.t.state.skip.it._set "true"
+    z.t.state.pendings._increment
 
-    z.t._state.current_idx "describe"
+    z.t.state._current_idx "describe"
     local d_idx=$REPLY
-    z.t._state.current_idx "context"
+    z.t.state._current_idx "context"
     local c_idx=$REPLY
-    z.t._state.current_idx "it"
+    z.t.state._current_idx "it"
     local i_idx=$REPLY
-    z.t._state.pending_records.add "$d_idx:$c_idx:$i_idx"
+    z.t.state.pending_records._add "$d_idx:$c_idx:$i_idx"
 
     if z.is.true $is_compact; then
-      z.t._log.dot.pending
+      z.t.log.dot._pending
     fi
   else
-    z.t._state.skip.it.set "false"
+    z.t.state.skip.it._set "false"
   fi
 }
 
@@ -84,44 +84,44 @@ z.t.xit() {
 
   local it=$1
 
-  z.t._state.fn_originals.restore
+  z.t.state.fn_originals._restore
 
-  z.t._state.compact
+  z.t.state._compact
   local is_compact=$REPLY
 
   if z.is.true $is_compact; then
-    z.t._state.tests
+    z.t.state._tests
     local test_count=$REPLY
     if z.int.is.gt $test_count 0; then
-      z.t._state.current_it_failures
+      z.t.state._current_it_failures
       local failures=$REPLY
       if z.int.is.zero $failures; then
-        z.t._state.skip.it
-        z.is.false $REPLY && z.t._log.dot.success
+        z.t.state.skip._it
+        z.is.false $REPLY && z.t.log.dot._success
       else
-        z.t._log.dot.failure
+        z.t.log.dot._failure
       fi
     fi
-    z.t._state.current_it_failures.reset
+    z.t.state.current_it_failures._reset
   fi
 
-  z.t._log.format "      " yellow "$it"
-  z.t._state.logs.add $REPLY
+  z.t.log._format "      " yellow "$it"
+  z.t.state.logs._add $REPLY
 
-  z.t._state.current_idx.add "it"
-  z.t._state.tests.increment
-  z.t._state.pendings.increment
-  z.t._state.skip.it.set "true"
+  z.t.state.current_idx._add "it"
+  z.t.state.tests._increment
+  z.t.state.pendings._increment
+  z.t.state.skip.it._set "true"
 
-  z.t._state.current_idx "describe"
+  z.t.state._current_idx "describe"
   local d_idx=$REPLY
-  z.t._state.current_idx "context"
+  z.t.state._current_idx "context"
   local c_idx=$REPLY
-  z.t._state.current_idx "it"
+  z.t.state._current_idx "it"
   local i_idx=$REPLY
-  z.t._state.pending_records.add "$d_idx:$c_idx:$i_idx"
+  z.t.state.pending_records._add "$d_idx:$c_idx:$i_idx"
 
   if z.is.true $is_compact; then
-    z.t._log.dot.pending
+    z.t.log.dot._pending
   fi
 }

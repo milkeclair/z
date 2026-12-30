@@ -9,7 +9,7 @@
 #  z.mod.dependencies wtproxy
 #  # REPLY: ("git")
 z.mod.dependencies() {
-  z.mod._store.ensure
+  z.mod.store._ensure
   z.arg.first "$@"
   local mod_name=$REPLY
 

@@ -16,13 +16,13 @@ z.t.mock.unmock() {
   local nonfunctional="_nonfunctional"
 
   if z.is.null $func_name; then
-    z.t._state.mock_last_func
+    z.t.state._mock_last_func
     func_name=$REPLY
   fi
 
   local original_func_name="original_$func_name"
 
-  z.t._state.mock_originals.context $func_name
+  z.t.state.mock_originals._context $func_name
   if z.is.not.null $REPLY; then
     if z.is.eq $REPLY $nonfunctional; then
       unfunction $func_name 2>/dev/null
@@ -30,14 +30,14 @@ z.t.mock.unmock() {
     else
       eval $REPLY
     fi
-    z.t._state.mock_originals.unset $func_name
+    z.t.state.mock_originals._unset $func_name
   fi
 
-  z.t._state.mock_calls.unset $func_name
+  z.t.state.mock_calls._unset $func_name
 
-  z.t._state.mock_last_func
+  z.t.state._mock_last_func
   if z.is.eq $func_name $REPLY; then
-    z.t._state.mock_last_func.set ""
+    z.t.state.mock_last_func._set ""
   fi
 }
 
@@ -56,7 +56,7 @@ z.t.mock.unmock.all() {
   z.arg.named skip_unmock $@ && local skip_unmock=$REPLY
 
   if z.t.mock.unmock._is_not_skippable $skip_unmock; then
-    z.t._state.mock_originals
+    z.t.state._mock_originals
     for func_name in $REPLY; do
       z.t.mock.unmock name=$func_name
     done
@@ -77,6 +77,6 @@ z.t.mock.unmock._is_not_skippable() {
 
   z.is.true $skip_unmock && return 1
 
-  z.t._state.mock_originals
+  z.t.state._mock_originals
   z.is.not.null ${REPLY[@]+x}
 }

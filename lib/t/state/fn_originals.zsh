@@ -8,9 +8,9 @@ typeset -A z_t_fn_source_originals=()
 #
 # example:
 #  local -A z_t_fn_set_originals=(my_func 'REPLY="hello"')
-#  z.t._state.fn_originals
+#  z.t.state._fn_originals
 #  # REPLY: ("my_func")
-z.t._state.fn_originals() {
+z.t.state._fn_originals() {
   z.hash.keys z_t_fn_set_originals
   return 0
 }
@@ -22,9 +22,9 @@ z.t._state.fn_originals() {
 #
 # example:
 #  # z_fn_setとz_fn_sourceが空の場合
-#  z.t._state.fn_originals.save
+#  z.t.state.fn_originals._save
 #  # 変更後: z_t_fn_set_originals=()、z_t_fn_source_originals=()
-z.t._state.fn_originals.save() {
+z.t.state.fn_originals._save() {
   z.fn._ensure_store
 
   z.hash.entries z_fn_set
@@ -40,10 +40,10 @@ z.t._state.fn_originals.save() {
 #
 # example:
 #  # 関数登録が空の状態をsaveした後にmy_funcだけを追加した場合
-#  z.t._state.fn_originals.restore
+#  z.t.state.fn_originals._restore
 #  z.fn.exists my_func
 #  # return: 1
-z.t._state.fn_originals.restore() {
+z.t.state.fn_originals._restore() {
   z.fn._ensure_store
 
   z.hash.keys z_fn_set

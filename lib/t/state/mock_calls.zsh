@@ -8,9 +8,9 @@ typeset z_t_mock_call_sep=$'\x1e'
 #
 # example:
 #  z_t_mock_calls=(my_func "arg1 arg2")
-#  z.t._state.mock_calls
+#  z.t.state._mock_calls
 #  # REPLY: ("arg1 arg2")
-z.t._state.mock_calls() {
+z.t.state._mock_calls() {
   REPLY=("${z_t_mock_calls[@]}")
 }
 
@@ -21,10 +21,10 @@ z.t._state.mock_calls() {
 # return: null
 #
 # example:
-#  z.t._state.mock_calls.set name=my_func value="arg1 arg2"
-#  z.t._state.mock_calls.context my_func
+#  z.t.state.mock_calls._set name=my_func value="arg1 arg2"
+#  z.t.state.mock_calls._context my_func
 #  # REPLY: "arg1 arg2"
-z.t._state.mock_calls.context() {
+z.t.state.mock_calls._context() {
   REPLY=${z_t_mock_calls[$1]}
 }
 
@@ -37,10 +37,10 @@ z.t._state.mock_calls.context() {
 #
 # example:
 #  # my_funcの呼び出し記録が空の場合
-#  z.t._state.mock_calls.add name=my_func arg1 arg2
-#  z.t._state.mock_calls.context my_func
+#  z.t.state.mock_calls._add name=my_func arg1 arg2
+#  z.t.state.mock_calls._context my_func
 #  # REPLY: "arg1 arg2"
-z.t._state.mock_calls.add() {
+z.t.state.mock_calls._add() {
   local REPLY
   z.arg.named name $@ && local func_name=$REPLY
   z.arg.named.shift name $@ && local args=$REPLY
@@ -60,10 +60,10 @@ z.t._state.mock_calls.add() {
 # return: null
 #
 # example:
-#  z.t._state.mock_calls.set name=my_func value="new value"
-#  z.t._state.mock_calls.context my_func
+#  z.t.state.mock_calls._set name=my_func value="new value"
+#  z.t.state.mock_calls._context my_func
 #  # REPLY: "new value"
-z.t._state.mock_calls.set() {
+z.t.state.mock_calls._set() {
   z.arg.named name $@ && local func_name=$REPLY
   z.arg.named value $@ && local value=$REPLY
 
@@ -78,9 +78,9 @@ z.t._state.mock_calls.set() {
 #
 # example:
 #  # my_funcに呼び出し記録がある場合
-#  z.t._state.mock_calls.unset my_func
-#  z.t._state.mock_calls.context my_func
+#  z.t.state.mock_calls._unset my_func
+#  z.t.state.mock_calls._context my_func
 #  # REPLY: ""
-z.t._state.mock_calls.unset() {
+z.t.state.mock_calls._unset() {
   unset "z_t_mock_calls[$1]" 2>/dev/null
 }

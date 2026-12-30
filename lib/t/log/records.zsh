@@ -6,16 +6,16 @@
 # example:
 #  z_t_failure_records=("1:2:3:4")
 #  z_t_pending_records=()
-#  z.t._state.failed_only.set false
-#  z.t._log.records.collect
+#  z.t.state.failed_only._set false
+#  z.t.log.records._collect
 #  # REPLY: ("001:002:003:failure:1:2:3:4")
-z.t._log.records.collect() {
-  z.t._state.failed_only
+z.t.log.records._collect() {
+  z.t.state._failed_only
   local failed_only=$REPLY
 
   local all_records=()
 
-  z.t._state.failure_records
+  z.t.state._failure_records
   local failure_records=($REPLY)
   for record in ${failure_records[@]}; do
     z.str.split str=$record delimiter=:
@@ -31,7 +31,7 @@ z.t._log.records.collect() {
   done
 
   if z.is.false $failed_only; then
-    z.t._state.pending_records
+    z.t.state._pending_records
     local pending_records=($REPLY)
     for record in ${pending_records[@]}; do
       z.str.split str=$record delimiter=:
@@ -60,13 +60,13 @@ z.t._log.records.collect() {
 #
 # example:
 #  z_t_logs=("Suite" "Context" "Case" "Error")
-#  z.t._log.records.display "001:002:003:failure:1:2:3:4"
+#  z.t.log.records._display "001:002:003:failure:1:2:3:4"
 #  # 出力:
 #  # Suite
 #  # Context
 #  # Case
 #  # Error
-z.t._log.records.display() {
+z.t.log.records._display() {
   local sorted_records=($@)
 
   local prev_d_idx=""
@@ -82,24 +82,24 @@ z.t._log.records.display() {
     local i_idx=$parts[7]
     local e_idx=$parts[8]
 
-    z.t._log.records.output_if_changed $d_idx $prev_d_idx
+    z.t.log.records._output_if_changed $d_idx $prev_d_idx
     if z.status.is.true; then
       prev_d_idx=$d_idx
       prev_c_idx=""
       prev_i_idx=""
     fi
 
-    z.t._log.records.output_if_changed $c_idx $prev_c_idx
+    z.t.log.records._output_if_changed $c_idx $prev_c_idx
     if z.status.is.true; then
       prev_c_idx=$c_idx
       prev_i_idx=""
     fi
 
-    z.t._log.records.output_if_changed $i_idx $prev_i_idx
+    z.t.log.records._output_if_changed $i_idx $prev_i_idx
     z.status.is.true && prev_i_idx=$i_idx
 
     if z.is.eq "$record_type" "failure" && z.is.not.null "$e_idx"; then
-      z.t._state.logs.context $e_idx
+      z.t.state.logs._context $e_idx
       local error_log=$REPLY
       z.is.not.null $error_log && z.io $error_log
     fi
@@ -115,21 +115,21 @@ z.t._log.records.display() {
 #
 # example:
 #  z_t_logs=("Suite")
-#  z.t._log.records.output_if_changed 1 0
+#  z.t.log.records._output_if_changed 1 0
 #  # 出力: Suite
 #  # return: 0
-#  z.t._log.records.output_if_changed 1 1
+#  z.t.log.records._output_if_changed 1 1
 #  # 出力: なし
 #  # return: 1
-z.t._log.records.output_if_changed() {
+z.t.log.records._output_if_changed() {
   local curr_idx=$1
   local prev_idx=$2
 
   z.is.null $curr_idx && return 1
   z.int.is.zero $curr_idx && return 1
 
-  if z.t._log.records.not_last_log $prev_idx $curr_idx; then
-    z.t._state.logs.context $curr_idx
+  if z.t.log.records._not_last_log $prev_idx $curr_idx; then
+    z.t.state.logs._context $curr_idx
     z.is.not.null $REPLY && z.io $REPLY
     return 0
   fi
@@ -145,11 +145,11 @@ z.t._log.records.output_if_changed() {
 # return: 0|1
 #
 # example:
-#  z.t._log.records.not_last_log 1 2
+#  z.t.log.records._not_last_log 1 2
 #  # return: 0
-#  z.t._log.records.not_last_log 1 1
+#  z.t.log.records._not_last_log 1 1
 #  # return: 1
-z.t._log.records.not_last_log() {
+z.t.log.records._not_last_log() {
   local prev=$1
   local current=$2
 

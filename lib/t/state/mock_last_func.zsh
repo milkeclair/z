@@ -6,10 +6,10 @@ z_t_states[mock_last_func]=""
 # return: null
 #
 # example:
-#  z.t._state.mock_last_func.set my_func
-#  z.t._state.mock_last_func
+#  z.t.state.mock_last_func._set my_func
+#  z.t.state._mock_last_func
 #  # REPLY: "my_func"
-z.t._state.mock_last_func() {
+z.t.state._mock_last_func() {
   REPLY=$z_t_states[mock_last_func]
 }
 
@@ -20,9 +20,9 @@ z.t._state.mock_last_func() {
 # return: null
 #
 # example:
-#  z.t._state.mock_last_func.set my_mocked_function
-#  z.t._state.mock_last_func
+#  z.t.state.mock_last_func._set my_mocked_function
+#  z.t.state._mock_last_func
 #  # REPLY: "my_mocked_function"
-z.t._state.mock_last_func.set() {
+z.t.state.mock_last_func._set() {
   z_t_states[mock_last_func]=$1
 }

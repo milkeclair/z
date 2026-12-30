@@ -14,24 +14,24 @@ z.t.context() {
   local REPLY
   local context=$1
 
-  z.t._state.skip.describe
+  z.t.state.skip._describe
   local describe_skip=$REPLY
 
   if z.is.true $describe_skip; then
-    z.t._log.format "    " yellow "$context"
+    z.t.log._format "    " yellow "$context"
   else
-    z.t._log.format "    " green "$context"
+    z.t.log._format "    " green "$context"
   fi
 
-  z.t._state.logs.add $REPLY
-  z.t._state.current_idx.add "context"
+  z.t.state.logs._add $REPLY
+  z.t.state.current_idx._add "context"
 
   if z.is.true $describe_skip; then
-    z.t._state.skip.context.set "true"
-    z.t._state.skip.it.set "true"
+    z.t.state.skip.context._set "true"
+    z.t.state.skip.it._set "true"
   else
-    z.t._state.skip.context.set "false"
-    z.t._state.skip.it.set "false"
+    z.t.state.skip.context._set "false"
+    z.t.state.skip.it._set "false"
   fi
 }
 
@@ -50,11 +50,11 @@ z.t.xcontext() {
   local REPLY
   local context=$1
 
-  z.t._log.format "    " yellow "$context"
+  z.t.log._format "    " yellow "$context"
 
-  z.t._state.logs.add $REPLY
-  z.t._state.current_idx.add "context"
-  z.t._state.skip.describe
-  z.t._state.skip.context.set "true"
-  z.t._state.skip.it.set "true"
+  z.t.state.logs._add $REPLY
+  z.t.state.current_idx._add "context"
+  z.t.state.skip._describe
+  z.t.state.skip.context._set "true"
+  z.t.state.skip.it._set "true"
 }

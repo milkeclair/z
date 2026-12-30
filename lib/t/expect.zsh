@@ -15,7 +15,7 @@ z.t.expect() {
   local expect=$2
   z.arg.named skip_unmock $@ && local skip_unmock=$REPLY
 
-  z.t._state.skip.it
+  z.t.state.skip._it
   if z.is.true $REPLY; then
     z.t.mock.unmock.all skip_unmock=$skip_unmock
     return 0
@@ -26,7 +26,7 @@ z.t.expect() {
     local expect_display=$REPLY
     z.str.visible "$actual"
     local actual_display=$REPLY
-    z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"
+    z.t.log.failure._handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"
   fi
 
   z.t.mock.unmock.all skip_unmock=$skip_unmock
@@ -49,7 +49,7 @@ z.t.expect.not() {
   local expect=$2
   z.arg.named skip_unmock $@ && local skip_unmock=$REPLY
 
-  z.t._state.skip.it
+  z.t.state.skip._it
   if z.is.true $REPLY; then
     z.t.mock.unmock.all skip_unmock=$skip_unmock
     return 0
@@ -60,7 +60,7 @@ z.t.expect.not() {
     local expect_display=$REPLY
     z.str.visible "$actual"
     local actual_display=$REPLY
-    z.t._log.failure.handle "message=failed: expected not [ $expect_display ] but got [ $actual_display ]"
+    z.t.log.failure._handle "message=failed: expected not [ $expect_display ] but got [ $actual_display ]"
   fi
 
   z.t.mock.unmock.all skip_unmock=$skip_unmock
