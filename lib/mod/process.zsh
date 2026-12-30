@@ -8,7 +8,7 @@
 #  z.mod git
 #  # 変更後: z_mod_current="git"、z_mod_names[git]=true
 z.mod() {
-  z.mod._store.ensure
+  z.mod.store._ensure
   z.arg.first "$@"
   local mod_name=$REPLY
   z.is.null "$mod_name" && return 1
@@ -30,7 +30,7 @@ z.mod() {
 #  z.mod.dependencies wtproxy
 #  # REPLY: ("git")
 z.mod.depends() {
-  z.mod._store.ensure
+  z.mod.store._ensure
 
   if z.is.null "$z_mod_current"; then
     z.io.error "current mod is not set"

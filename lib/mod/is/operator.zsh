@@ -9,7 +9,7 @@
 #  z.mod.is.registered git
 #  # return: 0
 z.mod.is.registered() {
-  z.mod._store.ensure
+  z.mod.store._ensure
   z.arg.first "$@"
   local mod_name=$REPLY
 

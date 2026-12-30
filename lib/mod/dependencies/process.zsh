@@ -10,7 +10,7 @@
 #  # REPLY: ("git" "wtproxy")
 #  # return: 0
 z.mod.dependencies.resolve() {
-  z.mod._store.ensure
+  z.mod.store._ensure
   z.arg.first "$@"
   local mod_name=$REPLY
   local -a resolved_mod_names=()
