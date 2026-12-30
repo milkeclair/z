@@ -14,6 +14,19 @@
     ],
     "modules": {
       "public": [
+        "server/src/connection/completion.ts",
+        "server/src/connection/definition.ts",
+        "server/src/diagnosticSnapshot/document.ts",
+        "server/src/diagnostics/calls.ts",
+        "server/src/diagnostics/sameClassFiles.ts",
+        "server/src/shellSemantics/literalWord.ts",
+        "server/src/shellSemantics/namedKey.ts",
+        "server/src/zshParser/astTraversal/findAll.ts",
+        "server/src/zshParser/astTraversal/map.ts",
+        "server/src/zshHydrator/hydrate.ts",
+        "server/src/zshHydrator/classes/classesFromAst.ts",
+        "server/src/zshHydrator/classes/classInformationOf.ts",
+        "server/src/zshHydrator/classMethodAt.ts",
         "server/src/zshHydrator/documentationOf.ts",
         "server/src/zshHydrator/directivesOf.ts",
         "server/src/util/documentRevision.ts",
@@ -38,6 +51,9 @@
         },
         "server/src/zshParser/parser/wordSyntax": {
           "why": "字句から引用・展開を含むWordNodeを構築する部分は解析状態や置換本体の再帰的読取りに依存しない。通常の単語Readerと関数名のReaderが同じ構文ノード生成を共用するため。"
+        },
+        "server/src/zshHydrator/documentation": {
+          "why": "関数とクラスメソッドで引数の型アノテーションや使用例の区切りを同じ規則で解釈するため。コメントをどの宣言に結び付けるかは各呼び出し元が判断し、節の解析と原文範囲の計算を共有する。"
         },
         "server/src/zshHydrator": {
           "kind": "unit",

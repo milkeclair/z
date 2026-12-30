@@ -35,7 +35,7 @@ export function diagnosticInputs({
     const facts =
       cached?.source.file === input.file
         ? cached.source.facts
-        : collectFileFacts(input.file.analysis);
+        : collectFileFacts(input.file.analysis, input.file);
     analyzed.set(uri, { ...input, facts });
   }
 

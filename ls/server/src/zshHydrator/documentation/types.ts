@@ -6,11 +6,17 @@ type DocNode<Kind extends string> = {
   readonly raw: string;
 };
 
+export type ClassReferenceType = {
+  readonly className: string;
+  readonly access: 'read' | 'write' | 'owner';
+};
+
 type ParameterDetails = {
   readonly optional: boolean;
   readonly description: string;
-  // nullはコード型の指定なし、空配列は除外値のないコード引数。
-  readonly code: readonly string[] | null;
+  readonly annotation:
+    | { readonly code: readonly string[]; readonly classReference?: never }
+    | { readonly code: null; readonly classReference?: ClassReferenceType };
 };
 
 export type FunctionParameter = ParameterDetails &

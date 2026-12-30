@@ -18,13 +18,19 @@ function parameterToken(parameter: FunctionParameter, form: LabelForm): string {
   }
 }
 
-/** コード型と許可値を、関数コメントと同じ形式で表示する。 */
+/** 型アノテーションを、関数コメントと同じ形式で表示する。 */
 function typeAnnotation(arg: FunctionParameter): string {
-  if (arg.code === null) {
+  if (arg.annotation.classReference) {
+    const { className, access } = arg.annotation.classReference;
+
+    return '[' + className + '<' + access + '>]';
+  }
+
+  if (arg.annotation.code === null) {
     return '';
   }
 
-  const values = arg.code.map(
+  const values = arg.annotation.code.map(
     (value) => `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`,
   );
 

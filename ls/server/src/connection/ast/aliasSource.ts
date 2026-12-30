@@ -1,4 +1,4 @@
-import { literalWord } from '../../shellSemantics/literalWord';
+import { namedArgumentKey } from '../../shellSemantics/namedArgumentKey';
 import { readParameterReference } from '../../zshGrammar/parameterReference';
 import type { AssignNode, SimpleCommandNode, SublistNode, WordNode } from '../../zshParser/ast';
 import { parameterName } from './parameterReference';
@@ -54,16 +54,7 @@ function namedReply(command: SimpleCommandNode, sublist: SublistNode | undefined
     return null;
   }
 
-  const previous = preceding.first;
-
-  if (
-    !previous.syntax.commandName ||
-    literalWord(previous.syntax.commandName.word) !== 'z.arg.named'
-  ) {
-    return null;
-  }
-
-  return previous.syntax.arguments[0] ? literalWord(previous.syntax.arguments[0]) : null;
+  return namedArgumentKey(preceding.first);
 }
 
 type AliasSource = {

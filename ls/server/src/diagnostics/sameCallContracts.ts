@@ -25,7 +25,9 @@ function sameParameter(left: FunctionParameter, right: FunctionParameter): boole
   if (
     left.kind !== right.kind ||
     left.optional !== right.optional ||
-    !sameLiterals(left.code, right.code)
+    left.annotation.classReference?.className !== right.annotation.classReference?.className ||
+    left.annotation.classReference?.access !== right.annotation.classReference?.access ||
+    !sameLiterals(left.annotation.code, right.annotation.code)
   ) {
     return false;
   }

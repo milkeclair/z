@@ -65,7 +65,7 @@ function selectParameter({
       parameter: named,
       prefix: key.length + 1,
       next: cursor,
-      uncertainWord: named.code !== null && uncertainWord(word, context),
+      uncertainWord: named.annotation.code !== null && uncertainWord(word, context),
     };
   }
 
