@@ -50,7 +50,10 @@ z.wtproxy.start._serve() {
 
   z.daemon.ready || return 1
   while true; do
-    z.socket.select timeout=100 $listener_fds || continue
+    if ! z.socket.select timeout=100 $listener_fds; then
+      z.daemon.maintain || :
+      continue
+    fi
 
     for listener_fd in "${REPLY[@]}"; do
       z.wtproxy.start.serve._accept "$listener_fd" "$listener_keys[$listener_fd]" "${(@)listener_fds}"

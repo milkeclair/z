@@ -154,3 +154,22 @@ z.daemon.stop() {
   done
   return 1
 }
+
+# 常駐処理から管理プロセスの消失を確認し、停止時は登録を復元する
+#
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.daemon.maintain
+#  # 管理ソケットが有効なら return: 0
+z.daemon.maintain() {
+  [[ -n $z_daemon_dir && -n $z_daemon_key ]] || return 1
+  if [[ -S $z_daemon_dir/control.sock && -n $z_daemon_broker_pid ]] && kill -0 "$z_daemon_broker_pid" 2>/dev/null; then
+    return 0
+  fi
+  z.daemon.broker._ensure "$z_daemon_dir" || return 1
+  z.daemon._identify "$z_daemon_dir/broker" || return 1
+  typeset -g z_daemon_broker_pid=$REPLY
+  z.daemon.ready
+}
