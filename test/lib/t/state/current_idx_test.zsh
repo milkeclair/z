@@ -1,6 +1,6 @@
 source "$z_main"
 
-z.t.describe "z.t._state.current_idx.add"; {
+z.t.describe "z.t.state.current_idx._add"; {
   z.t.context "各階層に見出しを追加する場合"; {
     z.t.it "現在の見出し位置と子階層を更新する"; {
       for index_context in describe context it other; do
@@ -9,7 +9,7 @@ z.t.describe "z.t._state.current_idx.add"; {
             local -a z_t_logs=(first second)
             local -A z_t_current_idx=(describe 7 context 8 it 9)
 
-            z.t._state.current_idx.add "$index_context"
+            z.t.state.current_idx._add "$index_context"
 
             print -r -- "$REPLY $z_t_current_idx[describe] $z_t_current_idx[context] $z_t_current_idx[it]"
           }
@@ -32,7 +32,7 @@ z.t.describe "z.t._state.current_idx.add"; {
           local -a z_t_logs=(first "" third)
           local -A z_t_current_idx=(describe 0 context 0 it 0)
 
-          z.t._state.current_idx.add it
+          z.t.state.current_idx._add it
 
           print -r -- "$REPLY $z_t_current_idx[it]"
         }
@@ -49,7 +49,7 @@ z.t.describe "z.t._state.current_idx.add"; {
           local -a z_t_logs=()
           local -A z_t_current_idx=(describe 0 context 0 it 9)
 
-          z.t._state.current_idx.add it
+          z.t.state.current_idx._add it
 
           print -r -- "$REPLY $z_t_current_idx[it]"
         }

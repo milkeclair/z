@@ -8,5 +8,5 @@
 #  z.t._log
 #  # REPLY: ("first" "second")
 z.t._log() {
-  z.t._state.logs
+  z.t.state._logs
 }

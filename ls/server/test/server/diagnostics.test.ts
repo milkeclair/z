@@ -50,13 +50,13 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         [
           '# $1: first',
           '# $message: error message',
-          'z.t._log.failure.handle() { print "$1" "$message" }',
+          'z.t.log.failure._handle() { print "$1" "$message" }',
           '',
         ].join('\n'),
       );
       const client = createLspClient();
       const source =
-        'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]" first\n';
+        'z.t.log.failure._handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]" first\n';
       const request = DiagnosticFixture.request(client.connection, caller);
 
       try {
@@ -82,7 +82,7 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
             }),
           ),
         ).toMatchObject({ contents: { value: expect.stringContaining('error message') } });
-        await client.documents.edit(caller, { content: 'z.t._log.failure.handle first\n' });
+        await client.documents.edit(caller, { content: 'z.t.log.failure._handle first\n' });
 
         expect(await request()).toMatchObject({
           kind: 'full',

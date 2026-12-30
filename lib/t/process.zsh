@@ -99,7 +99,7 @@ z.t() {
     z.status
     local exit_code=$REPLY
 
-    z.t._state.failures
+    z.t.state._failures
     local test_failures=$REPLY
 
     z.int.is.not.zero $test_failures && failed=1

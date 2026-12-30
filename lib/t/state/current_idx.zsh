@@ -7,10 +7,10 @@ typeset -A z_t_current_idx=([describe]=0 [context]=0 [it]=0)
 # return: null
 #
 # example:
-#  z.t._state.current_idx.set describe value=1
-#  z.t._state.current_idx describe
+#  z.t.state.current_idx._set describe value=1
+#  z.t.state._current_idx describe
 #  # REPLY: 1
-z.t._state.current_idx() {
+z.t.state._current_idx() {
   local context=$1
   REPLY=${z_t_current_idx[$context]}
 }
@@ -23,10 +23,10 @@ z.t._state.current_idx() {
 # return: null
 #
 # example:
-#  z.t._state.current_idx.set describe value=1
-#  z.t._state.current_idx describe
+#  z.t.state.current_idx._set describe value=1
+#  z.t.state._current_idx describe
 #  # REPLY: 1
-z.t._state.current_idx.set() {
+z.t.state.current_idx._set() {
   local REPLY
   z.arg.named value $@ && local value=$REPLY
   z.arg.named.shift value $@ && local context=$REPLY
@@ -42,10 +42,10 @@ z.t._state.current_idx.set() {
 #
 # example:
 #  z_t_logs=("Suite")
-#  z.t._state.current_idx.add describe
+#  z.t.state.current_idx._add describe
 #  # REPLY: 1
 #  # 変更後: z_t_current_idx[describe]=1、contextとitは0
-z.t._state.current_idx.add() {
+z.t.state.current_idx._add() {
   local context=$1
   local logs=($z_t_logs)
   local idx=${#logs}

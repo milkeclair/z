@@ -1,7 +1,7 @@
 z.is.eq $z_mode "test" && {
   trap "z.t.teardown" EXIT
 
-  z.t._state.fn_originals.save
+  z.t.state.fn_originals._save
 
   command_not_found_handler() {
     local cmd=$1

@@ -7,9 +7,9 @@ typeset z_t_failure_records=()
 #
 # example:
 #  z_t_failure_records=("1:2:3:4")
-#  z.t._state.failure_records
+#  z.t.state._failure_records
 #  # REPLY: ("1:2:3:4")
-z.t._state.failure_records() {
+z.t.state._failure_records() {
   REPLY=("${z_t_failure_records[@]}")
 }
 
@@ -21,9 +21,9 @@ z.t._state.failure_records() {
 #
 # example:
 #  z_t_failure_records=()
-#  z.t._state.failure_records.add "1:2:3:4"
-#  z.t._state.failure_records
+#  z.t.state.failure_records._add "1:2:3:4"
+#  z.t.state._failure_records
 #  # REPLY: ("1:2:3:4")
-z.t._state.failure_records.add() {
+z.t.state.failure_records._add() {
   z_t_failure_records+=($1)
 }

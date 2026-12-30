@@ -425,9 +425,9 @@ describe('validateTextDocument', () => {
     });
 
     test('失敗ログの実例を名前付き引数として認識する', () => {
-      const doc = '# $message: error message\nz.t._log.failure.handle() { print "$message" }\n';
+      const doc = '# $message: error message\nz.t.log.failure._handle() { print "$message" }\n';
       const source =
-        'z.t._log.failure.handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"\n';
+        'z.t.log.failure._handle "message=failed: expected [ $expect_display ] but got [ $actual_display ]"\n';
 
       const project = fixture.prepare(source, { definitions: doc });
 

@@ -6,10 +6,10 @@ z_t_states[logged]="false"
 # return: null
 #
 # example:
-#  z.t._state.logged.set true
-#  z.t._state.logged
+#  z.t.state.logged._set true
+#  z.t.state._logged
 #  # REPLY: "true"
-z.t._state.logged() {
+z.t.state._logged() {
   REPLY=${z_t_states[logged]}
 }
 
@@ -20,9 +20,9 @@ z.t._state.logged() {
 # return: null
 #
 # example:
-#  z.t._state.logged.set true
-#  z.t._state.logged
+#  z.t.state.logged._set true
+#  z.t.state._logged
 #  # REPLY: "true"
-z.t._state.logged.set() {
+z.t.state.logged._set() {
   z_t_states[logged]=$1
 }

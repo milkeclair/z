@@ -6,10 +6,10 @@ z_t_states[all_log]="${Z_TEST_ALL_LOG:-false}"
 # return: null
 #
 # example:
-#  z.t._state.all_log.set true
-#  z.t._state.all_log
+#  z.t.state.all_log._set true
+#  z.t.state._all_log
 #  # REPLY: "true"
-z.t._state.all_log() {
+z.t.state._all_log() {
   REPLY=${z_t_states[all_log]}
 }
 
@@ -20,9 +20,9 @@ z.t._state.all_log() {
 # return: null
 #
 # example:
-#  z.t._state.all_log.set true
-#  z.t._state.all_log
+#  z.t.state.all_log._set true
+#  z.t.state._all_log
 #  # REPLY: "true"
-z.t._state.all_log.set() {
+z.t.state.all_log._set() {
   z_t_states[all_log]=$1
 }

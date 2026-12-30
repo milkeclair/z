@@ -5,10 +5,10 @@
 #
 # example:
 #  # z.t -c内で実行し、行を折り返す位置でない場合
-#  z.t._log.dot.success
+#  z.t.log.dot._success
 #  # 出力: .（末尾改行なし）
-z.t._log.dot.success() {
-  z.t._log.dot.output char=.
+z.t.log.dot._success() {
+  z.t.log.dot._output char=.
 }
 
 # 失敗したテストを赤のドットで表示する
@@ -18,10 +18,10 @@ z.t._log.dot.success() {
 #
 # example:
 #  # z.t -c内で実行し、行を折り返す位置でない場合
-#  z.t._log.dot.failure
+#  z.t.log.dot._failure
 #  # 出力: F（末尾改行なし）
-z.t._log.dot.failure() {
-  z.t._log.dot.output char=F
+z.t.log.dot._failure() {
+  z.t.log.dot._output char=F
 }
 
 # 保留したテストを黄のドットで表示する
@@ -31,10 +31,10 @@ z.t._log.dot.failure() {
 #
 # example:
 #  # z.t -c内で実行し、行を折り返す位置でない場合
-#  z.t._log.dot.pending
+#  z.t.log.dot._pending
 #  # 出力: *（末尾改行なし）
-z.t._log.dot.pending() {
-  z.t._log.dot.output "char=*"
+z.t.log.dot._pending() {
+  z.t.log.dot._output "char=*"
 }
 
 # 内部用: 折り返しながら色付きのドットを表示する
@@ -45,10 +45,10 @@ z.t._log.dot.pending() {
 #
 # example:
 #  # z.t -c内で実行し、.dot_countの値が0である場合
-#  z.t._log.dot.output char=F
+#  z.t.log.dot._output char=F
 #  # 出力: 赤色のF（末尾に改行なし）
 #  # 変更後: .dot_countの値は1
-z.t._log.dot.output() {
+z.t.log.dot._output() {
   z.arg.named char $@ && local char=$REPLY
   local count_file="${Z_TEST_COMPACT_DIR}/.dot_count"
   local count=0

@@ -7,9 +7,9 @@ z_t_states[pendings]=0
 #
 # example:
 #  z_t_states[pendings]=3
-#  z.t._state.pendings
+#  z.t.state._pendings
 #  # REPLY: 3
-z.t._state.pendings() {
+z.t.state._pendings() {
   REPLY=${z_t_states[pendings]}
 }
 
@@ -20,9 +20,9 @@ z.t._state.pendings() {
 #
 # example:
 #  # pendings=0の場合
-#  z.t._state.pendings.increment
-#  z.t._state.pendings
+#  z.t.state.pendings._increment
+#  z.t.state._pendings
 #  # REPLY: 1
-z.t._state.pendings.increment() {
+z.t.state.pendings._increment() {
   (( z_t_states[pendings]++ ))
 }

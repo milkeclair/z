@@ -15,14 +15,14 @@ z.t.expect.includes() {
   local expect=$2
   z.arg.named skip_unmock $@ && local skip_unmock=$REPLY
 
-  z.t._state.skip.it
+  z.t.state.skip._it
   if z.is.true $REPLY; then
     z.t.mock.unmock.all skip_unmock=$skip_unmock
     return 0
   fi
 
   if z.str.excludes "$actual" "$expect"; then
-    z.t._log.failure.handle "message=failed: expected [ $expect ] to be included in [ $actual ]"
+    z.t.log.failure._handle "message=failed: expected [ $expect ] to be included in [ $actual ]"
   fi
 
   z.t.mock.unmock.all skip_unmock=$skip_unmock
@@ -45,14 +45,14 @@ z.t.expect.excludes() {
   local expect=$2
   z.arg.named skip_unmock $@ && local skip_unmock=$REPLY
 
-  z.t._state.skip.it
+  z.t.state.skip._it
   if z.is.true $REPLY; then
     z.t.mock.unmock.all skip_unmock=$skip_unmock
     return 0
   fi
 
   if z.str.includes "$actual" "$expect"; then
-    z.t._log.failure.handle "message=failed: expected [ $expect ] to be excluded from [ $actual ]"
+    z.t.log.failure._handle "message=failed: expected [ $expect ] to be excluded from [ $actual ]"
   fi
 
   z.t.mock.unmock.all skip_unmock=$skip_unmock

@@ -13,13 +13,13 @@ z.t.describe() {
   local REPLY
   local description=$1
 
-  z.t._log.format "  " green "$description"
+  z.t.log._format "  " green "$description"
 
-  z.t._state.logs.add $REPLY
-  z.t._state.current_idx.add "describe"
-  z.t._state.skip.describe.set "false"
-  z.t._state.skip.context.set "false"
-  z.t._state.skip.it.set "false"
+  z.t.state.logs._add $REPLY
+  z.t.state.current_idx._add "describe"
+  z.t.state.skip.describe._set "false"
+  z.t.state.skip.context._set "false"
+  z.t.state.skip.it._set "false"
 }
 
 # テストスイートをxdescribeで定義する（保留扱い）
@@ -37,11 +37,11 @@ z.t.xdescribe() {
   local REPLY
   local description=$1
 
-  z.t._log.format "  " yellow "$description"
+  z.t.log._format "  " yellow "$description"
 
-  z.t._state.logs.add $REPLY
-  z.t._state.current_idx.add "describe"
-  z.t._state.skip.describe.set "true"
-  z.t._state.skip.context.set "true"
-  z.t._state.skip.it.set "true"
+  z.t.state.logs._add $REPLY
+  z.t.state.current_idx._add "describe"
+  z.t.state.skip.describe._set "true"
+  z.t.state.skip.context._set "true"
+  z.t.state.skip.it._set "true"
 }

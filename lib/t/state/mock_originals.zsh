@@ -7,9 +7,9 @@ typeset -A z_t_mock_originals=()
 #
 # example:
 #  local -A z_t_mock_originals=(my_func 'REPLY="original"')
-#  z.t._state.mock_originals
+#  z.t.state._mock_originals
 #  # REPLY: ("my_func")
-z.t._state.mock_originals() {
+z.t.state._mock_originals() {
   z.hash.keys z_t_mock_originals
   return 0
 }
@@ -21,10 +21,10 @@ z.t._state.mock_originals() {
 # return: null
 #
 # example:
-#  z.t._state.mock_originals.add name=my_func 'REPLY="original"'
-#  z.t._state.mock_originals.context my_func
+#  z.t.state.mock_originals._add name=my_func 'REPLY="original"'
+#  z.t.state.mock_originals._context my_func
 #  # REPLY: 'REPLY="original"'
-z.t._state.mock_originals.context() {
+z.t.state.mock_originals._context() {
   REPLY=${z_t_mock_originals[$1]}
 }
 
@@ -36,10 +36,10 @@ z.t._state.mock_originals.context() {
 # return: null
 #
 # example:
-#  z.t._state.mock_originals.add name=my_func "original function definition"
-#  z.t._state.mock_originals.context my_func
+#  z.t.state.mock_originals._add name=my_func "original function definition"
+#  z.t.state.mock_originals._context my_func
 #  # REPLY: "original function definition"
-z.t._state.mock_originals.add() {
+z.t.state.mock_originals._add() {
   local REPLY
   z.arg.named name $@ && local func_name=$REPLY
   z.arg.named.shift name $@ && local original_func=$REPLY
@@ -55,9 +55,9 @@ z.t._state.mock_originals.add() {
 #
 # example:
 #  # my_funcの元定義を記録済みの場合
-#  z.t._state.mock_originals.unset my_func
-#  z.t._state.mock_originals.context my_func
+#  z.t.state.mock_originals._unset my_func
+#  z.t.state.mock_originals._context my_func
 #  # REPLY: ""
-z.t._state.mock_originals.unset() {
+z.t.state.mock_originals._unset() {
   unset "z_t_mock_originals[$1]" 2>/dev/null
 }

@@ -5,28 +5,28 @@
 #
 # example:
 #  # 通常モードで、logged=false、失敗件数0の場合
-#  z.t._log.show
+#  z.t.log._show
 #  # 結果: 成功の要約が表示され、z_t_states[logged]="true"になる
-z.t._log.show() {
-  z.t._log.show.save_counts
+z.t.log._show() {
+  z.t.log.show._save_counts
 
-  z.t._log.show.should_skip && return 0
+  z.t.log.show._should_skip && return 0
 
-  z.t._state.logged.set "true"
-  z.t._state.failures
+  z.t.state.logged._set "true"
+  z.t.state._failures
   local failures=$REPLY
 
-  z.t._state.compact
+  z.t.state._compact
   if z.is.false $REPLY; then
-    z.t._log.show.summary $failures
-    z.t._log.show.all_log_if_enabled
+    z.t.log.show._summary $failures
+    z.t.log.show._all_log_if_enabled
 
-    z.t._state.all_log
+    z.t.state._all_log
     z.is.true $REPLY && return 0
 
-    z.t._log.show.failures_and_pendings
+    z.t.log.show._failures_and_pendings
   else
-    z.t._log.show.save_compact_results $failures
+    z.t.log.show._save_compact_results $failures
   fi
 }
 
@@ -37,17 +37,17 @@ z.t._log.show() {
 #
 # example:
 #  # /tmp/countが存在し、Z_TEST_COUNT_DIR=/tmp/count、Z_TEST_COUNT_IDX=1、件数が5/1/0の場合
-#  z.t._log.show.save_counts
+#  z.t.log.show._save_counts
 #  # /tmp/count/1_count.txtの内容: 5 1 0
-z.t._log.show.save_counts() {
+z.t.log.show._save_counts() {
   local count_dir=${Z_TEST_COUNT_DIR:-}
   z.dir.exists $count_dir || return 0
 
-  z.t._state.tests
+  z.t.state._tests
   local tests=$REPLY
-  z.t._state.failures
+  z.t.state._failures
   local failures=$REPLY
-  z.t._state.pendings
+  z.t.state._pendings
   local pendings=$REPLY
 
   local count_idx=${Z_TEST_COUNT_IDX:-0}
@@ -63,25 +63,25 @@ z.t._log.show.save_counts() {
 #
 # example:
 #  # /tmp/compactが存在し、Z_TEST_COMPACT_DIR=/tmp/compact、Z_TEST_COMPACT_IDX=1の場合
-#  z.t._log.show.save_compact_results 2
+#  z.t.log.show._save_compact_results 2
 #  # 結果: /tmp/compact/1_summary.txtと1_failure.txtが作成される
-z.t._log.show.save_compact_results() {
+z.t.log.show._save_compact_results() {
   local failures=$1
   local compact_dir=${Z_TEST_COMPACT_DIR:-}
   z.dir.exists $compact_dir || return 0
 
-  z.t._state.pendings
+  z.t.state._pendings
   local pendings=$REPLY
 
   z.int.is.zero $failures && z.int.is.zero $pendings && return 0
 
   local compact_idx=${Z_TEST_COMPACT_IDX:-0}
   local summary_file="$compact_dir/${compact_idx}_summary.txt"
-  z.t._log.show.summary $failures > $summary_file
+  z.t.log.show._summary $failures > $summary_file
 
   if z.int.is.not.zero $failures; then
     local failure_file="$compact_dir/${compact_idx}_failure.txt"
-    z.t._log.show.failures_and_pendings > $failure_file
+    z.t.log.show._failures_and_pendings > $failure_file
   fi
 }
 
@@ -91,16 +91,16 @@ z.t._log.show.save_compact_results() {
 # return: 0|1
 #
 # example:
-#  z.t._state.logged.set true
-#  z.t._log.show.should_skip
+#  z.t.state.logged._set true
+#  z.t.log.show._should_skip
 #  # return: 0
-z.t._log.show.should_skip() {
-  z.t._state.logged
+z.t.log.show._should_skip() {
+  z.t.state._logged
   z.is.true $REPLY && return 0
 
-  z.t._state.failed_only
+  z.t.state._failed_only
   if z.is.true $REPLY; then
-    z.t._state.failures
+    z.t.state._failures
     z.int.is.zero $REPLY && return 0
   fi
 
@@ -114,23 +114,23 @@ z.t._log.show.should_skip() {
 #
 # example:
 #  # 失敗件数0、保留件数0の場合
-#  z.t._log.show.failures_and_pendings
+#  z.t.log.show._failures_and_pendings
 #  # 出力: なし
-z.t._log.show.failures_and_pendings() {
-  z.t._state.failures
+z.t.log.show._failures_and_pendings() {
+  z.t.state._failures
   local failures=$REPLY
-  z.t._state.pendings
+  z.t.state._pendings
   local pendings=$REPLY
 
   z.int.is.zero $failures && z.int.is.zero $pendings && return 0
 
-  z.t._log.records.collect
+  z.t.log.records._collect
   local sorted_records=($REPLY)
 
   z.arr.count $sorted_records
   z.int.is.zero $REPLY && return 0
 
-  z.t._log.records.display ${sorted_records[@]}
+  z.t.log.records._display ${sorted_records[@]}
 }
 
 # ログの要約を表示する
@@ -142,18 +142,18 @@ z.t._log.show.failures_and_pendings() {
 #
 # example:
 #  # file_path=example_test.zsh、テスト数5、保留1の場合
-#  z.t._log.show.summary 3
+#  z.t.log.show._summary 3
 #  # 表示例（赤色、余白を省略）: example_test 5 tests 3 failures 1 pendings
-z.t._log.show.summary() {
+z.t.log.show._summary() {
   local failures=$1
 
-  z.t._state.file_path
+  z.t.state._file_path
   local display_path=${REPLY:r}
   local padded_path=$(printf "%-42s" $display_path)
 
-  z.t._state.tests
+  z.t.state._tests
   local tests=$REPLY
-  z.t._state.pendings
+  z.t.state._pendings
   local pendings=$REPLY
 
   local padded_tests=$(printf "%3s" $tests)
@@ -172,16 +172,16 @@ z.t._log.show.summary() {
 # return: null
 #
 # example:
-#  z.t._state.all_log.set true
+#  z.t.state.all_log._set true
 #  z_t_logs=("first" "second")
-#  z.t._log.show.all_log_if_enabled
+#  z.t.log.show._all_log_if_enabled
 #  # 出力:
 #  # first
 #  # second
-z.t._log.show.all_log_if_enabled() {
-  z.t._state.all_log
+z.t.log.show._all_log_if_enabled() {
+  z.t.state._all_log
   if z.is.true $REPLY; then
-    z.t._state.logs
+    z.t.state._logs
 
     for log in $REPLY; do
       z.io $log

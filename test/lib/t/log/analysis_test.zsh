@@ -1,9 +1,9 @@
 source "$z_main"
 
-z.t.describe "z.t._log.format"; {
+z.t.describe "z.t.log._format"; {
   z.t.context "通常の見出し"; {
     z.t.it "字下げと色を付ける"; {
-      z.t._log.format "  " green "見出し"
+      z.t.log._format "  " green "見出し"
 
       z.t.expect.reply $'\033[32m  見出し\033[0m'
     }
@@ -11,7 +11,7 @@ z.t.describe "z.t._log.format"; {
 
   z.t.context "色付き・複数行の見出し"; {
     z.t.it "既存の色を除去し先頭だけ字下げする"; {
-      z.t._log.format "    " yellow $'\033[31mfirst\nsecond\033[0m'
+      z.t.log._format "    " yellow $'\033[31mfirst\nsecond\033[0m'
 
       z.t.expect.reply $'\033[33m    first\nsecond\033[0m'
     }
@@ -24,7 +24,7 @@ z.t.describe "z.t._log.format"; {
         z.str.color.red "$REPLY"
         local expected=$REPLY
 
-        z.t._log.format "      " red "$message"
+        z.t.log._format "      " red "$message"
 
         z.t.expect.reply "$expected"
       done
@@ -33,7 +33,7 @@ z.t.describe "z.t._log.format"; {
 
   z.t.context "不明な色"; {
     z.t.it "色を付けず既存の色を除去する"; {
-      z.t._log.format "  " unknown $'\033[32mmessage\033[0m'
+      z.t.log._format "  " unknown $'\033[32mmessage\033[0m'
 
       z.t.expect.reply "  message"
     }
@@ -44,7 +44,7 @@ z.t.describe "z.t._log.format"; {
       local observed=$(
         () {
           local -A z_color_palette=(red "<red>" green "<green>" reset "</>")
-          z.t._log.format "  " green "<red>message</>"
+          z.t.log._format "  " green "<red>message</>"
 
           print -r -- "$REPLY"
         }
@@ -56,7 +56,7 @@ z.t.describe "z.t._log.format"; {
 
   z.t.context "引数がない場合"; {
     z.t.it "空の値を返す"; {
-      z.t._log.format # zls: ignore
+      z.t.log._format # zls: ignore
 
       z.t.expect.reply.is.null
     }
