@@ -1,5 +1,6 @@
 # 取得可能なTCP待受ポートをPIDごとにまとめる
 #
+# $pid?: 取得対象のPID
 # REPLY: PIDとポート一覧のキー・値の組。待受が報告されなければ空
 # return: 成功時は0、それ以外は1
 #
@@ -10,7 +11,12 @@
 #  # ports[12345]: "80,3000"
 #  # return: 0
 z.process.list._ports() {
-  local listing="$(lsof -nP -w -iTCP -sTCP:LISTEN -Fpn 2>&1)" lookup_status=$?
+  z.arg.named pid "$@" && local target=$REPLY
+  local -a selection=()
+  if [[ -n $target ]]; then
+    selection=(-a -p "$target")
+  fi
+  local listing="$(lsof -nP -w "${selection[@]}" -iTCP -sTCP:LISTEN -Fpn 2>&1)" lookup_status=$?
   REPLY=()
   if z.int.is.eq "$lookup_status" 1 && z.is.null "$listing"; then
     return 0

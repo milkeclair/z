@@ -96,39 +96,57 @@ z.process._pids() {
 #  # REPLY: $'12345\tnode\t3000'
 #  # return: 0
 z.process.list() {
-  local -A selected=()
-  local pid name
-  if z.arg.is.present "$@"; then
-    if ! z.process._pids "$@"; then
+  local filter_pid="" filter_name="" filter_port=""
+  local -a selection=(-A)
+  if (( $# > 1 )); then
+    z.io.error "Specify at most one of pid=, port=, or name="
+    REPLY=""
+    return 1
+  fi
+  if (( $# )); then
+    case $1 in
+    pid=*)
+      z.process._pids "$@" || { REPLY=""; return 1; }
+      filter_pid=$REPLY[1]
+      selection=(-p "$filter_pid")
+      ;;
+    name=?*) filter_name=${1#name=} ;;
+    port=*)
+      filter_port=${1#port=}
+      if ! z.int.is.lteq ${#filter_port} 5 || ! z.int.is.between "$filter_port" min=1 max=65535 signed=false; then
+        z.io.error "Invalid TCP port: $filter_port"
+        REPLY=""
+        return 1
+      fi
+      filter_port=$(( 10#$filter_port ))
+      ;;
+    *)
+      z.io.error "Invalid process selector: $1"
       REPLY=""
       return 1
-    fi
-    for pid in "${REPLY[@]}"; do
-      selected[$pid]=true
-    done
+      ;;
+    esac
   fi
 
-  local listing="$(ps -A -o pid= -o comm=)" lookup_status=$?
-  if z.int.is.not.zero "$lookup_status"; then
+  local listing
+  if ! listing=$(ps "${selection[@]}" -o pid= -o comm=); then
     z.io.error "Unable to list processes"
     REPLY=""
     return 1
   fi
-  if ! z.process.list._ports; then
-    return 1
-  fi
-  local -A ports=($REPLY)
-
-  local rows=()
-  while IFS=$' \t' read -r pid name; do
-    z.is.null "$pid" && continue
-    if z.arg.is.present "$@" && z.is.not.eq "${selected[$pid]:-}" true; then
-      continue
-    fi
+  z.process.list._ports "${filter_pid:+pid=$filter_pid}" || return 1
+  local -A ports=("${(@)REPLY}")
+  local pid name
+  local -a rows=()
+  while IFS=$'\t ' read -r pid name; do
+    [[ $pid == <-> ]] || continue
+    [[ -z $filter_pid || $pid == "$filter_pid" ]] || continue
+    [[ -z $filter_name || $name == "$filter_name" ]] || continue
+    [[ -z $filter_port || ",${ports[$pid]}," == *",$filter_port,"* ]] || continue
     rows+=("$pid"$'\t'"$name"$'\t'"${ports[$pid]:--}")
   done <<< "$listing"
 
-  if z.arg.is.present "$@" && z.int.is.zero ${#rows}; then
+  if (( $# && ! $#rows )); then
     z.io.error "No matching process: $1"
     REPLY=""
     return 1

@@ -345,3 +345,28 @@ z.t.describe "z.process の属性"; {
     z.t.expect.status.is.false
   }
 }
+
+z.t.describe "z.process.list の取得範囲"; {
+  z.t.it "pid指定ではpsとlsofの両方で対象を限定する"; {
+    z.t.mock name=ps behavior='
+      [[ $* == "-p 456 -o pid= -o comm=" ]] || return 2
+      print "456 worker"
+    '
+    z.t.mock name=lsof behavior='
+      [[ $* == "-nP -w -a -p 456 -iTCP -sTCP:LISTEN -Fpn" ]] || return 2
+      print -l p456 n127.0.0.1:8080
+    '
+    z.process.list pid=456 >/dev/null
+    z.t.expect.reply $'456\tworker\t8080'
+  }
+
+  z.t.it "ポートの部分一致を除き未選択の待受も同じ照会から取得する"; {
+    z.t.mock name=ps behavior='print -l "123 a" "456 b"'
+    z.t.mock name=lsof behavior='
+      [[ $* == "-nP -w -iTCP -sTCP:LISTEN -Fpn" ]] || return 2
+      print -l p123 "n*:8080" p456 "n*:80" "n*:443"
+    '
+    z.process.list port=80 >/dev/null
+    z.t.expect.reply $'456\tb\t80,443'
+  }
+}
