@@ -1,11 +1,10 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
-import { readDecimal } from '../../../zshGrammar/decimal';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
-import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
+import { descriptorWidth } from '../boundary/descriptorWidth';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import { startsWord } from '../boundary/wordStart';
 import type { ReadWord, RedirectOwner } from '../readers';
@@ -35,26 +34,22 @@ function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
     return null;
   }
 
-  const next = cursor.source.tokens[cursor.index + 1];
-  const fd =
-    token.kind === 'word' &&
-    isOperator(next, 'redirect') &&
-    areAdjacentTokens(token, next) &&
-    readDecimal(token.value) === token.value.length
-      ? token
-      : null;
-  const operator = fd ? next : token;
+  const width = descriptorWidth(cursor.source.tokens, cursor.index) + 1;
+  const operator = cursor.source.tokens[cursor.index + width - 1];
 
   if (!isOperator(operator, 'redirect')) {
     return null;
   }
 
-  const width = fd ? 2 : 1;
+  const range = { start: token.range.start, end: operator.range.end };
 
   return {
     operator,
-    value: fd ? `${fd.value}${operator.value}` : operator.value,
-    range: fd ? { start: fd.range.start, end: operator.range.end } : operator.range,
+    value: cursor.source.tokens
+      .slice(cursor.index, cursor.index + width)
+      .map((part) => part.value)
+      .join(''),
+    range,
     afterOperator: skipTrivia(advanceState(cursor, width), 'inline'),
     endIndex: cursor.index + width,
   };

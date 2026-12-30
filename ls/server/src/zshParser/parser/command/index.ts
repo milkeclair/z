@@ -1,6 +1,7 @@
 import type { CommandNode } from '../../ast';
 import { isOperator } from '../../token';
 import { isCommandBoundary } from '../boundary/command';
+import { descriptorWidth } from '../boundary/descriptorWidth';
 import type { CommandReaders, RedirectOwner } from '../readers';
 import { currentToken } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
@@ -97,7 +98,10 @@ function parseValidStart({
 
   if (definition) {
     return definition;
-  } else if (isOperator(token, 'leftBrace')) {
+  } else if (
+    isOperator(token, 'leftBrace') &&
+    descriptorWidth(current.source.tokens, current.index) === 0
+  ) {
     return parseGroupCommand({
       startState: current,
       context,
