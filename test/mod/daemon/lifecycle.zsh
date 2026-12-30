@@ -1,0 +1,58 @@
+#!/usr/bin/env zsh
+set -e
+umask 077
+d=$(mktemp -d /tmp/zdm.XXXXXXXX)
+export Z_DAEMON_DIR=$d/run
+export SOURCE_ROOT=$Z_ROOT
+export Z_ROOT=$d
+cat > "$d/main.zsh" <<'EOF'
+Z_ROOT=$SOURCE_ROOT source "$SOURCE_ROOT/main.zsh"
+example.serve() {
+  print -r -- "$PWD $DEMO" >> "$Z_DAEMON_DIR/started"
+  z.daemon.ready || return 1
+  repeat 300; do sleep 0.1; done
+}
+EOF
+source "$d/main.zsh"
+z_root=$d
+function cleanup {
+  set +e
+  local f key
+  for f in "$d"/run/*.pid(N); do
+    if z.daemon._identify "$f:r"; then kill -TERM "$REPLY"; fi
+  done
+  repeat 40; do
+    local active=0
+    for f in "$d"/run/*.pid(N); do
+      if z.daemon._identify "$f:r"; then active=1; fi
+    done
+    (( active )) || break
+    sleep 0.05
+  done
+  for f in "$d"/run/*.log(N); do tail -8 "$f"; done
+  if [[ $d == /tmp/zdm.???????? && -O $d && ! -L $d ]]; then
+    rm -f -- "$d"/run/*(N) "$d/main.zsh"
+    rmdir "$d/run" "$d"
+  fi
+}
+trap cleanup EXIT
+export DEMO=case1
+(z.daemon.start name=trial command=example.serve) &
+one=$!
+(z.daemon.start name=trial command=example.serve) &
+two=$!
+wait $one
+wait $two
+[[ $(<"$d/run/started") == "$PWD case1" ]]
+z.daemon.pid name=trial
+old=$REPLY
+z.daemon._identify "$d/run/broker"
+kill -KILL $REPLY
+sleep 0.2
+z.daemon.start name=trial command=example.serve
+[[ $REPLY == $old ]]
+z.daemon.list >/dev/null
+z.daemon.stop name=trial
+z.daemon.status name=trial >/dev/null
+[[ $REPLY == stopped ]]
+echo pass

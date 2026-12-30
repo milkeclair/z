@@ -1,0 +1,45 @@
+# 管理通信の1行を受信する
+#
+# $1: FD
+# REPLY: 受信行
+# return: 0|1
+#
+# example:
+#  z.daemon.broker._read 12
+#  # REPLYの例: status example@default
+z.daemon.broker._read() {
+  local line=""
+  while (( ${#line} < 1024 )); do
+    z.socket.read fd=$1 timeout=1 || return 1
+    line+=$REPLY
+    if [[ $line == *$'\n' ]]; then
+      REPLY=${line%$'\n'}
+      return 0
+    fi
+  done
+  return 1
+}
+
+# 管理ソケットへ問い合わせる
+#
+# $1: 実行ディレクトリ
+# $2: 要求
+# REPLY: 応答
+# return: 0|1
+#
+# example:
+#  z.daemon.broker._request /tmp/example "status proxy@default"
+#  # 停止時のREPLY: stopped
+z.daemon.broker._request() {
+  z.socket.unix.connect path="$1/control.sock" 2>/dev/null || return 1
+  local client=$REPLY answer
+  {
+    z.socket.write fd=$client content="$2"$'\n' || return 1
+    z.daemon.broker._read $client || return 1
+    answer=$REPLY
+  } always {
+    z.socket.close fd=$client
+  }
+  REPLY=$answer
+  [[ $answer != error ]]
+}
