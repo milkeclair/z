@@ -133,6 +133,7 @@ z.governor._serve() {
   z.governor.observe._publish || return 1
   z.daemon.ready || return 1
   while true; do
+    z.daemon.maintain || :
     z.governor.observe._tick || return 1
     if z.daemon._identify "$zgov_dir/bench"; then
       measurement_pid=$REPLY
