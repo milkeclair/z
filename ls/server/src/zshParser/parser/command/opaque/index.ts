@@ -4,8 +4,8 @@ import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { isOperator } from '../../../token';
 import type { ReadWord, RedirectOwner } from '../../readers';
-import { readTrailingRedirects } from '../../redirect';
-import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { readTrailingRedirects } from '../../redirect/trailing';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import type { NodeResult, ReadInput } from '../../state/types';
 
@@ -17,7 +17,7 @@ export function parseOpaqueCommand({
   readonly redirectOwner: RedirectOwner;
   readonly readWord: ReadWord;
 }>): NodeResult<OpaqueCommandNode> | null {
-  const open = currentToken(startState);
+  const open = tokenCursor(startState).token;
 
   if (!isOperator(open, 'conditionStart') && !isOperator(open, 'arithmeticStart')) {
     return null;
@@ -42,12 +42,12 @@ export function parseOpaqueCommand({
           }),
           index: nextLineBoundary(startState.source.tokens, startState.index + 1),
         }
-      : advanceState(startState, endIndex - startState.index + 1);
+      : tokenCursor(startState).advance(endIndex - startState.index + 1);
   const post =
     endIndex !== null
       ? readTrailingRedirects({ startState: next, readWord, owner: redirectOwner })
       : { nextState: next, redirects: [] };
-  const tokens = tokenSlice(post.nextState, { start: startState.index });
+  const tokens = tokenCursor(post.nextState).consumed({ start: startState.index });
 
   const { range, raw } = enclosingSource({
     tokens: startState.source.tokens,

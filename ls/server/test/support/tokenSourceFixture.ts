@@ -1,8 +1,12 @@
-import { Lexer } from '../../src/zshParser/lexer';
+import { expect } from 'vitest';
+import { parseStateFixture } from './parseStateFixture';
 
-/** 原文と隙間のないLexer座標から索引を準備し、Parser側の索引処理に依存しない。 */
+/** 連続する原文では、論理索引と独立に得られる字句の物理座標が一致する。 */
 export function tokenSourceFixture(text: string) {
-  const { tokens } = Lexer.tokenize(text);
+  const { source } = parseStateFixture(text);
 
-  return { tokens, tokenText: { text, ends: tokens.map((token) => token.range.end.offset) } };
+  expect(source.tokenText.text).toBe(text);
+  expect(source.tokenText.ends).toEqual(source.tokens.map((token) => token.range.end.offset));
+
+  return source;
 }

@@ -2,7 +2,6 @@ import { again, done, loop } from '../util/loop';
 import { type StaticQuote, staticQuoteBoundary } from '../zshGrammar/quote/staticQuoteBoundary';
 import type { SourceRange } from '../zshParser/source/location';
 import type { EmbeddedSource } from './embedding';
-import { codeRange } from './sourceMap';
 
 /** 編集位置までの引用状態を読み、外側の文字列へ挿入するときのescape方法を決める。 */
 function quoteAt(raw: string, end: number): StaticQuote {
@@ -70,7 +69,7 @@ type EditPlan = {
 
 /** 一段の引用について、編集範囲と挿入文字列の変換を別々に確定する。 */
 function layerEdit(current: EmbeddedSource, range: SourceRange): EditPlan {
-  const mapped = codeRange(current.positions.local, range);
+  const mapped = current.positions.local.originalRange(range);
   const start = mapped.start.offset - current.word.range.start.offset;
   const end = mapped.end.offset - current.word.range.start.offset;
   const before = quoteAt(current.word.raw, start);

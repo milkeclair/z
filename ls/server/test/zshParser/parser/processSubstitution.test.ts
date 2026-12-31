@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
+import { listItem } from '../../support/listItem';
+import { printBody } from '../../support/printBody';
+import { parse } from './helper';
 
 const InputWord = {
   raw: '<(print x)',
@@ -44,8 +46,7 @@ function expectFileSubstitution(gap: string): void {
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(1);
-  const assignments = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
-    .prefixAssignments;
+  const assignments = listItem(result.ast.syntax.body.items[0]).simple.syntax.prefixAssignments;
 
   expect(assignments).toMatchObject([
     {
@@ -68,7 +69,7 @@ function expectHeaderSubstitution(source: string, expected: object): void {
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(1);
-  expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject(expected);
+  expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject(expected);
 }
 
 function expectArgumentSubstitution(raw: string, direction: 'input' | 'output' | 'file'): void {
@@ -76,7 +77,7 @@ function expectArgumentSubstitution(raw: string, direction: 'input' | 'output' |
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(1);
-  const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+  const argument = listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0];
 
   expect(argument).toMatchObject({
     raw,
@@ -105,8 +106,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.comments).toMatchObject([{ text: '# after' }]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
-      const assignments = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
-        .prefixAssignments;
+      const assignments = listItem(result.ast.syntax.body.items[0]).simple.syntax.prefixAssignments;
 
       expect(assignments).toMatchObject([
         {
@@ -129,7 +129,9 @@ describe('Parser.parse', () => {
       ]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('複合コマンドのヘッダで置換を読む場合', () => {
     test('forの列挙値をプロセス置換として読む', () => {
       expectHeaderSubstitution('for item in <(print x); do :; done', {
@@ -166,7 +168,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('置換の種類と本体を解析する場合', () => {
     test('入力プロセス置換の本体を保持する', () => {
       expectArgumentSubstitution('<(print x)', 'input');

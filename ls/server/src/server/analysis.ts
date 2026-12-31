@@ -83,28 +83,13 @@ function cancelAnalysisTimer({ sessionState }: Pick<ServerContext, 'sessionState
   }));
 }
 
-export function flushAnalysis(context: ServerContext): void {
-  const { sessionState } = context;
-  cancelAnalysisTimer(context);
-  const current = sessionState.read();
-  const pending = current.scheduled.pending;
-
-  if (!pending) {
-    return;
-  }
-
-  refreshAnalysis(context, {
-    roots: indexedRoots(current.analysis.snapshot),
-    scope: pending.scope,
-  });
-}
-
 type ChangeRequest = {
+  readonly kind: 'change';
   readonly uris: readonly string[];
   readonly timing: 'debounced' | 'immediate';
 };
 
-export function requestAnalysis(context: ServerContext, change: ChangeRequest): void {
+function scheduleChange(context: ServerContext, change: ChangeRequest): void {
   const { sessionState, connection } = context;
 
   const current = sessionState.read();
@@ -123,7 +108,7 @@ export function requestAnalysis(context: ServerContext, change: ChangeRequest): 
     change.timing === 'debounced'
       ? setTimeout(() => {
           try {
-            flushAnalysis(context);
+            requestAnalysis(context, { kind: 'flush' });
           } catch (error: unknown) {
             connection.console.error(`Analysis refresh failed: ${String(error)}`);
           }
@@ -142,10 +127,31 @@ export function requestAnalysis(context: ServerContext, change: ChangeRequest): 
   }
 }
 
-export function refreshAll(
-  context: ServerContext,
-  roots = indexedRoots(context.sessionState.read().analysis.snapshot),
-): void {
+type AnalysisRequest =
+  | ChangeRequest
+  | { readonly kind: 'flush' }
+  | { readonly kind: 'rescan'; readonly roots?: ProjectRoots };
+
+/** 保留分の実行と全件再解析はいずれも予約を解除し、変更通知だけが保留分に追記する。 */
+export function requestAnalysis(context: ServerContext, request: AnalysisRequest): void {
+  if (request.kind === 'change') {
+    scheduleChange(context, request);
+
+    return;
+  }
+
   cancelAnalysisTimer(context);
-  refreshAnalysis(context, { roots, scope: { kind: 'full' } });
+  const { analysis, scheduled } = context.sessionState.read();
+
+  if (request.kind === 'rescan') {
+    refreshAnalysis(context, {
+      roots: request.roots ?? indexedRoots(analysis.snapshot),
+      scope: { kind: 'full' },
+    });
+  } else if (scheduled.pending) {
+    refreshAnalysis(context, {
+      roots: indexedRoots(analysis.snapshot),
+      scope: scheduled.pending.scope,
+    });
+  }
 }

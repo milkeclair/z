@@ -13,6 +13,7 @@ type DocContext = {
 };
 
 export type QueryContext = {
+  readonly locate: (this: QueryContext, offset: number) => AstLocation | null;
   readonly file: FileNode;
   readonly documentationByOffset: ReadonlyMap<number, DocContext>;
   readonly positions: ReturnType<typeof PositionChildren.index>;
@@ -41,6 +42,7 @@ export function createQueryContext(
   }
 
   return {
+    locate,
     file,
     documentationByOffset,
     positions: PositionChildren.index(file),
@@ -150,8 +152,8 @@ function syntaxPath(frame: PositionFrame): readonly AstNode[] {
   return path.reverse();
 }
 
-export function locate(query: QueryContext, offset: number): AstLocation | null {
-  const file = query.file;
+function locate(this: QueryContext, offset: number): AstLocation | null {
+  const file = this.file;
 
   if (!Number.isSafeInteger(offset)) {
     return null;
@@ -168,7 +170,7 @@ export function locate(query: QueryContext, offset: number): AstLocation | null 
   const comment = commentAt(file.comments, offset);
 
   if (comment) {
-    const context = query.documentationByOffset.get(comment.range.start.offset);
+    const context = this.documentationByOffset.get(comment.range.start.offset);
 
     return {
       kind: 'comment',
@@ -182,7 +184,7 @@ export function locate(query: QueryContext, offset: number): AstLocation | null 
     return null;
   }
 
-  const frame = closestSyntaxFrame(query, offset);
+  const frame = closestSyntaxFrame(this, offset);
 
   return { kind: 'syntax', node: frame.node, path: syntaxPath(frame) };
 }

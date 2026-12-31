@@ -5,7 +5,7 @@ import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { listTerminatorType } from '../boundary/listTerminator';
 import { parseListItem } from '../listItem';
 import type { ReadCommand } from '../readers';
-import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
 import type { ListEnd } from './types';
@@ -28,14 +28,15 @@ export function parseList({
     readCommand,
     isEnd,
   });
-  const tokens = tokenSlice(result.nextState, { start: startIndex });
+  const end = tokenCursor(result.nextState);
+  const tokens = end.consumed({ start: startIndex });
 
   return {
     node: {
       kind: 'list',
       range: rangeFromTokens(tokens, {
-        start: currentToken(result.nextState).range.start,
-        end: currentToken(result.nextState).range.start,
+        start: end.token.range.start,
+        end: end.token.range.start,
       }),
       items: result.items,
     },
@@ -60,7 +61,8 @@ function parseListItems({
     { parseState: skipTrivia(startState), items: null },
     (progress) => {
       const { parseState: current, items } = progress;
-      const token = currentToken(current);
+      const position = tokenCursor(current);
+      const token = position.token;
 
       if (isEnd(token)) {
         return done(progress);
@@ -82,13 +84,13 @@ function parseListItems({
       }
 
       if (listTerminatorType(token)) {
-        return again({ parseState: skipTrivia(advanceState(current)), items });
+        return again({ parseState: skipTrivia(position.advance()), items });
       }
 
       const item = parseListItem({ startState: current, readCommand });
       const next =
-        item.nextState.index === current.index && !isEnd(currentToken(item.nextState))
-          ? advanceState(item.nextState)
+        item.nextState.index === current.index && !isEnd(tokenCursor(item.nextState).token)
+          ? tokenCursor(item.nextState).advance()
           : item.nextState;
 
       return again({ parseState: skipTrivia(next), items: pushStack(item.node, items) });

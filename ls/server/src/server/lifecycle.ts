@@ -2,7 +2,7 @@ import type { InitializeParams } from 'vscode-languageserver/node';
 import { DidChangeWatchedFilesNotification } from 'vscode-languageserver/node';
 import { refreshDiagnosticSnapshot } from '../diagnosticSnapshot/snapshot';
 import { readShellEnvironment } from '../diagnostics/environment';
-import { refreshAll, requestAnalysis } from './analysis';
+import { requestAnalysis } from './analysis';
 import { configurationLifecycle } from './configuration';
 import { zInitialize } from './initialize';
 import { startPeriodicRescan } from './periodicRescan';
@@ -59,7 +59,7 @@ function startWatching(context: ServerContext) {
   const stopRescan = startPeriodicRescan(
     () => {
       if (sessionState.read().analysis.snapshot.hydrator.projectRoot) {
-        refreshAll(context);
+        requestAnalysis(context, { kind: 'rescan' });
       }
     },
     (error) => connection.console.error(`Periodic rescan failed: ${String(error)}`),
@@ -79,7 +79,7 @@ function startWatching(context: ServerContext) {
           return;
         }
 
-        refreshAll(context);
+        requestAnalysis(context, { kind: 'rescan' });
         sessionState.update((previous) => ({
           ...previous,
           watching: {
@@ -125,15 +125,18 @@ export function registerServerLifecycle(context: ServerContext): void {
 
   connection.onDidChangeWatchedFiles((params) =>
     requestAnalysis(context, {
+      kind: 'change',
       uris: params.changes.map((change) => change.uri),
       timing: 'debounced',
     }),
   );
-  documents.onDidChangeContent(() => requestAnalysis(context, { uris: [], timing: 'debounced' }));
+  documents.onDidChangeContent(() =>
+    requestAnalysis(context, { kind: 'change', uris: [], timing: 'debounced' }),
+  );
   documents.onDidSave((event) =>
-    requestAnalysis(context, { uris: [event.document.uri], timing: 'immediate' }),
+    requestAnalysis(context, { kind: 'change', uris: [event.document.uri], timing: 'immediate' }),
   );
   documents.onDidClose((event) =>
-    requestAnalysis(context, { uris: [event.document.uri], timing: 'immediate' }),
+    requestAnalysis(context, { kind: 'change', uris: [event.document.uri], timing: 'immediate' }),
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
-  describe('改行を読み取る場合', () => {
+  describe('改行コードを読む場合', () => {
     test('LFをnewlineトークンとして読む', () => {
       const newline = tokenize('a\nb').tokens[1];
 
@@ -44,7 +44,11 @@ describe('Lexer.tokenize', () => {
         sourceFile: 'test.zsh',
       });
     });
+  });
+});
 
+describe('Lexer.tokenize', () => {
+  describe('改行をエスケープする場合', () => {
     test('バックスラッシュとLFをcontinuationトークンとして読む', () => {
       expect(tokenize('echo \\\nfoo').tokens).toMatchObject([
         {

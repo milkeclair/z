@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
-import {
-  codeOffset,
-  codeRange,
-  codeRanges,
-  flattenSourceMap,
-} from '../../src/embeddedSource/sourceMap';
+import { type CodeSourceMap, flattenSourceMap } from '../../src/embeddedSource/sourceMap';
 import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { rangeFixture } from '../support/rangeFixture';
@@ -51,7 +46,10 @@ function decodeLayer(previous: Layer): Layer {
   };
 }
 
-function physicalSlices(content: string, ranges: ReturnType<typeof codeRanges>): string[] {
+function physicalSlices(
+  content: string,
+  ranges: ReturnType<CodeSourceMap['originalSegments']>,
+): string[] {
   return ranges.map(({ start, end }) => content.slice(start.offset, end.offset));
 }
 
@@ -61,7 +59,9 @@ describe('flattenSourceMap', () => {
       const content = "run code='missing'\n";
       const file = hydrateFixture({ file: 'literal.zsh', content });
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
-      const range = codeRange(source, rangeFixture('missing', { start: 0, end: 'missing'.length }));
+      const range = source.originalRange(
+        rangeFixture('missing', { start: 0, end: 'missing'.length }),
+      );
 
       expect(content.slice(range.start.offset, range.end.offset)).toBe('missing');
       expect(range.start.character).toBe(10);
@@ -78,7 +78,7 @@ describe('flattenSourceMap', () => {
       }
 
       const start = literal.text.indexOf('missing');
-      const range = codeRange(flattenSourceMap({ word, literal }), {
+      const range = flattenSourceMap({ word, literal }).originalRange({
         start: { offset: start, line: 1, character: 0 },
         end: { offset: start + 'missing'.length, line: 1, character: 7 },
       });
@@ -104,17 +104,17 @@ describe('flattenSourceMap', () => {
       }
 
       const command = requireFirstCommand(file.analysis.ast.syntax.body);
-      const range = codeRange(source, command.range);
+      const range = source.originalRange(command.range);
 
       expect(physical.slice(range.start.offset, range.end.offset)).toBe('missing-command');
       expect(range.start.line).toBe(1);
-      expect(source.spans).toHaveLength('missing-command'.length);
-      expect(source.origin.line).toBe(1);
+      expect(source.coordinates.spans).toHaveLength('missing-command'.length);
+      expect(source.coordinates.origin.line).toBe(1);
     });
   });
 });
 
-describe('codeRanges', () => {
+describe('originalSegments', () => {
   describe('引用部分を物理的な範囲へ分ける場合', () => {
     test('引用の接続部分を色分けの範囲へ含めず、上限で断片数を抑える', () => {
       const content = "run code='gr'e'et'";
@@ -123,32 +123,32 @@ describe('codeRanges', () => {
 
       const decodedLength = 'greet'.length;
       const range = rangeFixture('greet', { start: 0, end: decodedLength });
-      const ranges = codeRanges({ source, range });
+      const ranges = source.originalSegments(range);
 
       expect(physicalSlices(content, ranges)).toEqual(['gr', 'e', 'et']);
-      expect(codeRanges({ source, range, maxRanges: 2 })).toHaveLength(2);
-      const first = codeRanges({ source, range, maxRanges: 1 });
+      expect(source.originalSegments(range, 2)).toHaveLength(2);
+      const first = source.originalSegments(range, 1);
 
       expect(first).toHaveLength(1);
       expect(content.slice(first[0].start.offset, first[0].end.offset)).toBe('gr');
-      expect(codeRanges({ source, range, maxRanges: 0 })).toEqual([]);
+      expect(source.originalSegments(range, 0)).toEqual([]);
     });
     test('同一の物理範囲に対応するUTF-16単位を一つの断片にして元のspanを維持する', () => {
       const content = String.raw`run code=$'\U0001f600'`;
       const file = hydrateFixture({ file: 'x', content });
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body));
-      const original = structuredClone(source.spans);
+      const original = structuredClone(source.coordinates.spans);
       const range = rangeFixture('😀', { start: 0, end: '😀'.length });
 
-      expect(physicalSlices(content, codeRanges({ source, range }))).toEqual([
+      expect(physicalSlices(content, source.originalSegments(range))).toEqual([
         String.raw`\U0001f600`,
       ]);
-      expect(source.spans).toEqual(original);
+      expect(source.coordinates.spans).toEqual(original);
     });
   });
 });
 
-describe('codeOffset', () => {
+describe('decodedOffset', () => {
   describe('空の引用とエスケープ中の位置を区別する場合', () => {
     test('空の引用の内側を位置0へ対応付ける', () => {
       const content = "run code=''";
@@ -156,8 +156,8 @@ describe('codeOffset', () => {
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, 'editing'));
       const point = content.indexOf("'") + 1;
 
-      expect(codeOffset(source, point)).toBe(0);
-      expect(codeRange(source, rangeFixture('', { start: 0, end: 0 })).start.offset).toBe(point);
+      expect(source.decodedOffset(point)).toBe(0);
+      expect(source.originalRange(rangeFixture('', { start: 0, end: 0 })).start.offset).toBe(point);
     });
 
     test('未完成の引用の内側も位置0へ対応付ける', () => {
@@ -166,8 +166,8 @@ describe('codeOffset', () => {
       const source = flattenSourceMap(codeArgument(file.analysis.ast.syntax.body, 'editing'));
       const point = content.indexOf("'") + 1;
 
-      expect(codeOffset(source, point)).toBe(0);
-      expect(codeRange(source, rangeFixture('', { start: 0, end: 0 })).start.offset).toBe(point);
+      expect(source.decodedOffset(point)).toBe(0);
+      expect(source.originalRange(rangeFixture('', { start: 0, end: 0 })).start.offset).toBe(point);
     });
 
     test('escapeの途中に対応するコード位置を作らない', () => {
@@ -177,9 +177,9 @@ describe('codeOffset', () => {
       const escaped = '\\x67';
       const start = content.indexOf(escaped);
 
-      expect(codeOffset(source, start)).toBe(0);
-      expect(codeOffset(source, start + 2)).toBeNull();
-      expect(codeOffset(source, start + escaped.length)).toBe(1);
+      expect(source.decodedOffset(start)).toBe(0);
+      expect(source.decodedOffset(start + 2)).toBeNull();
+      expect(source.decodedOffset(start + escaped.length)).toBe(1);
     });
   });
 });

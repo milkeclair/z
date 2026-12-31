@@ -9,7 +9,7 @@ import { startsParenthesizedWord } from '../../boundary/parenthesizedWordStart';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { type RedirectReadResult, readRedirectNode } from '../../redirect';
-import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState } from '../../state/types';
@@ -36,7 +36,7 @@ export function parseSimpleCommand(
     },
     readWord,
   );
-  const tokens = tokenSlice(accumulator.parseState, {
+  const tokens = tokenCursor(accumulator.parseState).consumed({
     start: startState.index,
     endExclusive: accumulator.syntaxEndIndex,
   });
@@ -46,7 +46,7 @@ export function parseSimpleCommand(
     node: {
       kind: 'simpleCommand',
       range: enclosingRange(
-        rangeFromTokens(tokens, currentToken(accumulator.parseState).range),
+        rangeFromTokens(tokens, tokenCursor(accumulator.parseState).token.range),
         syntax.redirects,
       ),
       syntax,
@@ -72,7 +72,7 @@ function readCommandSyntax(
 ): SimpleCommandAccumulator {
   return loop(initial, (progress) => {
     const current = { ...progress, parseState: skipTrivia(progress.parseState, 'inline') };
-    const token = currentToken(current.parseState);
+    const token = tokenCursor(current.parseState).token;
 
     if (current.parseState.stopped || isCommandBoundary(token) || token.kind === 'comment') {
       return done(current);
@@ -92,7 +92,7 @@ function readCommandPart(
     return appendRedirect(current, redirect);
   }
 
-  const token = currentToken(current.parseState);
+  const token = tokenCursor(current.parseState).token;
 
   if (
     startsWord(current.parseState.source.tokens, current.parseState.index) ||
@@ -130,7 +130,7 @@ function readUnexpectedToken(
     message: `Unexpected token in simple command: ${token.value}`,
     tokens: [token],
   });
-  const nextState = advanceState(diagnosed);
+  const nextState = tokenCursor(diagnosed).advance();
 
   return {
     ...parts,

@@ -11,7 +11,7 @@ function word(argument: string, prefix = 'run ') {
 }
 
 describe('decodeLiteral', () => {
-  describe('静的な引用を取り除く場合', () => {
+  describe('引用符の境界を読む場合', () => {
     test('未完引用は完成モードで拒否し、編集モードでは保持する', () => {
       const input = word("'print x").word;
 
@@ -41,7 +41,11 @@ describe('decodeLiteral', () => {
       expect(result?.text).toBe(text);
       expect(result?.spans).toHaveLength(text.length);
     });
+  });
+});
 
+describe('decodeLiteral', () => {
+  describe('二重引用内でドル記号を扱う場合', () => {
     test('二重引用のドル記号と波括弧の間の行継続を元の位置と区別する', () => {
       const raw = '"$\\\n{x}"';
       const result = decodeLiteral(word(raw).word);
@@ -72,7 +76,11 @@ describe('decodeLiteral', () => {
       expect(result?.text).toBe(text);
       expect(result?.spans).toHaveLength(text.length);
     });
+  });
+});
 
+describe('decodeLiteral', () => {
+  describe('ANSI引用を復号する場合', () => {
     test('ANSI引用の改行を復号する', () => {
       const raw = String.raw`$'print x\nmissing'`;
       const text = 'print x\nmissing';
@@ -113,7 +121,11 @@ describe('decodeLiteral', () => {
         { start: 2, end: 18 },
       ]);
     });
+  });
+});
 
+describe('decodeLiteral', () => {
+  describe('バイト列の境界を読む場合', () => {
     test('UTF-8の途中でバイト列が終わる値は解析を保留する', () => {
       const raw = String.raw`$'\xe6\x97'`;
 
@@ -141,7 +153,11 @@ describe('decodeLiteral', () => {
       expect(result?.text).toBe(text);
       expect(result?.spans).toHaveLength(text.length);
     });
+  });
+});
 
+describe('decodeLiteral', () => {
+  describe('不正なエスケープを含む場合', () => {
     test('数字のないANSI escapeがNULになる場合は解析を保留する', () => {
       expect(decodeLiteral(word(String.raw`$'\x'`).word)).toBeNull();
       expect(decodeLiteral(word(String.raw`$'\u'`).word)).toBeNull();
@@ -158,7 +174,11 @@ describe('decodeLiteral', () => {
 
       expect(decodeLiteral(word(raw).word)).toBeNull();
     });
+  });
+});
 
+describe('decodeLiteral', () => {
+  describe('動的な展開を含む場合', () => {
     test('変数だけからなる文字列の解析を保留する', () => {
       const raw = '"$code"';
 

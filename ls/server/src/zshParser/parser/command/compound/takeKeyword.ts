@@ -1,6 +1,6 @@
 import type { Token } from '../../../lexer';
 import { bareWordText } from '../../boundary/bareWord';
-import { advanceState, currentToken } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { ParseState, ReadTransition } from '../../state/types';
@@ -12,10 +12,11 @@ export function takeKeyword(
   readonly token: Token | null;
 }> {
   const current = skipTrivia(startState);
-  const token = currentToken(current);
+  const position = tokenCursor(current);
+  const token = position.token;
 
   if (bareWordText(token) === keyword) {
-    return { token, nextState: advanceState(current) };
+    return { token, nextState: position.advance() };
   }
 
   return {

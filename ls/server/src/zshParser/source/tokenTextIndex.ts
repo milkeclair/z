@@ -1,7 +1,13 @@
 import { lowerBound } from '../../util/search';
 import type { Token } from '../token';
 
+type TokenSlice = {
+  readonly text: string;
+  readonly indexAtLength: (length: number) => number | null;
+};
+
 export type TokenTextIndex = {
+  readonly sliceFrom: (tokens: readonly Token[], index: number) => TokenSlice;
   readonly text: string;
   readonly ends: readonly number[];
 };
@@ -22,45 +28,36 @@ export function indexTokenText(tokens: readonly Token[]): TokenTextIndex {
     ends.push((ends[ends.length - 1] ?? 0) + value.length);
   }
 
-  return { text: values.join(''), ends };
+  const text = values.join('');
+
+  return {
+    text,
+    ends,
+    sliceFrom: (current, index) => sliceFrom({ text, ends }, { tokens: current, index }),
+  };
 }
 
-function sourceTextEnd(source: TokenTextSource): number {
-  const last = source.tokens.length - 1;
+/** 回復中は字句列が短くなるため、切り出しと終端検索に同じ論理範囲を使う。 */
+function sliceFrom(
+  { text, ends }: Pick<TokenTextIndex, 'text' | 'ends'>,
+  { tokens, index }: { readonly tokens: readonly Token[]; readonly index: number },
+): TokenSlice {
+  const last = tokens.length - 1;
+  const end = (ends[last - 1] ?? 0) + (tokens[last]?.value.length ?? 0);
+  const start = ends[index - 1] ?? 0;
+  const count = tokens.length - index;
 
-  return (source.tokenText.ends[last - 1] ?? 0) + (source.tokens[last]?.value.length ?? 0);
-}
+  function indexAtLength(length: number): number | null {
+    const target = start + length;
 
-/** 回復で短縮された字句列でも、その時点の文字列の末尾を越えない。 */
-export function tokenTextFrom(source: TokenTextSource, index: number): string {
-  const start = source.tokenText.ends[index - 1] ?? 0;
+    if (index < 0 || count <= 0 || length < 0 || target > end) {
+      return null;
+    }
 
-  return source.tokenText.text.slice(start, sourceTextEnd(source));
-}
+    const offset = lowerBound(count, (relative) => ends[index + relative] < target);
 
-/** 指定字句からの相対UTF-16長を満たす最初の字句を得る。 */
-export function tokenIndexAtLength({
-  source,
-  index,
-  length,
-}: {
-  readonly source: TokenTextSource;
-  readonly index: number;
-  readonly length: number;
-}): number | null {
-  const start = source.tokenText.ends[index - 1] ?? 0;
-  const target = start + length;
-
-  if (index < 0 || index >= source.tokens.length || length < 0 || target > sourceTextEnd(source)) {
-    return null;
+    return offset < count ? index + offset : null;
   }
 
-  const found =
-    index +
-    lowerBound(
-      source.tokens.length - index,
-      (offset) => source.tokenText.ends[index + offset] < target,
-    );
-
-  return found < source.tokens.length ? found : null;
+  return { text: text.slice(start, end), indexAtLength };
 }

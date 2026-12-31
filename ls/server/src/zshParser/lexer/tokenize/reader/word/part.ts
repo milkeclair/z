@@ -1,6 +1,6 @@
 import type { SourcePosition } from '../../../../source/location';
 import { mergeQuoteKinds } from '../../../../token/quoteKind';
-import { advanceCursor, current, position } from '../../../cursor';
+
 import { readQuote } from '../quote';
 import { unclosedQuoteDiagnostic } from './diagnostic';
 import type { WordState } from './state';
@@ -30,7 +30,7 @@ function readQuotedPart({
         unclosedQuoteDiagnostic({
           sourceFile,
           start: quoteStart,
-          end: position(quotedPart.cursor),
+          end: quotedPart.cursor.position,
           quote: quotedPart.value.quoteKind,
         }),
       ],
@@ -47,7 +47,7 @@ export function readWordPart({
   readonly sourceFile: string;
   readonly progress: WordState;
 }): WordState {
-  const quoteStart = position(progress.cursor);
+  const quoteStart = progress.cursor.position;
   const quotedPart = readQuote(progress.cursor);
 
   if (quotedPart !== null) {
@@ -57,17 +57,17 @@ export function readWordPart({
       quoteStart,
       quotedPart,
     });
-  } else if (current(progress.cursor) === '\\') {
+  } else if (progress.cursor.character === '\\') {
     const escapeWidth = 2;
 
     return {
-      cursor: advanceCursor(progress.cursor, escapeWidth),
+      cursor: progress.cursor.advance(escapeWidth),
       quoteKind: mergeQuoteKinds(progress.quoteKind, 'backslash'),
       diagnostics: progress.diagnostics,
     };
   } else {
     return {
-      cursor: advanceCursor(progress.cursor),
+      cursor: progress.cursor.advance(),
       quoteKind: progress.quoteKind,
       diagnostics: progress.diagnostics,
     };

@@ -24,6 +24,7 @@ describe('addDiagnostic', () => {
 
       expect(initial.observations.diagnostics).toBeNull();
       expect(firstLog).toEqual({
+        collect: expect.any(Function),
         value: [
           {
             kind: 'unexpectedToken',
@@ -35,6 +36,7 @@ describe('addDiagnostic', () => {
         next: null,
       });
       expect(second.observations.diagnostics).toEqual({
+        collect: expect.any(Function),
         value: [
           {
             kind: 'missingTerminator',

@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { WordPartNode } from '../../../src/zshParser/ast';
-import { parse, partsRaw, simpleCommandFromItem } from './helper';
+import { listItem } from '../../support/listItem';
+import { wordSpelling } from '../../support/wordSpelling';
+import { parse } from './helper';
 
 /** 元文書の座標から単語の断片を復元し、ASTのrawとは独立して検証する。 */
 function partsSource(source: string, parts: readonly WordPartNode[]): string {
@@ -13,7 +15,7 @@ function variableReferenceNames(parts: readonly WordPartNode[]): readonly string
 
 /** 引用方法の分類と旧フラグが残っていないことを確認する。 */
 function expectQuoteKind(raw: string, kind: 'none' | 'mixed'): void {
-  const command = simpleCommandFromItem(parse(`echo ${raw}`).ast.syntax.body.items[0]);
+  const command = listItem(parse(`echo ${raw}`).ast.syntax.body.items[0]).simple;
   const word = command.syntax.arguments[0];
 
   expect(word.quoteKind).toBe(kind);
@@ -24,12 +26,12 @@ function expectQuoteKind(raw: string, kind: 'none' | 'mixed'): void {
 function expectReferenceProjection(word: string, names: readonly string[]): void {
   const source = `echo ${word}\n`;
   const result = parse(source);
-  const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+  const argument = listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0];
 
   expect(result.diagnostics).toEqual([]);
   expect(argument.raw).toBe(word);
   expect(variableReferenceNames(argument.parts)).toEqual(names);
-  expect(partsRaw(argument.parts)).toBe(word);
+  expect(wordSpelling(argument.parts)).toBe(word);
   expect(partsSource(source, argument.parts)).toBe(word);
 }
 

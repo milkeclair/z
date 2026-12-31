@@ -19,7 +19,7 @@ export type ZshHydrator = {
   readonly diskPaths: ReadonlySet<string>;
 };
 
-export const EmptyZshHydrator: ZshHydrator = {
+const EmptyZshHydrator: ZshHydrator = {
   projectRoot: '',
   options: {},
   files: new Map(),

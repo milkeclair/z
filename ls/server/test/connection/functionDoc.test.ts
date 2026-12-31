@@ -21,7 +21,9 @@ describe('functionMarkdown', () => {
       expect(markdown).not.toContain('[code');
     });
   });
+});
 
+describe('functionMarkdown', () => {
   describe('code型を表示する場合', () => {
     test('型名を角括弧で囲む', () => {
       const argument = parameterFixture({
@@ -55,7 +57,9 @@ describe('functionMarkdown', () => {
       expect(markdown).toContain("[code | 'call_original' | 'a\\'b' | 'a\\\\b']");
     });
   });
+});
 
+describe('functionMarkdown', () => {
   describe('複数の引数を表示する場合', () => {
     test('引数の名前と説明を別々の索引から照合せず、その引数の情報を表示する', () => {
       const comment = { description: '', reply: '', return: '', example: '' };

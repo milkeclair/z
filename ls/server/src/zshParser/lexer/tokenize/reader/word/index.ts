@@ -1,6 +1,6 @@
 import type { Token } from '../../../../token';
 import type { Cursor, ReadResult } from '../../../cursor';
-import { eof, position } from '../../../cursor';
+
 import type { LexerDiagnostic } from '../../../diagnostic';
 import { scan } from '../../../scan';
 import { readWordPart } from './part';
@@ -24,10 +24,10 @@ export function readWord({
   cursor,
   isWordBoundary,
 }: ReadWordContext): ReadResult<WordReadValue> {
-  const start = position(cursor);
+  const start = cursor.position;
   const result = scan({
     initial: initialWordState(cursor),
-    isComplete: (progress) => eof(progress.cursor) || isWordBoundary(progress.cursor),
+    isComplete: (progress) => progress.cursor.character === '' || isWordBoundary(progress.cursor),
     advance: (progress) => readWordPart({ sourceFile, progress }),
   });
 
@@ -37,7 +37,7 @@ export function readWord({
         kind: 'word',
         value: cursor.text.slice(start.offset, result.cursor.position.offset),
         sourceFile,
-        range: { start, end: position(result.cursor) },
+        range: { start, end: result.cursor.position },
         quoteKind: result.quoteKind,
       },
       diagnostics: result.diagnostics,

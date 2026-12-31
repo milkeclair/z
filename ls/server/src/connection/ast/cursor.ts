@@ -2,7 +2,6 @@ import { again, done, loop } from '../../util/loop';
 import { lowerBound } from '../../util/search';
 import type { ZshFileHydration } from '../../zshHydrator/fileHydration';
 import type { AstNode } from '../../zshParser/ast';
-import { locate } from '../../zshParser/astTraversal/query';
 import type { Token } from '../../zshParser/lexer';
 import type { CursorRequest, CursorSource } from './cursorSource';
 import { sourceAt } from './cursorSource';
@@ -52,10 +51,12 @@ function previousSyntaxToken({ tokens, content, offset }: TokenInput): TokenSele
   );
 }
 
-type SyntaxInput = TokenInput & { readonly query: ZshFileHydration['indexes']['query'] };
+type SyntaxInput = TokenInput & {
+  readonly locate: OmitThisParameter<ZshFileHydration['indexes']['query']['locate']>;
+};
 
-function syntaxAt({ query, tokens, content, offset }: SyntaxInput): Cursor['syntax'] | null {
-  const direct = locate(query, offset);
+function syntaxAt({ locate, tokens, content, offset }: SyntaxInput): Cursor['syntax'] | null {
+  const direct = locate(offset);
 
   if (direct?.kind === 'comment') {
     return null;
@@ -79,7 +80,7 @@ function syntaxAt({ query, tokens, content, offset }: SyntaxInput): Cursor['synt
     return null;
   }
 
-  const location = chosen.selected === offset ? direct : locate(query, chosen.selected);
+  const location = chosen.selected === offset ? direct : locate(chosen.selected);
 
   if (location?.kind === 'comment') {
     return null;
@@ -103,7 +104,7 @@ export function cursorAt(request: CursorRequest): Cursor | null {
 
   const { content, ...context } = source;
   const syntax = syntaxAt({
-    query: context.file.indexes.query,
+    locate: (offset) => context.file.indexes.query.locate(offset),
     tokens: context.file.analysis.tokens,
     content,
     offset: context.offset,

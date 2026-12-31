@@ -4,7 +4,7 @@ import {
   type DidChangeConfigurationParams,
 } from 'vscode-languageserver/node';
 import { createIoState, type IoState } from '../util/ioState';
-import { refreshAll } from './analysis';
+import { requestAnalysis } from './analysis';
 import { resolveProjectRoots } from './projectRoot';
 import { readSettings, type ServerSettings } from './settings';
 import type { ServerContext } from './state';
@@ -35,7 +35,7 @@ function applySettings(context: ServerContext, settings: ServerSettings): void {
     snapshot.hydrator.projectRoot !== roots.projectRoot ||
     snapshot.libraryHydrator.projectRoot !== roots.libraryRoot
   ) {
-    refreshAll(context, roots);
+    requestAnalysis(context, { kind: 'rescan', roots });
   }
 }
 

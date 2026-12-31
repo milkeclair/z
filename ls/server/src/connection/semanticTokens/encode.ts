@@ -1,90 +1,55 @@
+import { type SemanticTokens, SemanticTokensBuilder } from 'vscode-languageserver/node';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { codeTokenTypes } from '../../protocol/semanticTokenTypes';
 import { again, done, loop } from '../../util/loop';
 import { MAX_HIGHLIGHT_SPANS, type Span } from './types';
 
-const SEMANTIC_TOKEN_WIDTH = 5;
-
-type Encoded = {
-  readonly lastLine: number;
-  readonly lastCharacter: number;
-};
-
-function encodeSpan(
-  {
-    document,
-    content,
-    encodedTokens,
-  }: {
-    readonly document: TextDocument;
-    readonly content: string;
-    readonly encodedTokens: number[];
-  },
-  { span, initial }: { readonly span: Span; readonly initial: Encoded },
-): Encoded {
-  return loop<
-    {
-      readonly offset: number;
-      readonly encoded: Encoded;
-    },
-    Encoded
-  >({ offset: span.start, encoded: initial }, (spanProgress) => {
-    const { offset, encoded } = spanProgress;
-
-    if (offset >= span.end) {
-      return done(encoded);
-    }
-
-    const start = document.positionAt(offset);
-    const next = document.offsetAt({ line: start.line + 1, character: 0 });
-    const end = loop(Math.min(span.end, next), (end) =>
-      end > offset && (content[end - 1] === '\n' || content[end - 1] === '\r')
-        ? again(end - 1)
-        : done(end),
-    );
-
-    if (end > offset) {
-      encodedTokens.push(
-        start.line - encoded.lastLine,
-        start.line === encoded.lastLine ? start.character - encoded.lastCharacter : start.character,
-        end - offset,
-        codeTokenTypes.indexOf(span.type),
-        0,
-      );
-    }
-
-    const result =
-      end > offset ? { lastLine: start.line, lastCharacter: start.character } : encoded;
-
-    return encodedTokens.length >= MAX_HIGHLIGHT_SPANS * SEMANTIC_TOKEN_WIDTH ||
-      next <= offset ||
-      next >= span.end
-      ? done(result)
-      : again({ offset: next, encoded: result });
-  });
-}
-
-export function encodeSpans(document: TextDocument, spans: readonly Span[]): number[] {
+/** 物理行ごとに改行を除いたUTF-16区間を返す。 */
+function* segments(document: TextDocument, spans: readonly Span[]) {
   const content = document.getText();
 
-  const encodedTokens: number[] = [];
-  const initial = { index: 0, encoded: { lastLine: 0, lastCharacter: 0 } };
+  for (const span of spans) {
+    const cursor = { offset: span.start };
 
-  loop<typeof initial, void>(initial, (encodingProgress) => {
-    const span = spans[encodingProgress.index];
+    while (cursor.offset < span.end) {
+      const { offset } = cursor;
+      const start = document.positionAt(offset);
+      const next = document.offsetAt({ line: start.line + 1, character: 0 });
+      const end = loop(Math.min(span.end, next), (end) =>
+        end > offset && (content[end - 1] === '\n' || content[end - 1] === '\r')
+          ? again(end - 1)
+          : done(end),
+      );
 
-    if (!span || encodedTokens.length >= MAX_HIGHLIGHT_SPANS * SEMANTIC_TOKEN_WIDTH) {
-      return done(undefined);
+      if (end > offset) {
+        yield { start, length: end - offset, type: span.type };
+      }
+
+      if (next <= offset) {
+        break;
+      }
+
+      cursor.offset = next;
     }
+  }
+}
 
-    return again({
-      index: encodingProgress.index + 1,
-      encoded: encodeSpan(
-        { document, content, encodedTokens },
-        { span, initial: encodingProgress.encoded },
-      ),
-    });
-  });
+/** 全文応答のみを扱うため、差分更新用の識別子は送信しない。 */
+export function encodeSpans(input?: {
+  readonly document: TextDocument;
+  readonly spans: readonly Span[];
+}): SemanticTokens {
+  const builder = new SemanticTokensBuilder();
 
-  return encodedTokens;
+  if (input) {
+    for (const { start, length, type } of segments(input.document, input.spans).take(
+      MAX_HIGHLIGHT_SPANS,
+    )) {
+      builder.push(start.line, start.character, length, codeTokenTypes.indexOf(type), 0);
+    }
+  }
+
+  const { resultId: _resultId, ...tokens } = builder.build();
+
+  return tokens;
 }

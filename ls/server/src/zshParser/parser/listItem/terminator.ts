@@ -1,10 +1,10 @@
 import type { ListTerminatorNode } from '../../ast';
 import { listTerminatorType } from '../boundary/listTerminator';
-import { advanceState, currentToken } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import type { NodeResult, ParseState } from '../state/types';
 
 export function readListTerminator(startState: ParseState): NodeResult<ListTerminatorNode | null> {
-  const token = currentToken(startState);
+  const token = tokenCursor(startState).token;
   const terminatorType = listTerminatorType(token);
 
   if (!terminatorType) {
@@ -19,7 +19,7 @@ export function readListTerminator(startState: ParseState): NodeResult<ListTermi
         range: token.range,
         type: terminatorType,
       },
-      nextState: advanceState(startState),
+      nextState: tokenCursor(startState).advance(),
     };
   }
 }

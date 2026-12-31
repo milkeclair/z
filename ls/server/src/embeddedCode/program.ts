@@ -1,5 +1,5 @@
 import type { EmbeddedSource } from '../embeddedSource/embedding';
-import { type CodeSourceMap, codeRange, flattenSourceMap } from '../embeddedSource/sourceMap';
+import { type CodeSourceMap, flattenSourceMap } from '../embeddedSource/sourceMap';
 import type { FunctionScope } from '../functionResolution/scope';
 import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
 import type { FunctionTargets } from '../refreshFunctions/target';
@@ -22,7 +22,10 @@ export type CodeProgram = {
 /** 内側の定義を公開索引へ加えず、表示位置だけを元のファイルへ対応付ける。 */
 function programTargets(
   file: ZshFileHydration,
-  { sourceMap, displayPath }: { readonly sourceMap: CodeSourceMap; readonly displayPath: string },
+  {
+    sourceMap,
+    displayPath,
+  }: { readonly sourceMap: Pick<CodeSourceMap, 'originalRange'>; readonly displayPath: string },
 ): FunctionTargets {
   return new Map(
     [...projectFileFunctions(file)].map(([key, targets]) => [
@@ -33,7 +36,7 @@ function programTargets(
           ...target.location,
           displayPath,
           isEmbedded: true,
-          range: codeRange(sourceMap, target.nameNode.range),
+          range: sourceMap.originalRange(target.nameNode.range),
         },
       })),
     ]),

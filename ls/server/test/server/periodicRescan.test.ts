@@ -7,8 +7,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function failScan(error: Error) {
+  return () => {
+    throw error;
+  };
+}
+
 describe('startPeriodicRescan', () => {
-  describe('定期的に全ファイルを同期する場合', () => {
+  describe('定期走査を継続する場合', () => {
     test('最初の走査を60秒後に行い、その後も60秒間隔で繰り返す', () => {
       vi.useFakeTimers();
       const refresh = vi.fn();
@@ -32,9 +38,7 @@ describe('startPeriodicRescan', () => {
     test('走査エラーを通知し、次の周期でも再び走査する', () => {
       vi.useFakeTimers();
       const error = new Error('temporary disk failure');
-      const refresh = vi.fn().mockImplementationOnce(() => {
-        throw error;
-      });
+      const refresh = vi.fn().mockImplementationOnce(failScan(error));
       const report = vi.fn();
       const stop = startPeriodicRescan(refresh, report);
       vi.advanceTimersByTime(RESCAN_PERIOD_MS);
@@ -46,7 +50,11 @@ describe('startPeriodicRescan', () => {
       expect(report).toHaveBeenCalledTimes(1);
       stop();
     });
+  });
+});
 
+describe('startPeriodicRescan', () => {
+  describe('定期走査を停止する場合', () => {
     test('初回前に停止した場合は走査せず、タイマーを解除する', () => {
       vi.useFakeTimers();
       const refresh = vi.fn();

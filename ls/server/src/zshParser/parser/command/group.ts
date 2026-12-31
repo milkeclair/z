@@ -4,8 +4,8 @@ import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
-import { readTrailingRedirects } from '../redirect';
-import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { readTrailingRedirects } from '../redirect/trailing';
+import { tokenCursor } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { skipCommandTerm } from '../state/skipCommandTerm';
 import { skipTrivia } from '../state/trivia';
@@ -19,14 +19,14 @@ export function parseGroupCommand({
   readonly context: CommandReaders;
   readonly redirectOwner: RedirectOwner;
 }>): NodeResult<GroupCommandNode> {
-  const openBrace = currentToken(startState);
+  const openBrace = tokenCursor(startState).token;
   const startIndex = startState.index;
-  const body = context.parseNestedList(advanceState(startState), isGroupEnd);
+  const body = context.parseNestedList(tokenCursor(startState).advance(), isGroupEnd);
   const closeState = skipTrivia(body.nextState);
-  const closeToken = currentToken(closeState);
+  const closeToken = tokenCursor(closeState).token;
 
   if (isOperator(closeToken, 'rightBrace')) {
-    const nextState = advanceState(closeState);
+    const nextState = tokenCursor(closeState).advance();
     const always = readAlwaysClause({
       startState: nextState,
       context,
@@ -37,7 +37,7 @@ export function parseGroupCommand({
       readWord: context.readWord,
       owner: redirectOwner,
     });
-    const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
+    const tokens = tokenCursor(postBodyRedirects.nextState).consumed({ start: startIndex });
 
     return {
       node: {
@@ -62,7 +62,7 @@ export function parseGroupCommand({
       message: 'Missing closing brace for group command',
       tokens: [openBrace],
     });
-    const tokens = tokenSlice(diagnosed, { start: startIndex });
+    const tokens = tokenCursor(diagnosed).consumed({ start: startIndex });
 
     return {
       node: {
@@ -93,7 +93,8 @@ function readAlwaysClause({
   readonly redirectOwner: RedirectOwner;
 }>): NodeResult<AlwaysClauseNode | null> {
   const current = skipTrivia(startState, 'inline');
-  const token = currentToken(current);
+  const position = tokenCursor(current);
+  const token = position.token;
 
   if (token.kind !== 'word' || token.quoteKind !== 'none' || token.value !== 'always') {
     return {
@@ -101,8 +102,8 @@ function readAlwaysClause({
       nextState: startState,
     };
   } else {
-    const bodyState = skipCommandTerm(advanceState(current));
-    const bodyStart = currentToken(bodyState);
+    const bodyState = skipCommandTerm(position.advance());
+    const bodyStart = tokenCursor(bodyState).token;
 
     if (!isOperator(bodyStart, 'leftBrace')) {
       return {

@@ -7,9 +7,12 @@ type HereDocumentPosition = {
   readonly closing?: number;
 };
 
-export type HereDocumentIndex = ReadonlyMap<number, HereDocumentPosition>;
+export type HereDocumentIndex = (
+  tokens: readonly Token[],
+  operatorOffset: number,
+) => { readonly body?: HereDocumentToken; readonly closing?: HereDocumentToken };
 
-const emptyHereDocuments: HereDocumentIndex = new Map();
+const emptyHereDocuments: HereDocumentIndex = () => ({});
 
 /** 本体・終端の字句を演算子の位置で結び、個々のredirectで字句列を再探索しない。 */
 export function indexHereDocuments(tokens: readonly Token[]): HereDocumentIndex {
@@ -32,27 +35,24 @@ export function indexHereDocuments(tokens: readonly Token[]): HereDocumentIndex 
     });
   }
 
-  return positions;
+  return (current, offset) =>
+    hereDocumentTokens({ tokens: current, offset, entry: positions.get(offset) });
 }
 
-type HereDocumentSource = {
-  readonly tokens: readonly Token[];
-  readonly hereDocuments: HereDocumentIndex;
-};
-
 /** 途中入力の回復で字句列が短縮されても、現在の入力に存在する字句だけを返す。 */
-export function hereDocumentTokens(
-  source: HereDocumentSource,
-  operatorOffset: number,
-): {
-  readonly body?: HereDocumentToken;
-  readonly closing?: HereDocumentToken;
-} {
-  const entry = source.hereDocuments.get(operatorOffset);
-  const body = entry?.body === undefined ? undefined : source.tokens[entry.body];
-  const closing = entry?.closing === undefined ? undefined : source.tokens[entry.closing];
+function hereDocumentTokens({
+  tokens,
+  offset,
+  entry,
+}: {
+  readonly tokens: readonly Token[];
+  readonly offset: number;
+  readonly entry?: HereDocumentPosition;
+}) {
+  const body = entry?.body === undefined ? undefined : tokens[entry.body];
+  const closing = entry?.closing === undefined ? undefined : tokens[entry.closing];
 
-  if (body?.kind !== 'hereDocBody' || body.hereDoc.operatorOffset !== operatorOffset) {
+  if (body?.kind !== 'hereDocBody' || body.hereDoc.operatorOffset !== offset) {
     return {};
   }
 
@@ -61,7 +61,7 @@ export function hereDocumentTokens(
     closing:
       body.hereDoc.closed &&
       closing?.kind === 'hereDocEnd' &&
-      closing.hereDoc.operatorOffset === operatorOffset
+      closing.hereDoc.operatorOffset === offset
         ? closing
         : undefined,
   };

@@ -1,5 +1,5 @@
 import { readCaseBody } from './case';
-import { readConditionalLoop, readIfBody } from './conditional';
+import { conditionalRules } from './conditional';
 import { type IterationGrammar, readIterationBody } from './iteration';
 import { repeatRule } from './repeat';
 import type { CompoundRule } from './types';
@@ -13,23 +13,7 @@ function iterationRule(grammar: IterationGrammar): CompoundRule {
 }
 
 export const compoundRules: ReadonlyMap<string, CompoundRule> = new Map<string, CompoundRule>([
-  ['if', { close: 'fi', read: readIfBody }],
-  [
-    'while',
-    {
-      close: 'done',
-      read: ({ startState, readList }) =>
-        readConditionalLoop({ startState, readList, kind: 'whileCommand' }),
-    },
-  ],
-  [
-    'until',
-    {
-      close: 'done',
-      read: ({ startState, readList }) =>
-        readConditionalLoop({ startState, readList, kind: 'untilCommand' }),
-    },
-  ],
+  ...Object.entries(conditionalRules),
   ['case', { close: 'esac', read: readCaseBody }],
   ['for', iterationRule({ syntax: 'for', kind: 'forCommand', close: 'done' })],
   ['select', iterationRule({ syntax: 'select', kind: 'selectCommand', close: 'done' })],

@@ -6,7 +6,7 @@ import { textLineStarts } from '../zshParser/source/textLineStarts';
 import { textPosition } from '../zshParser/source/textPosition';
 import type { DecodedLiteral, SourceSpan } from './literalTypes';
 
-export type CodeSourceMap = {
+type Coordinates = {
   readonly origin: SourcePosition;
   readonly spans: readonly SourceSpan[];
   readonly lineStarts: readonly number[];
@@ -15,15 +15,17 @@ export type CodeSourceMap = {
 };
 
 /** 入れ子の位置対応を元の単語内のオフセットへ平坦化し、変換関数の再帰的な連鎖を避ける。 */
-export function flattenSourceMap({
+function coordinates({
   word,
   literal,
-  parent,
+  parent: outer,
 }: {
   readonly word: Pick<WordNode, 'raw' | 'range'>;
   readonly literal: Pick<DecodedLiteral, 'spans' | 'end'>;
-  readonly parent?: CodeSourceMap;
-}): CodeSourceMap {
+  readonly parent?: Pick<CodeSourceMap, 'coordinates'>;
+}): Coordinates {
+  const parent = outer?.coordinates;
+
   if (parent) {
     const spans = literal.spans.map((span) => {
       const start = word.range.start.offset + span.start;
@@ -58,7 +60,7 @@ export function flattenSourceMap({
 
 /** 元の記述内のオフセットを、物理的なUTF-16の位置へ変換する。 */
 function sourcePosition(
-  source: Pick<CodeSourceMap, 'origin' | 'lineStarts'>,
+  source: Pick<Coordinates, 'origin' | 'lineStarts'>,
   offset: number,
 ): SourcePosition {
   const local = textPosition(source.lineStarts, offset);
@@ -71,7 +73,7 @@ function sourcePosition(
 }
 
 /** 長さ0のEOF診断も含め、復号後の範囲を元の記述位置へ変換する。 */
-export function codeRange(source: CodeSourceMap, range: SourceRange): SourceRange {
+function codeRange(source: Coordinates, range: SourceRange): SourceRange {
   const start = source.spans[range.start.offset]?.start ?? source.end;
   const end =
     range.end.offset > range.start.offset
@@ -82,7 +84,7 @@ export function codeRange(source: CodeSourceMap, range: SourceRange): SourceRang
 }
 
 /** 元文書のカーソルを内側のUTF-16位置へ戻し、escapeの途中は編集対象から外す。 */
-export function codeOffset(source: CodeSourceMap, offset: number): number | null {
+function codeOffset(source: Coordinates, offset: number): number | null {
   const relative = offset - source.origin.offset;
 
   if (relative < source.start || relative > source.end) {
@@ -100,12 +102,12 @@ export function codeOffset(source: CodeSourceMap, offset: number): number | null
 }
 
 /** 引用の接続部分を含めず、元文書で連続する断片へ分割する。 */
-export function codeRanges({
+function codeRanges({
   source,
   range,
   maxRanges = Number.POSITIVE_INFINITY,
 }: {
-  readonly source: CodeSourceMap;
+  readonly source: Coordinates;
   readonly range: SourceRange;
   readonly maxRanges?: number;
 }): readonly SourceRange[] {
@@ -156,4 +158,23 @@ export function codeRanges({
   complete();
 
   return ranges;
+}
+
+export type CodeSourceMap = {
+  readonly coordinates: Coordinates;
+  readonly originalRange: (range: SourceRange) => SourceRange;
+  readonly decodedOffset: (offset: number) => number | null;
+  readonly originalSegments: (range: SourceRange, limit?: number) => readonly SourceRange[];
+};
+
+/** 変換方向ごとに同じ平坦な索引を参照し、親の対応表や構文木を保持しない。 */
+export function flattenSourceMap(input: Parameters<typeof coordinates>[0]): CodeSourceMap {
+  const source = coordinates(input);
+
+  return {
+    coordinates: source,
+    originalRange: (range) => codeRange(source, range),
+    decodedOffset: (offset) => codeOffset(source, offset),
+    originalSegments: (range, limit) => codeRanges({ source, range, maxRanges: limit }),
+  };
 }

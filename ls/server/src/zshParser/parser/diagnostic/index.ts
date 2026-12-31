@@ -1,4 +1,4 @@
-import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
+import { stackInsertionOrder } from '../../../util/stack';
 import type { ParserDiagnosticKind } from '../../ast';
 import type { SourceRange } from '../../source/location';
 
@@ -10,15 +10,25 @@ export type ParserDiagnostic = {
 };
 
 /** 解析途中の診断はまとまりで保持し、確定時に発生順へ戻す。 */
-export type DiagnosticLog = Stack<readonly ParserDiagnostic[]> | null;
+export type DiagnosticLog = {
+  readonly value: readonly ParserDiagnostic[];
+  readonly next: DiagnosticLog;
+  readonly collect: () => readonly ParserDiagnostic[];
+} | null;
 
 export function appendDiagnostics(
   log: DiagnosticLog,
   diagnostics: readonly ParserDiagnostic[],
 ): DiagnosticLog {
-  return diagnostics.length === 0 ? log : pushStack(diagnostics, log);
-}
+  if (diagnostics.length === 0) {
+    return log;
+  }
 
-export function collectDiagnostics(log: DiagnosticLog): readonly ParserDiagnostic[] {
-  return stackInsertionOrder(log).flat();
+  const batch = {
+    value: diagnostics,
+    next: log,
+    collect: (): readonly ParserDiagnostic[] => stackInsertionOrder(batch).flat(),
+  };
+
+  return batch;
 }

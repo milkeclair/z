@@ -2,7 +2,7 @@ import type { CommandNode } from '../../ast';
 import { isOperator } from '../../token';
 import { isCommandBoundary } from '../boundary/command';
 import type { CommandReaders, RedirectOwner } from '../readers';
-import { currentToken } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { enterNesting } from '../state/nesting';
 import { skipTrivia } from '../state/trivia';
@@ -25,13 +25,14 @@ export function parseCommand(
   const nesting = enterNesting(commandStart.nesting);
 
   if (commandStart.stopped || nesting.kind === 'limit') {
+    const position = tokenCursor(commandStart);
     const diagnosed = commandStart.stopped
       ? commandStart
       : addDiagnostic({
           parseState: commandStart,
           kind: 'nestingLimitExceeded',
           message: 'Parser nesting limit exceeded',
-          tokens: [currentToken(commandStart)],
+          tokens: [position.token],
         });
 
     return {
@@ -39,7 +40,7 @@ export function parseCommand(
         kind: 'unknown',
         reason: 'nestingLimitExceeded',
         range: {
-          start: currentToken(commandStart).range.start,
+          start: position.token.range.start,
           end: commandStart.source.eof.range.end,
         },
       },
@@ -64,7 +65,7 @@ function parseCommandInside({
   readonly redirectOwner?: RedirectOwner;
 }>): NodeResult<CommandNode> {
   const current = startState;
-  const token = currentToken(current);
+  const token = tokenCursor(current).token;
 
   if (token.kind === 'eof') {
     return createUnknownCommand(current, { message: 'Unexpected EOF in command' });
@@ -92,7 +93,7 @@ function parseValidStart({
   readonly redirectOwner: RedirectOwner;
 }>): NodeResult<CommandNode> {
   const current = startState;
-  const token = currentToken(current);
+  const token = tokenCursor(current).token;
   const definition = parseFunctionDefinition({ startState: current, context });
 
   if (definition) {

@@ -41,17 +41,21 @@ function mergePositionOrder(
 }
 
 /** 既知のコメントは同じノードを保持し、追加分がある場合だけ索引を更新する。 */
-export function mergeComments(
-  previous: CommentContext,
-  comments: Iterable<CommentNode>,
+export function createCommentContext(
+  input: Iterable<Token | CommentNode>,
+  previous: CommentContext = { comments: [], byOffset: new Map() },
 ): CommentContext {
   const additions = new Map<number, CommentNode>();
 
-  for (const comment of comments) {
+  for (const comment of input) {
+    if (comment.kind !== 'comment') {
+      continue;
+    }
+
     const offset = comment.range.start.offset;
 
     if (!previous.byOffset.has(offset)) {
-      additions.set(offset, comment);
+      additions.set(offset, 'text' in comment ? comment : createCommentNode(comment));
     }
   }
 
@@ -77,18 +81,6 @@ export function mergeComments(
     comments: mergePositionOrder(previous.comments, added),
     byOffset,
   };
-}
-
-export function createCommentContext(
-  tokens: readonly Token[],
-  previous?: CommentContext,
-): CommentContext {
-  const base: CommentContext = previous ?? { comments: [], byOffset: new Map() };
-  const additions = Iterator.from(tokens)
-    .filter((token) => token.kind === 'comment' && !base.byOffset.has(token.range.start.offset))
-    .map(createCommentNode);
-
-  return mergeComments(base, additions);
 }
 
 function createCommentNode(token: Token): CommentNode {

@@ -5,6 +5,9 @@ import { type SourcePosition, ZeroPosition } from '../../source/location';
 export type Cursor = {
   readonly text: string;
   readonly position: SourcePosition;
+  readonly character: string;
+  readonly advance: typeof advance;
+  readonly read: typeof read;
 };
 
 export type ReadResult<Value> = {
@@ -13,61 +16,35 @@ export type ReadResult<Value> = {
 };
 
 export function createCursor(text: string): Cursor {
-  return {
-    text,
-    position: ZeroPosition,
-  };
+  return cursorAt(text, ZeroPosition);
 }
 
-export function eof(cursor: Cursor): boolean {
-  return cursor.position.offset >= cursor.text.length;
+function cursorAt(text: string, position: SourcePosition): Cursor {
+  return { text, position, character: text[position.offset] ?? '', advance, read };
 }
 
-export function position(cursor: Cursor): SourcePosition {
-  return cursor.position;
-}
-
-export function current(cursor: Cursor): string {
-  return cursor.text[cursor.position.offset] ?? '';
-}
-
-export function startsWith(cursor: Cursor, value: string): boolean {
-  return cursor.text.startsWith(value, cursor.position.offset);
-}
-
-function advanceOne(cursor: Cursor, char: string): Cursor {
-  const nextChar = cursor.text[cursor.position.offset + 1] ?? '';
-
-  return {
-    text: cursor.text,
-    position: advancePosition(cursor.position, { character: char, nextCharacter: nextChar }),
-  };
-}
-
-export function advanceCursor(cursor: Cursor, length = 1): Cursor {
-  if (length <= 0 || eof(cursor)) {
-    return cursor;
+function advance(this: Cursor, length = 1): Cursor {
+  if (length <= 0 || this.character === '') {
+    return this;
   }
 
+  const { text, position } = this;
+
   if (length === 1) {
-    return advanceOne(cursor, current(cursor));
+    const nextCharacter = text[position.offset + 1] ?? '';
+
+    return cursorAt(text, advancePosition(position, { character: this.character, nextCharacter }));
   }
 
   const end = Number.isFinite(length)
-    ? Math.min(cursor.text.length, cursor.position.offset + Math.ceil(length))
-    : cursor.text.length;
+    ? Math.min(text.length, position.offset + Math.ceil(length))
+    : text.length;
 
-  return {
-    text: cursor.text,
-    position: advanceTextPosition({ text: cursor.text, position: cursor.position, end }),
-  };
+  return cursorAt(text, advanceTextPosition({ text, position, end }));
 }
 
-export function advance(cursor: Cursor, length = 1): ReadResult<string> {
-  const end = advanceCursor(cursor, length);
+function read(this: Cursor, length = 1): ReadResult<string> {
+  const cursor = this.advance(length);
 
-  return {
-    value: cursor.text.slice(cursor.position.offset, end.position.offset),
-    cursor: end,
-  };
+  return { value: this.text.slice(this.position.offset, cursor.position.offset), cursor };
 }

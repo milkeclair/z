@@ -3,6 +3,16 @@ import { parseList } from '../../../../src/zshParser/parser/list';
 import { parseStateFixture } from '../../../support/parseStateFixture';
 import { readSingleCommand } from '../../../support/readSingleCommand';
 
+type ListToken = ReturnType<typeof parseStateFixture>['source']['tokens'][number];
+
+function fileEnd(token: ListToken) {
+  return token.kind === 'eof';
+}
+
+function listEnd(token: ListToken) {
+  return fileEnd(token) || token.value === 'done';
+}
+
 describe('parseList', () => {
   describe('コマンドの読取操作から次の解析位置を受け取る場合', () => {
     test('コマンドを順に読み終端まで進み、入力状態を変更しない', () => {
@@ -11,7 +21,7 @@ describe('parseList', () => {
       const list = parseList({
         startState: initial,
         readCommand: readSingleCommand,
-        isEnd: (token) => token.kind === 'eof',
+        isEnd: fileEnd,
       });
 
       expect(list.node.items).toHaveLength(2);
@@ -27,7 +37,7 @@ describe('parseList', () => {
       const list = parseList({
         startState: initial,
         readCommand: readSingleCommand,
-        isEnd: (token) => token.kind === 'eof' || token.value === 'done',
+        isEnd: listEnd,
       });
 
       expect(list.node.items).toHaveLength(1);

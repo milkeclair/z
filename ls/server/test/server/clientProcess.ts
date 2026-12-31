@@ -7,6 +7,7 @@ import {
   RegistrationRequest,
   ShutdownRequest,
 } from 'vscode-languageserver/node';
+import { createProjectDirectory } from './projectDirectory';
 import { LspTimeout } from './timeouts';
 
 export type LspClientOptions = {
@@ -25,7 +26,8 @@ export function startClient({ env, rejectWatchRegistration = false, preload }: L
     ],
     {
       stdio: 'pipe',
-      env,
+      // 未定義コマンドの判定を開発者の .zshrc に依存させない。
+      env: env ?? { ...process.env, ZDOTDIR: createProjectDirectory() },
     },
   );
   const trace: {

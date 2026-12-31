@@ -2,7 +2,7 @@ import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
 import type { AstNode } from '../ast';
 import type { ChildCursor } from './childCursor';
-import { relatedChildCursor, syntaxChildCursor } from './children';
+import { childrenOf } from './children';
 
 type WalkControl = 'skip' | 'stop';
 
@@ -53,7 +53,7 @@ export function foldAst<Accumulator>(
   { includeRelated, ...operation }: FoldPlan<Accumulator>,
 ): Accumulator {
   if (!includeRelated) {
-    return foldNodes({ root, operation, childCursor: syntaxChildCursor });
+    return foldNodes({ root, operation, childCursor: (node) => childrenOf(node, 'syntax') });
   }
 
   // 訪問済みの参照はこの走査だけで使う。ASTにも集約値にも公開しない。
@@ -61,7 +61,7 @@ export function foldAst<Accumulator>(
   return foldNodes({
     root,
     operation,
-    childCursor: relatedChildCursor,
+    childCursor: (node) => childrenOf(node, 'related'),
     visited: new Set<AstNode>(),
   });
 }

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../src/zshParser/lexer';
-import { createCommentContext, mergeComments } from '../../../../src/zshParser/parser/comment';
+import { createCommentContext } from '../../../../src/zshParser/parser/comment';
 
-describe('mergeComments', () => {
+describe('createCommentContext', () => {
   describe('既存コメントと追加コメントを統合する場合', () => {
     test('既存ノードを保持したまま原文順に並べる', () => {
       const { tokens } = Lexer.tokenize('# first\n# middle\n# last\n');
@@ -11,7 +11,7 @@ describe('mergeComments', () => {
 
       expect(middle).toMatchObject({ kind: 'comment', value: '# middle' });
       const previous = createCommentContext([middle]);
-      const result = mergeComments(previous, [comments[2], comments[0], comments[1]]);
+      const result = createCommentContext([comments[2], comments[0], comments[1]], previous);
 
       expect(result.comments).toMatchObject([
         { text: '# first' },
@@ -29,7 +29,7 @@ describe('mergeComments', () => {
       const { comments } = createCommentContext(tokens);
       const previous = createCommentContext([]);
       const replacement = { ...comments[0], text: '# replacement' };
-      const result = mergeComments(previous, [comments[0], replacement]);
+      const result = createCommentContext([comments[0], replacement], previous);
 
       expect(result.comments).toEqual([replacement]);
       expect(result.comments[0]).toBe(replacement);

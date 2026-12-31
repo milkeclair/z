@@ -1,5 +1,5 @@
 import type { Token } from '../../token';
-import { position } from '../cursor';
+
 import { type LexerDiagnostic, unclosedHereDoc } from '../diagnostic';
 import { emptyHereDocs } from './context/hereDocumentQueue';
 import type { LexicalPosition } from './context/position';
@@ -35,7 +35,7 @@ export function readTokenizeStep({
         unclosedHereDoc({
           sourceFile,
           delimiter: request.delimiter,
-          range: { start: position(location.cursor), end: position(result.cursor) },
+          range: { start: location.cursor.position, end: result.cursor.position },
         }),
       )
     : [];

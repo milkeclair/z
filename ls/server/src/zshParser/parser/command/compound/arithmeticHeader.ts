@@ -3,7 +3,7 @@ import type { ArithmeticExpansionNode, IterationHeader } from '../../../ast';
 import { closingTokenIndex } from '../../../source/closingTokenIndex';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
-import { currentToken, tokenSlice } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import type { ParseState, ReadTransition } from '../../state/types';
 
@@ -24,7 +24,7 @@ export function readArithmeticHeader(headerStart: ParseState): ArithmeticHeaderR
           parseState: headerStart,
           kind: 'missingArithmeticEnd',
           message: 'Missing arithmetic for closing delimiter',
-          tokens: [currentToken(headerStart)],
+          tokens: [tokenCursor(headerStart).token],
         })
       : headerStart;
   const headerEnd = {
@@ -34,7 +34,7 @@ export function readArithmeticHeader(headerStart: ParseState): ArithmeticHeaderR
         ? nextLineBoundary(headerStart.source.tokens, headerStart.index + 1)
         : closingIndex + 1,
   };
-  const tokens = tokenSlice(headerEnd, { start: openingIndex });
+  const tokens = tokenCursor(headerEnd).consumed({ start: openingIndex });
 
   const arithmetic: ArithmeticExpansionNode = {
     kind: 'arithmeticExpansion',

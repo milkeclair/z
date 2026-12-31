@@ -2,7 +2,6 @@ import type { CallSource } from '../diagnostics/callSource';
 import { analyzeCalls } from '../diagnostics/calls';
 import { collectIgnoreControls } from '../diagnostics/controls';
 import type { Diagnostics } from '../diagnostics/type';
-import { codeRange } from '../embeddedSource/sourceMap';
 import { documentedParameters } from '../functionResolution/documentedParameters';
 import type { DefinitionProject } from '../functionResolution/project';
 import { again, done, loop } from '../util/loop';
@@ -37,7 +36,7 @@ function analyzePending({
     source: current,
     options: {
       scopes: current.scopes,
-      mapRange: sourceMap ? (range) => codeRange(sourceMap, range) : undefined,
+      mapRange: sourceMap?.originalRange,
       ignores,
     },
   });

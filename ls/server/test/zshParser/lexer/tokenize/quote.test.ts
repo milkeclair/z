@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { tokenize } from './helper';
 
 describe('Lexer.tokenize', () => {
-  describe('引用符を読み取る場合', () => {
+  describe('引用の種類を判別する場合', () => {
     test('一重引用符を区切り文字ごとwordとして読む', () => {
       expect(tokenize("'abc'").tokens).toMatchObject([
         { kind: 'word', value: "'abc'", quoteKind: 'single' },
@@ -37,7 +37,11 @@ describe('Lexer.tokenize', () => {
         { kind: 'eof', value: '' },
       ]);
     });
+  });
+});
 
+describe('Lexer.tokenize', () => {
+  describe('引用の終端がない場合', () => {
     test('未終了の二重引用符はwordと診断を返す', () => {
       const result = tokenize('"x');
 
@@ -79,7 +83,11 @@ describe('Lexer.tokenize', () => {
         },
       ]);
     });
+  });
+});
 
+describe('Lexer.tokenize', () => {
+  describe('ANSI引用の終端がない場合', () => {
     test('未終了のドル付き一重引用符はwordと診断を返す', () => {
       const result = tokenize("$'x");
 

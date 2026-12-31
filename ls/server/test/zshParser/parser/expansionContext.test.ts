@@ -1,5 +1,23 @@
 import { describe, expect, test } from 'vitest';
-import { parse, simpleCommandFromItem } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
+
+function expectQuotedSubstitution(substitution: string): void {
+  const result = parse(`echo "${substitution}"`);
+
+  expect(result.diagnostics).toEqual([]);
+  const command = listItem(result.ast.syntax.body.items[0]).simple;
+
+  expect(command.syntax.arguments).toHaveLength(1);
+  const argument = command.syntax.arguments[0];
+
+  expect(argument.raw).toBe(`"${substitution}"`);
+  expect(argument.parts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: 'commandSubstitution', raw: substitution }),
+    ]),
+  );
+}
 
 describe('Parser.parse', () => {
   describe('算術展開と置換の括弧を識別する場合', () => {
@@ -7,9 +25,7 @@ describe('Parser.parse', () => {
       const result = parse('echo $(( ((1)+2) ))');
 
       expect(result.diagnostics).toEqual([]);
-      expect(
-        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0],
-      ).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0]).toMatchObject({
         raw: '$(( ((1)+2) ))',
         parts: [{ kind: 'arithmeticExpansion', raw: '$(( ((1)+2) ))' }],
       });
@@ -36,7 +52,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('backtickの本体と診断を取得する場合', () => {
     test('未終端backtick内部の診断も元の範囲内に収まる', () => {
       const source = `echo \`printf "`;
@@ -70,7 +88,7 @@ describe('Parser.parse', () => {
       const result = parse(`echo ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const argument = listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0];
 
       expect(argument.raw).toBe(raw);
       expect(argument.parts).toHaveLength(1);
@@ -82,59 +100,39 @@ describe('Parser.parse', () => {
 
       expect(substitution.raw).toBe(raw);
       expect(substitution.body.items).toHaveLength(1);
-      const nested = simpleCommandFromItem(substitution.body.items[0]);
+      const nested = listItem(substitution.body.items[0]).simple;
 
       expect(nested.syntax.commandName?.value).toBe('printf');
       expect(nested.syntax.arguments).toMatchObject([{ raw: '"%s"' }, { raw: '"a b"' }]);
     });
   });
+});
 
-  describe('引用とcaseの終端を区別する場合', () => {
+describe('Parser.parse', () => {
+  describe('置換の内部に引用符がある場合', () => {
     test('コマンド置換内の二重引用を外側と区別する', () => {
       const substitution = '$(printf "%s" "a b")';
 
-      const result = parse(`echo "${substitution}"`);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(command.syntax.arguments).toHaveLength(1);
-      const argument = command.syntax.arguments[0];
-
-      expect(argument.raw).toBe(`"${substitution}"`);
-      expect(argument.parts).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ kind: 'commandSubstitution', raw: substitution }),
-        ]),
-      );
+      expectQuotedSubstitution(substitution);
     });
 
     test('引用中の閉じ括弧を置換の終端にしない', () => {
       const substitution = "$(printf '%s' ')')";
 
-      const result = parse(`echo "${substitution}"`);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(command.syntax.arguments).toHaveLength(1);
-      const argument = command.syntax.arguments[0];
-
-      expect(argument.raw).toBe(`"${substitution}"`);
-      expect(argument.parts).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ kind: 'commandSubstitution', raw: substitution }),
-        ]),
-      );
+      expectQuotedSubstitution(substitution);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('置換の内部にcaseがある場合', () => {
     test('caseのパターン終端を置換の終端にしない', () => {
       const substitution = '$(case x in x) print ok;; esac)';
 
       const result = parse(`echo ${substitution}`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toHaveLength(1);
       const argument = command.syntax.arguments[0];
@@ -155,7 +153,7 @@ describe('Parser.parse', () => {
       const result = parse('print $()');
 
       expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.commandName?.value).toBe('print');
       expect(command.syntax.arguments).toMatchObject([
@@ -167,7 +165,7 @@ describe('Parser.parse', () => {
       const result = parse('print $( )');
 
       expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         { raw: '$( )', parts: [{ kind: 'commandSubstitution', raw: '$( )', body: { items: [] } }] },
@@ -178,7 +176,7 @@ describe('Parser.parse', () => {
       const result = parse('print prefix$()');
 
       expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         {

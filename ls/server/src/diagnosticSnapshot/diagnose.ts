@@ -1,5 +1,4 @@
 import { collectIgnoreControls } from '../diagnostics/controls';
-import { mergeDeclarations } from '../diagnostics/declarations';
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import type { Diagnostics } from '../diagnostics/type';
 import { analyzeEmbeddedCode } from '../embeddedCode';
@@ -33,7 +32,7 @@ export function diagnoseFile(
     ? environment.context
     : {
         ...environment.context,
-        declarations: mergeDeclarations(environment.context.declarations, input.facts.declarations),
+        declarations: input.facts.declarations.extend(environment.context.declarations),
       };
   const embedded = analyzeEmbeddedCode({
     project: environment.project,

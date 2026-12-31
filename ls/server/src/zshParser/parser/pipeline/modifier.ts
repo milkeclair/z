@@ -1,7 +1,7 @@
 import { again, done, loop } from '../../../util/loop';
 import type { PipelineModifierNode } from '../../ast';
 import type { Token } from '../../lexer';
-import { advanceState, currentToken } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { skipTrivia } from '../state/trivia';
 import type { ParseState, ReadTransition } from '../state/types';
@@ -12,7 +12,8 @@ type PipelineModifierResult = ReadTransition<{
 
 export function readPipelineModifier(startState: ParseState): PipelineModifierResult {
   const current = skipTrivia(startState);
-  const token = currentToken(current);
+  const position = tokenCursor(current);
+  const token = position.token;
   const type = pipelineModifierType(token);
 
   if (!type) {
@@ -27,26 +28,26 @@ export function readPipelineModifier(startState: ParseState): PipelineModifierRe
         range: token.range,
         type,
       },
-      nextState: skipAdditionalModifiers(advanceState(current)),
+      nextState: skipAdditionalModifiers(position.advance()),
     };
   }
 }
 
 function skipAdditionalModifiers(modifierEnd: ParseState): ParseState {
   return loop(skipTrivia(modifierEnd), (current) => {
-    const token = currentToken(current);
+    const token = tokenCursor(current).token;
 
     return pipelineModifierType(token)
       ? again(
           skipTrivia(
-            advanceState(
+            tokenCursor(
               addDiagnostic({
                 parseState: current,
                 kind: 'unexpectedToken',
                 message: `Multiple pipeline modifiers are not allowed: ${token.value}`,
                 tokens: [token],
               }),
-            ),
+            ).advance(),
           ),
         )
       : done(current);

@@ -1,7 +1,7 @@
 import { type DefinitionParams, Location } from 'vscode-languageserver/node';
 import { protocolRange } from '../protocol/range';
 import { cursorAt } from './ast/cursor';
-import { targetAtName } from './ast/functionContext';
+import { functionAt } from './ast/functionContext';
 import type { LanguageFeatureRequest } from './type';
 
 export function zDefinition({
@@ -22,7 +22,7 @@ export function zDefinition({
     offset: document.offsetAt(params.position),
     programs,
   });
-  const match = cursor && targetAtName(snapshot.targets, cursor);
+  const match = cursor && functionAt({ projectTargets: snapshot.targets, cursor, role: 'name' });
 
   return match ? Location.create(match.location.uri, protocolRange(match.location.range)) : null;
 }

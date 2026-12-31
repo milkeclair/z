@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('scheduleDiagnosticsRefresh', () => {
-  describe('クライアントへの診断再取得通知', () => {
+  describe('解析と終了の通知が続く場合', () => {
     test('連続する解析の完了から500ms間隔を空け、最後の通知だけを送信する', async () => {
       vi.useFakeTimers();
       const notify = vi.fn().mockResolvedValue(undefined);
@@ -53,7 +53,11 @@ describe('scheduleDiagnosticsRefresh', () => {
       expect(notify).not.toHaveBeenCalled();
       expect(onDispatch).not.toHaveBeenCalled();
     });
+  });
+});
 
+describe('scheduleDiagnosticsRefresh', () => {
+  describe('再取得通知が失敗する場合', () => {
     test('通知失敗時に警告を送り、次の解析完了で通知を再試行できる', async () => {
       vi.useFakeTimers();
       const notify = vi

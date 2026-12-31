@@ -24,7 +24,9 @@ describe('createDefinitionResolver', () => {
       expect(resolve('missing', 0)).toBeUndefined();
     });
   });
+});
 
+describe('createDefinitionResolver', () => {
   describe('プロジェクトの登録済みファイルと解析対象が異なる場合', () => {
     test('同じパスであっても解析対象のローカルな定義を優先する', () => {
       const sourceFile = 'example.zsh';
@@ -49,7 +51,9 @@ describe('createDefinitionResolver', () => {
       expect(resolve('beta', 0)).toBe(registered.indexes.definitions[1]);
     });
   });
+});
 
+describe('createDefinitionResolver', () => {
   describe('外側の埋め込みコードとプロジェクトを参照する場合', () => {
     test('外側の最も近いスコープをプロジェクトより先に解決する', () => {
       const file = hydrateFixture({

@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../src/zshParser/lexer';
-import {
-  indexTokenText,
-  tokenIndexAtLength,
-  tokenTextFrom,
-} from '../../../src/zshParser/source/tokenTextIndex';
+import { indexTokenText } from '../../../src/zshParser/source/tokenTextIndex';
 
 /** 字句の内容は変えず、実際には隣接しない座標を持つ入力を作る。 */
 function discontiguousTokens(source: string, gap: number) {
@@ -56,29 +52,26 @@ describe('indexTokenText', () => {
         'a 😀 b'.length,
         'a 😀 b'.length,
       ]);
-      expect(tokenTextFrom({ tokens: adjusted, tokenText }, emojiIndex)).toBe('😀 b');
-      expect(
-        tokenIndexAtLength({
-          source: { tokens: adjusted, tokenText },
-          index: emojiIndex,
-          length: '😀'.length,
-        }),
-      ).toBe(emojiIndex);
+      const suffix = tokenText.sliceFrom(adjusted, emojiIndex);
+
+      expect(suffix.text).toBe('😀 b');
+      expect(suffix.indexAtLength('😀'.length)).toBe(emojiIndex);
+      expect(suffix.indexAtLength(-1)).toBeNull();
     });
 
     test('字句がなければ空の文字列と索引を返す', () => {
-      expect(indexTokenText([])).toEqual({ text: '', ends: [] });
+      expect(indexTokenText([])).toMatchObject({ text: '', ends: [] });
     });
 
     test('空の文書では長さ0の終端字句を索引に残す', () => {
       const { tokens } = Lexer.tokenize('');
 
-      expect(indexTokenText(tokens)).toEqual({ text: '', ends: [0] });
+      expect(indexTokenText(tokens)).toMatchObject({ text: '', ends: [0] });
     });
   });
 });
 
-describe('tokenTextFrom', () => {
+describe('indexTokenText.sliceFrom', () => {
   describe('回復のため一時的に字句列が短縮された場合', () => {
     test('元の索引を共有しても現在の終端より後ろの文字列を含めない', () => {
       const { tokens } = Lexer.tokenize('print a\nnext');
@@ -88,21 +81,20 @@ describe('tokenTextFrom', () => {
       expect(tokens[next]).toMatchObject({ kind: 'word', value: 'next' });
       const current = [...tokens.slice(0, next), tokens[tokens.length - 1]];
 
-      expect(tokenTextFrom({ tokens: current, tokenText }, 0)).toBe('print a\n');
-      expect(
-        tokenIndexAtLength({
-          source: { tokens: current, tokenText },
-          index: 0,
-          length: 'print a\n'.length,
-        }),
-      ).toBe(next - 1);
-      expect(
-        tokenIndexAtLength({
-          source: { tokens: current, tokenText },
-          index: 0,
-          length: tokenText.text.length,
-        }),
-      ).toBeNull();
+      const suffix = tokenText.sliceFrom(current, 0);
+
+      expect(suffix.text).toBe('print a\n');
+      expect(suffix.indexAtLength('print a\n'.length)).toBe(next - 1);
+      expect(suffix.indexAtLength(tokenText.text.length)).toBeNull();
+      expect(tokenText.sliceFrom(tokens, 0).text).toBe('print a\nnext');
+    });
+
+    test('負の位置と字句列の直後からは長さ0でも字句を取得できない', () => {
+      const { tokens } = Lexer.tokenize('a');
+      const tokenText = indexTokenText(tokens);
+
+      expect(tokenText.sliceFrom(tokens, -1).indexAtLength(0)).toBeNull();
+      expect(tokenText.sliceFrom(tokens, tokens.length).indexAtLength(0)).toBeNull();
     });
   });
 });

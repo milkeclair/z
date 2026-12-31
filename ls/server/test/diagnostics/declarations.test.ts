@@ -1,18 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import {
-  combineDeclarations,
-  type DeclarationFact,
-  emptyDeclarations,
-  materializeDeclarations,
-  mergeDeclarations,
-  sameDeclarations,
-} from '../../src/diagnostics/declarations';
+import { collectDeclarations, type DeclarationFact } from '../../src/diagnostics/declarations';
 import { declarationFixture } from '../support/declarationFixture';
 
-describe('emptyDeclarations', () => {
+describe('collectDeclarations', () => {
   describe('空の宣言を生成する場合', () => {
     test('各記号表が空である', () => {
-      const declarations = emptyDeclarations();
+      const declarations = collectDeclarations().symbols;
 
       expect(declarations).toEqual({
         aliases: new Set(),
@@ -25,13 +18,13 @@ describe('emptyDeclarations', () => {
   });
 });
 
-describe('mergeDeclarations', () => {
+describe('extend', () => {
   describe('親とローカルの宣言を結合する場合', () => {
     test('ローカルに追加された名前を親と分けて保持する', () => {
       const parent = { ...declarationFixture(), aliases: new Set(['first']) };
       const local = { ...declarationFixture(), aliases: new Set(['second']) };
 
-      const merged = mergeDeclarations(parent, local);
+      const merged = collectDeclarations({ sources: [local] }).extend(parent);
 
       expect([...merged.aliases]).toEqual(['first', 'second']);
       expect([...parent.aliases]).toEqual(['first']);
@@ -43,27 +36,27 @@ describe('mergeDeclarations', () => {
       const parent = { ...declarationFixture(), aliases: new Set(['first', 'second']) };
       const local = { ...declarationFixture(), aliases: new Set(['second']) };
 
-      const merged = mergeDeclarations(parent, local);
+      const merged = collectDeclarations({ sources: [local] }).extend(parent);
 
       expect(merged.aliases).toBe(parent.aliases);
     });
   });
 });
 
-describe('sameDeclarations', () => {
+describe('matches', () => {
   describe('宣言の同値性を判断する場合', () => {
     test('順序の異なる同じ名前の集合は同値とする', () => {
       const first = { ...declarationFixture(), autoloads: new Set(['a', 'b']) };
       const second = { ...declarationFixture(), autoloads: new Set(['b', 'a']) };
 
-      expect(sameDeclarations(first, second)).toBe(true);
+      expect(collectDeclarations({ sources: [first] }).matches(second)).toBe(true);
     });
 
     test('異なる種類の名前が一致しても同値としない', () => {
       const first = { ...declarationFixture(), aliases: new Set(['a']) };
       const second = { ...declarationFixture(), globalAliases: new Set(['a']) };
 
-      expect(sameDeclarations(first, second)).toBe(false);
+      expect(collectDeclarations({ sources: [first] }).matches(second)).toBe(false);
     });
   });
 });
@@ -79,7 +72,7 @@ describe('materializeDeclarations', () => {
         { kind: 'builtins', name: 'sysread' },
       ];
 
-      const declarations = materializeDeclarations(facts);
+      const declarations = collectDeclarations({ facts }).symbols;
 
       expect([...declarations.aliases]).toEqual(['first', 'second']);
       expect([...declarations.globalAliases]).toEqual(['first']);
@@ -89,7 +82,7 @@ describe('materializeDeclarations', () => {
     });
 
     test('宣言のないファイルは空の記号表を得る', () => {
-      expect(materializeDeclarations([])).toEqual({
+      expect(collectDeclarations({ facts: [] }).symbols).toEqual({
         aliases: new Set(),
         globalAliases: new Set(),
         suffixAliases: new Set(),
@@ -113,7 +106,7 @@ describe('combineDeclarations', () => {
         aliases: new Set(['second', 'common']),
         globalAliases: new Set(['common']),
       };
-      const result = combineDeclarations([first, second].values());
+      const result = collectDeclarations({ sources: [first, second].values() }).symbols;
 
       expect([...result.aliases]).toEqual(['common', 'first', 'second']);
       expect([...result.autoloads]).toEqual(['first']);

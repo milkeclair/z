@@ -74,6 +74,7 @@ describe('readFunctionHeader', () => {
         range: { start: { offset: source.indexOf('{') } },
       });
       expect(result.nextState.observations.diagnostics).toEqual({
+        collect: expect.any(Function),
         value: [
           {
             kind: 'missingClosingParen',

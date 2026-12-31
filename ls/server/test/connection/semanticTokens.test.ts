@@ -1,12 +1,10 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zSemanticTokens } from '../../src/connection/semanticTokens';
 import { codeTokenTypes } from '../../src/protocol/semanticTokenTypes';
 import { analyzeFixture } from '../support/analyzeFixture';
+import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -16,18 +14,12 @@ afterEach(() => {
 });
 
 function coloringInput(content: string) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-code-colors-'));
-  temporaryDirectories.track(root);
+  const root = temporaryDirectories.create('z-code-colors-');
   fs.writeFileSync(
     path.join(root, 'definition.zsh'),
     "# $code [code | 'noop']: commands\nrun_code() { : }\n",
   );
-  const document = TextDocument.create(
-    pathToFileURL(path.join(root, 'caller.zsh')).href,
-    'shellscript',
-    1,
-    content,
-  );
+  const document = createShellDocument({ root, file: 'caller.zsh', version: 1, content });
   const { diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
   const programs = diagnostics.files.get(document.uri)?.codePrograms ?? [];
 
@@ -138,7 +130,9 @@ describe('zSemanticTokens', () => {
       );
     });
   });
+});
 
+describe('zSemanticTokens', () => {
   describe('同じ解析結果から複数の応答を生成する場合', () => {
     test('応答の配列を変更しても次の色分け結果に影響しない', () => {
       const input = coloringInput("run_code code='greet value'\n");
@@ -153,7 +147,9 @@ describe('zSemanticTokens', () => {
       expect(next.data).not.toBe(first.data);
     });
   });
+});
 
+describe('zSemanticTokens', () => {
   describe('コードとして解釈しない引数の場合', () => {
     test('型指定のない文字列を色分け対象にしない', () => {
       const source = "print 'greet'\n";
@@ -173,7 +169,9 @@ describe('zSemanticTokens', () => {
       expect(tokens(source)).toEqual([]);
     });
   });
+});
 
+describe('zSemanticTokens', () => {
   describe('解析量の上限を守る場合', () => {
     test('深いコマンド置換でも色分けを有界に返す', () => {
       const nestingDepth = 1000;

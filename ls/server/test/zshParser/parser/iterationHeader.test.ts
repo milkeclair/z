@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 /** 変数名と列挙値の両方を原文順に検証し、省略と明示的な空列も区別する。 */
 function expectVariableHeader(
@@ -7,7 +8,7 @@ function expectVariableHeader(
   expected: { readonly variables: readonly string[]; readonly words: readonly string[] | null },
 ): void {
   const result = parse(source);
-  const command = commandFromItem(result.ast.syntax.body.items[0]);
+  const command = listItem(result.ast.syntax.body.items[0]).command;
 
   expect(result.diagnostics).toEqual([]);
 

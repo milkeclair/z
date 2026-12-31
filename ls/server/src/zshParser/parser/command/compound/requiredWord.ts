@@ -1,7 +1,7 @@
 import type { WordNode } from '../../../ast';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
-import { currentToken } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import type { NodeResult, ReadInput } from '../../state/types';
 
@@ -24,7 +24,7 @@ export function readRequiredWord({
       parseState: startState,
       kind: 'unexpectedToken',
       message,
-      tokens: [currentToken(startState)],
+      tokens: [tokenCursor(startState).token],
     }),
   };
 }

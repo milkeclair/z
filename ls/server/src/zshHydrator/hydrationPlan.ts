@@ -28,10 +28,10 @@ function controlComments({
       continue;
     }
 
-    const directive = parseDirective(comment, options);
+    const directive = parseDirective({ comment }, options);
 
     if (directive) {
-      controls.set(offset, { kind: 'controlComment', directives: [directive] });
+      controls.set(offset, { kind: 'controlComment', directives: [directive.read()] });
     }
   }
 

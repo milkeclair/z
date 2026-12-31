@@ -8,10 +8,10 @@ import type {
 } from '../../ast';
 import { Lexer } from '../../lexer';
 import { indexTextRanges } from '../../source/textRangeIndex';
-import { type CommentContext, mergeComments } from '../comment';
+import { type CommentContext, createCommentContext } from '../comment';
 import { appendDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import type { ParseSubstitution } from '../readers';
-import { advanceState } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import type { NodeResult, ParseState } from '../state/types';
 import { createWordNode } from '../wordSyntax';
 import { readWordTokens } from './composite/token';
@@ -87,7 +87,7 @@ function readSubstitutionBody(
 
   return {
     body: parsed.ast.syntax.body,
-    comments: mergeComments(comments, parsed.ast.comments),
+    comments: createCommentContext(parsed.ast.comments, comments),
     diagnostics: [...parsed.diagnostics, ...lexical, ...closing],
   };
 }
@@ -123,7 +123,7 @@ export function readWordNode(
 
     return body.comments;
   }, wordStart.observations.comments);
-  const next = advanceState(wordStart, result.nextIndex - wordStart.index);
+  const next = tokenCursor(wordStart).advance(result.nextIndex - wordStart.index);
 
   return {
     node: { ...syntax, parts },

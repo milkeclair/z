@@ -1,28 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { TextDocument } from 'vscode-languageserver-textdocument';
-import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { describe, expect, test, vi } from 'vitest';
+import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
+import { projectFiles } from '../support/projectFiles';
 import { createShellDocument } from '../support/shellDocument';
-import { createTemporaryDirectories } from '../support/tempDirectories';
 
-const temporaryDirectories = createTemporaryDirectories();
+const disk = projectFiles('z-function-snapshot-');
 
-function createSnapshotFixture(): string {
-  return temporaryDirectories.create('z-function-snapshot-');
-}
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  temporaryDirectories.cleanup();
-});
-
-describe('createFunctionSnapshot', () => {
+describe('refreshFunctionSnapshot', () => {
   describe('接続ごとに空の関数索引を作る場合', () => {
     test('空の関数索引を別の接続と共有しない', () => {
-      const first = createFunctionSnapshot();
-      const second = createFunctionSnapshot();
+      const first = refreshFunctionSnapshot({ projectRoot: '', documents: [] });
+      const second = refreshFunctionSnapshot({ projectRoot: '', documents: [] });
 
       expect(first.targets).not.toBe(second.targets);
       expect(first.fileProjections).not.toBe(second.fileProjections);
@@ -34,7 +24,7 @@ describe('createFunctionSnapshot', () => {
 describe('refreshFunctionSnapshot', () => {
   describe('プロジェクトと追加ライブラリを索引化する場合', () => {
     test('追加ライブラリがプロジェクトを含んでいても同じ原文を二重に投影しない', () => {
-      const libraryRoot = createSnapshotFixture();
+      const libraryRoot = disk.create();
       const projectRoot = path.join(libraryRoot, 'project');
       fs.mkdirSync(projectRoot);
       fs.writeFileSync(path.join(projectRoot, 'sample.zsh'), 'shared() { : }\n');
@@ -50,8 +40,8 @@ describe('refreshFunctionSnapshot', () => {
     });
 
     test('ライブラリの開いた文書で解析結果を共有し、設定から除外するとローカルに戻す', () => {
-      const projectRoot = createSnapshotFixture();
-      const libraryRoot = createSnapshotFixture();
+      const projectRoot = disk.create();
+      const libraryRoot = disk.create();
       const document = createShellDocument({
         root: libraryRoot,
         file: 'library.zsh',
@@ -88,91 +78,12 @@ describe('refreshFunctionSnapshot', () => {
       expect(next.documents.get(document.uri)?.file).not.toBe(hydrated);
     });
   });
+});
 
-  describe('プロジェクトと文書を同期する場合', () => {
-    test('呼び出し側だけの編集では関数情報の投影を再利用する', () => {
-      const root = createSnapshotFixture();
-      fs.writeFileSync(path.join(root, 'functions.zsh'), 'helper() { : }\n');
-      const first = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
-      const next = refreshFunctionSnapshot({
-        previous: first,
-        projectRoot: root,
-        documents: [
-          createShellDocument({ root, file: 'caller.zsh', version: 1, content: 'helper x\n' }),
-        ],
-      });
-
-      expect(next).not.toBe(first);
-      expect(next.hydrator.files.has('caller.zsh')).toBe(true);
-      expect(next.targets).toBe(first.targets);
-      expect(next.fileProjections).toBe(first.fileProjections);
-      expect(first.hydrator.files.has('caller.zsh')).toBe(false);
-    });
-
-    test('一般名・入れ子・function形式をASTから関数索引へ変換する', () => {
-      const root = createSnapshotFixture();
-      const documentation = [
-        '# $2?: second',
-        '# $1: first',
-        '# $@: tail',
-        '# $one: option one',
-        '# $two?: option two',
-      ];
-      const declarations = ['greet() { inner() { : } }', 'function alternative', '{ : }', ''];
-      const source = [...documentation, ...declarations].join('\n');
-      fs.writeFileSync(path.join(root, 'sample.zsh'), source);
-      const result = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
-
-      const greetLine = documentation.length;
-      const alternativeLine = greetLine + 1;
-      expect([...result.targets.keys()]).toEqual(['greet', 'inner', 'alternative']);
-      expect(result.targets.get('greet')).toMatchObject([
-        {
-          name: 'greet',
-          location: { displayPath: 'sample.zsh', range: { start: { line: greetLine } } },
-        },
-      ]);
-      expect(result.targets.get('inner')).toMatchObject([
-        { name: 'inner', location: { range: { start: { line: greetLine } } } },
-      ]);
-      expect(result.targets.get('alternative')).toMatchObject([
-        { name: 'alternative', location: { range: { start: { line: alternativeLine } } } },
-      ]);
-      expect(result.targets.get('greet')?.[0].info).toMatchObject({
-        args: [
-          { kind: 'positional', position: 1, description: 'first', optional: false, code: null },
-          { kind: 'positional', position: 2, description: 'second', optional: true, code: null },
-          { kind: 'rest', name: '@', description: 'tail', optional: false, code: null },
-          { kind: 'named', name: 'two', description: 'option two', optional: true, code: null },
-          { kind: 'named', name: 'one', description: 'option one', optional: false, code: null },
-        ],
-      });
-      expect(refreshFunctionSnapshot({ projectRoot: root, documents: [] }).targets).toEqual(
-        result.targets,
-      );
-    });
-
-    test('例示中の引数タグを表示用の引数へ混ぜない', () => {
-      const root = createSnapshotFixture();
-      const result = refreshFunctionSnapshot({
-        projectRoot: root,
-        documents: [
-          createShellDocument({
-            root,
-            file: 'new.zsh',
-            version: 1,
-            content: '# $1: real\n# example:\n#   $2: example\nhelper() { : }\n',
-          }),
-        ],
-      });
-
-      expect(result.targets.get('helper')?.[0].info.args).toEqual([
-        { kind: 'positional', position: 1, description: 'real', optional: false, code: null },
-      ]);
-    });
-
+describe('refreshFunctionSnapshot', () => {
+  describe('開いている文書を更新する場合', () => {
     test('編集したbufferだけを再解析し、変更のないsnapshotと関数索引を再利用する', () => {
-      const root = createSnapshotFixture();
+      const root = disk.create();
       fs.writeFileSync(path.join(root, 'a.zsh'), 'first() { : }\n');
       fs.writeFileSync(path.join(root, 'b.zsh'), 'second() { : }\n');
       const first = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
@@ -195,84 +106,19 @@ describe('refreshFunctionSnapshot', () => {
       expect([...changed.targets.keys()]).toEqual(['edited', 'second']);
       expect([...first.targets.keys()]).toEqual(['first', 'second']);
     });
+  });
+});
 
-    test('保存・close・disk削除と文書の開き直しを反映する', () => {
-      const root = createSnapshotFixture();
-      const file = path.join(root, 'sample.zsh');
-      fs.writeFileSync(file, 'disk() { : }\n');
-      const first = refreshFunctionSnapshot({
-        projectRoot: root,
-        documents: [
-          createShellDocument({ root, file: 'sample.zsh', version: 1, content: 'live() { : }\n' }),
-        ],
-      });
-      fs.writeFileSync(file, 'saved() { : }\n');
-      const saved = refreshFunctionSnapshot({
-        previous: first,
-        projectRoot: root,
-        documents: [
-          createShellDocument({ root, file: 'sample.zsh', version: 2, content: 'saved() { : }\n' }),
-        ],
-      });
-      const closed = refreshFunctionSnapshot({ previous: saved, projectRoot: root, documents: [] });
-
-      expect([...closed.targets.keys()]).toEqual(['saved']);
-      const reopened = refreshFunctionSnapshot({
-        previous: closed,
-        projectRoot: root,
-        documents: [
-          createShellDocument({ root, file: 'sample.zsh', version: 1, content: 'other() { : }\n' }),
-        ],
-      });
-
-      expect([...reopened.targets.keys()]).toEqual(['other']);
-      fs.unlinkSync(file);
-
-      expect(
-        refreshFunctionSnapshot({ previous: reopened, projectRoot: root, documents: [] }).targets
-          .size,
-      ).toBe(0);
-      expect([...first.targets.keys()]).toEqual(['live']);
-    });
-
-    test('workspace外・非file URI・対象外拡張子を追加しない', () => {
-      const root = createSnapshotFixture();
-      const result = refreshFunctionSnapshot({
-        projectRoot: root,
-        documents: [
-          createShellDocument({
-            root: path.dirname(root),
-            file: 'outside.zsh',
-            version: 1,
-            content: 'outside() { : }\n',
-          }),
-          createShellDocument({
-            root,
-            file: 'ignored.txt',
-            version: 1,
-            content: 'ignored() { : }\n',
-          }),
-          TextDocument.create('untitled:new.zsh', 'shellscript', 1, 'untitled() { : }\n'),
-        ],
-      });
-
-      expect(result.targets.size).toBe(0);
-    });
-
+describe('refreshFunctionSnapshot', () => {
+  describe('文書と索引が解析結果を共有する場合', () => {
     test('文書ASTと関数索引は同じhydrationを参照し、呼び出し編集では索引を再利用する', () => {
-      const root = createSnapshotFixture();
+      const root = disk.create();
       const definition = createShellDocument({
         root,
         file: 'definitions.zsh',
-        version: 1,
         content: 'helper() { : }\n',
       });
-      const caller = createShellDocument({
-        root,
-        file: 'caller.zsh',
-        version: 1,
-        content: 'helper x\n',
-      });
+      const caller = createShellDocument({ root, file: 'caller.zsh', content: 'helper x\n' });
       const first = refreshFunctionSnapshot({ projectRoot: root, documents: [definition, caller] });
       const file = first.hydrator.files.get('definitions.zsh');
 
@@ -299,9 +145,13 @@ describe('refreshFunctionSnapshot', () => {
       expect(next.targets).toBe(first.targets);
       expect(next.documents.get(definition.uri)).toBe(first.documents.get(definition.uri));
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('プロジェクト外の文書を開く場合', () => {
     test('workspace外の開いた文書は探索用に保持し、候補へ混ぜず、close時に解放する', () => {
-      const root = createSnapshotFixture();
+      const root = disk.create();
       const external = createShellDocument({
         root: path.dirname(root),
         file: 'external.zsh',

@@ -8,22 +8,6 @@ import {
   TransportKind,
 } from 'vscode-languageclient/node';
 
-function createClientLifecycle() {
-  const active: { client?: LanguageClient } = {};
-
-  return {
-    start(client: LanguageClient): void {
-      active.client = client;
-      void client.start();
-    },
-    stop() {
-      return active.client?.stop();
-    },
-  };
-}
-
-const clientLifecycle = createClientLifecycle();
-
 function createServerLaunch(serverModule: string): NodeModule {
   return {
     module: serverModule,
@@ -62,16 +46,25 @@ function createClientOptions(): LanguageClientOptions {
   };
 }
 
-export function activate(context: ExtensionContext): void {
-  const client = new LanguageClient(
-    'z-ls',
-    'z-ls',
-    createServerOptions(context),
-    createClientOptions(),
-  );
-  clientLifecycle.start(client);
+/** VS Code が同じ拡張インスタンスを起動・停止する間だけクライアントを保持する。 */
+function createExtension() {
+  const active: { client?: LanguageClient } = {};
+
+  return {
+    activate(context: ExtensionContext): void {
+      const client = new LanguageClient(
+        'z-ls',
+        'z-ls',
+        createServerOptions(context),
+        createClientOptions(),
+      );
+      active.client = client;
+      void client.start();
+    },
+    deactivate() {
+      return active.client?.stop();
+    },
+  };
 }
 
-export function deactivate() {
-  return clientLifecycle.stop();
-}
+export = createExtension();

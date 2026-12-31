@@ -1,7 +1,7 @@
 import { lowerBound } from '../../util/search';
 import type { AstNode, FileNode, ListNode } from '../ast';
 import type { ChildCursor } from './childCursor';
-import { syntaxChildCursor } from './children';
+import { childrenOf } from './children';
 import { foldAst } from './fold';
 
 type ListExtent = {
@@ -97,14 +97,14 @@ function childrenAt({
   readonly offset: number;
 }): ChildCursor | null {
   if (node.kind !== 'list') {
-    return syntaxChildCursor(node);
+    return childrenOf(node, 'syntax');
   }
 
   const maximumEnds = index.get(node);
 
   return maximumEnds
     ? indexedCandidates({ list: node, maximumEnds }, offset)
-    : syntaxChildCursor(node);
+    : childrenOf(node, 'syntax');
 }
 
 /** 幅の広いリストのみ索引化し、here-document等で範囲が重なる子も候補に残す。 */

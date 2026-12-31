@@ -1,6 +1,6 @@
 import type { CommentNode } from '../../zshParser/ast';
 import { commentPayload } from '../comment';
-import { findDirectiveNamespace, type HydrationOptions } from '../directive';
+import { type HydrationOptions, parseDirective } from '../directive';
 
 export type SectionKind = 'reply' | 'returns' | 'example';
 
@@ -40,7 +40,8 @@ export function commentEvent({
   readonly section: { readonly kind: SectionKind; readonly indent: number } | null;
   readonly options: HydrationOptions;
 }): CommentEvent {
-  const { text, start } = commentPayload(comment);
+  const payload = commentPayload(comment);
+  const { text, start } = payload;
   const header = sectionHeaders.find(({ prefix }) => text.startsWith(prefix));
 
   if (header && !(section?.kind === 'example' && start > section.indent)) {
@@ -56,7 +57,7 @@ export function commentEvent({
     return { kind: 'text', text: exampleText(comment.text) };
   }
 
-  if (findDirectiveNamespace(text, options)) {
+  if (parseDirective({ comment, payload }, options)) {
     return { kind: 'directive' };
   }
 

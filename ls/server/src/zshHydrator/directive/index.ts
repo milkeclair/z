@@ -37,7 +37,7 @@ export type HydrationOptions = {
 
 const DefaultDirectiveNamespaces = ['zls'];
 
-export function findDirectiveNamespace(payload: string, options: HydrationOptions): string | null {
+function findDirectiveNamespace(payload: string, options: HydrationOptions): string | null {
   return (
     (options.directiveNamespaces ?? DefaultDirectiveNamespaces).find((name) =>
       payload.startsWith(`${name}:`),
@@ -96,29 +96,39 @@ function readDirectiveArguments({
 }
 
 export function parseDirective(
-  comment: CommentNode,
+  {
+    comment,
+    payload = commentPayload(comment),
+  }: {
+    readonly comment: CommentNode;
+    readonly payload?: ReturnType<typeof commentPayload>;
+  },
   options: HydrationOptions = {},
-): Directive | null {
-  const payload = commentPayload(comment);
+) {
   const namespace = findDirectiveNamespace(payload.text, options);
 
   if (!namespace) {
     return null;
   }
 
-  const rangeAt = indexTextRanges(comment.range.start, comment.text);
-  const command = readDirectiveWord(comment.text, payload.start + namespace.length + 1);
+  // 文書の区切り判定では引数や位置索引を作らず、ASTへ付加するときだけ構築する。
+  const read = (): Directive => {
+    const rangeAt = indexTextRanges(comment.range.start, comment.text);
+    const command = readDirectiveWord(comment.text, payload.start + namespace.length + 1);
 
-  return {
-    kind: 'directive',
-    range: rangeAt(payload.start, comment.text.length),
-    raw: payload.text,
-    namespace,
-    invocation: command
-      ? {
-          command: command.raw,
-          arguments: readDirectiveArguments({ text: comment.text, offset: command.end, rangeAt }),
-        }
-      : null,
+    return {
+      kind: 'directive',
+      range: rangeAt(payload.start, comment.text.length),
+      raw: payload.text,
+      namespace,
+      invocation: command
+        ? {
+            command: command.raw,
+            arguments: readDirectiveArguments({ text: comment.text, offset: command.end, rangeAt }),
+          }
+        : null,
+    };
   };
+
+  return { namespace, read };
 }

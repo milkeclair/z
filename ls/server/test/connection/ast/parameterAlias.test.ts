@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { findAliasArgument } from '../../../src/connection/ast/parameterAlias';
-import { locate } from '../../../src/zshParser/astTraversal/query';
 import { hydrateFixture } from '../../support/hydrateFixture';
 import { parameterFixture } from '../../support/parameterFixture';
 
@@ -12,7 +11,7 @@ function aliasAt(body: string) {
     content: source.replace('¦', ''),
   });
   const definition = file.indexes.definitions[0];
-  const location = locate(file.indexes.query, offset);
+  const location = file.indexes.query.locate(offset);
 
   const parameters = [
     parameterFixture({ kind: 'positional', position: 1, description: 'first' }),

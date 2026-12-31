@@ -5,6 +5,19 @@ import { onTestFinished } from 'vitest';
 import { createLspClient, type WorkspaceSupport } from './client';
 import { createProjectDirectory } from './projectDirectory';
 
+const FirstEditVersion = 2;
+const LastEditVersion = 101;
+
+function burstRecords(records: () => readonly string[]) {
+  const latest = `Version ${LastEditVersion}`;
+
+  return {
+    latest,
+    records,
+    latestRecords: () => records().filter((record) => record.includes(latest)),
+  };
+}
+
 function createObservedClient(root: string) {
   const filename = path.join(root, 'parsed.jsonl');
   const preload = path.join(root, 'observe.cjs');
@@ -51,5 +64,22 @@ export async function openObservedProject({
   await client.documents.open(uri, content);
   await client.documents.completions(uri);
 
-  return { client, parsed, root, uri };
+  const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
+
+  async function editBurst(body: string) {
+    const start = parsed().length;
+    const versions = Array.from(
+      Array.from({ length: LastEditVersion - FirstEditVersion + 1 }).keys(),
+      (offset) => FirstEditVersion + offset,
+    );
+    const records = () => parsed().slice(start);
+
+    for (const version of versions) {
+      await client.documents.edit(uri, { content: `# Version ${version}\n${body}`, version });
+    }
+
+    return burstRecords(records);
+  }
+
+  return { client, parsed, caller, uri, editBurst };
 }

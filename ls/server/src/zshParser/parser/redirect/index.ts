@@ -1,5 +1,3 @@
-import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import { readDecimal } from '../../../zshGrammar/decimal';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
@@ -8,12 +6,11 @@ import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import { startsWord } from '../boundary/wordStart';
-import type { ReadWord, RedirectOwner } from '../readers';
-import { advanceState, currentToken } from '../state/cursor';
+import type { ReadWord } from '../readers';
+import { tokenCursor } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
-import { hereDocumentTokens } from '../state/hereDocuments';
 import { skipTrivia } from '../state/trivia';
-import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
+import type { NodeResult, ParseState } from '../state/types';
 
 export type RedirectReadResult = NodeResult<RedirectNode> & {
   readonly syntaxEndIndex: number;
@@ -29,7 +26,8 @@ type RedirectPrefix = {
 
 /** ファイル記述子を含む演算子の原文範囲と、その直後の解析位置を確定する。 */
 function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
-  const token = currentToken(cursor);
+  const position = tokenCursor(cursor);
+  const token = position.token;
 
   if (startsProcessSubstitution(cursor.source.tokens, cursor.index)) {
     return null;
@@ -55,17 +53,17 @@ function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
     operator,
     value: fd ? `${fd.value}${operator.value}` : operator.value,
     range: fd ? { start: fd.range.start, end: operator.range.end } : operator.range,
-    afterOperator: skipTrivia(advanceState(cursor, width), 'inline'),
+    afterOperator: skipTrivia(position.advance(width), 'inline'),
     endIndex: cursor.index + width,
   };
 }
 
 /** 終端語に対応する本文と終了位置は、構文上の語とは独立して取得する。 */
 function readHereDoc(
-  source: ParseState['source'],
+  source: Pick<ParseState['source'], 'tokens' | 'hereDocuments'>,
   operatorOffset: number,
 ): HereDocumentNode | null {
-  const { body, closing } = hereDocumentTokens(source, operatorOffset);
+  const { body, closing } = source.hereDocuments(source.tokens, operatorOffset);
 
   return body?.kind === 'hereDocBody'
     ? {
@@ -137,7 +135,8 @@ export function readRedirectNode(
 }
 
 function readDelimiter(cursor: ParseState): NodeResult<WordNode> {
-  const token = currentToken(cursor);
+  const position = tokenCursor(cursor);
+  const token = position.token;
 
   return {
     node: {
@@ -147,44 +146,6 @@ function readDelimiter(cursor: ParseState): NodeResult<WordNode> {
       quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
       parts: [{ kind: 'stringLiteral', range: token.range, value: token.value }],
     },
-    nextState: advanceState(cursor),
+    nextState: position.advance(),
   };
-}
-
-type RedirectsReadResult = ReadTransition<{
-  readonly redirects: readonly RedirectNode[];
-}>;
-
-/** 本体後のリダイレクトを、この構文が所有するときだけ連続して読む。 */
-export function readTrailingRedirects({
-  startState,
-  readWord,
-  owner,
-}: ReadInput<{
-  readonly readWord: ReadWord;
-  readonly owner: RedirectOwner;
-}>): RedirectsReadResult {
-  if (owner === 'enclosing') {
-    return { nextState: startState, redirects: [] };
-  }
-
-  const initial: { readonly current: ParseState; readonly redirects: Stack<RedirectNode> | null } =
-    { current: startState, redirects: null };
-
-  return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
-    const candidate = skipTrivia(progress.current, 'inline');
-    const result = readRedirectNode(candidate, readWord);
-
-    if (!result) {
-      return done({
-        redirects: stackInsertionOrder(progress.redirects),
-        nextState: progress.current,
-      });
-    }
-
-    return again({
-      current: result.nextState,
-      redirects: pushStack(result.node, progress.redirects),
-    });
-  });
 }

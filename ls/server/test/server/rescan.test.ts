@@ -31,7 +31,7 @@ async function openPeriodicProject(
 }
 
 describe('startServer', { timeout: LspTimeout.test }, () => {
-  describe('定期走査と監視通知を処理する場合', () => {
+  describe('ファイルの変更通知が届かない場合', () => {
     test('定期走査で通知されなかったdiskの追加・変更・削除・renameと診断を同期する', async () => {
       const root = createProjectDirectory();
       const first = path.join(root, 'first.zsh');
@@ -69,7 +69,11 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         expect.objectContaining({ uri: pathToFileURL(first).href }),
       );
     });
+  });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
+  describe('未保存の文書を走査する場合', () => {
     test('定期走査中も未保存bufferを優先し、closeで更新後のdiskへ戻す', async () => {
       const root = createProjectDirectory();
       const filename = path.join(root, 'definition.zsh');
@@ -95,7 +99,11 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         await client.close();
       }
     });
+  });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
+  describe('走査対象の設定を変える場合', () => {
     test('定期走査は設定変更後のrootを参照し、project未選択なら走査を休止する', async () => {
       const first = createProjectDirectory();
       const second = createProjectDirectory();

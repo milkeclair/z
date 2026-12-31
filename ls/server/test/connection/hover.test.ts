@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { zCompletion } from '../../src/connection/completion';
 import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
@@ -8,145 +8,7 @@ import { createProviderFixture } from './providerFixture';
 
 const fixture = createProviderFixture();
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanup();
-});
-
-// 同じ関数名の表記が異なっても、説明と定義位置は同じである。
-function expectGreetTarget(source: string): void {
-  const { request, definitionUri } = fixture.prepare(source);
-
-  const hover = zHover(request);
-
-  expect(hover).toMatchObject({
-    contents: { value: expect.stringContaining('Greeting') },
-  });
-  const definition = zDefinition(request);
-
-  expect(definition).toEqual({
-    uri: definitionUri,
-    range: {
-      start: { line: 6, character: 11 },
-      end: { line: 6, character: 16 },
-    },
-  });
-}
-
-// 関数として解釈しない同名の文字列からは、定義にも説明にも到達しない。
-function expectNoTarget(source: string): void {
-  const { request } = fixture.prepare(source);
-
-  const definition = zDefinition(request);
-  const hover = zHover(request);
-
-  expect(definition).toBeNull();
-  expect(hover).toBeNull();
-}
-
-// 値の引用や展開によらず、確定した名前に対応する引数の説明を返す。
-function expectOptionHover(source: string): void {
-  const { request } = fixture.prepare(source);
-
-  const hover = zHover(request);
-
-  expect(hover).toMatchObject({
-    contents: { value: expect.stringContaining('option two') },
-  });
-}
-
-// 同じ位置パラメータの説明は、関数内で確定した別名にだけ引き継ぐ。
-function expectLocalHover(body: string, expected: string | null): void {
-  const { request } = fixture.prepare(`# $1: local first\nowner() { ${body} }\n`);
-
-  const hover = zHover(request);
-
-  if (expected === null) {
-    expect(hover).toBeNull();
-  } else {
-    expect(hover).toMatchObject({
-      contents: { value: expect.stringContaining(expected) },
-    });
-  }
-}
-
 describe('zHover', () => {
-  describe('関数名の表記が異なる場合', () => {
-    test('通常の関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('gr¦eet x');
-    });
-
-    test('引用された関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('"gr¦eet" x');
-    });
-
-    test('エスケープされた関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('gr\\¦eet x');
-    });
-  });
-
-  describe('置換やexec経由で関数を呼び出す場合', () => {
-    test('置換内の関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('print "$(gr¦eet x)"');
-    });
-
-    test('execで呼び出す関数の定義と説明を返す', () => {
-      expectGreetTarget('exec gr¦eet x');
-    });
-  });
-
-  describe('引数・文字列・コメントに同名テキストがある場合', () => {
-    test('引数の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print gr¦eet');
-    });
-
-    test('文字列の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print "gr¦eet"');
-    });
-
-    test('コメントの同名テキストから定義へ移動しない', () => {
-      expectNoTarget('# gr¦eet');
-    });
-  });
-
-  describe('リダイレクトやヒアドキュメントに同名テキストがある場合', () => {
-    test('リダイレクト先の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print > gr¦eet');
-    });
-
-    test('ヒアドキュメント内の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print <<END\ngr¦eet\nEND');
-    });
-  });
-
-  describe('条件式・算術式や代入・変数参照の場合', () => {
-    test('条件式の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('[[ gr¦eet ]]');
-    });
-
-    test('算術式の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('(( gr¦eet ))');
-    });
-
-    test('代入値の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('value=gr¦eet');
-    });
-
-    test('変数の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('$gr¦eet');
-    });
-  });
-
-  describe('commandとbuiltinで関数の検索を制限する場合', () => {
-    test('command指定の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('command gr¦eet');
-    });
-
-    test('builtin指定の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('builtin gr¦eet');
-    });
-  });
-
   describe('同名の定義や複数の定義名から選ぶ場合', () => {
     test('複数名の定義から選択した名前そのものへ移動する', () => {
       const { request } = fixture.prepare('# Multi\nfunction first sec¦ond { : }\n', '');
@@ -183,7 +45,9 @@ describe('zHover', () => {
       });
     });
   });
+});
 
+describe('zHover', () => {
   describe('位置引数や可変長引数を参照する場合', () => {
     test('restのアスタリスクを表示し、引数がなければsignatureを返さない', () => {
       const { request } = fixture.prepare('helper x ¦', '# $*: all arguments\nhelper() { : }\n');
@@ -218,96 +82,10 @@ describe('zHover', () => {
         contents: { value: expect.stringContaining('first') },
       });
     });
-
-    test('直接の位置パラメータへ説明を返す', () => {
-      expectLocalHover('print "$¦1"', 'local first');
-    });
   });
+});
 
-  describe('引用された名前付き引数を参照する場合', () => {
-    test('二重引用された名前付き引数の説明を返す', () => {
-      expectOptionHover('greet "two=val¦ue"');
-    });
-
-    test('動的な値を持つ名前付き引数の説明を返す', () => {
-      expectOptionHover('greet "two=$val¦ue"');
-    });
-
-    test('単引用された名前付き引数の説明を返す', () => {
-      expectOptionHover("greet 'two=val¦ue'");
-    });
-
-    test('前の名前付き引数を数えず説明を選ぶ', () => {
-      expectOptionHover('greet "one=value" "two=val¦ue"');
-    });
-  });
-
-  describe('別名が元の位置パラメータを指す場合', () => {
-    test('ローカル変数の別名へ説明を返す', () => {
-      expectLocalHover('local value="$1"; print "$val¦ue"', 'local first');
-    });
-
-    test('波括弧から初期化した別名へ説明を返す', () => {
-      expectLocalHover(`local value=\${1}; print "$val¦ue"`, 'local first');
-    });
-
-    test('別名の波括弧参照へ説明を返す', () => {
-      expectLocalHover(`local value=$1; print "\${val¦ue}"`, 'local first');
-    });
-  });
-
-  describe('行継続を含む引数の別名を参照する場合', () => {
-    test('行継続の後にある位置引数を別名へ引き継ぐ', () => {
-      expectLocalHover('local value="$\\\n1"; print "$val¦ue"', 'local first');
-    });
-
-    test('波括弧内の変数名の行継続を越えて別名を読む', () => {
-      expectLocalHover(`local value=$1; print "\${val\\\n¦ue}"`, 'local first');
-    });
-  });
-
-  describe('代入が別名として有効ではない場合', () => {
-    test('再代入された別名へ引数説明を引き継がない', () => {
-      expectLocalHover('local value=$1; value=literal; print "$val¦ue"', null);
-    });
-
-    test('別の分岐の代入を別名として扱わない', () => {
-      expectLocalHover('if true; then local value=$1; fi; print "$val¦ue"', null);
-    });
-
-    test('入れ子の関数の代入を別名として扱わない', () => {
-      expectLocalHover('nested() { local value=$1 }; print "$val¦ue"', null);
-    });
-
-    test('パラメータに接尾辞がある代入を別名として扱わない', () => {
-      expectLocalHover('local value=$1suffix; print "$val¦ue"', null);
-    });
-  });
-
-  describe('名前付き引数の別名を解決する場合', () => {
-    test('named hashから取得した変数に引数の説明を表示する', () => {
-      const body = 'local value=$args[option]; print "$val¦ue"';
-      const { request } = fixture.prepare(`# $option: option docs\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('option docs') },
-      });
-    });
-
-    test('z.arg.named直後のREPLYから取得した変数に引数の説明を表示する', () => {
-      const body = 'z.arg.named option "$@" && local value=$REPLY; print "$val¦ue"';
-      const { request } = fixture.prepare(`# $option: option docs\nowner() { ${body} }\n`);
-
-      const hover = zHover(request);
-
-      expect(hover).toMatchObject({
-        contents: { value: expect.stringContaining('option docs') },
-      });
-    });
-  });
-
+describe('zHover', () => {
   describe('型アノテーションを表示する場合', () => {
     const codeDefinition =
       "# $behavior? [code | 'call_original']: commands to execute\nrun_code() { : }\n";

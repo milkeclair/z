@@ -5,7 +5,7 @@ import { bareWordText } from '../../boundary/bareWord';
 import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
-import { advanceState, currentToken } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
@@ -24,7 +24,7 @@ function readVariables(variableStart: ParseState, readWord: ReadWord): Variables
   const variables: WordNode[] = [];
 
   return loop<ParseState, VariablesRead>(variableStart, (cursor) => {
-    const token = currentToken(cursor);
+    const token = tokenCursor(cursor).token;
 
     const keyword = bareWordText(token);
 
@@ -45,7 +45,8 @@ function readValues(valueStart: ParseState, readWord: ReadWord): ValuesRead {
   const words: WordNode[] = [];
 
   return loop<ParseState, ValuesRead>(valueStart, (cursor) => {
-    const token = currentToken(cursor);
+    const position = tokenCursor(cursor);
+    const token = position.token;
 
     if (
       token.kind === 'eof' ||
@@ -57,7 +58,7 @@ function readValues(valueStart: ParseState, readWord: ReadWord): ValuesRead {
     }
 
     if (!startsWord(cursor.source.tokens, cursor.index)) {
-      return again(advanceState(cursor));
+      return again(position.advance());
     }
 
     const word = readWord(cursor);
@@ -68,24 +69,25 @@ function readValues(valueStart: ParseState, readWord: ReadWord): ValuesRead {
 }
 
 function readVariableHeader({
-  startState,
+  variables,
   syntax,
   readWord,
-}: ReadInput<{
+}: {
+  readonly variables: VariablesRead;
   readonly syntax: 'for' | 'select' | 'foreach';
   readonly readWord: ReadWord;
-}>): IterationHeaderResult {
-  const variables = readVariables(startState, readWord);
+}): IterationHeaderResult {
   const current =
     variables.variables.length === 0
       ? addDiagnostic({
           parseState: variables.nextState,
           kind: 'unexpectedToken',
           message: `Expected loop variable after ${syntax}`,
-          tokens: [currentToken(variables.nextState)],
+          tokens: [tokenCursor(variables.nextState).token],
         })
       : variables.nextState;
-  const token = currentToken(current);
+  const position = tokenCursor(current);
+  const token = position.token;
 
   if (bareWordText(token) !== 'in' && !isOperator(token, 'leftParen') && syntax !== 'foreach') {
     return {
@@ -94,10 +96,10 @@ function readVariableHeader({
     };
   }
 
-  const values = readValues(skipTrivia(advanceState(current)), readWord);
+  const values = readValues(skipTrivia(position.advance()), readWord);
   const next =
-    isOperator(token, 'leftParen') && isOperator(currentToken(values.nextState), 'rightParen')
-      ? advanceState(values.nextState)
+    isOperator(token, 'leftParen') && isOperator(tokenCursor(values.nextState).token, 'rightParen')
+      ? tokenCursor(values.nextState).advance()
       : values.nextState;
 
   return {
@@ -124,9 +126,9 @@ export function readIterationBody({
   const current = skipTrivia(startState);
   const { syntax, kind, close } = grammar;
 
-  const iteration = isOperator(currentToken(current), 'arithmeticStart')
+  const iteration = isOperator(tokenCursor(current).token, 'arithmeticStart')
     ? readArithmeticHeader(current)
-    : readVariableHeader({ startState: current, syntax, readWord });
+    : readVariableHeader({ variables: readVariables(current, readWord), syntax, readWord });
   const terms = skipCommandTerm(iteration.nextState);
   const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').nextState;
   const body = readList(ready, endAtKeyword(close));

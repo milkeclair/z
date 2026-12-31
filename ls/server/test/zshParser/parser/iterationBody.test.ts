@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, printBody } from './helper';
+import { listItem } from '../../support/listItem';
+import { printBody } from '../../support/printBody';
+import { parse } from './helper';
 
 /** ヘッダの形式によらず、反復構文の本体は同じListNodeとして保持する。 */
 function expectPrintBody({
@@ -14,7 +16,7 @@ function expectPrintBody({
   const result = parse(source);
 
   expect(result.diagnostics).toEqual([]);
-  expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+  expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
     kind,
     body: printBody(argument),
   });
@@ -59,7 +61,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       if (command.kind !== 'forCommand' || command.header.form !== 'arithmetic') {
         throw new Error('arithmetic for required');

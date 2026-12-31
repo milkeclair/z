@@ -3,8 +3,8 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { CommandReaders } from '../../readers';
-import { readTrailingRedirects } from '../../redirect';
-import { currentToken, tokenSlice } from '../../state/cursor';
+import { readTrailingRedirects } from '../../redirect/trailing';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
@@ -36,7 +36,7 @@ export function parseFunctionDefinition({
     owner: 'command',
   });
 
-  const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
+  const tokens = tokenCursor(postBodyRedirects.nextState).consumed({ start: startIndex });
   const functionRange = enclosingRange(rangeFromTokens(tokens, body.node.range), [
     body.node,
     ...postBodyRedirects.redirects,
@@ -70,7 +70,7 @@ function readFunctionBody({
   readonly parseNestedCommand: CommandReaders['parseNestedCommand'];
 }>): NodeResult<FunctionBodyNode> {
   const current = skipTrivia(startState);
-  const token = currentToken(current);
+  const token = tokenCursor(current).token;
 
   if (token.kind === 'eof' || token.kind === 'newline' || isOperator(token, 'semicolon')) {
     return {

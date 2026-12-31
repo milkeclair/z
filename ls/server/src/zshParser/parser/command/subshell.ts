@@ -4,8 +4,8 @@ import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
-import { readTrailingRedirects } from '../redirect';
-import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { readTrailingRedirects } from '../redirect/trailing';
+import { tokenCursor } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ReadInput } from '../state/types';
@@ -18,20 +18,20 @@ export function parseSubshellCommand({
   readonly context: CommandReaders;
   readonly redirectOwner: RedirectOwner;
 }>): NodeResult<SubshellCommandNode> {
-  const openParen = currentToken(startState);
+  const openParen = tokenCursor(startState).token;
   const startIndex = startState.index;
-  const body = context.parseNestedList(advanceState(startState), isSubshellEnd);
+  const body = context.parseNestedList(tokenCursor(startState).advance(), isSubshellEnd);
   const closeState = skipTrivia(body.nextState);
-  const closeToken = currentToken(closeState);
+  const closeToken = tokenCursor(closeState).token;
 
   if (isOperator(closeToken, 'rightParen')) {
-    const nextState = advanceState(closeState);
+    const nextState = tokenCursor(closeState).advance();
     const postBodyRedirects = readTrailingRedirects({
       startState: nextState,
       readWord: context.readWord,
       owner: redirectOwner,
     });
-    const tokens = tokenSlice(postBodyRedirects.nextState, { start: startIndex });
+    const tokens = tokenCursor(postBodyRedirects.nextState).consumed({ start: startIndex });
 
     return {
       node: {
@@ -55,7 +55,7 @@ export function parseSubshellCommand({
       message: 'Missing closing parenthesis for subshell command',
       tokens: [openParen],
     });
-    const tokens = tokenSlice(diagnosed, { start: startIndex });
+    const tokens = tokenCursor(diagnosed).consumed({ start: startIndex });
 
     return {
       node: {

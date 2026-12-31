@@ -2,7 +2,7 @@ import type { HoverParams } from 'vscode-languageserver/node';
 import { markdownContent } from '../protocol/markdown';
 import { zArgumentHover } from './argumentHover';
 import { cursorAt } from './ast/cursor';
-import { targetAtName } from './ast/functionContext';
+import { functionAt } from './ast/functionContext';
 import { functionMarkdown } from './functionDoc';
 import type { HoverContent, LanguageFeatureRequest } from './type';
 
@@ -29,7 +29,7 @@ export function zHover({
     return null;
   }
 
-  const match = targetAtName(snapshot.targets, cursor);
+  const match = functionAt({ projectTargets: snapshot.targets, cursor, role: 'name' });
 
   if (match) {
     return {
