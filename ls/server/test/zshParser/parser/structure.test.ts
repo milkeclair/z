@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, requireSimpleCommand, TestSourceFile } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
+
+const TestSourceFile = 'test.zsh';
 
 describe('Parser.parse', () => {
   describe('ファイルとlistItemを構成する場合', () => {
@@ -32,10 +35,10 @@ describe('Parser.parse', () => {
         { terminator: { type: 'newline' } },
         { terminator: { type: 'newline' } },
       ]);
-      expect(requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.commandName?.value).toBe(
+      expect(listItem(result.ast.syntax.body.items[0]).simple.syntax.commandName?.value).toBe(
         'source',
       );
-      expect(requireSimpleCommand(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
+      expect(listItem(result.ast.syntax.body.items[1]).simple.syntax.commandName?.value).toBe(
         'local',
       );
     });
@@ -48,8 +51,8 @@ describe('Parser.parse', () => {
       const result = parse('{ echo a }\n(echo b)\n');
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0]).kind).toBe('groupCommand');
-      expect(commandFromItem(result.ast.syntax.body.items[1]).kind).toBe('subshellCommand');
+      expect(listItem(result.ast.syntax.body.items[0]).command.kind).toBe('groupCommand');
+      expect(listItem(result.ast.syntax.body.items[1]).command.kind).toBe('subshellCommand');
     });
   });
 });
@@ -58,7 +61,7 @@ describe('Parser.parse', () => {
   describe('groupの付随構文を解析する場合', () => {
     test('group後のredirectは同じgroupCommandに保持する', () => {
       const result = parse('{ echo a } > out\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -79,7 +82,7 @@ describe('Parser.parse', () => {
 
     test('groupのalways句は同じcommandに保持する', () => {
       const result = parse('{ echo try } always { echo always }\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -118,7 +121,7 @@ describe('Parser.parse', () => {
   describe('subshellのredirectを解析する場合', () => {
     test('subshell後のredirectは同じsubshellCommandに保持する', () => {
       const result = parse('(echo b) < in\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -139,7 +142,7 @@ describe('Parser.parse', () => {
 
     test('subshell後のfd付きredirectは同じsubshellCommandに保持する', () => {
       const result = parse('(echo b) >/dev/null 2>&1\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -170,7 +173,7 @@ describe('Parser.parse', () => {
   describe('グループの終端を読む場合', () => {
     test('logicalOperator直後の閉じbraceはgroupの終端として残す', () => {
       const result = parse('{ foo && }\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toMatchObject([{ kind: 'unknownCommand' }]);
       expect(command).toMatchObject({

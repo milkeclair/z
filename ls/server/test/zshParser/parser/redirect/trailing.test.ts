@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse } from '../helper';
+import { listItem } from '../../../support/listItem';
+import { parseSource } from '../../../support/parseSource';
 
 describe('Parser.parse', () => {
   describe('複合コマンドの後ろにリダイレクトがある場合', () => {
     test('while後のredirectは同じ複合構文ASTに保持する', () => {
-      const result = parse('while read line; do echo $line; done <<< "$names"\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const result = parseSource('while read line; do echo $line; done <<< "$names"\n', 'test.zsh');
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -27,8 +28,11 @@ describe('Parser.parse', () => {
     });
 
     test('改行後のredirectは複合構文ASTに入れない', () => {
-      const result = parse('while read line; do echo $line; done\n<<< "$names"\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const result = parseSource(
+        'while read line; do echo $line; done\n<<< "$names"\n',
+        'test.zsh',
+      );
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
@@ -43,7 +47,9 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('関数の後置リダイレクトを読む場合', () => {
     test('関数定義後のredirectはpostBodyRedirectsに入る', () => {
-      const command = commandFromItem(parse('foo() { echo hi } > out\n').ast.syntax.body.items[0]);
+      const command = listItem(
+        parseSource('foo() { echo hi } > out\n', 'test.zsh').ast.syntax.body.items[0],
+      ).command;
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
@@ -61,7 +67,9 @@ describe('Parser.parse', () => {
     });
 
     test('関数本体のsubshellの後続redirectは外側の関数が所有する', () => {
-      const command = commandFromItem(parse('f() ( : ) > out\n').ast.syntax.body.items[0]);
+      const command = listItem(
+        parseSource('f() ( : ) > out\n', 'test.zsh').ast.syntax.body.items[0],
+      ).command;
 
       expect(command).toMatchObject({
         syntax: {
@@ -72,9 +80,9 @@ describe('Parser.parse', () => {
     });
 
     test('関数本体のalways節も外側の関数に後続redirectを残す', () => {
-      const command = commandFromItem(
-        parse('f() { : } always { : } > out\n').ast.syntax.body.items[0],
-      );
+      const command = listItem(
+        parseSource('f() { : } always { : } > out\n', 'test.zsh').ast.syntax.body.items[0],
+      ).command;
 
       expect(command).toMatchObject({
         syntax: {
@@ -89,8 +97,8 @@ describe('Parser.parse', () => {
     });
 
     test('改行後のredirectは関数定義のpostBodyRedirectsに入れない', () => {
-      const result = parse('foo() { echo hi }\n> out\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const result = parseSource('foo() { echo hi }\n> out\n', 'test.zsh');
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',

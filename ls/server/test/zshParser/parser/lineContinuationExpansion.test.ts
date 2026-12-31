@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { parse, requireSimpleCommand } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('行継続を挟んだコマンド置換の本体と位置を保持する場合', () => {
@@ -8,7 +9,7 @@ describe('Parser.parse', () => {
       const result = parse(`print ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         { raw, parts: [{ kind: 'commandSubstitution', raw, body: { items: [] } }] },
@@ -21,14 +22,14 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const argument = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const argument = listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0];
       const part = argument.parts[0];
 
       if (part.kind !== 'commandSubstitution' || !part.body) {
         throw new Error('command substitution body required');
       }
 
-      const command = requireSimpleCommand(part.body.items[0]);
+      const command = listItem(part.body.items[0]).simple;
       expect(part.raw).toBe(raw);
       expect(command.syntax.commandName).toMatchObject({
         value: 'echo',
@@ -42,7 +43,7 @@ describe('Parser.parse', () => {
       const result = parse(`print ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments[0].parts).toMatchObject([
         { kind: 'stringLiteral', value: raw },
@@ -54,7 +55,7 @@ describe('Parser.parse', () => {
       const result = parse(`print ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments[0].parts).toMatchObject([
         { kind: 'stringLiteral', value: raw },
@@ -70,7 +71,7 @@ describe('Parser.parse', () => {
       const result = parse(`print ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         { raw, parts: [{ kind: 'arithmeticExpansion', raw }] },
@@ -82,7 +83,7 @@ describe('Parser.parse', () => {
       const result = parse(`print ${raw}`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         { raw, parts: [{ kind: 'parameterExpansion', raw }] },
@@ -98,7 +99,7 @@ describe('Parser.parse', () => {
       const result = parse(`print ${raw} tail`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(result.lexerTokens[3]).toMatchObject({
+      expect(result.lexer.tokens[3]).toMatchObject({
         kind: 'operator',
         operatorKind: 'arithmeticStart',
         value: '(\\\n(',
@@ -107,7 +108,7 @@ describe('Parser.parse', () => {
           end: { offset: 11, line: 1, character: 1 },
         },
       });
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         {
@@ -123,7 +124,7 @@ describe('Parser.parse', () => {
       const result = parse(`print "${raw}" tail`);
 
       expect(result.diagnostics).toEqual([]);
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         {

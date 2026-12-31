@@ -3,9 +3,9 @@ import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { createQueryContext } from '../../../src/zshParser/astTraversal/query';
+import { listItem } from '../../support/listItem';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
-import { commandFromItem } from '../parser/helper';
 import { deeplyGroupedFile } from './deeplyGroupedFile';
 import { graphNodes } from './graphNodes';
 
@@ -57,7 +57,7 @@ describe('AST traversal', () => {
       expect(query.locate(2)).toMatchObject({
         kind: 'comment',
         node: file.comments[0],
-        target: commandFromItem(file.syntax.body.items[0]),
+        target: listItem(file.syntax.body.items[0]).command,
       });
       const location = query.locate(source.indexOf('name') + 1);
 
@@ -107,7 +107,7 @@ describe('AST traversal', () => {
       expect(related).toContain(argument);
       expect(new Set(related)).toEqual(new Set(graphNodes(file)));
       expect(new Set(related).size).toBe(related.length);
-      const definition = commandFromItem(file.syntax.body.items[1]);
+      const definition = listItem(file.syntax.body.items[1]).command;
 
       if (definition.kind !== 'functionDefinition') {
         throw new Error('function definition required');

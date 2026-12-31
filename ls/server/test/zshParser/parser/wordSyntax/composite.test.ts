@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { parse, partsRaw, requireSimpleCommand } from '../helper';
+import { listItem } from '../../../support/listItem';
+import { parseSource } from '../../../support/parseSource';
+import { wordSpelling } from '../../../support/wordSpelling';
 
 describe('Parser.parse', () => {
   describe('配列の範囲を確定する場合', () => {
     test('配列代入は括弧内を含めてassignとして読む', () => {
-      const result = parse('local arr=($REPLY) empty=() name+=(a b)\n');
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const result = parseSource('local arr=($REPLY) empty=() name+=(a b)\n', 'test.zsh');
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(result.diagnostics).toEqual([]);
       expect(command.semantic).toMatchObject({
@@ -49,8 +51,8 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('コマンド名の前に代入がある場合', () => {
     test('prefixの配列代入はcommandNameの前に保持する', () => {
-      const result = parse('args=($@) echo ok\n');
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const result = parseSource('args=($@) echo ok\n', 'test.zsh');
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.prefixAssignments).toMatchObject([
@@ -71,8 +73,11 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('配列にコメントを含む場合', () => {
     test('配列代入内のcommentはsource textとしてrawに保持する', () => {
-      const result = parse('local order=(\n  var # var are used in fn\n  fn\n)\n');
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const result = parseSource(
+        'local order=(\n  var # var are used in fn\n  fn\n)\n',
+        'test.zsh',
+      );
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
       const assignment =
         command.semantic.role === 'declaration'
           ? command.semantic.declaration.assignments[0]
@@ -80,11 +85,11 @@ describe('Parser.parse', () => {
 
       expect(result.ast.comments).toMatchObject([{ text: '# var are used in fn' }]);
       expect(command.syntax.arguments[0].raw).toBe('order=(\n  var # var are used in fn\n  fn\n)');
-      expect(partsRaw(command.syntax.arguments[0].parts)).toBe(
+      expect(wordSpelling(command.syntax.arguments[0].parts)).toBe(
         'order=(\n  var # var are used in fn\n  fn\n)',
       );
       expect(assignment?.value?.value.raw).toBe('(\n  var # var are used in fn\n  fn\n)');
-      expect(partsRaw(assignment?.value?.value.parts ?? [])).toBe(
+      expect(wordSpelling(assignment?.value?.value.parts ?? [])).toBe(
         '(\n  var # var are used in fn\n  fn\n)',
       );
     });
@@ -96,25 +101,25 @@ describe('Parser.parse', () => {
     test('配列内の予約語をコマンドとして扱わない', () => {
       const source = 'items=(case x in)';
 
-      expect(parse(source).diagnostics).toEqual([]);
+      expect(parseSource(source, 'test.zsh').diagnostics).toEqual([]);
     });
 
     test('配列内コメントの閉じ括弧を無視する', () => {
       const source = 'items=(one # ) comment\n two)';
 
-      expect(parse(source).diagnostics).toEqual([]);
+      expect(parseSource(source, 'test.zsh').diagnostics).toEqual([]);
     });
 
     test('forの単語列にglob修飾子を保持する', () => {
       const source = 'for file in *(#qN); do print "$file"; done';
 
-      expect(parse(source).diagnostics).toEqual([]);
+      expect(parseSource(source, 'test.zsh').diagnostics).toEqual([]);
     });
 
     test('条件式内のglobフラグを保持する', () => {
       const source = '[[ ABC == (#i)abc ]]';
 
-      expect(parse(source).diagnostics).toEqual([]);
+      expect(parseSource(source, 'test.zsh').diagnostics).toEqual([]);
     });
   });
 });
@@ -123,11 +128,10 @@ describe('Parser.parse', () => {
   describe('配列内のコメントを解析する場合', () => {
     test('comment内の展開や引用符をwordの構造へ混ぜない', () => {
       const source = "items=(one # '$fake\n $real)\n";
-      const result = parse(source);
+      const result = parseSource(source, 'test.zsh');
 
       expect(result.diagnostics).toEqual([]);
-      const assignment = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax
-        .prefixAssignments;
+      const assignment = listItem(result.ast.syntax.body.items[0]).simple.syntax.prefixAssignments;
       expect(assignment).toMatchObject([
         {
           target: { name: { value: 'items' } },

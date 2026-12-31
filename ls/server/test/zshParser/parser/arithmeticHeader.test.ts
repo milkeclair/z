@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 /** 算術演算の括弧とforヘッダを閉じる括弧を区別して原文全体を保持する。 */
 function expectArithmeticHeader(expression: string): void {
   const header = `((i=${expression}; i<4; i++))`;
   const result = parse(`for ${header}; do :; done`);
-  const command = commandFromItem(result.ast.syntax.body.items[0]);
+  const command = listItem(result.ast.syntax.body.items[0]).command;
 
   expect(result.diagnostics).toEqual([]);
 
@@ -46,7 +47,7 @@ describe('Parser.parse', () => {
 
     test('算術forのヘッダ内でcomment化した文字列があってもdoneまで読む', () => {
       const result = parse(`for (( i=1; i<=\${#str}; i++ )); do\n  echo $i\ndone\n`);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({

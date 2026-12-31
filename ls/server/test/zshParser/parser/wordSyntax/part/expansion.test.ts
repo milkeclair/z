@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { parse, partsRaw, requireSimpleCommand } from '../../helper';
+import { listItem } from '../../../../support/listItem';
+import { parseSource } from '../../../../support/parseSource';
+import { wordSpelling } from '../../../../support/wordSpelling';
 
 describe('Parser.parse', () => {
   describe('単語に変数参照を含む場合', () => {
     test('wordは変数参照をpartとして持つ', () => {
-      const command = requireSimpleCommand(parse('echo somevar=$other\n').ast.syntax.body.items[0]);
+      const command = listItem(
+        parseSource('echo somevar=$other\n', 'test.zsh').ast.syntax.body.items[0],
+      ).simple;
       const word = command.syntax.arguments[0];
 
       expect(word).toMatchObject({
@@ -38,9 +42,9 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('ドル記号を引用する場合', () => {
     test('single quoteとbackslashでquotedされた$は変数参照にしない', () => {
-      const command = requireSimpleCommand(
-        parse('echo \'$foo\' \\$bar "$baz"\n').ast.syntax.body.items[0],
-      );
+      const command = listItem(
+        parseSource('echo \'$foo\' \\$bar "$baz"\n', 'test.zsh').ast.syntax.body.items[0],
+      ).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         {
@@ -67,9 +71,10 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('位置パラメータと特殊パラメータを読む場合', () => {
     test('位置パラメータと特殊パラメータは展開partとして読む', () => {
-      const command = requireSimpleCommand(
-        parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.syntax.body.items[0],
-      );
+      const command = listItem(
+        parseSource('echo function_name=$1 "$@" $? $! $$ $# $#args\n', 'test.zsh').ast.syntax.body
+          .items[0],
+      ).simple;
 
       expect(command.syntax.arguments).toMatchObject([
         {
@@ -108,15 +113,15 @@ describe('Parser.parse', () => {
     });
 
     test('配列内の位置パラメータと特殊パラメータもraw全体を表す', () => {
-      const command = requireSimpleCommand(
-        parse('local args=($@) pids=($!)\n').ast.syntax.body.items[0],
-      );
+      const command = listItem(
+        parseSource('local args=($@) pids=($!)\n', 'test.zsh').ast.syntax.body.items[0],
+      ).simple;
 
       const args = command.syntax.arguments;
 
       expect(args).toMatchObject([{ raw: 'args=($@)' }, { raw: 'pids=($!)' }]);
-      expect(partsRaw(args[0].parts)).toBe('args=($@)');
-      expect(partsRaw(args[1].parts)).toBe('pids=($!)');
+      expect(wordSpelling(args[0].parts)).toBe('args=($@)');
+      expect(wordSpelling(args[1].parts)).toBe('pids=($!)');
     });
   });
 });

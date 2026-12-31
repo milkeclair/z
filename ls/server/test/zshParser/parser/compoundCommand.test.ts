@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, requireSimpleCommand } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('条件節の予約語を読む場合', () => {
@@ -7,7 +8,7 @@ describe('Parser.parse', () => {
       const result = parse("'foreach' item");
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'simpleCommand',
         syntax: { commandName: { value: "'foreach'" } },
       });
@@ -17,7 +18,7 @@ describe('Parser.parse', () => {
       const result = parse(
         'if print first; then :; elif print second; then :; elif print third; then :; fi',
       );
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
 
@@ -29,7 +30,7 @@ describe('Parser.parse', () => {
 
       for (const branch of command.branches) {
         expect(branch.condition.items).toHaveLength(1);
-        const condition = requireSimpleCommand(branch.condition.items[0]);
+        const condition = listItem(branch.condition.items[0]).simple;
         expect(condition.syntax.commandName?.value).toBe('print');
         conditionArguments.push(condition.syntax.arguments[0].raw);
       }
@@ -47,7 +48,7 @@ describe('Parser.parse', () => {
       );
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       if (command.kind !== 'ifCommand') {
         throw new Error('if command required');
@@ -58,19 +59,19 @@ describe('Parser.parse', () => {
       expect(command.branches[0].condition.items).toHaveLength(1);
       expect(command.branches[1].condition.items).toHaveLength(1);
       expect(
-        requireSimpleCommand(command.branches[0].condition.items[0]).syntax.commandName?.value,
+        listItem(command.branches[0].condition.items[0]).simple.syntax.commandName?.value,
       ).toBe('ready');
       expect(
-        requireSimpleCommand(command.branches[1].condition.items[0]).syntax.commandName?.value,
+        listItem(command.branches[1].condition.items[0]).simple.syntax.commandName?.value,
       ).toBe('other');
       expect(command.branches[0].body.items).toHaveLength(1);
       expect(command.branches[1].body.items).toHaveLength(1);
       expect(command.elseBody?.items).toHaveLength(1);
       expect(command.outerSyntax.postBodyRedirects[0].target?.raw).toBe('out');
 
-      const first = commandFromItem(command.branches[0].body.items[0]);
-      const second = commandFromItem(command.branches[1].body.items[0]);
-      const fallback = commandFromItem(command.elseBody?.items[0]);
+      const first = listItem(command.branches[0].body.items[0]).command;
+      const second = listItem(command.branches[1].body.items[0]).command;
+      const fallback = listItem(command.elseBody?.items[0]).command;
 
       expect([first, second, fallback]).toMatchObject([
         { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'first' }] } } },
@@ -85,7 +86,7 @@ describe('Parser.parse', () => {
   describe('ifの終端を判定する場合', () => {
     test('ifは終端まで複合構文ASTとして読む', () => {
       const result = parse('if [[ $x = y ]]; then echo ok; fi\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -119,7 +120,7 @@ describe('Parser.parse', () => {
       const commands = [];
 
       for (const item of result.ast.syntax.body.items) {
-        commands.push(commandFromItem(item));
+        commands.push(listItem(item).command);
       }
 
       expect(commands).toMatchObject([
@@ -134,11 +135,11 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toMatchObject([{ kind: 'missingCompoundEnd' }]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'ifCommand',
         outerSyntax: { keywords: { close: null } },
       });
-      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[1]).command).toMatchObject({
         kind: 'functionDefinition',
         syntax: {
           header: {
@@ -162,12 +163,12 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'whileCommand',
         outerSyntax: { raw },
         range: { end: { offset: raw.length } },
       });
-      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[1]).command).toMatchObject({
         kind: 'simpleCommand',
         syntax: { commandName: { value: 'print' } },
       });
@@ -179,12 +180,12 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'repeatCommand',
         outerSyntax: { raw },
         range: { end: { offset: raw.length } },
       });
-      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[1]).command).toMatchObject({
         kind: 'simpleCommand',
         syntax: { commandName: { value: 'print' } },
       });

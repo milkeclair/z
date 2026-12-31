@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('sh互換の関数宣言を読む場合', () => {
     test('sh互換の関数定義はFunctionDefinitionNodeになる', () => {
-      const command = commandFromItem(parse('foo() { echo hi }\n').ast.syntax.body.items[0]);
+      const command = listItem(parse('foo() { echo hi }\n').ast.syntax.body.items[0]).command;
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
@@ -66,9 +67,9 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('function形式のオプションと関数名を読む場合', () => {
     test('function形式はoptionと複数nameを保持する', () => {
-      const command = commandFromItem(
+      const command = listItem(
         parse('function -T foo bar () { echo hi }\n').ast.syntax.body.items[0],
-      );
+      ).command;
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
@@ -94,9 +95,9 @@ describe('Parser.parse', () => {
     });
 
     test('function形式の連続するオプションと名前をそれぞれ入力順に保持する', () => {
-      const command = commandFromItem(
+      const command = listItem(
         parse('function -T -T first second third () { : }\n').ast.syntax.body.items[0],
-      );
+      ).command;
 
       expect(command).toMatchObject({
         syntax: {
@@ -116,7 +117,7 @@ describe('Parser.parse', () => {
       const result = parse("'function' foo\n");
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'simpleCommand',
         syntax: { commandName: { value: "'function'" } },
       });
@@ -128,7 +129,7 @@ describe('Parser.parse', () => {
   describe('function形式の括弧が省略または未終端の場合', () => {
     test('functionキーワード形式では括弧がなくてもヘッダーを保持する', () => {
       const result = parse('function foo { : }\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(command).toMatchObject({
         kind: 'functionDefinition',
@@ -146,7 +147,7 @@ describe('Parser.parse', () => {
 
     test('閉じ括弧が欠けている場合は開き括弧の位置と診断を保持する', () => {
       const result = parse('function foo ( { : }\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
       const opening = 13;
 
       expect(command).toMatchObject({

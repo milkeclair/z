@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { parse, requireSimpleCommand, tokensInRange } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('置換の本体を構築する場合', () => {
     test('Parserの単語解析で置換の本体を構築する', () => {
       const result = parse('print =(print first)=(print second)');
-      const argument = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const argument = listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe('=(print first)=(print second)');
@@ -27,10 +28,10 @@ describe('Parser.parse', () => {
         throw new Error('process substitutions required');
       }
 
-      expect(requireSimpleCommand(first.body?.items[0]).syntax.arguments).toMatchObject([
+      expect(listItem(first.body?.items[0]).simple.syntax.arguments).toMatchObject([
         { raw: 'first' },
       ]);
-      expect(requireSimpleCommand(second.body?.items[0]).syntax.arguments).toMatchObject([
+      expect(listItem(second.body?.items[0]).simple.syntax.arguments).toMatchObject([
         { raw: 'second' },
       ]);
     });
@@ -41,7 +42,7 @@ describe('Parser.parse', () => {
   describe('単語から元の字句を求める場合', () => {
     test('nodeのrangeから元のword tokenを逆引きできる', () => {
       const result = parse('local somevar=$other\n');
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       if (command.semantic.role !== 'declaration') {
         throw new Error('declarationではありません');
@@ -54,8 +55,8 @@ describe('Parser.parse', () => {
       }
 
       const originalToken = result.tokens[2];
-      const nameTokens = tokensInRange(result.tokens, assignment.target.name.range);
-      const valueTokens = tokensInRange(result.tokens, assignment.value.range);
+      const nameTokens = result.tokensInRange(assignment.target.name.range);
+      const valueTokens = result.tokensInRange(assignment.value.range);
 
       expect(originalToken.value).toBe('somevar=$other');
       expect(nameTokens).toHaveLength(1);

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('条件式の終端記号と文字クラスを識別する場合', () => {
@@ -8,7 +9,7 @@ describe('Parser.parse', () => {
       const result = parse(`${source} && print yes`);
 
       expect(result.diagnostics).toEqual([]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
         outerSyntax: {
@@ -23,7 +24,7 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
         outerSyntax: {
@@ -38,7 +39,7 @@ describe('Parser.parse', () => {
   describe('条件コマンドの範囲と診断を取得する場合', () => {
     test('条件コマンドはunknown診断にせずopaqueCommandとして読む', () => {
       const result = parse('[[ -n $value ]] && echo ok\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({
@@ -53,7 +54,7 @@ describe('Parser.parse', () => {
 
     test('条件コマンドは改行を含んで終端まで読む', () => {
       const result = parse('[[ -n $value &&\n  -n $other ]]\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -69,7 +70,7 @@ describe('Parser.parse', () => {
 
     test('条件コマンドの終端がない場合は専用diagnosticを返す', () => {
       const result = parse('[[ -n $value\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toMatchObject([{ kind: 'missingConditionEnd' }]);
       expect(command).toMatchObject({
@@ -87,7 +88,7 @@ describe('Parser.parse', () => {
   describe('算術コマンドを解析する場合', () => {
     test('算術コマンドはunknown診断にせずopaqueCommandとして読む', () => {
       const result = parse('(( count++ ))\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(command).toMatchObject({
@@ -102,7 +103,7 @@ describe('Parser.parse', () => {
 
     test('算術コマンドは改行を含んで終端まで読む', () => {
       const result = parse('(( 1 +\n  2 ))\n');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
@@ -126,13 +127,13 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'opaqueCommand',
         syntax: 'condition',
         outerSyntax: { raw },
         range: { end: { offset: raw.length } },
       });
-      expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[1]).command).toMatchObject({
         kind: 'simpleCommand',
         syntax: { commandName: { value: 'print' } },
       });

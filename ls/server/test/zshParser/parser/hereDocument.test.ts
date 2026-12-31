@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { createQueryContext } from '../../../src/zshParser/astTraversal/query';
+import { listItem } from '../../support/listItem';
 import { reconstructedSource } from '../../support/reconstructedSource';
 import { astContractViolations } from './contractViolations';
-import { parse, requireSimpleCommand } from './helper';
+import { parse } from './helper';
 
 /** ヒアドキュメント本文が親の構文範囲に含まれ、本文の位置から参照できる。 */
 function expectBodyLocation(header: string, bodyOffset: number): void {
@@ -79,7 +80,7 @@ describe('Parser.parse', () => {
       const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
 
       expect(result.diagnostics).toEqual([]);
-      const argument = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const argument = listItem(result.ast.syntax.body.items[0]).simple.syntax.arguments[0];
 
       expect(argument.raw).toBe('"$(cat <<EOF\n) literal\nEOF\n)"');
       expect(argument.parts).toMatchObject([
@@ -108,7 +109,7 @@ describe('Parser.parse', () => {
 
       const parsed = parse(source);
 
-      expect(parsed.lexerDiagnostics).toEqual([]);
+      expect(parsed.lexer.diagnostics).toEqual([]);
       expect(parsed.diagnostics).toEqual([]);
     });
 
@@ -116,14 +117,12 @@ describe('Parser.parse', () => {
       const source = "cat <<'EOF'\nif ) # literal $value\nEOF\necho after\n";
       const result = parse(source);
 
-      expect(result.lexerDiagnostics).toEqual([]);
-      expect(reconstructedSource(result.lexerTokens)).toBe(source);
+      expect(result.lexer.diagnostics).toEqual([]);
+      expect(reconstructedSource(result.lexer.tokens)).toBe(source);
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(2);
       expect(result.ast.comments).toEqual([]);
-      expect(
-        requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.redirects[0],
-      ).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).simple.syntax.redirects[0]).toMatchObject({
         operator: '<<',
         hereDocument: {
           kind: 'hereDocument',
@@ -144,7 +143,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      const outer = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
+      const outer = listItem(parsed.ast.syntax.body.items[0]).simple;
 
       expect(outer.syntax.redirects[0].hereDocument?.raw).toBe('outer\n');
       expect(outer.syntax.arguments[0].parts).toMatchObject([
@@ -170,11 +169,11 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.arguments[0].raw).toBe(
+      expect(listItem(parsed.ast.syntax.body.items[0]).simple.syntax.arguments[0].raw).toBe(
         '$(printf x\n)',
       );
       expect(
-        requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument?.raw,
+        listItem(parsed.ast.syntax.body.items[0]).simple.syntax.redirects[0].hereDocument?.raw,
       ).toBe('body\n');
       expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
     });
@@ -185,7 +184,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(parsed.ast.comments).toMatchObject([{ text: '# trailing' }]);
-      expect(requireSimpleCommand(parsed.ast.syntax.body.items[1]).syntax.arguments).toMatchObject([
+      expect(listItem(parsed.ast.syntax.body.items[1]).simple.syntax.arguments).toMatchObject([
         { raw: 'ok' },
       ]);
     });

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, printBody } from '../../helper';
+import { listItem } from '../../../../support/listItem';
+import { parseSource } from '../../../../support/parseSource';
+import { printBody } from '../../../../support/printBody';
 
 describe('Parser.parse', () => {
   describe('caseの比較対象やパターンがない場合', () => {
@@ -8,7 +10,7 @@ describe('Parser.parse', () => {
 
       const semicolon = source.indexOf(';');
 
-      const result = parse(source);
+      const result = parseSource(source, 'test.zsh');
       expect(result.diagnostics).toEqual([
         expect.objectContaining({
           kind: 'unexpectedToken',
@@ -19,7 +21,7 @@ describe('Parser.parse', () => {
           },
         }),
       ]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'caseCommand',
         subject: null,
         arms: [{ patterns: [{ raw: '*' }], body: { items: [expect.any(Object)] } }],
@@ -30,7 +32,7 @@ describe('Parser.parse', () => {
     test('caseのパターン不足を診断する', () => {
       const source = 'case x in ) :;; esac';
 
-      const result = parse(source);
+      const result = parseSource(source, 'test.zsh');
       const patternEnd = source.indexOf(')');
 
       expect(result.diagnostics).toEqual([
@@ -43,7 +45,7 @@ describe('Parser.parse', () => {
           },
         }),
       ]);
-      expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+      expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
         kind: 'caseCommand',
         subject: { raw: 'x' },
         arms: [{ patterns: [], terminator: { operator: ';;' } }],
@@ -56,8 +58,8 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('caseの終端演算子を省略する場合', () => {
     test('caseの終端演算子が省略された分岐を保持する', () => {
-      const result = parse('case x in x) :; esac');
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const result = parseSource('case x in x) :; esac', 'test.zsh');
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       expect(result.diagnostics).toEqual([]);
 
@@ -74,10 +76,10 @@ describe('Parser.parse', () => {
   describe('caseに複数のパターンがある場合', () => {
     test('caseの複数patternと各終端を区別する', () => {
       const source = 'case "$x" in a|b) print one ;& c) print two ;| *) print end ;; esac';
-      const result = parse(source);
+      const result = parseSource(source, 'test.zsh');
 
       expect(result.diagnostics).toEqual([]);
-      const command = commandFromItem(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).command;
 
       if (command.kind !== 'caseCommand') {
         throw new Error('case command required');

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 type CompoundKind = 'ifCommand' | 'whileCommand' | 'untilCommand' | 'forCommand';
 
@@ -14,7 +15,7 @@ function expectNestedCompound(
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(2);
-  expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+  expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
     kind: expected.kind,
     outerSyntax: {
       raw: `${source} >output`,
@@ -22,7 +23,7 @@ function expectNestedCompound(
       postBodyRedirects: [{ operator: '>', target: { raw: 'output' } }],
     },
   });
-  expect(commandFromItem(result.ast.syntax.body.items[1])).toMatchObject({
+  expect(listItem(result.ast.syntax.body.items[1]).command).toMatchObject({
     kind: 'simpleCommand',
     syntax: {
       commandName: { value: 'echo' },
@@ -37,7 +38,7 @@ function expectWholeCompound(source: string, kind: CompoundKind): void {
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(1);
-  expect(commandFromItem(result.ast.syntax.body.items[0])).toMatchObject({
+  expect(listItem(result.ast.syntax.body.items[0]).command).toMatchObject({
     kind,
     outerSyntax: { raw: source },
   });

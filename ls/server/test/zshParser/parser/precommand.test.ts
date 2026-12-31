@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { parse, requireSimpleCommand } from './helper';
+import { listItem } from '../../support/listItem';
+import { parse } from './helper';
 
 describe('Parser.parse', () => {
   describe('commandのフラグを読む場合', () => {
     test('commandのoptionはmodifierに入りcommandNameから除外する', () => {
-      const command = requireSimpleCommand(
+      const command = listItem(
         parse('command -p typeset foo=bar\n').ast.syntax.body.items[0],
-      );
+      ).simple;
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         {
@@ -25,9 +26,7 @@ describe('Parser.parse', () => {
     });
 
     test('commandのフラグを順に読み、未対応のフラグはコマンド名として残す', () => {
-      const command = requireSimpleCommand(
-        parse('command -pvV -p -x echo\n').ast.syntax.body.items[0],
-      );
+      const command = listItem(parse('command -pvV -p -x echo\n').ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         { type: 'command', options: [{ name: '-pvV' }, { name: '-p' }] },
@@ -42,20 +41,18 @@ describe('Parser.parse', () => {
   describe('execのオプション値を読む場合', () => {
     test('execの値が欠けたオプションは次行のコマンドを消費しない', () => {
       const result = parse('exec -a\necho after\n');
-      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const command = listItem(result.ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         { type: 'exec', options: [{ name: '-a', value: null }] },
       ]);
-      expect(requireSimpleCommand(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
+      expect(listItem(result.ast.syntax.body.items[1]).simple.syntax.commandName?.value).toBe(
         'echo',
       );
     });
 
     test('execの-aは値を持つoptionとして読む', () => {
-      const command = requireSimpleCommand(
-        parse('exec -cl -a shell zsh\n').ast.syntax.body.items[0],
-      );
+      const command = listItem(parse('exec -cl -a shell zsh\n').ast.syntax.body.items[0]).simple;
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         {
@@ -82,9 +79,9 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('複数の修飾子が続く場合', () => {
     test('nocorrectは他のprecommand modifierの後ではcommandNameとして読む', () => {
-      const command = requireSimpleCommand(
+      const command = listItem(
         parse('command nocorrect echo ok\n').ast.syntax.body.items[0],
-      );
+      ).simple;
 
       expect(command.syntax.precommandModifiers).toMatchObject([{ type: 'command' }]);
       expect(command.syntax.commandName?.value).toBe('nocorrect');
@@ -100,7 +97,7 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(
-        requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.precommandModifiers,
+        listItem(result.ast.syntax.body.items[0]).simple.syntax.precommandModifiers,
       ).toMatchObject([
         {
           type: 'exec',

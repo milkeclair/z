@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../../src/zshParser/lexer';
 import { indexHereDocuments } from '../../../../src/zshParser/parser/state/hereDocuments';
-import { parse, requireSimpleCommand } from '../helper';
+import { listItem } from '../../../support/listItem';
+import { parseSource } from '../../../support/parseSource';
 
 /** 元の索引を保持したまま、回復後の字句列を指定種類の手前で切る。 */
 function recoveredTokens(cutoff: 'hereDocBody' | 'hereDocEnd') {
@@ -54,8 +55,8 @@ describe('indexHereDocuments', () => {
 describe('Parser.parse', () => {
   describe('本文の終端と未終端を対応させる場合', () => {
     test('同じ行の複数here-documentを出現順に対応させる', () => {
-      const result = parse('cat <<A <<-B\none\nA\n\ttwo\n\tB\n');
-      const redirects = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.redirects;
+      const result = parseSource('cat <<A <<-B\none\nA\n\ttwo\n\tB\n', 'test.zsh');
+      const redirects = listItem(result.ast.syntax.body.items[0]).simple.syntax.redirects;
 
       expect(result.diagnostics).toEqual([]);
       expect(redirects).toMatchObject([
@@ -66,12 +67,12 @@ describe('Parser.parse', () => {
     });
 
     test('未終端でも本文とlexer診断を保持する', () => {
-      const result = parse('cat <<EOF\nbody\n');
+      const result = parseSource('cat <<EOF\nbody\n', 'test.zsh');
 
       expect(result.lexerDiagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
 
       expect(
-        requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
+        listItem(result.ast.syntax.body.items[0]).simple.syntax.redirects[0].hereDocument,
       ).toMatchObject({ raw: 'body\n', close: null });
     });
   });

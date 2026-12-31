@@ -1,9 +1,9 @@
 import { assert, describe, expect, test } from 'vitest';
 import type { FileNode, WordNode } from '../../../src/zshParser/ast';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
+import { listItem } from '../../support/listItem';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
-import { commandFromItem, requireSimpleCommand } from '../parser/helper';
 import { graphNodes } from './graphNodes';
 
 function identity<Node>(node: Node): Node {
@@ -45,7 +45,7 @@ function transformSharedWord(original: FileNode, shared: WordNode) {
 }
 
 function firstDefinition(file: Pick<FileNode, 'syntax'>) {
-  const command = commandFromItem(file.syntax.body.items[0]);
+  const command = listItem(file.syntax.body.items[0]).command;
 
   assert(command.kind === 'functionDefinition', 'function definition required');
 
@@ -171,13 +171,13 @@ describe('mapAst', () => {
       const definition = firstDefinition(original);
 
       const { mapped, visits } = mapOutsideDefinition(original, definition);
-      const outer = requireSimpleCommand(original.syntax.body.items[1]);
+      const outer = listItem(original.syntax.body.items[1]).simple;
 
       expect(visits).toEqual([outer.syntax.commandName?.word, outer.syntax.arguments[0]]);
 
       expect(firstDefinition(mapped)).toBe(definition);
       expect(definitionArgument(mapped)).toBe(definitionArgument(original));
-      expect(requireSimpleCommand(mapped.syntax.body.items[1]).syntax.arguments[0]).toMatchObject({
+      expect(listItem(mapped.syntax.body.items[1]).simple.syntax.arguments[0]).toMatchObject({
         raw: 'outer',
         transformed: true,
       });

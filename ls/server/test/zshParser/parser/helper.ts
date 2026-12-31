@@ -1,85 +1,21 @@
-import type {
-  CommandNode,
-  ListItemNode,
-  SimpleCommandNode,
-  SublistNode,
-  WordPartNode,
-} from '../../../src/zshParser/ast';
 import type { SourceRange } from '../../../src/zshParser/source/location';
-import type { Token } from '../../../src/zshParser/token';
 import { parseSource } from '../../support/parseSource';
 
-export const TestSourceFile = 'test.zsh';
-
+/** 原文の字句と、同じ入力から得た構文ノードの範囲を照合する。 */
 export function parse(input: string) {
-  return parseSource(input, TestSourceFile);
-}
+  const result = parseSource(input, 'test.zsh');
 
-export function commandFromItem(item: ListItemNode | undefined): CommandNode {
-  if (!item) {
-    throw new Error('listItemがありません');
-  } else if (item.sublist.kind !== 'sublist') {
-    return item.sublist;
-  } else {
-    return item.sublist.first.first;
-  }
-}
-
-export function requireSimpleCommand(item: ListItemNode | undefined): SimpleCommandNode {
-  const command = commandFromItem(item);
-
-  if (command.kind !== 'simpleCommand') {
-    throw new Error(`simpleCommandではありません: ${command.kind}`);
-  } else {
-    return command;
-  }
-}
-
-export function sublistFromItem(item: ListItemNode | undefined): SublistNode {
-  if (!item) {
-    throw new Error('listItemがありません');
-  } else if (item.sublist.kind !== 'sublist') {
-    throw new Error(`sublistではありません: ${item.sublist.kind}`);
-  } else {
-    return item.sublist;
-  }
-}
-
-export function tokensInRange(tokens: readonly Token[], range: SourceRange): readonly Token[] {
-  return tokens.filter(
-    (token) =>
-      range.start.offset < token.range.end.offset && token.range.start.offset < range.end.offset,
-  );
-}
-
-/** 単語の各構文ノードが保持する表記からrawを復元する。 */
-export function partsRaw(parts: readonly WordPartNode[]): string {
-  return parts.map(partRaw).join('');
-}
-
-function partRaw(part: WordPartNode): string {
-  if (part.kind === 'stringLiteral') {
-    return part.value;
-  } else {
-    return part.raw;
-  }
-}
-
-/** 単独のprintの引数を含め、複合コマンドの本体を期待する構文モデル。 */
-export function printBody(argument: string) {
   return {
-    kind: 'list',
-    items: [
-      {
-        sublist: {
-          first: {
-            first: {
-              kind: 'simpleCommand',
-              syntax: { commandName: { value: 'print' }, arguments: [{ raw: argument }] },
-            },
-          },
-        },
-      },
-    ],
+    ast: result.ast,
+    tokens: result.tokens,
+    diagnostics: result.diagnostics,
+    lexer: { tokens: result.lexerTokens, diagnostics: result.lexerDiagnostics },
+    tokensInRange(range: SourceRange) {
+      return result.tokens.filter(
+        (token) =>
+          range.start.offset < token.range.end.offset &&
+          token.range.start.offset < range.end.offset,
+      );
+    },
   };
 }
