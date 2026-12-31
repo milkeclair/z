@@ -10,7 +10,7 @@
 z.socket.tcp.listen() {
   zmodload zsh/net/tcp || return 1
   z.arg.named port "$@" && local port=$REPLY
-  [[ $port == <1-65535> ]] || return 1
+  z.int.is.between "$port" min=1 max=65535 signed=false || return 1
   ztcp -l "$port"
 }
 
@@ -27,9 +27,9 @@ z.socket.tcp.listen() {
 z.socket.tcp.connect() {
   zmodload zsh/net/tcp || return 1
   z.arg.named port "$@" && local port=$REPLY
-  [[ $port == <1-65535> ]] || return 1
+  z.int.is.between "$port" min=1 max=65535 signed=false || return 1
   z.arg.named host "$@" && local host=$REPLY
-  [[ -n $host && $host != -* ]] || return 1
+  z.is.not.null "$host" && ! z.str.start_with "$host" "-" || return 1
   ztcp "$host" "$port"
 }
 
@@ -45,6 +45,6 @@ z.socket.tcp.connect() {
 z.socket.tcp.accept() {
   zmodload zsh/net/tcp || return 1
   z.arg.named fd "$@" && local fd=$REPLY
-  [[ $fd == <3-> ]] || return 1
+  z.socket.is._fd "$fd" || return 1
   ztcp -a -t "$fd"
 }

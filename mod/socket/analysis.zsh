@@ -14,14 +14,14 @@ z.socket.select() {
   z.arg.named timeout "$@" && local timeout=$REPLY
   z.arg.named.shift timeout "$@"
   local -a fds=("${REPLY[@]}")
-  if (( $#fds != $# )); then
-    [[ $timeout == <-> && $#fds == $(( $# - 1 )) ]] || return 1
+  if z.int.is.not.eq ${#fds} $#; then
+    z.str.is.match "$timeout" '^[0-9]+$' && z.int.is.eq ${#fds} $(( $# - 1 )) || return 1
     args=(-t "$timeout")
   fi
-  (( $#fds )) || return 1
+  z.arg.is.present "${fds[@]}" || return 1
   local fd
   for fd in "${fds[@]}"; do
-    [[ $fd == <3-> ]] || return 1
+    z.socket.is._fd "$fd" || return 1
   done
   local -A ready
   REPLY=()

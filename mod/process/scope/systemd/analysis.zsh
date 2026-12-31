@@ -10,6 +10,6 @@
 z.process.scope.systemd._path() {
   local group
   IFS= read -r group < /proc/$1/cgroup || return 1
-  [[ $group == 0::*/z-shell-"$1".scope ]] || return 1
-  REPLY=${group#0::}
+  z.str.start_with "$group" "0::" && z.str.end_with "$group" "/z-shell-$1.scope" || return 1
+  z.str.remove.prefix "$group" "0::"
 }
