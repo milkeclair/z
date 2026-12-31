@@ -1,7 +1,6 @@
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import type { IgnoreControls } from '../diagnostics/controls';
 import { collectIgnoreControls } from '../diagnostics/controls';
-import { mergeDeclarations } from '../diagnostics/declarations';
 import { collectFileFacts } from '../diagnostics/facts';
 import { syntaxDiagnostics } from '../diagnostics/syntax';
 import type { Diagnostics } from '../diagnostics/type';
@@ -79,7 +78,7 @@ export function expandArgument(
     calls: facts.calls,
     context: {
       ...current.context,
-      declarations: mergeDeclarations(current.context.declarations, facts.declarations),
+      declarations: facts.declarations.extend(current.context.declarations),
     },
     program,
     scopes: [{ file: current.file, offset: argument.word.range.start.offset }, ...current.scopes],

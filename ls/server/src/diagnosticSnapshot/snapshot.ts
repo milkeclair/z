@@ -1,8 +1,4 @@
-import {
-  combineDeclarations,
-  type Declarations,
-  sameDeclarations,
-} from '../diagnostics/declarations';
+import { collectDeclarations } from '../diagnostics/declarations';
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
 import { sameCallContracts } from '../diagnostics/sameCallContracts';
 import type { ShellEnvironment } from '../diagnostics/shellEnvironment';
@@ -13,19 +9,37 @@ import { type DiagnosticEnvironment, diagnoseFile } from './diagnose';
 import { diagnosticInputs } from './inputs';
 import type { AnalyzedInput, DiagnosticSnapshot, FileDiagnostics } from './model';
 
-function reuseContext(current: ResolutionContext, previous: ResolutionContext): ResolutionContext {
-  return current.environment === previous.environment &&
-    current.projectRoot === previous.projectRoot &&
-    sameDeclarations(current.declarations, previous.declarations)
-    ? previous
-    : current;
+function resolveContext(
+  {
+    projectRoot,
+    environment,
+    inputs,
+  }: {
+    readonly projectRoot: string;
+    readonly environment: ShellEnvironment;
+    readonly inputs: ReadonlyMap<string, AnalyzedInput>;
+  },
+  previous: DiagnosticSnapshot,
+): ResolutionContext {
+  const prior = previous.context;
+  const collected = projectDeclarations(inputs, previous);
+
+  if (
+    prior.environment === environment &&
+    prior.projectRoot === projectRoot &&
+    (!collected || collected.matches(prior.declarations))
+  ) {
+    return prior;
+  }
+
+  return { projectRoot, environment, declarations: collected?.symbols ?? prior.declarations };
 }
 
 /** 各プロジェクト文書の宣言が変わらなければ、集約済みの記号表をそのまま用いる。 */
 function projectDeclarations(
   inputs: ReadonlyMap<string, AnalyzedInput>,
   previous: DiagnosticSnapshot,
-): Declarations {
+) {
   const unchanged =
     inputs.size === previous.files.size &&
     inputs.entries().every(([uri, input]) => {
@@ -35,18 +49,18 @@ function projectDeclarations(
         report !== undefined &&
         report.source.project === input.project &&
         (!input.project ||
-          sameDeclarations(report.source.facts.declarations, input.facts.declarations))
+          report.source.facts.declarations.matches(input.facts.declarations.symbols))
       );
     });
 
   return unchanged
-    ? previous.context.declarations
-    : combineDeclarations(
-        inputs
+    ? undefined
+    : collectDeclarations({
+        sources: inputs
           .values()
           .filter((input) => input.project)
-          .map((input) => input.facts.declarations),
-      );
+          .map((input) => input.facts.declarations.symbols),
+      });
 }
 
 /** ファイルの解析結果・文書版・所属先と、共有する解決環境が一致する報告を再利用する。 */
@@ -101,13 +115,9 @@ export function refreshDiagnosticSnapshot({
     documents: snapshot.documents,
     previous: previous.files,
   });
-  const context = reuseContext(
-    {
-      declarations: projectDeclarations(inputs, previous),
-      environment,
-      projectRoot: snapshot.hydrator.projectRoot,
-    },
-    previous.context,
+  const context = resolveContext(
+    { projectRoot: snapshot.hydrator.projectRoot, environment, inputs },
+    previous,
   );
   const reusable =
     previous.context === context && sameCallContracts(previous.targets, project.targets);

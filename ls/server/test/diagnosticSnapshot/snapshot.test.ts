@@ -48,7 +48,7 @@ describe('refreshDiagnosticSnapshot', () => {
 
       const project = fixture.prepare('greet one two\n');
       const spy = vi.spyOn(facts, 'collectFileFacts');
-      const combine = vi.spyOn(declarations, 'combineDeclarations');
+      const combine = vi.spyOn(declarations, 'collectDeclarations');
 
       expect(
         refreshDiagnosticSnapshot({
@@ -71,7 +71,9 @@ describe('refreshDiagnosticSnapshot', () => {
       });
 
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(combine).not.toHaveBeenCalled();
+      expect(combine).not.toHaveBeenCalledWith(
+        expect.objectContaining({ sources: expect.anything() }),
+      );
       expect(next.context).toBe(project.diagnostics.context);
       expect(next.files.get(project.definitionUri)).toBe(
         project.diagnostics.files.get(project.definitionUri),

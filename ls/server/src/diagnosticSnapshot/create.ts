@@ -1,4 +1,4 @@
-import { emptyDeclarations } from '../diagnostics/declarations';
+import { collectDeclarations } from '../diagnostics/declarations';
 import { emptyShellEnvironment } from '../diagnostics/shellEnvironment';
 import type { DiagnosticSnapshot } from './model';
 
@@ -9,7 +9,7 @@ export function createDiagnosticSnapshot(): DiagnosticSnapshot {
     context: {
       environment: emptyShellEnvironment(),
       projectRoot: '',
-      declarations: emptyDeclarations(),
+      declarations: collectDeclarations().symbols,
     },
     files: new Map(),
   };

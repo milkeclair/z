@@ -3,7 +3,7 @@ import type { HydratedAnalysis } from '../zshHydrator/fileHydration';
 import type { AstNode, SimpleCommandNode } from '../zshParser/ast';
 import { foldAst } from '../zshParser/astTraversal/fold';
 import { declarationFacts } from './declarationFacts';
-import { type DeclarationFact, type Declarations, materializeDeclarations } from './declarations';
+import { collectDeclarations, type DeclarationFact } from './declarations';
 import { formatDiagnostics } from './format';
 import { syntaxDiagnostics } from './syntax';
 import type { Diagnostics } from './type';
@@ -12,7 +12,7 @@ import { UsageScopes } from './usageScopes';
 export type FileFacts = {
   readonly calls: readonly SimpleCommandNode[];
   readonly base: readonly Diagnostics[];
-  readonly declarations: Declarations;
+  readonly declarations: ReturnType<typeof collectDeclarations>;
 };
 
 type FactsProgress = {
@@ -68,6 +68,6 @@ export function collectFileFacts(analysis: HydratedAnalysis): FileFacts {
   return {
     calls: stackInsertionOrder(facts.calls),
     base,
-    declarations: materializeDeclarations(stackInsertionOrder(facts.declarations).flat()),
+    declarations: collectDeclarations({ facts: stackInsertionOrder(facts.declarations).flat() }),
   };
 }
