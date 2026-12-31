@@ -45,7 +45,7 @@ z.daemon.broker._dispatch() {
   REPLY=error
   [[ $key == ?*@?* && $key != *[^a-zA-Z0-9._@-]* ]] || return 1
   local file=$1/$key
-  if ! z.daemon._identify "$file"; then
+  if ! z.daemon.identify "$file"; then
     REPLY=stopped
     return 0
   fi
@@ -72,14 +72,14 @@ z.daemon.broker._dispatch() {
 #  z.daemon.broker._ensure /tmp/example
 #  # 待受開始後のreturn: 0
 z.daemon.broker._ensure() {
-  if [[ -S $1/control.sock ]] && z.daemon._identify "$1/broker"; then
+  if [[ -S $1/control.sock ]] && z.daemon.identify "$1/broker"; then
     return 0
   fi
   z.daemon._spawn "$1" broker z.daemon.broker._serve
   local delay
   for delay in 0.1 0.5 1 2 5; do
     sleep $delay
-    if [[ -S $1/control.sock ]] && z.daemon._identify "$1/broker"; then
+    if [[ -S $1/control.sock ]] && z.daemon.identify "$1/broker"; then
       return 0
     fi
   done

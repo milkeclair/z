@@ -1,3 +1,22 @@
+# 所有者専用の実行ディレクトリを準備する
+#
+# REPLY: ディレクトリの絶対パス
+# return: 0|1
+#
+# example:
+#  z.daemon.prepare
+#  # REPLYの例: /run/user/1000/z-daemon-1000
+z.daemon.prepare() {
+  zmodload zsh/stat || return 1
+  local dir=${Z_DAEMON_DIR:-${XDG_RUNTIME_DIR:-/tmp}/z-daemon-$EUID}
+  [[ $dir == /* && ! -L $dir ]] || return 1
+  [[ -d $dir ]] || (umask 077; mkdir -- "$dir") 2>/dev/null
+  local -A info
+  [[ -d $dir && -O $dir && ! -L $dir ]] && zstat -H info -- "$dir" || return 1
+  (( (info[mode] & 8#77) == 0 )) || return 1
+  REPLY=$dir
+}
+
 # 常駐するプロセスがインスタンスを占有する
 #
 # $1: 状態ファイルの接頭辞
@@ -97,7 +116,7 @@ z.daemon.start() {
   [[ -n $fn && $fn != -* && -n ${functions[$fn]} ]] || return 1
   z.daemon._key "$@" || return 1
   local key=$REPLY
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY lock
   zmodload zsh/system || return 1
   : >> "$dir/$key.start" || return 1
@@ -121,7 +140,7 @@ z.daemon.start() {
       sleep 0.05
       z.daemon.broker._request "$dir" "status $key" || return 1
     done
-    if [[ -n $child ]] && z.daemon._identify "$dir/$key" && [[ $REPLY == $child ]]; then
+    if [[ -n $child ]] && z.daemon.identify "$dir/$key" && [[ $REPLY == $child ]]; then
       kill -TERM -- "$child"
     fi
     return 1
@@ -143,13 +162,13 @@ z.daemon.start() {
 z.daemon.stop() {
   z.daemon._key "$@" || return 1
   local key=$REPLY
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY
-  z.daemon._identify "$dir/$key" || return 1
+  z.daemon.identify "$dir/$key" || return 1
   z.daemon.broker._ensure "$dir" || return 1
   z.daemon.broker._request "$dir" "stop $key" || return 1
   repeat 100; do
-    z.daemon._identify "$dir/$key" || return 0
+    z.daemon.identify "$dir/$key" || return 0
     sleep 0.05
   done
   return 1
