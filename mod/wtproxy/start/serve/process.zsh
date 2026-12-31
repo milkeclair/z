@@ -65,7 +65,7 @@ z.wtproxy.start.serve._accept() {
   z.io.null z.socket.close fd=$upstream_fd
 }
 
-# プロキシの待受ファイルディスクリプタとPIDファイルを片付ける
+# プロキシの待受ファイルディスクリプタを片付ける
 #
 # $@: 待受ファイルディスクリプタの一覧
 # REPLY: null
@@ -83,11 +83,4 @@ z.wtproxy.start.serve._cleanup() {
   for fd in "$@"; do
     z.io.null z.socket.close fd=$fd
   done
-
-  z.io.null z.wtproxy.config._value pid_file || return
-  local pid_file=$REPLY
-  z.file.read path=$pid_file
-  if z.file.exists $pid_file && z.is.eq "$REPLY" "$$"; then
-    rm -f $pid_file
-  fi
 }

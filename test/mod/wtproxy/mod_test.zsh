@@ -5,7 +5,7 @@ z.t.describe "wtproxy mod"; {
     z.t.it "gitとsocketを先に返す"; {
       z.mod.dependencies.resolve wtproxy
 
-      z.t.expect.reply.is.arr git socket wtproxy
+      z.t.expect.reply.is.arr git socket process daemon wtproxy
     }
   }
 }

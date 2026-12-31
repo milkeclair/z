@@ -54,15 +54,15 @@ z.t.describe "z.wtproxy.config._value"; {
   }
 
   z.t.context "実際のconfigを使う場合"; {
-    z.t.it "pid file pathを返す"; {
+    z.t.it "lock file pathを返す"; {
       local XDG_STATE_HOME=/tmp/z_t/state_home
       z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
       z.t.mock name="z.wtproxy.config.file._values" behavior="local -A config=(); z.hash.entries config"
       z.t.mock name="z.wtproxy.config.port.env._values" behavior="local -A config=(proxy_port_3 5173); z.hash.entries config"
 
-      z.wtproxy.config._value pid_file
+      z.wtproxy.config._value lock_file
 
-      z.t.expect.reply /tmp/z_t/state_home/wtproxy/sample.pid
+      z.t.expect.reply /tmp/z_t/state_home/wtproxy/sample.lock
     }
   }
 }

@@ -8,25 +8,8 @@
 #  z.wtproxy.start._daemon
 #  # return: 0
 z.wtproxy.start._daemon() {
-  z.wtproxy.proxy.is._running && return 0
-
-  z.wtproxy._config || return 1
-  local -A config=("${(@)REPLY}")
-  z.dir.make path=$config[state_dir]
-  z.file.make path=$config[log_file] with_dir=true
-
-  # disownで切り離す
-  Z_ROOT=$z_root command zsh -fc 'source "$Z_ROOT/main.zsh" && z.wtproxy.start._serve' </dev/null >>$config[log_file] 2>&1 &!
-  local pid=$!
-  z.file.write path=$config[pid_file] content=$pid
-  sleep 0.3
-
-  z.wtproxy.proxy.is._pid "$pid" && return 0
-
-  z.io.null kill -TERM "$pid"
-  rm -f "$config[pid_file]"
-  z.io.error "Proxy failed to start. See $config[log_file]"
-  return 1
+  z.wtproxy.config.file._default_project || return 1
+  z.daemon.start name=wtproxy scope="$REPLY" command=z.wtproxy.start._serve
 }
 
 # 現在のプロセスでプロキシの待受を処理する
@@ -41,8 +24,9 @@ z.wtproxy.start._daemon() {
 z.wtproxy.start._serve() {
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
-  z.dir.make path=$config[state_dir]
-  z.file.write path=$config[pid_file] content=$$
+  if z.dir.not.exists "$config[state_dir]"; then
+    z.dir.make path="$config[state_dir]" || return 1
+  fi
 
   local -A listener_keys=()
   local listener_fds=()
@@ -61,13 +45,16 @@ z.wtproxy.start._serve() {
     listener_fds+=($listener_fd)
   done
 
+  z.arg.is.present "${listener_fds[@]}" || return 1
   z.arr.join "${listener_fds[@]}"
   local cleanup="z.wtproxy.start.serve._cleanup $REPLY"
-  trap "$cleanup; exit 0" INT TERM
+  trap "exit 0" INT TERM
   trap "$cleanup" EXIT
 
+  z.daemon.ready || return 1
   while true; do
-    z.socket.select $listener_fds || return 1
+    z.daemon.maintain || :
+    z.socket.select timeout=100 $listener_fds || continue
 
     for listener_fd in "${REPLY[@]}"; do
       z.wtproxy.start.serve._accept "$listener_fd" "$listener_keys[$listener_fd]" "${(@)listener_fds}"

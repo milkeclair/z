@@ -26,8 +26,6 @@ z.wtproxy._config() {
   config[state_dir]=$state_dir
   config[state_file]="$state_dir/$config[project].state"
   config[lock_file]="$state_dir/$config[project].lock"
-  config[pid_file]="$state_dir/$config[project].pid"
-  config[log_file]="$state_dir/$config[project].log"
 
   z.hash.entries config
 }

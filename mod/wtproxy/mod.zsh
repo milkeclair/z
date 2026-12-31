@@ -1,3 +1,3 @@
 z.mod wtproxy; {
-  z.mod.depends git socket
+  z.mod.depends git socket daemon
 }
