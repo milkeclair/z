@@ -85,7 +85,7 @@ function recordUsage(scopes: UsageScopes, usage: ArgumentUsage): UsageScopes {
 
 /** 入れ子の解析終了順に関係なく、関数の開始順で診断を返す。 */
 function scopeDiagnostics(scopes: UsageScopes): readonly Diagnostics[] {
-  const completed = closeScopes(scopes, -1);
+  const completed = scopes.active ? closeScopes(scopes, -1) : scopes;
 
   return Array.from(stackValues(completed.reports))
     .toSorted((left, right) => left.ordinal - right.ordinal)
@@ -105,7 +105,8 @@ function observeScopes(
     uncertain,
   }: { readonly node: AstNode; readonly depth: number; readonly uncertain: boolean },
 ): UsageScopes {
-  const closed = closeScopes(scopes, depth);
+  const closed =
+    scopes.active && scopes.active.value.depth >= depth ? closeScopes(scopes, depth) : scopes;
   const entered =
     node.kind === 'functionDefinition'
       ? openScope(closed, { definition: node, depth, uncertain })

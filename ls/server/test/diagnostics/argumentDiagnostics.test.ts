@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
-import { argumentDiagnostics, type CallArguments } from '../../src/diagnostics/argumentDiagnostics';
+import { argumentDiagnostics } from '../../src/diagnostics/argumentDiagnostics';
 import { documentedParameters } from '../../src/functionResolution/documentedParameters';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
@@ -20,9 +20,7 @@ describe('argumentDiagnostics', () => {
       }
 
       const range = command.syntax.commandName.range;
-      const mapRange = vi
-        .fn<(value: CallArguments['range']) => CallArguments['range']>()
-        .mockReturnValue(range);
+      const mapRange = vi.fn<(value: typeof range) => typeof range>().mockReturnValue(range);
       const diagnostics = argumentDiagnostics({
         call: { words: command.syntax.arguments, range },
         parameters: documentedParameters(file.indexes.definitions[0]),

@@ -15,7 +15,7 @@ import type {
   SimpleCommandSyntax,
 } from '../zshParser/ast';
 import type { SourceRange } from '../zshParser/source/location';
-import { argumentDiagnostics, type CallArguments } from './argumentDiagnostics';
+import { argumentDiagnostics } from './argumentDiagnostics';
 import type { CallSource } from './callSource';
 import type { IgnoreControls } from './controls';
 import { isAliasReference } from './isAliasReference';
@@ -52,29 +52,6 @@ type AnalysisContext = {
   readonly report: ReportPolicy;
 };
 
-function checkedArguments({
-  call,
-  target,
-  resolution,
-  report,
-}: {
-  readonly call: CallArguments;
-  readonly target: FunctionDefinitionNode;
-  readonly resolution: ResolutionContext;
-  readonly report: ReportPolicy;
-}): readonly Diagnostics[] {
-  if (report.incomplete) {
-    return [];
-  }
-
-  return argumentDiagnostics({
-    call,
-    parameters: documentedParameters(target),
-    context: resolution,
-    mapRange: report.mapRange,
-  }).filter((diagnostic) => !report.ignores?.matches(call.range.start.line, diagnostic.code));
-}
-
 /** 一つのcommandの解決と診断は、他のcommandの蓄積結果に依存しない。 */
 function analyzeCommand(
   syntax: Pick<SimpleCommandSyntax, 'commandName' | 'precommandModifiers' | 'arguments'>,
@@ -105,15 +82,17 @@ function analyzeCommand(
   const target = allowsFunction ? context.resolve(name, word.range.start.offset) : undefined;
 
   if (target) {
-    return {
-      target,
-      diagnostics: checkedArguments({
-        call: { words: syntax.arguments, range: word.range },
-        target,
-        resolution: context.resolution,
-        report: context.report,
-      }),
-    };
+    const { report } = context;
+    const diagnostics = report.incomplete
+      ? []
+      : argumentDiagnostics({
+          call: { words: syntax.arguments, range: word.range },
+          parameters: documentedParameters(target),
+          context: context.resolution,
+          mapRange: report.mapRange,
+        }).filter((diagnostic) => !report.ignores?.matches(word.range.start.line, diagnostic.code));
+
+    return { target, diagnostics };
   }
 
   if (allowsFunction && context.resolution.declarations.autoloads.has(name)) {
@@ -124,20 +103,22 @@ function analyzeCommand(
     isKnownCommand({ name, dispatch, context: context.resolution }) === false &&
     !context.report.ignores?.matches(word.range.start.line, 'undefined-command');
 
-  return unknown
-    ? {
-        target: null,
-        diagnostics: [
-          {
-            severity: DiagnosticSeverity.Error,
-            code: 'undefined-command',
-            range: protocolRange(context.report.mapRange(word.range)),
-            source: 'z-ls',
-            message: `${name} is not defined in the project or shell environment.`,
-          },
-        ],
-      }
-    : null;
+  return unknown ? undefinedCommand(name, context.report.mapRange(word.range)) : null;
+}
+
+function undefinedCommand(name: string, range: SourceRange): CommandAnalysis {
+  return {
+    target: null,
+    diagnostics: [
+      {
+        severity: DiagnosticSeverity.Error,
+        code: 'undefined-command',
+        range: protocolRange(range),
+        source: 'z-ls',
+        message: `${name} is not defined in the project or shell environment.`,
+      },
+    ],
+  };
 }
 
 /** 解決済みの関数参照をコード引数の解析でも再利用し、報告する位置だけを変換する。 */

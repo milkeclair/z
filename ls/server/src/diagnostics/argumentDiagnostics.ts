@@ -9,7 +9,7 @@ import type { ResolutionContext } from './resolutionContext';
 import type { Diagnostics } from './type';
 import { uncertainWord } from './uncertainWord';
 
-export type CallArguments = {
+type CallArguments = {
   readonly words: readonly WordNode[];
   readonly range: SourceRange;
 };
