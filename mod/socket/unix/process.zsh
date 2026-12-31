@@ -10,7 +10,7 @@
 z.socket.unix.listen() {
   zmodload zsh/net/socket || return 1
   z.arg.named path "$@" && local address=$REPLY
-  [[ $address == /* ]] || return 1
+  z.str.start_with "$address" "/" || return 1
   zsocket -l "$address" || return 1
   z_socket_unix_fds[$REPLY]=1
 }
@@ -27,7 +27,7 @@ z.socket.unix.listen() {
 z.socket.unix.connect() {
   zmodload zsh/net/socket || return 1
   z.arg.named path "$@" && local address=$REPLY
-  [[ $address == /* ]] || return 1
+  z.str.start_with "$address" "/" || return 1
   zsocket "$address" || return 1
   z_socket_unix_fds[$REPLY]=1
 }
@@ -44,7 +44,7 @@ z.socket.unix.connect() {
 z.socket.unix.accept() {
   zmodload zsh/net/socket || return 1
   z.arg.named fd "$@" && local fd=$REPLY
-  [[ $fd == <3-> ]] || return 1
+  z.socket.is._fd "$fd" || return 1
   zsocket -a -t "$fd" || return 1
   z_socket_unix_fds[$REPLY]=1
 }
