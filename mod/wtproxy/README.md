@@ -6,7 +6,7 @@
 
 `z.install.mod wtproxy`
 
-`git`がなければ同時に導入します。
+依存する `git`、`socket`、`daemon`、`process` も同時に導入します。
 
 ## 概要
 
