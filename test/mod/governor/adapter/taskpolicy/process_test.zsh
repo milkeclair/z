@@ -6,6 +6,7 @@ z.t.describe "z.governor.adapter.taskpolicy._limit"; {
     [[ -d $zgov_dir ]] || return 1
     local -A zgov_members zgov_stamp
     {
+      z.t.mock name=z.process.started behavior="return 1"
       print "$$ true Wed Dec 30 13:14:15 2026" > "$zgov_dir/throttled.$$"
       z.governor.adapter.taskpolicy._limit $$ 0
       local result=$?
