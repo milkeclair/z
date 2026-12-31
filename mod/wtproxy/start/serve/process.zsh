@@ -67,20 +67,22 @@ z.wtproxy.start.serve._accept() {
 
 # プロキシの待受ファイルディスクリプタを片付ける
 #
-# $@: 待受ファイルディスクリプタの一覧
+# $1: 実行ディレクトリ
+# $2: プロジェクト名
 # REPLY: null
 # return: null
 #
 # example:
 #  # このデーモンがFD11、12、13を待受用に開いている場合
-#  z.wtproxy.start.serve._cleanup 11 12 13
+#  z.wtproxy.start.serve._cleanup /tmp/run sample
 #  # 結果: 待受FD11、12、13が閉じられる
 z.wtproxy.start.serve._cleanup() {
   for pid in $z_wtproxy_serve_pipe_pids; do
     z.io.null kill -TERM "$pid"
   done
 
-  for fd in "$@"; do
+  for fd in $z_wtproxy_serve_listener_fds; do
     z.io.null z.socket.close fd=$fd
   done
+  return 0
 }

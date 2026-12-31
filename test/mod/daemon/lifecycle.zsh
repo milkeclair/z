@@ -7,6 +7,8 @@ export SOURCE_ROOT=$Z_ROOT
 export Z_ROOT=$d
 cat > "$d/main.zsh" <<'EOF'
 Z_ROOT=$SOURCE_ROOT source "$SOURCE_ROOT/main.zsh"
+z_root=$Z_ROOT
+example.finish() { print "$2" >> "$1/finished"; }
 example.fail() { return 1; }
 example.serve() {
   print -r -- "$PWD $DEMO" >> "$Z_DAEMON_DIR/started"
@@ -44,9 +46,9 @@ if z.daemon.start name=trial command=example.fail; then exit 1; fi
 z.daemon.status name=trial >/dev/null
 [[ $REPLY == failed ]] || exit 1
 export DEMO=case1
-(z.daemon.start name=trial command=example.serve) &
+(z.daemon.start name=trial command=example.serve on_stop=example.finish) &
 one=$!
-(z.daemon.start name=trial command=example.serve) &
+(z.daemon.start name=trial command=example.serve on_stop=example.finish) &
 two=$!
 wait $one
 wait $two
@@ -70,11 +72,21 @@ repeat 100; do
 done
 z.daemon._identify "$d/run/broker" && [[ $REPLY != $broker ]] || exit 1
 sleep 0.2
-z.daemon.start name=trial command=example.serve
+z.daemon.start name=trial command=example.serve on_stop=example.finish
 [[ $REPLY == $old ]]
 z.daemon.list >/dev/null
 z.daemon.stop name=trial
 z.daemon.status name=trial >/dev/null
 [[ $REPLY == stopped ]]
 if z.daemon.runtime name=trial; then exit 1; fi
+[[ $(<"$d/run/finished") == default ]] || exit 1
+z.daemon.start name=trial command=example.serve on_stop=example.finish
+kill -KILL "$REPLY"
+repeat 100; do
+  [[ $(<"$d/run/finished") == $'default\ndefault' ]] && break
+  sleep 0.05
+done
+[[ $(<"$d/run/finished") == $'default\ndefault' ]] || exit 1
+z.daemon.status name=trial >/dev/null
+[[ $REPLY == failed ]] || exit 1
 echo pass
