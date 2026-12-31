@@ -6,11 +6,15 @@ function nodes() {
   return parseSource('print a; print b; print c').ast.syntax.body.items;
 }
 
+function deferredChild(node: ReturnType<typeof nodes>[number]) {
+  return vi.fn(() => childCursor(node));
+}
+
 describe('childCursor', () => {
   describe('遅延する子の列を構築する場合', () => {
     test('先行する子を読み終えてから後続の列を作る', () => {
       const [first, second] = nodes();
-      const later = vi.fn(() => childCursor(second));
+      const later = deferredChild(second);
       const cursor = childCursor(first, later);
 
       expect(cursor?.node).toBe(first);

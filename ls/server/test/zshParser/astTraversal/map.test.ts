@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { assert, describe, expect, test } from 'vitest';
 import type { FileNode, WordNode } from '../../../src/zshParser/ast';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { parseSource } from '../../support/parseSource';
@@ -47,9 +47,7 @@ function transformSharedWord(original: FileNode, shared: WordNode) {
 function firstDefinition(file: Pick<FileNode, 'syntax'>) {
   const command = commandFromItem(file.syntax.body.items[0]);
 
-  if (command.kind !== 'functionDefinition') {
-    throw new Error('function definition required');
-  }
+  assert(command.kind === 'functionDefinition', 'function definition required');
 
   return command;
 }
@@ -57,9 +55,7 @@ function firstDefinition(file: Pick<FileNode, 'syntax'>) {
 function definitionArgument(file: Pick<FileNode, 'syntax'>): WordNode {
   const { body } = firstDefinition(file).syntax;
 
-  if (body.kind !== 'groupCommand') {
-    throw new Error('group body required');
-  }
+  assert(body.kind === 'groupCommand', 'group body required');
 
   return requireFirstCommand(body.body).syntax.arguments[0];
 }
@@ -81,6 +77,12 @@ function mapOutsideDefinition(original: FileNode, definition: ReturnType<typeof 
   return { mapped, visits };
 }
 
+function invalidateWords(original: FileNode) {
+  return mapAst(original, {
+    transform: (node) => (node.kind === 'word' ? original.syntax.eof : node),
+  });
+}
+
 describe('mapAst', () => {
   describe('共有する構文木の参照を変換する場合', () => {
     test('変換は元ASTを保持し、semanticの共有参照も更新する', () => {
@@ -93,9 +95,7 @@ describe('mapAst', () => {
       const command = requireFirstCommand(transformed.syntax.body);
       const before = requireFirstCommand(original.syntax.body);
 
-      if (command.semantic.role !== 'source') {
-        throw new Error('source command required');
-      }
+      assert(command.semantic.role === 'source', 'source command required');
 
       expect(command.syntax.arguments[0]).toBe(command.semantic.source.target);
       expect(command.syntax.arguments[0]).not.toBe(before.syntax.arguments[0]);
@@ -108,9 +108,7 @@ describe('mapAst', () => {
       const original = parseSource('source config.zsh').ast;
       const shared = requireFirstCommand(original.syntax.body).syntax.arguments[0];
 
-      if (!shared) {
-        throw new Error('shared config word required');
-      }
+      assert.isDefined(shared, 'shared config word required');
 
       const { result, visits, nested } = transformSharedWord(original, shared);
 
@@ -190,11 +188,9 @@ describe('mapAst', () => {
     test('変換でノード種別を変更できない', () => {
       const original = parseSource('print value').ast;
 
-      expect(() =>
-        mapAst(original, {
-          transform: (node) => (node.kind === 'word' ? original.syntax.eof : node),
-        }),
-      ).toThrow('AST transformation changed a node kind');
+      expect(invalidateWords.bind(null, original)).toThrow(
+        'AST transformation changed a node kind',
+      );
     });
   });
 });
