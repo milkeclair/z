@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { afterEach, vi } from 'vitest';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { markedDocument } from '../support/markedDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
@@ -15,6 +16,30 @@ const definition = [
   '  function greet { : }',
   '',
 ].join('\n');
+
+function greetSignature(parameter: '$1' | '$2' | 'two=') {
+  const parameters = [
+    { label: '$1', documentation: { kind: 'markdown', value: 'first' } },
+    { label: '$2', documentation: { kind: 'markdown', value: 'second' } },
+    { label: '$@', documentation: { kind: 'markdown', value: 'tail' } },
+    { label: 'two=', documentation: { kind: 'markdown', value: 'option two' } },
+    { label: 'one=', documentation: { kind: 'markdown', value: 'option one' } },
+  ];
+  const index = parameters.findIndex(({ label }) => label === parameter);
+
+  return {
+    activeSignature: 0,
+    activeParameter: index,
+    signatures: [
+      {
+        activeParameter: index,
+        label: 'greet $1 [$2] $@ [two=] one=',
+        documentation: { kind: 'markdown', value: 'Greeting' },
+        parameters,
+      },
+    ],
+  };
+}
 
 /** 同じ関数定義とカーソルを使うproviderのテスト用に、一時プロジェクトを用意する。 */
 export function createProviderFixture() {
@@ -40,5 +65,10 @@ export function createProviderFixture() {
     };
   }
 
-  return { prepare, cleanup: directories.cleanup };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    directories.cleanup();
+  });
+
+  return { prepare, greetSignature };
 }

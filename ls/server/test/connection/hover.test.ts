@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { zCompletion } from '../../src/connection/completion';
 import { zCompletionResolve } from '../../src/connection/completionResolve';
 import { zDefinition } from '../../src/connection/definition';
@@ -7,11 +7,6 @@ import { zSignatureHelp } from '../../src/connection/signatureHelp';
 import { createProviderFixture } from './providerFixture';
 
 const fixture = createProviderFixture();
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanup();
-});
 
 // 同じ関数名の表記が異なっても、説明と定義位置は同じである。
 function expectGreetTarget(source: string): void {
@@ -72,89 +67,59 @@ function expectLocalHover(body: string, expected: string | null): void {
 
 describe('zHover', () => {
   describe('関数名の表記が異なる場合', () => {
-    test('通常の関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('gr¦eet x');
-    });
+    test('通常の関数呼び出しの定義と説明を返す', () => expectGreetTarget('gr¦eet x'));
 
-    test('引用された関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('"gr¦eet" x');
-    });
+    test('引用された関数呼び出しの定義と説明を返す', () => expectGreetTarget('"gr¦eet" x'));
 
-    test('エスケープされた関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('gr\\¦eet x');
-    });
+    test('エスケープされた関数呼び出しの定義と説明を返す', () => expectGreetTarget('gr\\¦eet x'));
   });
 });
 
 describe('zHover', () => {
   describe('置換やexec経由で関数を呼び出す場合', () => {
-    test('置換内の関数呼び出しの定義と説明を返す', () => {
-      expectGreetTarget('print "$(gr¦eet x)"');
-    });
+    test('置換内の関数呼び出しの定義と説明を返す', () => expectGreetTarget('print "$(gr¦eet x)"'));
 
-    test('execで呼び出す関数の定義と説明を返す', () => {
-      expectGreetTarget('exec gr¦eet x');
-    });
+    test('execで呼び出す関数の定義と説明を返す', () => expectGreetTarget('exec gr¦eet x'));
   });
 });
 
 describe('zHover', () => {
   describe('引数・文字列・コメントに同名テキストがある場合', () => {
-    test('引数の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print gr¦eet');
-    });
+    test('引数の同名テキストから定義へ移動しない', () => expectNoTarget('print gr¦eet'));
 
-    test('文字列の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print "gr¦eet"');
-    });
+    test('文字列の同名テキストから定義へ移動しない', () => expectNoTarget('print "gr¦eet"'));
 
-    test('コメントの同名テキストから定義へ移動しない', () => {
-      expectNoTarget('# gr¦eet');
-    });
+    test('コメントの同名テキストから定義へ移動しない', () => expectNoTarget('# gr¦eet'));
   });
 });
 
 describe('zHover', () => {
   describe('リダイレクトやヒアドキュメントに同名テキストがある場合', () => {
-    test('リダイレクト先の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print > gr¦eet');
-    });
+    test('リダイレクト先の同名テキストから定義へ移動しない', () =>
+      expectNoTarget('print > gr¦eet'));
 
-    test('ヒアドキュメント内の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('print <<END\ngr¦eet\nEND');
-    });
+    test('ヒアドキュメント内の同名テキストから定義へ移動しない', () =>
+      expectNoTarget('print <<END\ngr¦eet\nEND'));
   });
 });
 
 describe('zHover', () => {
   describe('条件式・算術式や代入・変数参照の場合', () => {
-    test('条件式の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('[[ gr¦eet ]]');
-    });
+    test('条件式の同名テキストから定義へ移動しない', () => expectNoTarget('[[ gr¦eet ]]'));
 
-    test('算術式の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('(( gr¦eet ))');
-    });
+    test('算術式の同名テキストから定義へ移動しない', () => expectNoTarget('(( gr¦eet ))'));
 
-    test('代入値の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('value=gr¦eet');
-    });
+    test('代入値の同名テキストから定義へ移動しない', () => expectNoTarget('value=gr¦eet'));
 
-    test('変数の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('$gr¦eet');
-    });
+    test('変数の同名テキストから定義へ移動しない', () => expectNoTarget('$gr¦eet'));
   });
 });
 
 describe('zHover', () => {
   describe('commandとbuiltinで関数の検索を制限する場合', () => {
-    test('command指定の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('command gr¦eet');
-    });
+    test('command指定の同名テキストから定義へ移動しない', () => expectNoTarget('command gr¦eet'));
 
-    test('builtin指定の同名テキストから定義へ移動しない', () => {
-      expectNoTarget('builtin gr¦eet');
-    });
+    test('builtin指定の同名テキストから定義へ移動しない', () => expectNoTarget('builtin gr¦eet'));
   });
 });
 
@@ -233,77 +198,59 @@ describe('zHover', () => {
       });
     });
 
-    test('直接の位置パラメータへ説明を返す', () => {
-      expectLocalHover('print "$¦1"', 'local first');
-    });
+    test('直接の位置パラメータへ説明を返す', () => expectLocalHover('print "$¦1"', 'local first'));
   });
 });
 
 describe('zHover', () => {
   describe('引用された名前付き引数を参照する場合', () => {
-    test('二重引用された名前付き引数の説明を返す', () => {
-      expectOptionHover('greet "two=val¦ue"');
-    });
+    test('二重引用された名前付き引数の説明を返す', () => expectOptionHover('greet "two=val¦ue"'));
 
-    test('動的な値を持つ名前付き引数の説明を返す', () => {
-      expectOptionHover('greet "two=$val¦ue"');
-    });
+    test('動的な値を持つ名前付き引数の説明を返す', () => expectOptionHover('greet "two=$val¦ue"'));
 
-    test('単引用された名前付き引数の説明を返す', () => {
-      expectOptionHover("greet 'two=val¦ue'");
-    });
+    test('単引用された名前付き引数の説明を返す', () => expectOptionHover("greet 'two=val¦ue'"));
 
-    test('前の名前付き引数を数えず説明を選ぶ', () => {
-      expectOptionHover('greet "one=value" "two=val¦ue"');
-    });
+    test('前の名前付き引数を数えず説明を選ぶ', () =>
+      expectOptionHover('greet "one=value" "two=val¦ue"'));
   });
 });
 
 describe('zHover', () => {
   describe('別名が元の位置パラメータを指す場合', () => {
-    test('ローカル変数の別名へ説明を返す', () => {
-      expectLocalHover('local value="$1"; print "$val¦ue"', 'local first');
-    });
+    test('ローカル変数の別名へ説明を返す', () =>
+      expectLocalHover('local value="$1"; print "$val¦ue"', 'local first'));
 
-    test('波括弧から初期化した別名へ説明を返す', () => {
-      expectLocalHover(`local value=\${1}; print "$val¦ue"`, 'local first');
-    });
+    test('波括弧から初期化した別名へ説明を返す', () =>
+      expectLocalHover(`local value=\${1}; print "$val¦ue"`, 'local first'));
 
-    test('別名の波括弧参照へ説明を返す', () => {
-      expectLocalHover(`local value=$1; print "\${val¦ue}"`, 'local first');
-    });
+    test('別名の波括弧参照へ説明を返す', () =>
+      expectLocalHover(`local value=$1; print "\${val¦ue}"`, 'local first'));
   });
 });
 
 describe('zHover', () => {
   describe('行継続を含む引数の別名を参照する場合', () => {
-    test('行継続の後にある位置引数を別名へ引き継ぐ', () => {
-      expectLocalHover('local value="$\\\n1"; print "$val¦ue"', 'local first');
-    });
+    test('行継続の後にある位置引数を別名へ引き継ぐ', () =>
+      expectLocalHover('local value="$\\\n1"; print "$val¦ue"', 'local first'));
 
-    test('波括弧内の変数名の行継続を越えて別名を読む', () => {
-      expectLocalHover(`local value=$1; print "\${val\\\n¦ue}"`, 'local first');
-    });
+    test('波括弧内の変数名の行継続を越えて別名を読む', () =>
+      expectLocalHover(`local value=$1; print "\${val\\\n¦ue}"`, 'local first'));
   });
 });
 
 describe('zHover', () => {
   describe('代入が別名として有効ではない場合', () => {
-    test('再代入された別名へ引数説明を引き継がない', () => {
-      expectLocalHover('local value=$1; value=literal; print "$val¦ue"', null);
-    });
+    test('再代入された別名へ引数説明を引き継がない', () =>
+      expectLocalHover('local value=$1; value=literal; print "$val¦ue"', null));
 
-    test('別の分岐の代入を別名として扱わない', () => {
-      expectLocalHover('if true; then local value=$1; fi; print "$val¦ue"', null);
-    });
+    test('別の分岐の代入を別名として扱わない', () =>
+      expectLocalHover('if true; then local value=$1; fi; print "$val¦ue"', null));
 
-    test('入れ子の関数の代入を別名として扱わない', () => {
-      expectLocalHover('nested() { local value=$1 }; print "$val¦ue"', null);
-    });
+    test('入れ子の関数の代入を別名として扱わない', () =>
+      expectLocalHover('nested() { local value=$1 }; print "$val¦ue"', null));
 
-    test('パラメータに接尾辞がある代入を別名として扱わない', () => {
-      expectLocalHover('local value=$1suffix; print "$val¦ue"', null);
-    });
+    test('パラメータに接尾辞がある代入を別名として扱わない', () =>
+      expectLocalHover('local value=$1suffix; print "$val¦ue"', null));
   });
 });
 

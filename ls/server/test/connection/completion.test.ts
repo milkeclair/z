@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { CompletionItem } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zCompletion } from '../../src/connection/completion';
@@ -10,11 +10,6 @@ import { Lexer } from '../../src/zshParser/lexer';
 import { createProviderFixture } from './providerFixture';
 
 const fixture = createProviderFixture();
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanup();
-});
 
 // 引用符の有無にかかわらず、編集中の単語全体を同じ候補で置き換える。
 function expectGreetReplacement(source: string): void {
@@ -53,145 +48,84 @@ function expectNoCandidates(source: string): void {
 
 describe('zCompletion', () => {
   describe('編集中のコマンド名を置き換える場合', () => {
-    test('引用のないコマンド名全体を置き換える', () => {
-      expectGreetReplacement('gr¦eet');
-    });
+    test('引用のないコマンド名全体を置き換える', () => expectGreetReplacement('gr¦eet'));
 
-    test('二重引用されたコマンド名全体を置き換える', () => {
-      expectGreetReplacement('"gr¦eet"');
-    });
+    test('二重引用されたコマンド名全体を置き換える', () => expectGreetReplacement('"gr¦eet"'));
 
-    test('単引用されたコマンド名全体を置き換える', () => {
-      expectGreetReplacement("'gr¦eet'");
-    });
+    test('単引用されたコマンド名全体を置き換える', () => expectGreetReplacement("'gr¦eet'"));
   });
 });
 
 describe('zCompletion', () => {
   describe('コマンドを入力できる位置の場合', () => {
-    test('空の文書のコマンド位置で補完する', () => {
-      expectGreetCandidate('¦');
-    });
+    test('空の文書のコマンド位置で補完する', () => expectGreetCandidate('¦'));
 
-    test('字下げの後のコマンド位置で補完する', () => {
-      expectGreetCandidate('  ¦');
-    });
+    test('字下げの後のコマンド位置で補完する', () => expectGreetCandidate('  ¦'));
 
-    test('空行と字下げの後で補完する', () => {
-      expectGreetCandidate('\n  ¦');
-    });
+    test('空行と字下げの後で補完する', () => expectGreetCandidate('\n  ¦'));
 
-    test('セミコロンの後の空位置で補完する', () => {
-      expectGreetCandidate('print x; ¦');
-    });
+    test('セミコロンの後の空位置で補完する', () => expectGreetCandidate('print x; ¦'));
 
-    test('パイプの後の空位置で補完する', () => {
-      expectGreetCandidate('print x | ¦');
-    });
+    test('パイプの後の空位置で補完する', () => expectGreetCandidate('print x | ¦'));
 
-    test('論理積の後の空位置で補完する', () => {
-      expectGreetCandidate('true && ¦');
-    });
+    test('論理積の後の空位置で補完する', () => expectGreetCandidate('true && ¦'));
 
-    test('グループ冒頭の空位置で補完する', () => {
-      expectGreetCandidate('{ ¦');
-    });
+    test('グループ冒頭の空位置で補完する', () => expectGreetCandidate('{ ¦'));
 
-    test('サブシェル冒頭の空位置で補完する', () => {
-      expectGreetCandidate('( ¦');
-    });
+    test('サブシェル冒頭の空位置で補完する', () => expectGreetCandidate('( ¦'));
 
-    test('ifの条件冒頭で補完する', () => {
-      expectGreetCandidate('if ¦');
-    });
+    test('ifの条件冒頭で補完する', () => expectGreetCandidate('if ¦'));
 
-    test('then節の冒頭で補完する', () => {
-      expectGreetCandidate('if true; then ¦');
-    });
+    test('then節の冒頭で補完する', () => expectGreetCandidate('if true; then ¦'));
 
-    test('whileの条件冒頭で補完する', () => {
-      expectGreetCandidate('while ¦');
-    });
+    test('whileの条件冒頭で補完する', () => expectGreetCandidate('while ¦'));
 
-    test('for本体の冒頭で補完する', () => {
-      expectGreetCandidate('for x in y; do ¦');
-    });
+    test('for本体の冒頭で補完する', () => expectGreetCandidate('for x in y; do ¦'));
 
-    test('コマンド置換の冒頭で補完する', () => {
-      expectGreetCandidate('print "$(¦)"');
-    });
+    test('コマンド置換の冒頭で補完する', () => expectGreetCandidate('print "$(¦)"'));
 
-    test('コマンド置換内の空白後で補完する', () => {
-      expectGreetCandidate('print "$(  ¦)"');
-    });
+    test('コマンド置換内の空白後で補完する', () => expectGreetCandidate('print "$(  ¦)"'));
   });
 });
 
 describe('zCompletion', () => {
   describe('関数候補を提示しない位置の場合', () => {
-    test('通常の引数では関数候補を出さない', () => {
-      expectNoCandidates('print gr¦');
-    });
+    test('通常の引数では関数候補を出さない', () => expectNoCandidates('print gr¦'));
 
-    test('文字列内では関数候補を出さない', () => {
-      expectNoCandidates('print "gr¦"');
-    });
+    test('文字列内では関数候補を出さない', () => expectNoCandidates('print "gr¦"'));
 
-    test('コメント内では関数候補を出さない', () => {
-      expectNoCandidates('# gr¦');
-    });
+    test('コメント内では関数候補を出さない', () => expectNoCandidates('# gr¦'));
 
-    test('リダイレクト先では関数候補を出さない', () => {
-      expectNoCandidates('print > gr¦');
-    });
+    test('リダイレクト先では関数候補を出さない', () => expectNoCandidates('print > gr¦'));
 
-    test('代入の値では関数候補を出さない', () => {
-      expectNoCandidates('value=gr¦');
-    });
+    test('代入の値では関数候補を出さない', () => expectNoCandidates('value=gr¦'));
 
-    test('forの列挙値では関数候補を出さない', () => {
-      expectNoCandidates('for x in gr¦; do :; done');
-    });
+    test('forの列挙値では関数候補を出さない', () => expectNoCandidates('for x in gr¦; do :; done'));
 
-    test('caseのパターンでは関数候補を出さない', () => {
-      expectNoCandidates('case x in gr¦) :;; esac');
-    });
+    test('caseのパターンでは関数候補を出さない', () =>
+      expectNoCandidates('case x in gr¦) :;; esac'));
 
-    test('条件式では関数候補を出さない', () => {
-      expectNoCandidates('[[ gr¦ ]]');
-    });
+    test('条件式では関数候補を出さない', () => expectNoCandidates('[[ gr¦ ]]'));
 
-    test('算術式では関数候補を出さない', () => {
-      expectNoCandidates('(( gr¦ ))');
-    });
+    test('算術式では関数候補を出さない', () => expectNoCandidates('(( gr¦ ))'));
 
-    test('forのdoの位置では関数候補を出さない', () => {
-      expectNoCandidates('for x in y\n ¦do :; done');
-    });
+    test('forのdoの位置では関数候補を出さない', () =>
+      expectNoCandidates('for x in y\n ¦do :; done'));
 
-    test('caseのパターン開始位置では関数候補を出さない', () => {
-      expectNoCandidates('case x in\n ¦x) :;; esac');
-    });
+    test('caseのパターン開始位置では関数候補を出さない', () =>
+      expectNoCandidates('case x in\n ¦x) :;; esac'));
 
-    test('builtin指定では関数候補を出さない', () => {
-      expectNoCandidates('builtin gr¦');
-    });
+    test('builtin指定では関数候補を出さない', () => expectNoCandidates('builtin gr¦'));
 
-    test('command指定では関数候補を出さない', () => {
-      expectNoCandidates('command gr¦');
-    });
+    test('command指定では関数候補を出さない', () => expectNoCandidates('command gr¦'));
 
-    test('ヒアドキュメント本文では関数候補を出さない', () => {
-      expectNoCandidates('print <<END\ngr¦\nEND');
-    });
+    test('ヒアドキュメント本文では関数候補を出さない', () =>
+      expectNoCandidates('print <<END\ngr¦\nEND'));
 
-    test('変数参照では関数候補を出さない', () => {
-      expectNoCandidates('$gr¦');
-    });
+    test('変数参照では関数候補を出さない', () => expectNoCandidates('$gr¦'));
 
-    test('コマンド置換の引数では関数候補を出さない', () => {
-      expectNoCandidates('print "x$(print gr¦)"');
-    });
+    test('コマンド置換の引数では関数候補を出さない', () =>
+      expectNoCandidates('print "x$(print gr¦)"'));
   });
 });
 
