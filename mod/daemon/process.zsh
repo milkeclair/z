@@ -199,5 +199,5 @@ z.daemon._finish() {
   if z.file.not.exists "$file.stopping" && z.file.not.exists "$file.ready"; then
     z.file.write path="$file.failed" content=initialization || return 1
   fi
-  rm -f -- "$file.pid" "$file.ready" "$file.stopping" "$file.reserve"
+  rm -f -- "$file.pid" "$file.ready" "$file.stopping"
 }
