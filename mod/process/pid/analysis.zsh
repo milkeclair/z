@@ -10,16 +10,16 @@
 #  z.process.pid.list name=zsh
 #  # REPLYの例: (123 456)
 z.process.pid.list() {
-  if (( $# )); then
+  if z.arg.is.present "$@"; then
     z.process._pids "$@"
     return $?
   fi
-  if [[ $OSTYPE == linux* ]]; then
+  if z.str.start_with "$OSTYPE" linux; then
     local -a dirs=(/proc/<->(N/n))
     REPLY=("${dirs[@]:t}")
   else
     local output
     output=$(ps -A -o pid=) || return 1
-    REPLY=(${=output})
+    z.str.split str="$output" delimiter=$' \t\n'
   fi
 }

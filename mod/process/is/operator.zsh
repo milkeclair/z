@@ -21,5 +21,7 @@ z.process.is._pid() {
 #  z.process.is.running pid=$$
 #  # return: 0
 z.process.is.running() {
-  z.process.state "$@" 2>/dev/null && [[ -n $REPLY && $REPLY != [ZX] ]]
+  z.process.state "$@" 2>/dev/null || return 1
+  local state=$REPLY
+  z.is.not.null "$state" && z.arr.excludes target="$state" Z X
 }
