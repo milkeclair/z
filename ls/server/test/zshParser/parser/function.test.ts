@@ -61,7 +61,9 @@ describe('Parser.parse', () => {
       expect(command).not.toHaveProperty('syntax.header.options');
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('代入の後ろに括弧がある場合', () => {
     test('空配列の代入は関数ヘッダーとして扱わない', () => {
       const command = commandFromItem(parse('name=()').ast.syntax.body.items[0]);
@@ -90,7 +92,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('function形式のオプションと関数名を読む場合', () => {
     test('function形式はoptionと複数nameを保持する', () => {
       const command = commandFromItem(
@@ -135,7 +139,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('引用されたfunctionをコマンド名として読む場合', () => {
     test('引用されたfunctionは関数定義の開始として扱わない', () => {
       const result = parse("'function' foo\n");
@@ -147,7 +153,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('function形式の括弧が省略または未終端の場合', () => {
     test('functionキーワード形式では括弧がなくてもヘッダーを保持する', () => {
       const result = parse('function foo { : }\n');
@@ -181,7 +189,9 @@ describe('Parser.parse', () => {
       );
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('関数本体を読む場合', () => {
     test('関数定義のbodyはcommandも持てる', () => {
       const command = commandFromItem(parse('foo() echo hi\n').ast.syntax.body.items[0]);
@@ -242,7 +252,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('関数本体が欠けている場合', () => {
     test('bodyがない関数定義はdiagnosticsを返す', () => {
       const result = parse('foo()\n');
@@ -264,7 +276,9 @@ describe('Parser.parse', () => {
       ]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('関数の後置リダイレクトを読む場合', () => {
     test('関数定義後のredirectはpostBodyRedirectsに入る', () => {
       const command = commandFromItem(parse('foo() { echo hi } > out\n').ast.syntax.body.items[0]);
@@ -325,7 +339,9 @@ describe('Parser.parse', () => {
       expect(result.ast.syntax.body.items).toHaveLength(2);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('関数宣言と同じ行のコメントを扱う場合', () => {
     test('関数定義後のinline commentはfunctionDefinitionのrangeに含めない', () => {
       const source = 'foo() { echo hi } # zls: ignore\n';
@@ -345,7 +361,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('関数直前のドキュメントを関連付ける場合', () => {
     test('関数直前の連続commentはDocBlockとして接続する', () => {
       const command = commandFromItem(

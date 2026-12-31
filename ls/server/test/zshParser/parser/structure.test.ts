@@ -40,7 +40,9 @@ describe('Parser.parse', () => {
       );
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('groupとsubshellを識別する場合', () => {
     test('groupとsubshellはcommandとして読む', () => {
       const result = parse('{ echo a }\n(echo b)\n');
@@ -50,7 +52,9 @@ describe('Parser.parse', () => {
       expect(commandFromItem(result.ast.syntax.body.items[1]).kind).toBe('subshellCommand');
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('groupの付随構文を解析する場合', () => {
     test('group後のredirectは同じgroupCommandに保持する', () => {
       const result = parse('{ echo a } > out\n');
@@ -108,7 +112,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('subshellのredirectを解析する場合', () => {
     test('subshell後のredirectは同じsubshellCommandに保持する', () => {
       const result = parse('(echo b) < in\n');
@@ -158,7 +164,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('グループの終端を読む場合', () => {
     test('logicalOperator直後の閉じbraceはgroupの終端として残す', () => {
       const result = parse('{ foo && }\n');

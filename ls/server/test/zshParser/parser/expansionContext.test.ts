@@ -1,6 +1,23 @@
 import { describe, expect, test } from 'vitest';
 import { parse, simpleCommandFromItem } from './helper';
 
+function expectQuotedSubstitution(substitution: string): void {
+  const result = parse(`echo "${substitution}"`);
+
+  expect(result.diagnostics).toEqual([]);
+  const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+
+  expect(command.syntax.arguments).toHaveLength(1);
+  const argument = command.syntax.arguments[0];
+
+  expect(argument.raw).toBe(`"${substitution}"`);
+  expect(argument.parts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: 'commandSubstitution', raw: substitution }),
+    ]),
+  );
+}
+
 describe('Parser.parse', () => {
   describe('算術展開と置換の括弧を識別する場合', () => {
     test('算術展開の連続する括弧を内部の式として保持する', () => {
@@ -36,7 +53,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('backtickの本体と診断を取得する場合', () => {
     test('未終端backtick内部の診断も元の範囲内に収まる', () => {
       const source = `echo \`printf "`;
@@ -88,46 +107,26 @@ describe('Parser.parse', () => {
       expect(nested.syntax.arguments).toMatchObject([{ raw: '"%s"' }, { raw: '"a b"' }]);
     });
   });
+});
 
-  describe('引用とcaseの終端を区別する場合', () => {
+describe('Parser.parse', () => {
+  describe('置換の内部に引用符がある場合', () => {
     test('コマンド置換内の二重引用を外側と区別する', () => {
       const substitution = '$(printf "%s" "a b")';
 
-      const result = parse(`echo "${substitution}"`);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(command.syntax.arguments).toHaveLength(1);
-      const argument = command.syntax.arguments[0];
-
-      expect(argument.raw).toBe(`"${substitution}"`);
-      expect(argument.parts).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ kind: 'commandSubstitution', raw: substitution }),
-        ]),
-      );
+      expectQuotedSubstitution(substitution);
     });
 
     test('引用中の閉じ括弧を置換の終端にしない', () => {
       const substitution = "$(printf '%s' ')')";
 
-      const result = parse(`echo "${substitution}"`);
-
-      expect(result.diagnostics).toEqual([]);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-
-      expect(command.syntax.arguments).toHaveLength(1);
-      const argument = command.syntax.arguments[0];
-
-      expect(argument.raw).toBe(`"${substitution}"`);
-      expect(argument.parts).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ kind: 'commandSubstitution', raw: substitution }),
-        ]),
-      );
+      expectQuotedSubstitution(substitution);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('置換の内部にcaseがある場合', () => {
     test('caseのパターン終端を置換の終端にしない', () => {
       const substitution = '$(case x in x) print ok;; esac)';
 

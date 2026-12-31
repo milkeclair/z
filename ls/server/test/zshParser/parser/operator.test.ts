@@ -33,7 +33,9 @@ describe('Parser.parse', () => {
       ]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('論理演算子による接続を読む場合', () => {
     test('sublistはlogicalOperatorと後続pipelineをrestに持つ', () => {
       const sublist = sublistFromItem(parse('foo && bar || baz\n').ast.syntax.body.items[0]);
@@ -71,7 +73,9 @@ describe('Parser.parse', () => {
       ]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('パイプラインの前置構文を読む場合', () => {
     test('pipelineModifierは1つだけ保持する', () => {
       const result = parse('! coproc foo\n');

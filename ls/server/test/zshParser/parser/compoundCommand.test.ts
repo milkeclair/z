@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
 
 describe('Parser.parse', () => {
-  describe('複合コマンドを解析する場合', () => {
+  describe('条件節の予約語を読む場合', () => {
     test('引用した予約語は複合コマンドの開始として扱わない', () => {
       const result = parse("'foreach' item");
 
@@ -36,7 +36,11 @@ describe('Parser.parse', () => {
 
       expect(conditionArguments).toEqual(['first', 'second', 'third']);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('repeatの回数がない場合', () => {
     test('repeatの回数不足を診断する', () => {
       const source = 'repeat ; do :; done';
 
@@ -60,7 +64,11 @@ describe('Parser.parse', () => {
         outerSyntax: { keywords: { close: { start: { offset: source.indexOf('done') } } } },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('caseの比較対象やパターンがない場合', () => {
     test('caseの比較対象不足を診断する', () => {
       const source = 'case ; in *) :;; esac';
 
@@ -108,13 +116,21 @@ describe('Parser.parse', () => {
         outerSyntax: { keywords: { close: { start: { offset: source.indexOf('esac') } } } },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('repeatが閉じていない場合', () => {
     test('repeatのdo形式が未終端なら構文診断を返す', () => {
       expect(parse('repeat 3 do print x').diagnostics).toMatchObject([
         { kind: 'missingCompoundEnd' },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('ifの節を対応付ける場合', () => {
     test('ifの各条件、本体、else、redirectを辿れる', () => {
       const result = parse(
         'if ready; then first() { : }; elif other; then second() { : }; else third() { : }; fi >out',
@@ -152,7 +168,11 @@ describe('Parser.parse', () => {
         { kind: 'functionDefinition', syntax: { header: { names: [{ raw: 'third' }] } } },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('repeatの本体を読む場合', () => {
     test('do形式のrepeat本体を構造として保持する', () => {
       const source = 'repeat 3 do print ok; done';
       const kind = 'repeatCommand';
@@ -206,7 +226,11 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('短縮形のrepeatを読む場合', () => {
     test('短縮repeatの回数・always句・後置redirectで再帰的な解析を維持する', () => {
       const source = 'repeat $(print 2) { print x } always { print cleanup } >$(print out)';
       const result = parse(source);
@@ -243,7 +267,11 @@ describe('Parser.parse', () => {
         },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('caseの終端演算子を省略する場合', () => {
     test('caseの終端演算子が省略された分岐を保持する', () => {
       const result = parse('case x in x) :; esac');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
@@ -256,7 +284,11 @@ describe('Parser.parse', () => {
 
       expect(command.arms[0].terminator).toBeNull();
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('caseに複数のパターンがある場合', () => {
     test('caseの複数patternと各終端を区別する', () => {
       const source = 'case "$x" in a|b) print one ;& c) print two ;| *) print end ;; esac';
       const result = parse(source);
@@ -291,7 +323,11 @@ describe('Parser.parse', () => {
 
       expect(terminators).toEqual([';&', ';|', ';;']);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('ifの終端を判定する場合', () => {
     test('ifは終端まで複合構文ASTとして読む', () => {
       const result = parse('if [[ $x = y ]]; then echo ok; fi\n');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
@@ -314,7 +350,11 @@ describe('Parser.parse', () => {
         ],
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('複合コマンドの後ろにリダイレクトがある場合', () => {
     test('while後のredirectは同じ複合構文ASTに保持する', () => {
       const result = parse('while read line; do echo $line; done <<< "$names"\n');
       const command = commandFromItem(result.ast.syntax.body.items[0]);
@@ -349,7 +389,11 @@ describe('Parser.parse', () => {
         outerSyntax: { postBodyRedirects: [] },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('予約語からコマンドを判別する場合', () => {
     test('reserved wordはcommand先頭のときだけ複合コマンドの終端にする', () => {
       const result = parse(
         'if true; then echo fi; fi\nwhile true; do echo done; done\ncase x in x) echo esac;; esac\n',
@@ -392,7 +436,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('後続するヒアドキュメントの原文を複合コマンドへ含める場合', () => {
     test('do形式のループは終端語の後のヒアドキュメントまで保持する', () => {
       const raw = 'while read line; do :; done <<EOF\nbody\nEOF\n';

@@ -145,7 +145,9 @@ describe('Parser.parse', () => {
       expectMissingHeader(header);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('終端語の行継続や入れ子を解析する場合', () => {
     test('終端語の継続行は本文を引用扱いにしない', () => {
       const source = 'cat <<EO\\\nF\n$value\nEOF\n';
@@ -168,7 +170,9 @@ describe('Parser.parse', () => {
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('本文と継続行を処理する場合', () => {
     test('継続で連結された終端語を認識する', () => {
       const header = 'EOF';
@@ -202,7 +206,9 @@ describe('Parser.parse', () => {
       expectHeredocContexts({ header, input, raw });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('終端語の展開表記と引用を解析する場合', () => {
     test('終端語の変数名を展開せず保持する', () => {
       const header = '$' + '{x}';
@@ -239,7 +245,9 @@ describe('Parser.parse', () => {
       expectLiteralHeader({ header, delimiter });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('ANSI引用のバイト列を復号する場合', () => {
     test('ANSI引用のUTF-8バイトを復号する', () => {
       const header = "$'\\xc3\\xa9'";
@@ -255,7 +263,9 @@ describe('Parser.parse', () => {
       expectLiteralHeader({ header, delimiter });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('ANSI引用の文字とエスケープを処理する場合', () => {
     test('ANSI引用の通常文字列を読む', () => {
       const header = "$'EOF'";
@@ -306,7 +316,9 @@ describe('Parser.parse', () => {
       expectLiteralHeader({ header, delimiter });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('終端語の通常引用とエスケープを処理する場合', () => {
     test('二重引用内の通常文字へのバックスラッシュを保持する', () => {
       const header = '"E\\OF"';
@@ -350,7 +362,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('複合構文の範囲と位置を保持する場合', () => {
     test('always節の後の本文まで親の範囲に含める', () => {
       const header = '{ : } always { : }';
@@ -364,7 +378,9 @@ describe('Parser.parse', () => {
       expectBodyLocation(header, 0);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('複数のヒアドキュメントを対応付ける場合', () => {
     test('置換の内外で別々のheredocキューを保持する', () => {
       const source = 'cat <<OUT $(cat <<IN\ninner\nIN\n)\nouter\nOUT\n';
@@ -419,7 +435,9 @@ describe('Parser.parse', () => {
       );
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('各複合コマンドの位置検索を行う場合', () => {
     test('関数定義の後の本文まで範囲と位置検索を保つ', () => {
       const header = 'helper() { : }';
@@ -457,7 +475,9 @@ describe('Parser.parse', () => {
       expectBodyLocation(header, 1);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('本文を実行構文から分離する場合', () => {
     test('置換内のhere-documentの括弧を置換の終端にしない', () => {
       const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
@@ -518,7 +538,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('本文の終端と未終端を対応させる場合', () => {
     test('同じ行の複数here-documentを出現順に対応させる', () => {
       const result = parse('cat <<A <<-B\none\nA\n\ttwo\n\tB\n');

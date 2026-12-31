@@ -80,7 +80,9 @@ describe('Parser.parse', () => {
       expect(sublist).toMatchObject(expectedLogicalList(commands));
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('長いソースファイルを解析する場合', () => {
     test('コメント付き1000関数を再走査の再帰なしで解析する', () => {
       const functionCount = 1000;
@@ -116,8 +118,10 @@ describe('Parser.parse', () => {
       INPUT_TIMEOUT_MS,
     );
   });
+});
 
-  describe('長い単語と置換を解析する場合', () => {
+describe('Parser.parse', () => {
+  describe('多数の展開を含む単語を読む場合', () => {
     test('1000の変数参照とリテラルを含む単語を出現順に解析する', () => {
       const repetitions = 1000;
       const raw = '$x-'.repeat(repetitions);
@@ -140,7 +144,11 @@ describe('Parser.parse', () => {
       expect(slices.join('')).toBe(raw);
       expect(word.parts.at(-1)?.range.end.offset).toBe('echo '.length + raw.length);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('多数のコマンドを含む置換を読む場合', () => {
     test('1000コマンドを含む置換の内側も元文書の範囲を保持する', () => {
       const commandCount = 1000;
       const raw = 'echo x; '.repeat(commandCount);
@@ -164,7 +172,11 @@ describe('Parser.parse', () => {
         simpleCommandFromItem(part.body.items.at(-1)).syntax.arguments[0].range.end.offset,
       ).toBe('echo $('.length + raw.trimEnd().length - ';'.length);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('非常に長い単語を読む場合', () => {
     test('長い単語をスタック上限に達せず解析する', () => {
       const wordLength = 20000;
       const word = 'x'.repeat(wordLength);

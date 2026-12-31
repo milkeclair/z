@@ -32,7 +32,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('条件コマンドの範囲と診断を取得する場合', () => {
     test('条件コマンドはunknown診断にせずopaqueCommandとして読む', () => {
       const result = parse('[[ -n $value ]] && echo ok\n');
@@ -79,7 +81,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('算術コマンドを解析する場合', () => {
     test('算術コマンドはunknown診断にせずopaqueCommandとして読む', () => {
       const result = parse('(( count++ ))\n');
@@ -112,7 +116,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('後置ヒアドキュメントを条件コマンドへ含める場合', () => {
     test('条件の終端記号を越える原文はヒアドキュメントの終端まで保持する', () => {
       const raw = '[[ x ]] <<EOF\nbody\nEOF\n';

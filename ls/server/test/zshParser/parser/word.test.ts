@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parse, partsRaw, simpleCommandFromItem, sublistFromItem, tokensInRange } from './helper';
 
 describe('Parser.parse', () => {
-  describe('単語を解析する場合', () => {
+  describe('置換の本体を構築する場合', () => {
     test('Parserの単語解析で置換の本体を構築する', () => {
       const result = parse('print =(print first)=(print second)');
       const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
@@ -34,7 +34,11 @@ describe('Parser.parse', () => {
         { raw: 'second' },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('単語に変数参照を含む場合', () => {
     test('wordは変数参照をpartとして持つ', () => {
       const command = simpleCommandFromItem(
         parse('echo somevar=$other\n').ast.syntax.body.items[0],
@@ -66,7 +70,11 @@ describe('Parser.parse', () => {
         end: { offset: 19, line: 0, character: 19 },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('代入を名前と値に分ける場合', () => {
     test('assignは同じword tokenからnameとvalueを分解する', () => {
       const command = simpleCommandFromItem(
         parse('local somevar=$other\n').ast.syntax.body.items[0],
@@ -109,7 +117,11 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('単語から元の字句を求める場合', () => {
     test('nodeのrangeから元のword tokenを逆引きできる', () => {
       const result = parse('local somevar=$other\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -134,7 +146,11 @@ describe('Parser.parse', () => {
       expect(valueTokens).toHaveLength(1);
       expect(valueTokens[0]).toBe(originalToken);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('展開が複数の字句にまたがる場合', () => {
     test('複数tokenの展開構文を1つのwordとして読む', () => {
       const command = simpleCommandFromItem(
         parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.syntax.body.items[0],
@@ -163,7 +179,11 @@ describe('Parser.parse', () => {
         },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('ドル記号を引用する場合', () => {
     test('single quoteとbackslashでquotedされた$は変数参照にしない', () => {
       const command = simpleCommandFromItem(
         parse('echo \'$foo\' \\$bar "$baz"\n').ast.syntax.body.items[0],
@@ -188,7 +208,11 @@ describe('Parser.parse', () => {
         },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('位置パラメータと特殊パラメータを読む場合', () => {
     test('位置パラメータと特殊パラメータは展開partとして読む', () => {
       const command = simpleCommandFromItem(
         parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.syntax.body.items[0],
@@ -241,7 +265,11 @@ describe('Parser.parse', () => {
       expect(partsRaw(args[0].parts)).toBe('args=($@)');
       expect(partsRaw(args[1].parts)).toBe('pids=($!)');
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('配列の範囲を確定する場合', () => {
     test('配列代入は括弧内を含めてassignとして読む', () => {
       const result = parse('local arr=($REPLY) empty=() name+=(a b)\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -282,7 +310,11 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('配列と添字の構文を保持する場合', () => {
     test('配列代入のword partsは括弧と区切り空白を含めてraw全体を表す', () => {
       const result = parse(`local words=( \${=str} ) result=($log $failed $compact)\n`);
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -321,7 +353,11 @@ describe('Parser.parse', () => {
       expect(assignment.target.subscript?.parts[0]).toBe(key);
       expect(assignment.value?.value.parts[0]).toBe(value);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('コマンド名の前に代入がある場合', () => {
     test('prefixの配列代入はcommandNameの前に保持する', () => {
       const result = parse('args=($@) echo ok\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -339,7 +375,11 @@ describe('Parser.parse', () => {
       ]);
       expect(command.syntax.commandName?.value).toBe('echo');
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('添字付きの代入を読む場合', () => {
     test('添字付き代入はprefixAssignmentとして読む', () => {
       const result = parse(
         'hash[name]="John"\nz_completion_docs[z.example]=$\'docs\' # zls: ignore\n',
@@ -373,7 +413,11 @@ describe('Parser.parse', () => {
         },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('配列にコメントを含む場合', () => {
     test('配列代入内のcommentはsource textとしてrawに保持する', () => {
       const result = parse('local order=(\n  var # var are used in fn\n  fn\n)\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -392,7 +436,11 @@ describe('Parser.parse', () => {
         '(\n  var # var are used in fn\n  fn\n)',
       );
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('パラメータ展開が入れ子になる場合', () => {
     test('ネストしたparameter expansionは1つのwordとして読む', () => {
       const result = parse(`export z_root=\${Z_ROOT:-\${\${(%):-%N}:A:h}}\n`);
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -420,7 +468,11 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('パラメータ展開にハッシュ記号を含む場合', () => {
     test('parameter expansion内の#はcommentにせずwordとして読む', () => {
       const result = parse(`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`);
       const firstCommand = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -453,7 +505,11 @@ describe('Parser.parse', () => {
         },
       ]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('パラメータ展開の後ろに論理演算子がある場合', () => {
     test('parameter expansion内の#は後続のlogical operatorを飲み込まない', () => {
       const result = parse(`z.int.is.zero \${#function_names[@]} && return 1\n`);
       const sublist = sublistFromItem(result.ast.syntax.body.items[0]);
@@ -489,7 +545,11 @@ describe('Parser.parse', () => {
         },
       });
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('コマンド置換が入れ子になる場合', () => {
     test('ネストしたcommand substitutionは1つのwordとして読む', () => {
       const result = parse('z.t.expect.reply $(dirname $(pwd))\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -508,7 +568,9 @@ describe('Parser.parse', () => {
       ]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('単語内の括弧を解析する場合', () => {
     test('配列内の予約語をコマンドとして扱わない', () => {
       const source = 'items=(case x in)';
@@ -534,7 +596,9 @@ describe('Parser.parse', () => {
       expect(parse(source).diagnostics).toEqual([]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('配列内のコメントを解析する場合', () => {
     test('comment内の展開や引用符をwordの構造へ混ぜない', () => {
       const source = "items=(one # '$fake\n $real)\n";

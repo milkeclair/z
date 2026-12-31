@@ -29,7 +29,9 @@ describe('Lexer.tokenize', () => {
       expect(result.diagnostics).toEqual([]);
     });
   });
+});
 
+describe('Lexer.tokenize', () => {
   describe('種類固有の情報を読み取る場合', () => {
     test('単語は引用方法を保持し、演算子とhere-documentの情報を持たない', () => {
       const result = Lexer.tokenize("'abc'");

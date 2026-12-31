@@ -52,7 +52,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('宣言コマンドを意味分類する場合', () => {
     test('localはdeclarationのsemanticを持つ', () => {
       const command = simpleCommandFromItem(

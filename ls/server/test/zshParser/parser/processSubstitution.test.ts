@@ -129,7 +129,9 @@ describe('Parser.parse', () => {
       ]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('複合コマンドのヘッダで置換を読む場合', () => {
     test('forの列挙値をプロセス置換として読む', () => {
       expectHeaderSubstitution('for item in <(print x); do :; done', {
@@ -166,7 +168,9 @@ describe('Parser.parse', () => {
       });
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('置換の種類と本体を解析する場合', () => {
     test('入力プロセス置換の本体を保持する', () => {
       expectArgumentSubstitution('<(print x)', 'input');

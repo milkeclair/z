@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parse, simpleCommandFromItem } from './helper';
 
 describe('Parser.parse', () => {
-  describe('コマンド修飾子を解析する場合', () => {
+  describe('commandのフラグを読む場合', () => {
     test('commandのoptionはmodifierに入りcommandNameから除外する', () => {
       const command = simpleCommandFromItem(
         parse('command -p typeset foo=bar\n').ast.syntax.body.items[0],
@@ -35,7 +35,11 @@ describe('Parser.parse', () => {
       expect(command.syntax.commandName?.value).toBe('-x');
       expect(command.syntax.arguments).toMatchObject([{ raw: 'echo' }]);
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('execのオプション値を読む場合', () => {
     test('execの値が欠けたオプションは次行のコマンドを消費しない', () => {
       const result = parse('exec -a\necho after\n');
       const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
@@ -72,7 +76,11 @@ describe('Parser.parse', () => {
       ]);
       expect(command.syntax.commandName?.value).toBe('zsh');
     });
+  });
+});
 
+describe('Parser.parse', () => {
+  describe('複数の修飾子が続く場合', () => {
     test('nocorrectは他のprecommand modifierの後ではcommandNameとして読む', () => {
       const command = simpleCommandFromItem(
         parse('command nocorrect echo ok\n').ast.syntax.body.items[0],
@@ -83,7 +91,9 @@ describe('Parser.parse', () => {
       expect(command.syntax.arguments).toMatchObject([{ raw: 'echo' }, { raw: 'ok' }]);
     });
   });
+});
 
+describe('Parser.parse', () => {
   describe('コマンド修飾子に置換がある場合', () => {
     test('exec -aの置換もWordと本体ASTで保持する', () => {
       const result = parse('exec -a $(print custom) echo ok');
