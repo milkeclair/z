@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { InitializeParams } from 'vscode-languageserver/node';
 import { InitializedNotification, InitializeRequest } from 'vscode-languageserver/node';
 import { clientDocuments } from './clientDocuments';
 import { type LspClientOptions, startClient } from './clientProcess';
@@ -39,9 +38,9 @@ export function createLspClient(options: LspClientOptions = {}) {
       zPath = workspace ? path.join(root, 'unused-legacy-root') : root,
     }: InitializeClientOptions) {
       const configuration = capabilities.configuration === true;
-      const params: InitializeParams = {
+      const params = {
         processId: null,
-        rootUri: workspace ? pathToFileURL(root).href : null,
+        rootUri: null,
         workspaceFolders: workspace ? [{ name: 'fixture', uri: pathToFileURL(root).href }] : null,
         capabilities: {
           workspace: {

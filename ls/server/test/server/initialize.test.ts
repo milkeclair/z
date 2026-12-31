@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import type { InitializeParams } from 'vscode-languageserver/node';
 import { zInitialize } from '../../src/server/initialize';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
@@ -12,11 +11,8 @@ afterEach(() => {
   temporaryDirectories.cleanup();
 });
 
-function initialize(params: Partial<InitializeParams>) {
+function initialize(params: Parameters<typeof zInitialize>[0]) {
   return zInitialize({
-    processId: null,
-    rootUri: null,
-    capabilities: {},
     initializationOptions: { zPath: '' },
     ...params,
   });
@@ -81,6 +77,18 @@ describe('zInitialize', () => {
 
       expect(result.workspaceRoot).toBe(root);
       expect(result.snapshot.hydrator.projectRoot).toBe(root);
+    });
+
+    test('workspaceがあれば旧ルート指定より優先する', () => {
+      const root = temporaryDirectories.create('z-initialize-');
+      const legacy = temporaryDirectories.create('z-initialize-');
+      const result = initialize({
+        workspaceFolders: [{ uri: pathToFileURL(root).href, name: 'workspace' }],
+        rootUri: pathToFileURL(legacy).href,
+        rootPath: legacy,
+      });
+
+      expect(result.workspaceRoot).toBe(root);
     });
 
     test('rootUriをローカルルートとして扱う', () => {

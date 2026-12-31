@@ -6,8 +6,17 @@ import { serverCapability } from './capability';
 import { resolveProjectRoots } from './projectRoot';
 import { readSettings, type ServerSettings } from './settings';
 
+type ProjectInitialization = Pick<
+  InitializeParams,
+  'workspaceFolders' | 'initializationOptions'
+> & {
+  /** workspaceFoldersに未対応のクライアントから受け取る旧形式。 */
+  readonly rootUri?: string | null;
+  readonly rootPath?: string | null;
+};
+
 /** LSP初期化のworkspaceFoldersと旧クライアントのルート表記を解釈する。 */
-function workspaceProjectRoot(params: InitializeParams): string {
+function workspaceProjectRoot(params: ProjectInitialization): string {
   for (const folder of params.workspaceFolders ?? []) {
     const root = localRoot(folder.uri);
 
@@ -25,7 +34,7 @@ function localRoot(uri: string | null | undefined): string {
   return file === null ? '' : path.resolve(file);
 }
 
-export function zInitialize(params: InitializeParams): {
+export function zInitialize(params: ProjectInitialization): {
   readonly workspaceRoot: string;
   readonly snapshot: FunctionSnapshot;
   readonly settings: ServerSettings;
