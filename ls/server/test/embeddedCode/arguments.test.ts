@@ -28,7 +28,7 @@ function createArgumentInput(documentation: string, call: string) {
 }
 
 describe('codeArguments', () => {
-  describe('名前付き引数と位置引数を対応付ける場合', () => {
+  describe('静的な名前付き引数を含む場合', () => {
     test('名前付きコード引数から接頭辞を除いたコードを返す', () => {
       const { words, parameters } = createArgumentInput(
         '# $code [code]: commands',
@@ -56,7 +56,11 @@ describe('codeArguments', () => {
         { kind: 'code', source: { text: 'print ok' }, prefix: '' },
       ]);
     });
+  });
+});
 
+describe('codeArguments', () => {
+  describe('対応する引数を確定できない場合', () => {
     test('動的な名前付き引数で後続の位置引数の対応を失わない', () => {
       const { words, parameters } = createArgumentInput(
         '# $1 [code]: positional commands\n# $code [code]: named commands',
@@ -97,7 +101,9 @@ describe('codeArguments', () => {
       ]);
     });
   });
+});
 
+describe('codeArguments', () => {
   describe('許可値や未完成の文字列を扱う場合', () => {
     test('許可値に一致する文字列をコードとして返さない', () => {
       const { words, parameters } = createArgumentInput(
@@ -124,7 +130,9 @@ describe('codeArguments', () => {
       ]);
     });
   });
+});
 
+describe('codeArguments', () => {
   describe('複数のコード引数で予算を共有する場合', () => {
     test('一番目で使った文字数を二番目の残り予算へ反映する', () => {
       const firstArgument = "'print first'";

@@ -67,7 +67,9 @@ describe('createCodeProgram', () => {
       );
     });
   });
+});
 
+describe('createCodeProgram', () => {
   describe('未完成の引用を解析する場合', () => {
     test('外側が未完成なら内側の完結したコードも診断可能にはしない', () => {
       const root = hydrateFixture({
