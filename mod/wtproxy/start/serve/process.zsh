@@ -13,7 +13,8 @@
 z.wtproxy.start.serve._accept() {
   local listener_fd=$1
   local target_key=$2
-  local listener_fds=("${(@)argv[3,-1]}")
+  shift 2
+  local listener_fds=("$@")
 
   z.io.null z.socket.tcp.accept fd=$listener_fd || return
   local client_fd=$REPLY
@@ -46,14 +47,12 @@ z.wtproxy.start.serve._accept() {
     entry=("${(@)z_wtproxy_serve_active_entry}")
   fi
 
-  z.io.null z.socket.tcp.connect host=$z_wtproxy_host port=$entry[$target_key]
-  local exit_status=$?
-  local upstream_fd=$REPLY
-  if z.int.is.not.zero $exit_status; then
+  if ! z.io.null z.socket.tcp.connect host=$z_wtproxy_host port=$entry[$target_key]; then
     z.io.null z.socket.close fd=$client_fd
     return
   fi
 
+  local upstream_fd=$REPLY
   (
     for fd in $listener_fds; do
       z.io.null z.socket.close fd=$fd
