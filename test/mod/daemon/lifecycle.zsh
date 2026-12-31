@@ -40,8 +40,8 @@ function cleanup {
   fi
 }
 trap cleanup EXIT
-if z.daemon.start name=broken command=example.fail; then exit 1; fi
-z.daemon.status name=broken >/dev/null
+if z.daemon.start name=trial command=example.fail; then exit 1; fi
+z.daemon.status name=trial >/dev/null
 [[ $REPLY == failed ]] || exit 1
 export DEMO=case1
 (z.daemon.start name=trial command=example.serve) &

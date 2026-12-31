@@ -125,6 +125,10 @@ z.daemon.broker._ensure() {
 z.daemon.broker._recover() {
   local dir=$1 file key lock handler
   for file in "$dir"/*@*.reserve(N); do
+    if z.file.exists "$file:r.failed"; then
+      rm -f -- "$file"
+      continue
+    fi
     z.daemon.is._reserved "$file:r" && continue
     z.daemon._identify "$file:r" && continue
     z.file.write path="$file:r.failed" content=expired || continue
