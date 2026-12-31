@@ -1,7 +1,5 @@
-import { again } from '../../util/loop';
 import { arithmeticOpeningEnd } from '../continuation/arithmeticOpeningEnd';
 import type { ActiveProgress, DelimiterStep } from './progress';
-import { close, move, open } from './progress';
 
 const backtick = '`';
 
@@ -12,21 +10,21 @@ function readQuoteBoundary(text: string, progress: ActiveProgress): DelimiterSte
 
   if (frame.kind === 'single' || frame.kind === 'dollarSingle') {
     if (char === '\\' && frame.kind === 'dollarSingle') {
-      return again(move(progress, index + 2));
+      return { action: 'move', index: index + 2 };
     }
 
-    return again(char === "'" ? close(progress, 1) : move(progress, index + 1));
+    return char === "'" ? { action: 'close', width: 1 } : { action: 'move', index: index + 1 };
   }
 
   if (char === '\\') {
-    return again(move(progress, index + 2));
+    return { action: 'move', index: index + 2 };
   }
 
   if (
     (frame.kind === 'double' && char === '"') ||
     (frame.kind === 'backtick' && char === backtick)
   ) {
-    return again(close(progress, 1));
+    return { action: 'close', width: 1 };
   }
 
   return null;
@@ -40,15 +38,13 @@ function readSubstitutionStart(text: string, progress: ActiveProgress): Delimite
   if (char === '$' && next === '(') {
     const arithmeticEnd = arithmeticOpeningEnd(text, index + 1);
 
-    return again(
-      arithmeticEnd === null
-        ? open(progress, { kind: 'paren', width: 2 })
-        : open(progress, { kind: 'arithmetic', width: arithmeticEnd - index }),
-    );
+    return arithmeticEnd === null
+      ? { action: 'open', kind: 'paren', width: 2 }
+      : { action: 'open', kind: 'arithmetic', width: arithmeticEnd - index };
   }
 
   if (char === '$' && next === '{') {
-    return again(open(progress, { kind: 'brace', width: 2 }));
+    return { action: 'open', kind: 'brace', width: 2 };
   }
 
   return null;
@@ -78,39 +74,37 @@ function readNestedRegion(text: string, progress: ActiveProgress): DelimiterStep
   const char = text[index];
 
   if (frame.kind === 'double') {
-    return again(
-      char === backtick
-        ? open(progress, { kind: 'backtick', width: 1 })
-        : move(progress, index + 1),
-    );
+    return char === backtick
+      ? { action: 'open', kind: 'backtick', width: 1 }
+      : { action: 'move', index: index + 1 };
   }
 
   if (startsProcessSubstitution(text, progress)) {
-    return again(open(progress, { kind: 'paren', width: 2 }));
+    return { action: 'open', kind: 'paren', width: 2 };
   }
 
   if (char === '$' && text[index + 1] === "'") {
-    return again(open(progress, { kind: 'dollarSingle', width: 2 }));
+    return { action: 'open', kind: 'dollarSingle', width: 2 };
   }
 
   if (char === "'") {
-    return again(open(progress, { kind: 'single', width: 1 }));
+    return { action: 'open', kind: 'single', width: 1 };
   }
 
   if (char === '"') {
-    return again(open(progress, { kind: 'double', width: 1 }));
+    return { action: 'open', kind: 'double', width: 1 };
   }
 
   if (char === backtick) {
-    return again(open(progress, { kind: 'backtick', width: 1 }));
+    return { action: 'open', kind: 'backtick', width: 1 };
   }
 
   if (frame.kind === 'brace') {
     if (char === '{') {
-      return again(open(progress, { kind: 'brace', width: 1 }));
+      return { action: 'open', kind: 'brace', width: 1 };
     }
 
-    return again(char === '}' ? close(progress, 1) : move(progress, index + 1));
+    return char === '}' ? { action: 'close', width: 1 } : { action: 'move', index: index + 1 };
   }
 
   return null;

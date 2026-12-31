@@ -1,8 +1,6 @@
-import { again } from '../../util/loop';
 import { numberRange } from '../../util/numberRange';
 import { pushStack } from '../../util/stack';
 import type { ActiveProgress, DelimiterStep, ShellContext } from './progress';
-import { close, move, open, replace } from './progress';
 
 const backtick = '`';
 
@@ -29,15 +27,15 @@ function readExpressionDelimiter(text: string, progress: ActiveProgress): Delimi
   const frame = progress.frames.value;
 
   if (frame.kind === 'condition' && text.startsWith(']]', index)) {
-    return again(close(progress, 2));
+    return { action: 'close', width: 2 };
   }
 
   if (frame.kind === 'arithmetic' && text.startsWith('))', index)) {
-    return again(close(progress, 2));
+    return { action: 'close', width: 2 };
   }
 
   if (frame.kind !== 'condition' && text.startsWith('[[', index)) {
-    return again(open(progress, { kind: 'condition', width: 2 }));
+    return { action: 'open', kind: 'condition', width: 2 };
   }
 
   if (
@@ -46,7 +44,7 @@ function readExpressionDelimiter(text: string, progress: ActiveProgress): Delimi
     frame.kind !== 'patternParen' &&
     frame.kind !== 'arrayParen'
   ) {
-    return again(open(progress, { kind: 'arithmetic', width: 2 }));
+    return { action: 'open', kind: 'arithmetic', width: 2 };
   }
 
   return null;
@@ -68,25 +66,24 @@ function readParenthesis(text: string, progress: ActiveProgress): DelimiterStep 
         ? 'patternParen'
         : 'paren';
 
-    return again(open(progress, { kind: nested, width: 1 }));
+    return { action: 'open', kind: nested, width: 1 };
   }
 
   if (char === ')') {
-    return again(
-      'shell' in frame && phase === 'pattern'
-        ? replace(progress, {
-            frame: {
-              ...frame,
-              shell: {
-                ...frame.shell,
-                cases: pushStack('body', frame.shell.cases?.next ?? null),
-                atCommandStart: true,
-              },
+    return 'shell' in frame && phase === 'pattern'
+      ? {
+          action: 'replace',
+          frame: {
+            ...frame,
+            shell: {
+              ...frame.shell,
+              cases: pushStack('body', frame.shell.cases?.next ?? null),
+              atCommandStart: true,
             },
-            index: index + 1,
-          })
-        : close(progress, 1),
-    );
+          },
+          index: index + 1,
+        }
+      : { action: 'close', width: 1 };
   }
 
   return null;
@@ -106,7 +103,7 @@ function readShellSeparator(text: string, progress: ActiveProgress): DelimiterSt
   ) {
     const newline = text.indexOf('\n', index);
 
-    return again(move(progress, newline < 0 ? text.length : newline));
+    return { action: 'move', index: newline < 0 ? text.length : newline };
   }
 
   if (
@@ -114,34 +111,32 @@ function readShellSeparator(text: string, progress: ActiveProgress): DelimiterSt
     phase === 'body' &&
     (text.startsWith(';;', index) || text.startsWith(';&', index) || text.startsWith(';|', index))
   ) {
-    return again(
-      replace(progress, {
-        frame: {
-          ...frame,
-          shell: {
-            ...frame.shell,
-            cases: pushStack('pattern', frame.shell.cases?.next ?? null),
-            atCommandStart: true,
-          },
+    return {
+      action: 'replace',
+      frame: {
+        ...frame,
+        shell: {
+          ...frame.shell,
+          cases: pushStack('pattern', frame.shell.cases?.next ?? null),
+          atCommandStart: true,
         },
-        index: index + 2,
-      }),
-    );
+      },
+      index: index + 2,
+    };
   }
 
   if (';\n|&'.includes(char)) {
-    return again(
-      'shell' in frame
-        ? replace(progress, {
-            frame: { ...frame, shell: { ...frame.shell, atCommandStart: true } },
-            index: index + 1,
-          })
-        : move(progress, index + 1),
-    );
+    return 'shell' in frame
+      ? {
+          action: 'replace',
+          frame: { ...frame, shell: { ...frame.shell, atCommandStart: true } },
+          index: index + 1,
+        }
+      : { action: 'move', index: index + 1 };
   }
 
   if (' \t\r'.includes(char)) {
-    return again(move(progress, index + 1));
+    return { action: 'move', index: index + 1 };
   }
 
   return null;
@@ -157,30 +152,27 @@ function readShellWord(text: string, progress: ActiveProgress): DelimiterStep {
     ) ?? text.length;
 
   if (end === index) {
-    return again(move(progress, index + 1));
+    return { action: 'move', index: index + 1 };
   }
 
   if (!('shell' in frame)) {
-    return again(move(progress, end));
+    return { action: 'move', index: end };
   }
 
   const word = text.slice(index, end);
 
-  return again(
-    replace(progress, {
-      frame: {
-        ...frame,
-        shell: {
-          ...frame.shell,
-          cases: nextCases(frame.shell, word),
-          atCommandStart: ['if', 'while', 'until', 'then', 'do', 'else', 'elif', '!'].includes(
-            word,
-          ),
-        },
+  return {
+    action: 'replace',
+    frame: {
+      ...frame,
+      shell: {
+        ...frame.shell,
+        cases: nextCases(frame.shell, word),
+        atCommandStart: ['if', 'while', 'until', 'then', 'do', 'else', 'elif', '!'].includes(word),
       },
-      index: end,
-    }),
-  );
+    },
+    index: end,
+  };
 }
 
 export function readShellSyntax(text: string, progress: ActiveProgress): DelimiterStep {

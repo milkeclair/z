@@ -3,7 +3,6 @@ import { pushStack, stackValues } from '../../util/stack';
 import { hereDocEnd } from '../hereDocument';
 import type { HereDocDelimiter } from '../hereDocument/contracts';
 import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
-import { replace } from './progress';
 
 function pendingBodiesEnd({
   text,
@@ -53,15 +52,14 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
         stripTabs: header.stripTabs,
       };
 
-      return again(
-        replace(progress, {
-          frame: {
-            ...frame,
-            shell: { ...frame.shell, hereDocs: pushStack(request, frame.shell.hereDocs) },
-          },
-          index: header.end,
-        }),
-      );
+      return {
+        action: 'replace',
+        frame: {
+          ...frame,
+          shell: { ...frame.shell, hereDocs: pushStack(request, frame.shell.hereDocs) },
+        },
+        index: header.end,
+      };
     }
   }
 
@@ -73,13 +71,12 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
     });
 
     return ending === null
-      ? done(null)
-      : again(
-          replace(progress, {
-            frame: { ...frame, shell: { ...frame.shell, hereDocs: null, atCommandStart: true } },
-            index: ending,
-          }),
-        );
+      ? { action: 'incomplete' }
+      : {
+          action: 'replace',
+          frame: { ...frame, shell: { ...frame.shell, hereDocs: null, atCommandStart: true } },
+          index: ending,
+        };
   }
 
   return null;
