@@ -1,22 +1,3 @@
-# 所有者専用の実行ディレクトリを準備する
-#
-# REPLY: ディレクトリの絶対パス
-# return: 0|1
-#
-# example:
-#  z.daemon._dir
-#  # REPLYの例: /run/user/1000/z-daemon-1000
-z.daemon._dir() {
-  zmodload zsh/stat || return 1
-  local dir=${Z_DAEMON_DIR:-${XDG_RUNTIME_DIR:-/tmp}/z-daemon-$EUID}
-  [[ $dir == /* && ! -L $dir ]] || return 1
-  [[ -d $dir ]] || (umask 077; mkdir -- "$dir") 2>/dev/null
-  local -A info
-  [[ -d $dir && -O $dir && ! -L $dir ]] && zstat -H info -- "$dir" || return 1
-  (( (info[mode] & 8#77) == 0 )) || return 1
-  REPLY=$dir
-}
-
 # ファイル名に使える識別子を作る
 #
 # $name: デーモン名
@@ -41,9 +22,10 @@ z.daemon._key() {
 # return: 0|1
 #
 # example:
-#  z.daemon._identify /tmp/example/worker
+#  z.daemon.identify /tmp/example/worker
 #  # 稼働中のREPLYの例: 123
-z.daemon._identify() {
+z.daemon.identify() {
+  [[ $# == 1 && $1 == /* ]] || return 1
   local file=$1 pid started lock
   [[ -f $file.pid && -f $file.lock ]] || return 1
   IFS=' ' read -r pid started < "$file.pid" || return 1
@@ -70,10 +52,10 @@ z.daemon._identify() {
 z.daemon.pid() {
   z.daemon._key "$@" || return 1
   local key=$REPLY
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY
   [[ -f "$dir/$key.ready" ]] || return 1
-  z.daemon._identify "$dir/$key" || return 1
+  z.daemon.identify "$dir/$key" || return 1
   [[ $(<"$dir/$key.ready") == $REPLY ]]
 }
 
@@ -90,9 +72,9 @@ z.daemon.pid() {
 z.daemon.status() {
   z.daemon._key "$@" || return 1
   local key=$REPLY
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY
-  if z.daemon._identify "$dir/$key"; then
+  if z.daemon.identify "$dir/$key"; then
     if [[ -f $dir/$key.ready && $(<"$dir/$key.ready") == $REPLY ]]; then
       REPLY=running
     else
@@ -113,12 +95,12 @@ z.daemon.status() {
 #  z.daemon.list
 #  # 出力例: example<TAB>default<TAB>123
 z.daemon.list() {
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY file key
   local -a rows=()
   for file in "$dir"/*@*.pid(N); do
     key=${file:t:r}
-    z.daemon._identify "$dir/$key" || continue
+    z.daemon.identify "$dir/$key" || continue
     rows+=("${key%@*}"$'\t'"${key#*@}"$'\t'"$REPLY")
   done
   REPLY=${(F)rows}

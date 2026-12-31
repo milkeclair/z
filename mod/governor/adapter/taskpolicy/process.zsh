@@ -76,8 +76,8 @@ z.governor.adapter.taskpolicy._release() {
 #  # 結果: zgov_time、zgov_rssと所属PIDを更新する
 z.governor.adapter.taskpolicy._observe() {
   local zgov_bench="" zgov_broker=""
-  z.daemon._identify "$zgov_dir/bench" && zgov_bench=$REPLY
-  z.daemon._identify "$zgov_dir/broker" && zgov_broker=$REPLY
+  z.daemon.identify "$zgov_dir/bench" && zgov_bench=$REPLY
+  z.daemon.identify "$zgov_dir/broker" && zgov_broker=$REPLY
   local listing
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
   local pid parent cpu rss stamp root file part micros_value
@@ -107,7 +107,7 @@ z.governor.adapter.taskpolicy._observe() {
   done
   local daemon
   for daemon in "$zgov_dir"/*@*.pid(N); do
-    if [[ $daemon:t != governor@default.pid ]] && z.daemon._identify "$daemon:r"; then excluded[$REPLY]=1; fi
+    if [[ $daemon:t != governor@default.pid ]] && z.daemon.identify "$daemon:r"; then excluded[$REPLY]=1; fi
   done
   local -i i
   for root in ${(k)roots}; do

@@ -12,7 +12,7 @@ z.governor.status() {
     print -r -- "$REPLY"
     return 0
   fi
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local file=$REPLY/governor.stats
   local LC_ALL=C cpu memory total pid pct rss state
   local -F usage=0
@@ -43,7 +43,7 @@ z.governor.status() {
 #  # 表示例（データ行）: 123  z  2.50%  0.12 GiB  active
 z.governor.list() {
   z.daemon.is.running name=governor || return 1
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY pid pct rss state folder row
   local -a rows=()
   local LC_ALL=C

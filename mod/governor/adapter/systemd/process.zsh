@@ -1,20 +1,3 @@
-# 実行中のunitにCPU上限と必要な場合はメモリの抑制値を反映する
-#
-# $1: unit名
-# $2: 1秒あたりのCPU時間（マイクロ秒）
-# $3?: MemoryHigh（バイト）
-# REPLY: null
-# return: 0|1
-#
-# example:
-#  z.governor.adapter.systemd._set zgov123.slice 2000000
-#  # 結果: 2 CPU相当に制限する
-z.governor.adapter.systemd._set() {
-  local -a props=(CPUQuotaPerSecUSec t "$2")
-  if [[ -n $3 ]]; then props+=(MemoryHigh t "$3"); fi
-  z.process.scope.systemd._call SetUnitProperties 'sba(sv)' "$1" true $(( $#props / 3 )) "${props[@]}"
-}
-
 # 共有sliceを作成し稼働中の場合は上限を更新する
 #
 # REPLY: null
@@ -40,11 +23,11 @@ z.governor.adapter.systemd._init() {
   fi
   if z.governor.adapter.systemd._locate; then
     zgov_group=$REPLY
-    z.governor.adapter.systemd._set "$zgov_slice" "$cpu" "$memory" || return 1
+    z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" || return 1
     z.governor.adapter.systemd._clear || return 1
   else
     zgov_slice=zgov$$.slice
-    z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$zgov_slice" fail 2 CPUQuotaPerSecUSec t "$cpu" MemoryHigh t "$memory" 0 || return 1
+    z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" create=true || return 1
     print -r -- "$zgov_slice" >| "$zgov_dir/governor.slice" || return 1
     z.governor.adapter.systemd._locate || return 1
     zgov_group=$REPLY
@@ -90,7 +73,7 @@ z.governor.adapter.systemd._limit() {
     quota=$(( zgov_cpus * Z_GOVERNOR_CPU * 10000 / $2 ))
     (( quota < 1000 )) && quota=1000
   fi
-  z.governor.adapter.systemd._set "z-shell-$1.scope" "$quota"
+  z.process.scope.systemd.limit unit="z-shell-$1.scope" cpu="$quota"
 }
 
 # 既存のscopeの追加制限を解除する
@@ -105,7 +88,7 @@ z.governor.adapter.systemd._clear() {
   local dir failed=0
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
     [[ $(<"$dir/cpu.max") == 'max '* ]] && continue
-    z.governor.adapter.systemd._set "$dir:t" 18446744073709551615 || [[ ! -d $dir ]] || failed=1
+    z.process.scope.systemd.limit unit="$dir:t" cpu=18446744073709551615 || [[ ! -d $dir ]] || failed=1
   done
   return $failed
 }
@@ -124,5 +107,5 @@ z.governor.adapter.systemd._release() {
   z.governor.adapter.systemd._locate || return 1
   local zgov_group=$REPLY
   z.governor.adapter.systemd._clear || return 1
-  z.governor.adapter.systemd._set "$zgov_slice" 18446744073709551615 18446744073709551615
+  z.process.scope.systemd.limit unit="$zgov_slice" cpu=18446744073709551615 memory=18446744073709551615
 }
