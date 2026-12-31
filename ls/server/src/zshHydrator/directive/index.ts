@@ -35,16 +35,6 @@ export type HydrationOptions = {
   readonly directiveNamespaces?: readonly string[];
 };
 
-const DefaultDirectiveNamespaces = ['zls'];
-
-export function findDirectiveNamespace(payload: string, options: HydrationOptions): string | null {
-  return (
-    (options.directiveNamespaces ?? DefaultDirectiveNamespaces).find((name) =>
-      payload.startsWith(`${name}:`),
-    ) || null
-  );
-}
-
 type DirectiveWord = {
   readonly raw: string;
   readonly start: number;
@@ -99,8 +89,8 @@ export function parseDirective(
   comment: CommentNode,
   options: HydrationOptions = {},
 ): Directive | null {
-  const payload = commentPayload(comment);
-  const namespace = findDirectiveNamespace(payload.text, options);
+  const payload = commentPayload(comment, options);
+  const { namespace } = payload;
 
   if (!namespace) {
     return null;

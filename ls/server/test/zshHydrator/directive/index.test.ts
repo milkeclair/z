@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findDirectiveNamespace, parseDirective } from '../../../src/zshHydrator/directive';
+import { parseDirective } from '../../../src/zshHydrator/directive';
 import { parseSource } from '../../support/parseSource';
 import { rangeFixture } from '../../support/rangeFixture';
 
@@ -42,13 +42,15 @@ describe('parseDirective', () => {
   });
 });
 
-describe('findDirectiveNamespace', () => {
+describe('parseDirective', () => {
   describe('ディレクティブの名前空間だけを判定する場合', () => {
     test('設定された名前空間を使用し、既定の名前空間を混在させない', () => {
       const options = { directiveNamespaces: ['custom'] };
 
-      expect(findDirectiveNamespace('custom: ignore', options)).toBe('custom');
-      expect(findDirectiveNamespace('zls: ignore', options)).toBeNull();
+      expect(
+        parseDirective(parseSource('# custom: ignore').ast.comments[0], options)?.namespace,
+      ).toBe('custom');
+      expect(parseDirective(parseSource('# zls: ignore').ast.comments[0], options)).toBeNull();
     });
   });
 });
