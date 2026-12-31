@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createCodeProgram } from '../../src/embeddedCode/program';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
-import { codeRange } from '../../src/embeddedSource/sourceMap';
 import type { ListNode } from '../../src/zshParser/ast';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { rangeFixture } from '../support/rangeFixture';
@@ -31,7 +30,7 @@ describe('createCodeProgram', () => {
       });
       const command = requireFirstCommand(child.document.parsed.analysis.ast.syntax.body);
 
-      const range = codeRange(child.embedding.positions.root, command.range);
+      const range = child.embedding.positions.root.originalRange(command.range);
 
       expect(child.document.root).toBe(root);
       expect(child.embedding.parent).toBe(parent.embedding);

@@ -1,6 +1,5 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { CodeProgram } from '../../embeddedCode/program';
-import { codeOffset } from '../../embeddedSource/sourceMap';
 import type { DocumentSnapshots } from '../../refreshFunctions/documents';
 import type { FunctionTargets } from '../../refreshFunctions/target';
 import { DocumentRevision } from '../../util/documentRevision';
@@ -36,7 +35,7 @@ function deepestProgram({
         return previous;
       }
 
-      const mapped = codeOffset(candidate.embedding.positions.root, offset);
+      const mapped = candidate.embedding.positions.root.decodedOffset(offset);
 
       return mapped === null ? previous : { program: candidate, offset: mapped };
     },

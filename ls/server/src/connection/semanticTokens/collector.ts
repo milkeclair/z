@@ -1,4 +1,4 @@
-import { type CodeSourceMap, codeRanges } from '../../embeddedSource/sourceMap';
+import type { CodeSourceMap } from '../../embeddedSource/sourceMap';
 import { textPosition } from '../../zshParser/source/textPosition';
 import type { Classified, Span } from './types';
 
@@ -47,11 +47,7 @@ export function spanCollector({
             end: textPosition(projection.lineStarts, range.start.offset + length),
           }
         : range;
-    const ranges = codeRanges({
-      source: projection.root,
-      range: bounded,
-      maxRanges: budget.remainingSpans,
-    });
+    const ranges = projection.root.originalSegments(bounded, budget.remainingSpans);
     budget.remainingText -= length;
 
     for (const physical of ranges) {

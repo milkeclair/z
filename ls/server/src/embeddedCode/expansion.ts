@@ -5,7 +5,6 @@ import { mergeDeclarations } from '../diagnostics/declarations';
 import { collectFileFacts } from '../diagnostics/facts';
 import { syntaxDiagnostics } from '../diagnostics/syntax';
 import type { Diagnostics } from '../diagnostics/type';
-import { codeRange } from '../embeddedSource/sourceMap';
 import { protocolRange } from '../protocol/range';
 import { pushStack } from '../util/stack';
 import type { ZshFileHydration } from '../zshHydrator/fileHydration';
@@ -30,7 +29,7 @@ function embeddedSyntax(program: CodeProgram): readonly Diagnostics[] {
 
   return syntaxDiagnostics(child.analysis.diagnostics, {
     controls: collectIgnoreControls(child.analysis.ast.comments),
-    mapRange: (range) => codeRange(program.embedding.positions.root, range),
+    mapRange: program.embedding.positions.root.originalRange,
   });
 }
 
@@ -56,7 +55,7 @@ export function expandArgument(
                 code: 'embedded-analysis-limit',
                 source: 'z-ls',
                 range: protocolRange(
-                  sourceMap ? codeRange(sourceMap, argument.word.range) : argument.word.range,
+                  sourceMap ? sourceMap.originalRange(argument.word.range) : argument.word.range,
                 ),
                 message: 'Embedded code exceeds the analysis budget.',
               },

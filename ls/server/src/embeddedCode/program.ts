@@ -1,5 +1,5 @@
 import type { EmbeddedSource } from '../embeddedSource/embedding';
-import { type CodeSourceMap, codeRange, flattenSourceMap } from '../embeddedSource/sourceMap';
+import { type CodeSourceMap, flattenSourceMap } from '../embeddedSource/sourceMap';
 import type { FunctionScope } from '../functionResolution/scope';
 import { projectFileFunctions } from '../refreshFunctions/projectFileFunctions';
 import type { FunctionTargets } from '../refreshFunctions/target';
@@ -33,7 +33,7 @@ function programTargets(
           ...target.location,
           displayPath,
           isEmbedded: true,
-          range: codeRange(sourceMap, target.nameNode.range),
+          range: sourceMap.originalRange(target.nameNode.range),
         },
       })),
     ]),

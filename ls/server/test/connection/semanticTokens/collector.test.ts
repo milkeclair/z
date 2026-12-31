@@ -1,20 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { spanCollector } from '../../../src/connection/semanticTokens/collector';
-import type { SourceSpan } from '../../../src/embeddedSource/literalTypes';
+import { flattenSourceMap } from '../../../src/embeddedSource/sourceMap';
 import { rangeFixture } from '../../support/rangeFixture';
 
+type SourceSpan = { readonly start: number; readonly end: number };
+
 function projection(spans: readonly SourceSpan[]) {
-  return {
-    root: {
-      origin: { offset: 0, line: 0, character: 0 },
-      spans,
-      lineStarts: [0],
-      start: spans[0].start,
-      end: spans[spans.length - 1].end,
-    },
-    lineStarts: [0],
-    depth: 1,
-  };
+  const end = spans[spans.length - 1].end;
+  const raw = 'x'.repeat(end);
+  const root = flattenSourceMap({
+    word: { raw, range: rangeFixture(raw, { start: 0, end }) },
+    literal: { spans, end },
+  });
+
+  return { root, lineStarts: [0], depth: 1 };
 }
 
 describe('spanCollector', () => {
