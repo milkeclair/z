@@ -109,10 +109,12 @@ z.governor._serve() {
   while true; do
     z.daemon.maintain || :
     z.governor.observe._tick || return 1
-    if z.governor.bench._pid "$zgov_dir"; then
-      z.governor.bench._acknowledge "$REPLY" || z.io.error "Failed to prepare benchmark"
+    if z.governor.regulate._apply; then
+      if z.governor.bench._pid "$zgov_dir"; then
+        z.governor.bench._acknowledge "$REPLY" || z.io.error "Failed to acknowledge benchmark"
+      fi
     else
-      z.governor.regulate._apply 0 || z.io.error "Failed to apply resource limits"
+      z.io.error "Failed to apply resource limits"
     fi
     z.governor.observe._publish || return 1
     sleep 1

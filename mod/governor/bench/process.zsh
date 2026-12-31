@@ -34,7 +34,7 @@ z.governor.bench._wait() {
   REPLY=$ticket
 }
 
-# すべての起点に制限を反映できた時点で測定を許可する
+# 通常の配分を適用した後、測定を許可する
 #
 # $1: 測定プロセスのPID
 # REPLY: null
@@ -44,6 +44,5 @@ z.governor.bench._wait() {
 #  z.governor.bench._acknowledge 123
 #  # 成功時にbench.readyへ123を書き込む
 z.governor.bench._acknowledge() {
-  z.governor.regulate._apply 1 || return 1
   z.file.write path="$zgov_dir/bench.ready" content="$1"
 }

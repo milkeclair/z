@@ -28,7 +28,7 @@ z.t.describe "z.governor.regulate._apply"; {
     local -A zgov_time=(1 1 2 1 3 1) zgov_share=(1 3) zgov_weight=()
     local -a zgov_queue=(1 2 3)
     z.t.mock name=z.governor.adapter._limit behavior=':'
-    z.governor.regulate._apply 0
+    z.governor.regulate._apply
     z.t.expect "$zgov_share[1]" 0
     z.t.expect "$zgov_share[2]" 4
     z.t.expect "$zgov_share[3]" 4
@@ -36,11 +36,11 @@ z.t.describe "z.governor.regulate._apply"; {
 
   z.t.it "一部の制限に失敗してもほかの起点を処理し、失敗を呼び出し側に返す"; {
     local -A zgov_time=(1 10 2 20) zgov_share=() zgov_weight=()
-    local -a zgov_queue=()
+    local -a zgov_queue=(1 2)
     z.t.mock name=z.governor.adapter._limit behavior='[[ $1 != 1 ]]; return $?'
-    z.governor.regulate._apply 1
+    z.governor.regulate._apply
     z.t.expect.status.is.false
-    z.t.expect "$zgov_share[2]" 2
+    z.t.expect "$zgov_share[2]" 3
   }
 
   z.t.it "逼迫しても先頭の上限を外し30秒後に優先枠を移す"; {
@@ -49,10 +49,10 @@ z.t.describe "z.governor.regulate._apply"; {
     local -a zgov_queue=(11 22 33)
     local zgov_pressure=1 zgov_turn=10
     z.t.mock name=z.governor.adapter._limit behavior='return 0'
-    z.governor.regulate._apply 0
+    z.governor.regulate._apply
     local first="$zgov_share[11] $zgov_share[22] $zgov_share[33] $zgov_weight[11]"
     z.governor.regulate._order 40
-    z.governor.regulate._apply 0
+    z.governor.regulate._apply
     local second="$zgov_share[11] $zgov_share[22] $zgov_share[33] $zgov_weight[11] $zgov_weight[22]"
     z.t.expect "$first" "0 4 4 200"
     z.t.expect "$second" "4 0 4 100 200"
@@ -64,7 +64,7 @@ z.t.describe "z.governor.regulate._apply"; {
     local -a zgov_queue=(11)
     local zgov_pressure=1
     z.t.mock name=z.governor.adapter._limit behavior='return 0'
-    z.governor.regulate._apply 0
+    z.governor.regulate._apply
     z.t.expect "$zgov_share[11]" 0
     z.t.expect "$zgov_weight[11]" 100
   }
@@ -74,10 +74,10 @@ z.t.describe "z.governor.regulate._apply"; {
     local -A zgov_time=(11 1) zgov_share=() zgov_weight=()
     local -a zgov_queue=(11)
     z.t.mock name=z.governor.adapter._limit behavior='return 0'
-    z.governor.regulate._apply 0
+    z.governor.regulate._apply
     local limited=$zgov_share[11]
     zgov_pressure=0
-    z.governor.regulate._apply 0
+    z.governor.regulate._apply
     z.t.expect "$limited" 1
     z.t.expect "$zgov_share[11]" 0
   }

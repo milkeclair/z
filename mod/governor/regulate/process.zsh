@@ -34,12 +34,11 @@ z.governor.regulate._order() {
 
 # 先頭は2口、後続は1口として配分する
 #
-# $1: 測定中の場合は1
 # REPLY: null
 # return: 0|1
 #
 # example:
-#  z.governor.regulate._apply 0
+#  z.governor.regulate._apply
 #  # 結果: 競合しなくなったscopeの上限を解除する
 z.governor.regulate._apply() {
   local id share weight failed=false
@@ -49,9 +48,7 @@ z.governor.regulate._apply() {
   for id in "${REPLY[@]}"; do
     share=0
     weight=100
-    if z.int.is.positive "$1"; then
-      share=$(( count + 2 ))
-    elif z.int.is.eq "$count" 1 && z.is.eq "$id" "$zgov_queue[1]" && z.governor.adapter._soft_limit; then
+    if z.int.is.eq "$count" 1 && z.is.eq "$id" "$zgov_queue[1]" && z.governor.adapter._soft_limit; then
       share=1
     elif z.int.is.gt "$count" 1 && z.arr.includes target="$id" "${zgov_queue[@]}"; then
       if z.is.eq "$id" "$zgov_queue[1]"; then

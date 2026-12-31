@@ -41,13 +41,16 @@ z.t.describe "z.governor.bench._wait"; {
 }
 
 z.t.describe "z.governor.bench._acknowledge"; {
-  z.t.it "制限に失敗した測定には開始許可を出さない"; {
-    local zgov_dir=/tmp/z_t/bench_ack
+  z.t.it "測定の要求だけでは親と軽負荷のシェルに制限を追加しない"; {
+    local zgov_dir=/tmp/z_t/bench-unlimited
+    local -A zgov_time=(11 10 22 10) zgov_share=() zgov_weight=()
+    local -a zgov_queue=()
+    local limited=false
     z.dir.make path="$zgov_dir"
-    z.t.mock name=z.governor.regulate._apply behavior="return 1"
+    z.t.mock name=z.governor.adapter._limit behavior='limited=true; return 0'
     z.governor.bench._acknowledge 123
-    z.t.expect.status.is.false
-    z.file.not.exists "$zgov_dir/bench.ready"
-    z.t.expect.status.is.true
+    z.file.read path="$zgov_dir/bench.ready"
+    z.t.expect.reply 123
+    z.t.expect "$limited" false
   }
 }
