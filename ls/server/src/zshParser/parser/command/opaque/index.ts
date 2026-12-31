@@ -4,7 +4,7 @@ import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { isOperator } from '../../../token';
 import type { ReadWord, RedirectOwner } from '../../readers';
-import { readTrailingRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect/trailing';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import type { NodeResult, ReadInput } from '../../state/types';

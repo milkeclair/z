@@ -3,7 +3,7 @@ import { enclosingRange } from '../../../source/enclosingRange';
 import { rangeFromTokens } from '../../../source/rangeFromTokens';
 import { isOperator } from '../../../token';
 import type { CommandReaders } from '../../readers';
-import { readTrailingRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect/trailing';
 import { currentToken, tokenSlice } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';

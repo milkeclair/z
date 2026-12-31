@@ -1,5 +1,3 @@
-import { again, done, loop } from '../../../util/loop';
-import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
 import { readDecimal } from '../../../zshGrammar/decimal';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
@@ -8,12 +6,12 @@ import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import { startsWord } from '../boundary/wordStart';
-import type { ReadWord, RedirectOwner } from '../readers';
+import type { ReadWord } from '../readers';
 import { advanceState, currentToken } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { hereDocumentTokens } from '../state/hereDocuments';
 import { skipTrivia } from '../state/trivia';
-import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
+import type { NodeResult, ParseState } from '../state/types';
 
 export type RedirectReadResult = NodeResult<RedirectNode> & {
   readonly syntaxEndIndex: number;
@@ -149,42 +147,4 @@ function readDelimiter(cursor: ParseState): NodeResult<WordNode> {
     },
     nextState: advanceState(cursor),
   };
-}
-
-type RedirectsReadResult = ReadTransition<{
-  readonly redirects: readonly RedirectNode[];
-}>;
-
-/** 本体後のリダイレクトを、この構文が所有するときだけ連続して読む。 */
-export function readTrailingRedirects({
-  startState,
-  readWord,
-  owner,
-}: ReadInput<{
-  readonly readWord: ReadWord;
-  readonly owner: RedirectOwner;
-}>): RedirectsReadResult {
-  if (owner === 'enclosing') {
-    return { nextState: startState, redirects: [] };
-  }
-
-  const initial: { readonly current: ParseState; readonly redirects: Stack<RedirectNode> | null } =
-    { current: startState, redirects: null };
-
-  return loop<typeof initial, RedirectsReadResult>(initial, (progress) => {
-    const candidate = skipTrivia(progress.current, 'inline');
-    const result = readRedirectNode(candidate, readWord);
-
-    if (!result) {
-      return done({
-        redirects: stackInsertionOrder(progress.redirects),
-        nextState: progress.current,
-      });
-    }
-
-    return again({
-      current: result.nextState,
-      redirects: pushStack(result.node, progress.redirects),
-    });
-  });
 }

@@ -3,7 +3,7 @@ import type { Token } from '../../../lexer';
 import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { bareWordText } from '../../boundary/bareWord';
-import { readTrailingRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect/trailing';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import type { NodeResult, ParseState } from '../../state/types';
 import { compoundRules } from './grammar';

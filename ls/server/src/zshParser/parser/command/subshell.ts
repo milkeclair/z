@@ -4,7 +4,7 @@ import { enclosingRange } from '../../source/enclosingRange';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { isOperator } from '../../token';
 import type { CommandReaders, RedirectOwner } from '../readers';
-import { readTrailingRedirects } from '../redirect';
+import { readTrailingRedirects } from '../redirect/trailing';
 import { advanceState, currentToken, tokenSlice } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { skipTrivia } from '../state/trivia';

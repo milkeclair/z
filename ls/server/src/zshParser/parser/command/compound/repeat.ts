@@ -4,7 +4,7 @@ import { bareWordText } from '../../boundary/bareWord';
 import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
-import { readTrailingRedirects } from '../../redirect';
+import { readTrailingRedirects } from '../../redirect/trailing';
 import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
