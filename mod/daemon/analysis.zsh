@@ -11,7 +11,9 @@
 z.daemon._key() {
   z.arg.named name "$@" && local name=$REPLY
   z.arg.named scope "$@" default=default && local scope=$REPLY
-  z.daemon._instance "$name" "$scope"
+  local key="$name@$scope"
+  z.daemon.is._key "$key" || return 1
+  REPLY=$key
 }
 
 # 起動時刻とインスタンスロックを照合する
@@ -24,14 +26,14 @@ z.daemon._key() {
 #  z.daemon._identify /tmp/example/worker
 #  # 稼働中のREPLYの例: 123
 z.daemon._identify() {
-  [[ $# == 1 && $1 == /* ]] || return 1
+  z.int.is.eq $# 1 && z.str.start_with "$1" / || return 1
   local file=$1 pid started lock
-  [[ -f $file.pid && -f $file.lock ]] || return 1
+  z.file.exists "$file.pid" && z.file.exists "$file.lock" || return 1
   IFS=' ' read -r pid started < "$file.pid" || return 1
-  [[ $pid == <1-> && -n $started ]] || return 1
+  z.int.is.positive "$pid" && z.is.not.null "$started" || return 1
   zmodload zsh/system || return 1
   # 自分のロックを取り直して解放すると常駐中の排他も失われる。
-  if [[ $pid == $sysparams[pid] && $file == "$z_daemon_dir/$z_daemon_key" ]]; then
+  if z.is.eq "$pid" "$sysparams[pid]" && z.is.eq "$file" "$z_daemon_dir/$z_daemon_key"; then
     REPLY=$pid
     return 0
   fi
@@ -39,7 +41,7 @@ z.daemon._identify() {
     zsystem flock -u $lock
     return 1
   fi
-  z.process.started pid=$pid 2>/dev/null && [[ $REPLY == "$started" ]] || return 1
+  z.process.started pid=$pid 2>/dev/null && z.is.eq "$REPLY" "$started" || return 1
   REPLY=$pid
 }
 
@@ -58,9 +60,8 @@ z.daemon.pid() {
   local key=$REPLY
   z.daemon.prepare || return 1
   local dir=$REPLY
-  [[ -f "$dir/$key.ready" ]] || return 1
   z.daemon._identify "$dir/$key" || return 1
-  [[ $(<"$dir/$key.ready") == $REPLY ]]
+  z.daemon.is._ready "$dir/$key" "$REPLY"
 }
 
 # デーモンの状態を表示する
@@ -79,7 +80,7 @@ z.daemon.status() {
   z.daemon.prepare || return 1
   local dir=$REPLY
   if z.daemon._identify "$dir/$key"; then
-    if [[ -f $dir/$key.ready && $(<"$dir/$key.ready") == $REPLY ]]; then
+    if z.daemon.is._ready "$dir/$key" "$REPLY"; then
       REPLY=running
     else
       REPLY=starting
@@ -87,7 +88,9 @@ z.daemon.status() {
   else
     REPLY=stopped
   fi
-  print -r -- "$REPLY"
+  local state=$REPLY
+  z.io message="$state"
+  REPLY=$state
 }
 
 # 稼働中のデーモンを表示する
@@ -103,12 +106,14 @@ z.daemon.list() {
   local dir=$REPLY file key
   local -a rows=()
   for file in "$dir"/*@*.pid(N); do
-    key=${file:t:r}
+    z.path.stem "$file" && key=$REPLY
     z.daemon._identify "$dir/$key" || continue
     rows+=("${key%@*}"$'\t'"${key#*@}"$'\t'"$REPLY")
   done
-  REPLY=${(F)rows}
-  [[ -z $REPLY ]] || print -r -- "$REPLY"
+  z.arr.join.line "${rows[@]}"
+  local result=$REPLY
+  z.is.not.null "$result" && z.io message="$result"
+  REPLY=$result
 }
 
 # 実行ディレクトリのパスを解決する
@@ -121,49 +126,21 @@ z.daemon.list() {
 #  # REPLYの例: /tmp/z-daemon-501
 z.daemon._directory() {
   REPLY=${Z_DAEMON_DIR:-${XDG_RUNTIME_DIR:-/tmp}/z-daemon-$EUID}
-  [[ $REPLY == /* && ! -L $REPLY ]]
+  z.str.start_with "$REPLY" / && [[ ! -L $REPLY ]]
 }
 
-# 起動ファイルから使えるよう、z本体を読み込まずに稼働中の実行ディレクトリを取得する
+# 稼働中のデーモンの実行ディレクトリを返す
 #
-# $1: デーモン名
-# $2?: インスタンス名（既定 default）
+# $name: デーモン名
+# $scope?: インスタンス名（既定 default）
 # REPLY: 実行ディレクトリ
 # return: 0|1
 #
 # example:
-#  z.daemon.runtime governor
+#  z.daemon.runtime name=governor
 #  # 稼働時のREPLYの例: /tmp/z-daemon-501
 z.daemon.runtime() {
-  local name=$1 scope=${2:-default}
-  z.daemon._instance "$name" "$scope" || return 1
-  local key=$REPLY
-  z.daemon._directory || return 1
-  local dir=$REPLY pid lock
-  local file="$dir/$key"
-  [[ -O $dir && -f $file.ready && -f $file.lock ]] || return 1
-  IFS= read -r pid < "$file.ready" || return 1
-  [[ $pid == <1-> ]] && kill -0 "$pid" 2>/dev/null || return 1
-  zmodload zsh/system || return 1
-  if zsystem flock -t 0 -f lock "$file.lock" 2>/dev/null; then
-    zsystem flock -u "$lock"
-    return 1
-  fi
-  REPLY=$dir
-}
-
-# インスタンス名を検証し、ファイル名に使える識別子を返す
-#
-# $1: デーモン名
-# $2: インスタンス名
-# REPLY: 識別子
-# return: 0|1
-#
-# example:
-#  z.daemon._instance example default
-#  # REPLY: example@default
-z.daemon._instance() {
-  local name=$1 scope=$2
-  [[ $name == [a-zA-Z0-9]* && $scope == [a-zA-Z0-9]* && $name$scope != *[^a-zA-Z0-9_.-]* ]] || return 1
-  REPLY="$name@$scope"
+  z.daemon._directory && z.dir.exists "$REPLY" || return 1
+  z.daemon.is.running "$@" || return 1
+  z.daemon._directory
 }

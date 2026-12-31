@@ -42,9 +42,10 @@ z.daemon.broker._serve() {
 #  z.daemon.broker._dispatch /tmp/example "status proxy@default"
 #  # 停止時のREPLY: stopped
 z.daemon.broker._dispatch() {
-  local op=${2%% *} key=${2#* } pid
+  z.str.partition "$2" " " literal=true
+  local op=$REPLY[1] key=$REPLY[2] pid
   REPLY=error
-  [[ $key == ?*@?* && $key != *[^a-zA-Z0-9._@-]* ]] || return 1
+  z.daemon.is._key "$key" || return 1
   local file=$1/$key
   if ! z.daemon._identify "$file"; then
     REPLY=stopped
@@ -52,13 +53,13 @@ z.daemon.broker._dispatch() {
   fi
   pid=$REPLY
   case $op in
-    ready) print -r -- "$pid" >| "$file.ready" || { REPLY=error; return 1; } ;;
+    ready) z.file.write path="$file.ready" content="$pid" || { REPLY=error; return 1; } ;;
     stop) kill -TERM -- "$pid" || { REPLY=error; return 1; } ;;
     status|reserve) ;;
     *) REPLY=error; return 1 ;;
   esac
   REPLY=starting
-  if [[ -f $file.ready && $(<"$file.ready") == $pid ]]; then
+  if z.daemon.is._ready "$file" "$pid"; then
     REPLY=$pid
   fi
 }
@@ -99,16 +100,16 @@ z.daemon.broker._ensure() {
 z.daemon.broker._recover() {
   local dir=$1 file key lock handler
   for file in "$dir"/*@*.ready(N); do
-    key=${file:t:r}
-    [[ $key == ?*@?* && $key != *[^a-zA-Z0-9._@-]* ]] || continue
+    z.path.stem "$file" && key=$REPLY
+    z.daemon.is._key "$key" || continue
     z.daemon._identify "$dir/$key" && continue
     # 再任命との競合を防ぐため、予約と同じロックの下で再確認する。
     zsystem flock -t 0 -f lock "$dir/$key.start" 2>/dev/null || continue
     {
-      [[ -f $file ]] || continue
+      z.file.exists "$file" || continue
       z.daemon._identify "$dir/$key" && continue
       handler="z.${key%@*}.daemon._recover"
-      if (( ${+functions[$handler]} )); then
+      if z.hash.has.key functions key="$handler"; then
         "$handler" "$dir" "${key#*@}" || continue
       fi
       rm -f -- "$dir/$key.ready" "$dir/$key.pid"

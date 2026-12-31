@@ -14,22 +14,22 @@ z.daemon.start._locked() {
   z.daemon.broker._ensure "$dir" || return 1
   z.daemon.broker._request "$dir" "reserve $key" || return 1
   local child=""
-  if [[ $REPLY == stopped ]]; then
+  if z.is.eq "$REPLY" stopped; then
     z.daemon._spawn "$dir" "$key" "$fn"
     child=$REPLY
     REPLY=starting
   fi
   repeat 100; do
-    if [[ $REPLY == <1-> ]]; then
+    if z.int.is.positive "$REPLY"; then
       return 0
     fi
-    if [[ -n $child ]] && ! kill -0 "$child" 2>/dev/null; then
+    if z.is.not.null "$child" && ! kill -0 "$child" 2>/dev/null; then
       return 1
     fi
     sleep 0.05
     z.daemon.broker._request "$dir" "status $key" || return 1
   done
-  if [[ -n $child ]] && z.daemon._identify "$dir/$key" && [[ $REPLY == $child ]]; then
+  if z.is.not.null "$child" && z.daemon._identify "$dir/$key" && z.is.eq "$REPLY" "$child"; then
     kill -TERM -- "$child"
   fi
   return 1

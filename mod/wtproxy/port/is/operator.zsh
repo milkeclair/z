@@ -11,16 +11,8 @@
 z.wtproxy.port.is._free() {
   local port=$1
 
-  # 一時的にリッスンして確認する
-  # 確認が取れたらcloseして準備
-  z.io.null z.socket.tcp.listen port="$port"
-  local exit_status=$?
-  local fd=$REPLY
-  if z.int.is.zero $exit_status; then
-    z.io.null z.socket.close fd="$fd"
-  fi
-
-  return $exit_status
+  z.io.null z.socket.tcp.listen port="$port" || return 1
+  z.io.null z.socket.close fd="$REPLY"
 }
 
 # ポートが使用済みポートに含まれるか確認する
@@ -38,11 +30,5 @@ z.wtproxy.port.is._free() {
 z.wtproxy.port.is._used() {
   local port=$1
   shift
-  local used_port
-
-  for used_port in "$@"; do
-    z.is.eq $port $used_port && return 0
-  done
-
-  return 1
+  z.arr.includes target="$port" "$@"
 }

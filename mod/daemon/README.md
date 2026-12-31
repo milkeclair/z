@@ -18,4 +18,4 @@ z.daemon.stop name=proxy scope=sample
 実行ディレクトリを共有する処理では `z.daemon.prepare` で所有者と権限を確認した絶対パスを取得します。
 `z.daemon.pid.list` は管理プロセスを含む稼働中のPIDを配列で返します。
 `z.daemon.stop name=example on_stop=example.cleanup` は、停止済みの場合も実行ディレクトリを引数に後処理を呼びます。後処理の終了まで同じインスタンスの起動を待たせます。
-起動ファイルでは `z.daemon.runtime example` が稼働中の実行ディレクトリを返します。
+起動ファイルでは `z.daemon.runtime name=example` が稼働中の実行ディレクトリを返します。
