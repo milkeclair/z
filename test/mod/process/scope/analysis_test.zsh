@@ -23,4 +23,13 @@ z.t.describe "z.process.scope.sample"; {
     z.file.read path="$query"
     z.t.expect.reply query
   }
+
+  z.t.it "起点がなければpsの実行を省く"; {
+    local -A empty_roots=()
+    z.t.mock name=ps behavior='return 1'
+    z.process.scope.sample roots=empty_roots
+    local code=$? result=("${REPLY[@]}")
+    z.t.expect "$code" 0
+    z.t.expect "${#result}" 0
+  }
 }
