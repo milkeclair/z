@@ -58,7 +58,8 @@ z.t.describe "z.governor.regulate._apply"; {
     z.t.expect "$second" "4 0 4 100 200"
   }
 
-  z.t.it "単独なら共有上限だけを残し先頭の重みも解除する"; {
+  z.t.it "Linuxで単独なら共有上限だけを残し先頭の重みも解除する"; {
+    local OSTYPE=linux-gnu
     local -A zgov_time=(11 1) zgov_share=(11 4) zgov_weight=(11 200)
     local -a zgov_queue=(11)
     local zgov_pressure=1
@@ -66,5 +67,18 @@ z.t.describe "z.governor.regulate._apply"; {
     z.governor.regulate._apply 0
     z.t.expect "$zgov_share[11]" 0
     z.t.expect "$zgov_weight[11]" 100
+  }
+
+  z.t.it "Macで単独なら全体の制御目標を超えた時だけ優先度を下げる"; {
+    local OSTYPE=darwin zgov_pressure=1
+    local -A zgov_time=(11 1) zgov_share=() zgov_weight=()
+    local -a zgov_queue=(11)
+    z.t.mock name=z.governor.adapter._limit behavior='return 0'
+    z.governor.regulate._apply 0
+    local limited=$zgov_share[11]
+    zgov_pressure=0
+    z.governor.regulate._apply 0
+    z.t.expect "$limited" 1
+    z.t.expect "$zgov_share[11]" 0
   }
 }

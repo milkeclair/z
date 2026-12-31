@@ -51,6 +51,8 @@ z.governor.regulate._apply() {
     weight=100
     if z.int.is.positive "$1"; then
       share=$(( count + 2 ))
+    elif z.int.is.eq "$count" 1 && z.is.eq "$id" "$zgov_queue[1]" && z.governor.adapter._soft_limit; then
+      share=1
     elif z.int.is.gt "$count" 1 && z.arr.includes target="$id" "${zgov_queue[@]}"; then
       if z.is.eq "$id" "$zgov_queue[1]"; then
         weight=200

@@ -29,18 +29,29 @@ z.governor.observe._tick() {
       rm -f -- "$zgov_dir/cwd.$id"
     fi
   done
-  local value
+  local value divisor
+  local -A usage=()
   local -F used threshold
   z.hash.keys zgov_time
-  for id in "${REPLY[@]}"; do
+  local -a ids=("${REPLY[@]}")
+  for id in "${ids[@]}"; do
     used=$(( (zgov_time[$id] - ${previous[$id]:-$zgov_time[$id]}) / seconds / 1000000.0 ))
     (( used < 0 )) && used=0
     printf -v value '%.2f' $(( used * 100 / zgov_cpus ))
     zgov_pct[$id]=$value
+    usage[$id]=$used
+  done
+  if z.governor.adapter._pressure; then zgov_pressure=1; fi
+  for id in "${ids[@]}"; do
+    used=$usage[$id]
     # 抑制された処理が上限まで使っている間は軽負荷とみなさない。
     threshold=0.5
-    if z.int.is.positive "${zgov_share[$id]:-0}"; then
-      local -F cap=$(( zgov_cpus * Z_GOVERNOR_CPU / 100.0 / zgov_share[$id] ))
+    divisor=${zgov_share[$id]:-0}
+    if z.int.is.positive "$zgov_pressure" && z.int.is.zero "$divisor"; then
+      divisor=1
+    fi
+    if z.int.is.positive "$divisor"; then
+      local -F cap=$(( zgov_cpus * Z_GOVERNOR_CPU / 100.0 / divisor ))
       (( cap < 1 )) && threshold=$(( cap / 2 ))
     fi
     if (( used >= threshold )); then
@@ -54,7 +65,6 @@ z.governor.observe._tick() {
       zgov_hot[$id]=0
     fi
   done
-  if z.governor.adapter._pressure; then zgov_pressure=1; fi
   z.governor.regulate._order "$EPOCHSECONDS"
 }
 
@@ -68,7 +78,7 @@ z.governor.observe._tick() {
 #  # 結果: governor.statsを更新する
 z.governor.observe._publish() {
   local id state
-  local -a rows=("$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory $zgov_pressure")
+  local -a rows=("$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory ${#zgov_queue}")
   z.hash.keys zgov_time
   z.arr.sort.numeric "${REPLY[@]}" || return 1
   for id in "${REPLY[@]}"; do
