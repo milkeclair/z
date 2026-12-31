@@ -18,6 +18,11 @@ z.daemon.broker._serve() {
   trap 'exit 0' INT TERM
   trap 'rm -f -- "$dir/control.sock" "$dir/broker.pid"' EXIT
   while true; do
+    if [[ ! -S $dir/control.sock ]]; then
+      z.socket.close fd="$listener" || return 1
+      z.socket.unix.listen path="$dir/control.sock" || return 1
+      listener=$REPLY
+    fi
     z.daemon.broker._recover "$dir"
     z.socket.select timeout=100 "$listener" || continue
     z.socket.unix.accept fd=$listener || continue
@@ -95,9 +100,11 @@ z.daemon.broker._ensure() {
   if [[ -S $1/control.sock ]] && z.daemon._identify "$1/broker"; then
     return 0
   fi
-  z.daemon._spawn "$1" broker z.daemon.broker._serve
   local delay
   for delay in 0.1 0.5 1 2 5; do
+    if ! z.daemon._identify "$1/broker"; then
+      z.daemon._spawn "$1" broker z.daemon.broker._serve
+    fi
     sleep $delay
     if [[ -S $1/control.sock ]] && z.daemon._identify "$1/broker"; then
       return 0

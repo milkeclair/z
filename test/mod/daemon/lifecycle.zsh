@@ -58,6 +58,11 @@ old=$REPLY
 z.daemon.runtime name=trial && [[ $REPLY == "$Z_DAEMON_DIR" ]] || exit 1
 z.daemon._identify "$d/run/broker"
 broker=$REPLY
+rm -f -- "$d/run/control.sock"
+repeat 40; do [[ -S $d/run/control.sock ]] && break; sleep 0.05; done
+[[ -S $d/run/control.sock ]] || exit 1
+z.daemon.broker._request "$d/run" "status trial@default"
+[[ $REPLY == $old ]] || exit 1
 kill -KILL $broker
 repeat 100; do
   if z.daemon._identify "$d/run/broker" && [[ $REPLY != $broker ]]; then break; fi
