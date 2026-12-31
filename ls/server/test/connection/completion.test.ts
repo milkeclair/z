@@ -65,7 +65,9 @@ describe('zCompletion', () => {
       expectGreetReplacement("'gr¦eet'");
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('コマンドを入力できる位置の場合', () => {
     test('空の文書のコマンド位置で補完する', () => {
       expectGreetCandidate('¦');
@@ -123,7 +125,9 @@ describe('zCompletion', () => {
       expectGreetCandidate('print "$(  ¦)"');
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('関数候補を提示しない位置の場合', () => {
     test('通常の引数では関数候補を出さない', () => {
       expectNoCandidates('print gr¦');
@@ -189,7 +193,9 @@ describe('zCompletion', () => {
       expectNoCandidates('print "x$(print gr¦)"');
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('挿入する文字列の構文を保持する場合', () => {
     test('複数行のcommand wordには不正なcompletion editを返さない', () => {
       const { request, document, definitionUri } = fixture.prepare('gr\\\ne¦et');
@@ -235,7 +241,9 @@ describe('zCompletion', () => {
       ]);
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('補完項目の詳細を解決する場合', () => {
     test('指定された定義の位置から現在の文書情報を解決し、入力項目を変更しない', () => {
       const definitions = '# First greeting\ngreet() { : }\n# Second greeting\ngreet() { : }\n';
@@ -279,7 +287,9 @@ describe('zCompletion', () => {
       expect(programsFor).not.toHaveBeenCalled();
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('キャッシュ済みの解析結果を利用する場合', () => {
     test('要求処理は文書を再解析せず、同じsnapshotを参照する', () => {
       const { request, definitionUri } = fixture.prepare('gr¦eet value');

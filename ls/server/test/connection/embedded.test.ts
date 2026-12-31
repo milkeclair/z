@@ -212,7 +212,9 @@ describe('zCompletion', () => {
       expectEmbeddedReplacement("print 日本😀; run_code code='print value\ngr¦'");
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('空のコードを入力する場合', () => {
     test('空のコード文字列から候補を返す', () => {
       expectEmbeddedCandidate("run_code code='¦'");
@@ -222,7 +224,9 @@ describe('zCompletion', () => {
       expectEmbeddedCandidate("run_code code='¦");
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('コード内の定義情報を解決する場合', () => {
     test('コード内のhover・署名・定義を通常の関数へ接続する', () => {
       const { request, definitionUri } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
@@ -267,7 +271,9 @@ describe('zCompletion', () => {
       expect(definition2).toBeNull();
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('コードとして解析しない位置の場合', () => {
     test('通常の文字列ではコード補完を行わない', () => {
       expectNoCompletion("print 'gr¦'");
@@ -281,7 +287,9 @@ describe('zCompletion', () => {
       expectNoCompletion('run_code code="$gr¦"');
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('解析済みの埋め込みASTを参照する場合', () => {
     test('編集中の要求で同じ埋め込みASTを再利用する', () => {
       const { request } = prepareEmbeddedRequest("run_code code='gr¦eet value'");
@@ -299,7 +307,9 @@ describe('zCompletion', () => {
       expect(spy).not.toHaveBeenCalled();
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('引用形式に合わせて補完テキストを挿入する場合', () => {
     test('単引用の内部へ安全に挿入する', () => {
       const source = "run_code code='hello¦'";
@@ -346,7 +356,9 @@ describe('zCompletion', () => {
       expect(result.name).toBe('hello world');
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('内側と外側のコードを保持する場合', () => {
     test('workspace外の文書にある定義を、そのコード内だけで解決する', () => {
       const { request, document, programsFor } = prepareEmbeddedRequest(
@@ -384,7 +396,9 @@ describe('zCompletion', () => {
       expect(completion2).toEqual([]);
     });
   });
+});
 
+describe('zCompletion', () => {
   describe('複数段の引用で特殊文字を実行可能な展開にしない場合', () => {
     test('単引用符を含む関数名をリテラルとして挿入する', () => {
       expectNestedInsertion("a'b", "'a'\\''b'");

@@ -84,7 +84,9 @@ describe('zHover', () => {
       expectGreetTarget('gr\\¦eet x');
     });
   });
+});
 
+describe('zHover', () => {
   describe('置換やexec経由で関数を呼び出す場合', () => {
     test('置換内の関数呼び出しの定義と説明を返す', () => {
       expectGreetTarget('print "$(gr¦eet x)"');
@@ -94,7 +96,9 @@ describe('zHover', () => {
       expectGreetTarget('exec gr¦eet x');
     });
   });
+});
 
+describe('zHover', () => {
   describe('引数・文字列・コメントに同名テキストがある場合', () => {
     test('引数の同名テキストから定義へ移動しない', () => {
       expectNoTarget('print gr¦eet');
@@ -108,7 +112,9 @@ describe('zHover', () => {
       expectNoTarget('# gr¦eet');
     });
   });
+});
 
+describe('zHover', () => {
   describe('リダイレクトやヒアドキュメントに同名テキストがある場合', () => {
     test('リダイレクト先の同名テキストから定義へ移動しない', () => {
       expectNoTarget('print > gr¦eet');
@@ -118,7 +124,9 @@ describe('zHover', () => {
       expectNoTarget('print <<END\ngr¦eet\nEND');
     });
   });
+});
 
+describe('zHover', () => {
   describe('条件式・算術式や代入・変数参照の場合', () => {
     test('条件式の同名テキストから定義へ移動しない', () => {
       expectNoTarget('[[ gr¦eet ]]');
@@ -136,7 +144,9 @@ describe('zHover', () => {
       expectNoTarget('$gr¦eet');
     });
   });
+});
 
+describe('zHover', () => {
   describe('commandとbuiltinで関数の検索を制限する場合', () => {
     test('command指定の同名テキストから定義へ移動しない', () => {
       expectNoTarget('command gr¦eet');
@@ -146,7 +156,9 @@ describe('zHover', () => {
       expectNoTarget('builtin gr¦eet');
     });
   });
+});
 
+describe('zHover', () => {
   describe('同名の定義や複数の定義名から選ぶ場合', () => {
     test('複数名の定義から選択した名前そのものへ移動する', () => {
       const { request } = fixture.prepare('# Multi\nfunction first sec¦ond { : }\n', '');
@@ -183,7 +195,9 @@ describe('zHover', () => {
       });
     });
   });
+});
 
+describe('zHover', () => {
   describe('位置引数や可変長引数を参照する場合', () => {
     test('restのアスタリスクを表示し、引数がなければsignatureを返さない', () => {
       const { request } = fixture.prepare('helper x ¦', '# $*: all arguments\nhelper() { : }\n');
@@ -223,7 +237,9 @@ describe('zHover', () => {
       expectLocalHover('print "$¦1"', 'local first');
     });
   });
+});
 
+describe('zHover', () => {
   describe('引用された名前付き引数を参照する場合', () => {
     test('二重引用された名前付き引数の説明を返す', () => {
       expectOptionHover('greet "two=val¦ue"');
@@ -241,7 +257,9 @@ describe('zHover', () => {
       expectOptionHover('greet "one=value" "two=val¦ue"');
     });
   });
+});
 
+describe('zHover', () => {
   describe('別名が元の位置パラメータを指す場合', () => {
     test('ローカル変数の別名へ説明を返す', () => {
       expectLocalHover('local value="$1"; print "$val¦ue"', 'local first');
@@ -255,7 +273,9 @@ describe('zHover', () => {
       expectLocalHover(`local value=$1; print "\${val¦ue}"`, 'local first');
     });
   });
+});
 
+describe('zHover', () => {
   describe('行継続を含む引数の別名を参照する場合', () => {
     test('行継続の後にある位置引数を別名へ引き継ぐ', () => {
       expectLocalHover('local value="$\\\n1"; print "$val¦ue"', 'local first');
@@ -265,7 +285,9 @@ describe('zHover', () => {
       expectLocalHover(`local value=$1; print "\${val\\\n¦ue}"`, 'local first');
     });
   });
+});
 
+describe('zHover', () => {
   describe('代入が別名として有効ではない場合', () => {
     test('再代入された別名へ引数説明を引き継がない', () => {
       expectLocalHover('local value=$1; value=literal; print "$val¦ue"', null);
@@ -283,7 +305,9 @@ describe('zHover', () => {
       expectLocalHover('local value=$1suffix; print "$val¦ue"', null);
     });
   });
+});
 
+describe('zHover', () => {
   describe('名前付き引数の別名を解決する場合', () => {
     test('named hashから取得した変数に引数の説明を表示する', () => {
       const body = 'local value=$args[option]; print "$val¦ue"';
@@ -307,7 +331,9 @@ describe('zHover', () => {
       });
     });
   });
+});
 
+describe('zHover', () => {
   describe('型アノテーションを表示する場合', () => {
     const codeDefinition =
       "# $behavior? [code | 'call_original']: commands to execute\nrun_code() { : }\n";
