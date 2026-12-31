@@ -8,7 +8,7 @@ import type {
 } from '../../ast';
 import { Lexer } from '../../lexer';
 import { indexTextRanges } from '../../source/textRangeIndex';
-import { type CommentContext, mergeComments } from '../comment';
+import { type CommentContext, createCommentContext } from '../comment';
 import { appendDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import type { ParseSubstitution } from '../readers';
 import { advanceState } from '../state/cursor';
@@ -87,7 +87,7 @@ function readSubstitutionBody(
 
   return {
     body: parsed.ast.syntax.body,
-    comments: mergeComments(comments, parsed.ast.comments),
+    comments: createCommentContext(parsed.ast.comments, comments),
     diagnostics: [...parsed.diagnostics, ...lexical, ...closing],
   };
 }
