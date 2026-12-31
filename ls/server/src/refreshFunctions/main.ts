@@ -1,6 +1,6 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { ZshHydrator } from '../zshHydrator/hydrator';
-import { EmptyZshHydrator, refreshZshHydrator } from '../zshHydrator/hydrator';
+import { refreshZshHydrator } from '../zshHydrator/hydrator';
 import type { DocumentSnapshots } from './documents';
 import { documentSnapshots } from './documents';
 import type { FileFunctionProjections } from './projection';
@@ -15,10 +15,12 @@ export type FunctionSnapshot = {
   readonly fileProjections: FileFunctionProjections;
 };
 
-export function createFunctionSnapshot(): FunctionSnapshot {
+const EmptyIndex = refreshZshHydrator({ projectRoot: '', documents: [] });
+
+function createFunctionSnapshot(): FunctionSnapshot {
   return {
-    hydrator: EmptyZshHydrator,
-    libraryHydrator: EmptyZshHydrator,
+    hydrator: EmptyIndex,
+    libraryHydrator: EmptyIndex,
     targets: new Map(),
     documents: new Map(),
     fileProjections: new Map(),
@@ -54,7 +56,7 @@ export function refreshFunctionSnapshot({
         documents,
         changedPaths,
       })
-    : EmptyZshHydrator;
+    : EmptyIndex;
   const open = documentSnapshots({
     documents,
     project: hydrator,

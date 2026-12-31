@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { documentSnapshots } from '../../src/refreshFunctions/documents';
 import { directivesOf } from '../../src/zshHydrator/directivesOf';
-import { EmptyZshHydrator, refreshZshHydrator } from '../../src/zshHydrator/hydrator';
+import { refreshZshHydrator } from '../../src/zshHydrator/hydrator';
 import { createTemporaryDirectories } from '../support/tempDirectories';
 
 const temporaryDirectories = createTemporaryDirectories();
@@ -27,7 +27,6 @@ describe('documentSnapshots', () => {
         'buffer() { : }',
       );
       const hydrator = refreshZshHydrator({
-        previous: EmptyZshHydrator,
         projectRoot,
         documents: [],
       });
@@ -43,6 +42,11 @@ describe('documentSnapshots', () => {
       expect(snapshot?.file).not.toBe(hydrator.files.get('sample.zsh'));
       expect(snapshot?.file.indexes.definitions[0].syntax.header.names[0].raw).toBe('buffer');
     });
+  });
+});
+
+describe('documentSnapshots', () => {
+  describe('指示コメントの名前空間を変更する場合', () => {
     test('プロジェクト外文書の解釈設定が変わった場合は再解析する', () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-document-options-'));
       temporaryDirectories.track(root);
@@ -55,7 +59,6 @@ describe('documentSnapshots', () => {
         '# custom: ignore\nprint done',
       );
       const hydrator = refreshZshHydrator({
-        previous: EmptyZshHydrator,
         projectRoot,
         documents: [],
       });
@@ -88,7 +91,7 @@ describe('documentSnapshots', () => {
       const document = TextDocument.create('untitled:sample.zsh', 'shellscript', 1, 'f() { :; }');
       const snapshots = documentSnapshots({
         documents: [document],
-        project: EmptyZshHydrator,
+        project: refreshZshHydrator({ projectRoot: '', documents: [] }),
         previous: new Map(),
       });
 

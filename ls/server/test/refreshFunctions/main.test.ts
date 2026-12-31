@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { createFunctionSnapshot, refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { Lexer } from '../../src/zshParser/lexer';
 import { createShellDocument } from '../support/shellDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
@@ -18,11 +18,11 @@ afterEach(() => {
   temporaryDirectories.cleanup();
 });
 
-describe('createFunctionSnapshot', () => {
+describe('refreshFunctionSnapshot', () => {
   describe('接続ごとに空の関数索引を作る場合', () => {
     test('空の関数索引を別の接続と共有しない', () => {
-      const first = createFunctionSnapshot();
-      const second = createFunctionSnapshot();
+      const first = refreshFunctionSnapshot({ projectRoot: '', documents: [] });
+      const second = refreshFunctionSnapshot({ projectRoot: '', documents: [] });
 
       expect(first.targets).not.toBe(second.targets);
       expect(first.fileProjections).not.toBe(second.fileProjections);
