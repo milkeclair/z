@@ -99,7 +99,7 @@ z.governor.adapter.taskpolicy._observe() {
   done <<< "$listing"
   for file in "$zgov_dir"/shell.<->(N); do
     root=${file:e}
-    if [[ -n ${zgov_stamp[$root]} && $(<"$file") == "${zgov_stamp[$root]}" ]]; then
+    if read -r stamp < "$file" && [[ -n $stamp && $stamp == "${zgov_stamp[$root]}" ]]; then
       roots[$root]=1
     else
       rm -f -- "$file"

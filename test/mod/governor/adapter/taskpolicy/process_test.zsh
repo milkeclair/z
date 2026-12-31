@@ -6,10 +6,10 @@ z.t.describe "z.governor.adapter.taskpolicy._observe"; {
     [[ -d $zgov_dir ]] || return 1
     local -A zgov_time zgov_members zgov_stamp zgov_rss
     {
-      print 'Wed Dec 30 13:14:15 2026' > "$zgov_dir/shell.100"
+      print 'Wed Dec 30 13:14:15 2026    ' > "$zgov_dir/shell.100"
       print 'Wed Dec 30 13:00:00 2026' > "$zgov_dir/shell.200"
       z.t.mock name=ps behavior='
-        print -l -- " 100 1 0:05.00 100 Wed Dec 30 13:14:15 2026" \
+        print -l -- " 100 1 0:05.00 100 Wed Dec 30 13:14:15 2026    " \
           " 101 100 0:01.00 200 Wed Dec 30 13:15:15 2026" \
           " 102 101 0:02.00 400 Wed Dec 30 13:15:18 2026" \
           " 200 1 0:06.00 500 Wed Dec 30 13:30:15 2026"
