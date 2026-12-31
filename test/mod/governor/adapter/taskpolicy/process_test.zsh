@@ -68,4 +68,22 @@ z.t.describe "z.governor.adapter.taskpolicy._observe"; {
       rmdir "$zgov_dir"
     }
   }
+
+  z.t.it "psの取得中に参加したシェルを次の観測まで残す"; {
+    local zgov_dir=$(mktemp -d /tmp/zgov-mac.XXXXXXXX)
+    [[ -d $zgov_dir ]] || return 1
+    local -A zgov_time zgov_members zgov_stamp zgov_rss
+    {
+      z.t.mock name=ps behavior='
+        print "Wed Dec 30 13:14:15 2026" > "$zgov_dir/shell.100"
+        print " 200 1 0:01.00 100 Wed Dec 30 13:14:10 2026"
+      '
+      z.governor.adapter.taskpolicy._observe
+      [[ -s $zgov_dir/shell.100 ]]
+      z.t.expect.status.is.true
+    } always {
+      rm -f -- "$zgov_dir/shell.100"
+      rmdir "$zgov_dir"
+    }
+  }
 }

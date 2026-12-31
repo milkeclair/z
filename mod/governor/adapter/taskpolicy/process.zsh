@@ -130,6 +130,8 @@ z.governor.adapter.taskpolicy._observe() {
   local zgov_bench="" zgov_broker=""
   z.daemon.identify "$zgov_dir/bench" && zgov_bench=$REPLY
   z.daemon.identify "$zgov_dir/broker" && zgov_broker=$REPLY
+  # psの取得後に参加した起点は、次の観測で照合する。
+  local -a registrations=("$zgov_dir"/shell.<->(N))
   local listing
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
   local pid parent cpu rss stamp root file part micros_value
@@ -149,7 +151,7 @@ z.governor.adapter.taskpolicy._observe() {
     micros[$pid]=$micros_value
     bytes[$pid]=$(( rss * 1024 ))
   done <<< "$listing"
-  for file in "$zgov_dir"/shell.<->(N); do
+  for file in "${registrations[@]}"; do
     root=${file:e}
     if read -r stamp < "$file" && [[ -n $stamp && $stamp == "${zgov_stamp[$root]}" ]]; then
       roots[$root]=1
