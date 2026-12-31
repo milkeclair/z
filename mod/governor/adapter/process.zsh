@@ -64,3 +64,36 @@ z.governor.adapter._release() {
     *) return 1 ;;
   esac
 }
+
+# 実行中のシェルをOSの管理単位に参加させる
+#
+# $1: 実行ディレクトリ
+# REPLY: 起点PID
+# return: 0|1
+#
+# example:
+#  z.governor.adapter._join /tmp/run
+#  # 参加済みの親シェルがある場合のREPLYの例: 123
+z.governor.adapter._join() {
+  case $OSTYPE in
+    linux*) z.governor.adapter.systemd._join "$1" ;;
+    darwin*) z.governor.adapter.taskpolicy._join "$1" ;;
+    *) return 1 ;;
+  esac
+}
+
+# 測定用サブシェルを通常の資源制御から分離する
+#
+# REPLY: 測定プロセスのPID
+# return: 0|1
+#
+# example:
+#  (z.governor.adapter._bench)
+#  # 結果: サブシェルを独立したscopeに移す
+z.governor.adapter._bench() {
+  case $OSTYPE in
+    linux*) z.process.scope.create ;;
+    darwin*) z.governor.adapter.taskpolicy._bench ;;
+    *) return 1 ;;
+  esac
+}

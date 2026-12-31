@@ -14,7 +14,9 @@ z.governor.init() {
   z.dir.exists "$dir" || return 1
   z.governor.init._join || return 1
   local join=$REPLY
-  local appoint="if (( \$+functions[z.governor.appoint] )); then z.governor.appoint cpu_per=$cpu memory_per=$memory; fi"
+  z.str.quote "$z_root" || return 1
+  local load="Z_ROOT=$REPLY source $REPLY/main.zsh"
+  local appoint="if (( ! \$+functions[z.mod] )) && [[ -r $REPLY/main.zsh ]]; then $load; fi; if (( \$+functions[z.governor.appoint] )); then z.governor.appoint cpu_per=$cpu memory_per=$memory; fi"
   z.governor.init._write "$dir/.zshenv" "$join" || return 1
   z.governor.init._write "$dir/.zshrc" "$appoint"
 }
@@ -48,28 +50,16 @@ z.governor.appoint() {
 #  # 未任命または参加済みの場合のreturn: 0
 z.governor.join() {
   emulate -L zsh
+  if (( ! $+functions[z.governor.adapter._join] )); then
+    local install_dir=${${(%):-%x}:A:h:h:h}
+    source "$install_dir/mod/governor/join/process.zsh" || return 1
+    z.governor.join._load "$install_dir" || return 1
+  fi
   z.is.not.null "$Z_GOVERNOR_EXEMPT" && return 0
   z.daemon.runtime name=governor || return 0
-  local dir=$REPLY root
   zmodload zsh/system || return 1
-  case $OSTYPE in
-    linux*)
-      z.file.read path="$dir/governor.slice" || return 1
-      local slice=$REPLY
-      z.str.is.match "$slice" '^zgov[0-9]+\.slice$' || return 1
-      z.process.scope.systemd.enter "$slice" || return 1
-      root=$REPLY
-      ;;
-    darwin*)
-      if z.int.is.positive "$Z_PROCESS_SCOPE_PID" && z.file.exists "$dir/shell.$Z_PROCESS_SCOPE_PID"; then
-        return 0
-      fi
-      root=$sysparams[pid]
-      z.process.started pid="$root" || return 1
-      z.file.write path="$dir/shell.$root" content="$REPLY"$'\n' || return 1
-      ;;
-    *) return 1 ;;
-  esac
+  z.governor.adapter._join "$REPLY" || return 1
+  local root=$REPLY
   typeset -gx Z_PROCESS_SCOPE_PID=$root
   z.is.eq "$root" "$sysparams[pid]" || return 0
   autoload -Uz add-zsh-hook
@@ -169,10 +159,7 @@ z.governor.bench() {
     : >> "$dir/bench.lock" || exit 1
     zsystem flock -f lock "$dir/bench.lock" || exit 1
     export Z_GOVERNOR_EXEMPT=1
-    if z.str.start_with "$OSTYPE" darwin; then
-      taskpolicy -B -p "$pid" || exit 1
-    fi
-    z.process.scope.create || exit 1
+    z.governor.adapter._bench || exit 1
     z.process.started pid=$pid || exit 1
     rm -f -- "$dir/bench.ready"
     z.file.write path="$dir/bench.pid" content="$pid $REPLY"$'\n' || exit 1

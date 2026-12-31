@@ -166,3 +166,20 @@ z.governor.adapter.systemd._pressure() {
   done
   return 0
 }
+
+# 稼働中のslice配下のscopeに参加する
+#
+# $1: 実行ディレクトリ
+# REPLY: 起点PID
+# return: 0|1
+#
+# example:
+#  z.governor.adapter.systemd._join /tmp/run
+#  # 参加時のREPLYの例: 123
+z.governor.adapter.systemd._join() {
+  local slice invocation
+  read -r slice invocation < "$1/governor.slice" || return 1
+  z.str.is.match "$slice" '^zgov[0-9]+\.slice$' || return 1
+  z.str.is.match "$invocation" '^[a-fA-F0-9]{32}$' || return 1
+  z.process.scope.systemd.enter "$slice"
+}

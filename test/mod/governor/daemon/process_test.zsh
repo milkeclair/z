@@ -19,7 +19,7 @@ z.t.describe "z.governor.daemon._recover"; {
       z.daemon.broker._recover "$dir"
       z.t.expect "$count" 1
     } always {
-      rm -f -- "$dir/governor@default.start" "$dir/governor@default.ready"
+      rm -f -- "$dir/governor@default.start" "$dir/governor@default.ready" "$dir/governor@default.failed"
       rmdir "$dir"
     }
   }

@@ -157,3 +157,40 @@ z.governor.adapter.taskpolicy._observe() {
   done
   return 0
 }
+
+# 管理中の親がいれば引き継ぎ、いなければ起点を登録する
+#
+# $1: 実行ディレクトリ
+# REPLY: 起点PID
+# return: 0|1
+#
+# example:
+#  z.governor.adapter.taskpolicy._join /tmp/run
+#  # 親の起点を引き継いだ場合のREPLYの例: 123
+z.governor.adapter.taskpolicy._join() {
+  local dir=$1 root=$Z_PROCESS_SCOPE_PID
+  if z.int.is.positive "$root" && z.file.exists "$dir/shell.$root"; then
+    local registered
+    if read -r registered < "$dir/shell.$root" && z.process.started pid="$root" 2>/dev/null && z.is.eq "$registered" "$REPLY"; then
+      REPLY=$root
+      return 0
+    fi
+  fi
+  root=$sysparams[pid]
+  z.process.started pid="$root" || return 1
+  z.file.write path="$dir/shell.$root" content="$REPLY"$'\n' || return 1
+  REPLY=$root
+}
+
+# 測定用サブシェルに継承された背景指定を外す
+#
+# REPLY: 測定プロセスのPID
+# return: 0|1
+#
+# example:
+#  (z.governor.adapter.taskpolicy._bench)
+#  # 結果: サブシェルを通常の優先度で実行する
+z.governor.adapter.taskpolicy._bench() {
+  z.process.scope.create || return 1
+  taskpolicy -B -p "$REPLY"
+}

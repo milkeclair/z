@@ -7,9 +7,9 @@
 #  z.governor.init._join
 #  # REPLYの例（末尾）: && z.governor.join
 z.governor.init._join() {
-  z.file.exists "$z_root/main.zsh" || return 1
+  z.file.exists "$z_root/mod/governor/process.zsh" || return 1
   z.str.quote "$z_root" || return 1
   local root=$REPLY
-  local load="z_mode= Z_ROOT=$root source $root/main.zsh"
-  REPLY="if (( ! \$+functions[z.governor.join] )) && [[ -r $root/main.zsh ]]; then $load; fi; (( \$+functions[z.governor.join] )) && z.governor.join"
+  local file=$root/mod/governor/process.zsh
+  REPLY="if (( ! \$+functions[z.governor.join] )) && [[ -r $file ]]; then source $file; fi; (( \$+functions[z.governor.join] )) && z.governor.join"
 }
