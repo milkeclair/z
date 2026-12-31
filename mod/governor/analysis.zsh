@@ -13,16 +13,16 @@ z.governor.status() {
     return 0
   fi
   local file=$REPLY/governor.stats
-  local LC_ALL=C cpu memory total pid pct rss state
+  local LC_ALL=C cpu memory total pressure pid pct rss state
   local -F usage=0
   local -i bytes=0 scopes=0 heavy=0 throttled=0
   {
-    read -r cpu memory total || return 1
+    read -r cpu memory total pressure || return 1
     while read -r pid pct rss state; do
       usage=$(( usage + pct ))
       bytes=$(( bytes + rss ))
       (( ++scopes ))
-      z.is.eq "$state" heavy && (( ++heavy ))
+      z.arr.includes target="$state" heavy throttled && (( ++heavy ))
       z.is.eq "$state" throttled && (( ++throttled ))
     done
   } < "$file"

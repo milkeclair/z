@@ -7,5 +7,9 @@
 #  z.governor.adapter._pressure
 #  # Linuxでのreturn: 1
 z.governor.adapter._pressure() {
-  z.str.start_with "$OSTYPE" darwin && z.governor.adapter.taskpolicy._pressure
+  case $OSTYPE in
+    linux*) z.int.is.positive "$zgov_stalled" ;;
+    darwin*) z.governor.adapter.taskpolicy._pressure ;;
+    *) return 1 ;;
+  esac
 }

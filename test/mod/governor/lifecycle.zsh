@@ -27,7 +27,7 @@ cleanup() {
     done
     (( $#REPLY == 0 )) || return 1
     if [[ -f $Z_DAEMON_DIR/governor.slice ]]; then
-      slice=$(<"$Z_DAEMON_DIR/governor.slice")
+      read -r slice invocation < "$Z_DAEMON_DIR/governor.slice" || return 1
       [[ $slice == zgov<->.slice ]] || return 1
       group=$(systemctl --user show "$slice" -p ControlGroup --value) || return 1
       if [[ -n $group ]]; then

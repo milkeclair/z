@@ -18,18 +18,27 @@ z.governor.adapter.systemd._init() {
   z.int.is.positive "$zgov_cpus" && z.int.is.positive "$zgov_memory" || return 1
   local cpu=$(( zgov_cpus * Z_GOVERNOR_CPU * 10000 ))
   local memory=$(( zgov_memory * Z_GOVERNOR_MEMORY / 100 ))
-  z.file.read path="$zgov_dir/governor.slice" || return 1
-  zgov_slice=$REPLY
-  if z.governor.adapter.systemd._locate; then
-    zgov_group=$REPLY
-    z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" || return 1
-    z.governor.adapter.systemd._clear || return 1
-  else
+  if z.file.exists "$zgov_dir/governor.slice"; then
+    read -r zgov_slice zgov_invocation < "$zgov_dir/governor.slice" || return 1
+    z.is.not.null "$zgov_invocation" || return 1
+    if z.governor.adapter.systemd._locate; then
+      zgov_group=$REPLY[1]
+      z.governor.adapter.systemd._clear || return 1
+      z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" || return 1
+    elif z.int.is.eq $? 2; then
+      zgov_invocation=""
+    else
+      return 1
+    fi
+  fi
+  if z.is.null "$zgov_group"; then
     zgov_slice=zgov$$.slice
     z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" create=true || return 1
-    z.file.write path="$zgov_dir/governor.slice" content="$zgov_slice" || return 1
     z.governor.adapter.systemd._locate || return 1
-    zgov_group=$REPLY
+    zgov_group=$REPLY[1]
+    zgov_invocation=$REPLY[2]
+    z.file.write path="$zgov_dir/governor.slice.tmp" content="$zgov_slice $zgov_invocation"$'\n' || return 1
+    mv -f -- "$zgov_dir/governor.slice.tmp" "$zgov_dir/governor.slice" || return 1
   fi
   [[ -r $zgov_group/cpu.max && -r $zgov_group/memory.high ]]
 }
@@ -43,11 +52,14 @@ z.governor.adapter.systemd._init() {
 #  z.governor.adapter.systemd._observe
 #  # 結果: zgov_timeとzgov_rssを更新する
 z.governor.adapter.systemd._observe() {
-  local dir id key micros bytes
+  local dir id key micros bytes populated
+  z.governor.adapter.systemd._pressure
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
     z.path.stem "$dir"
     z.str.remove.prefix "$REPLY" "z-shell-" && id=$REPLY
     # 列挙直後にもscopeが消えることがある。
+    read -r key populated < "$dir/cgroup.events" || continue
+    z.is.eq "$key" populated && z.int.is.positive "$populated" || continue
     read -r key micros < "$dir/cpu.stat" || continue
     read -r bytes < "$dir/memory.current" || continue
     z.is.eq "$key" usage_usec && z.int.is.match "$micros" && z.int.is.match "$bytes" || continue
@@ -85,8 +97,10 @@ z.governor.adapter.systemd._limit() {
 #  z.governor.adapter.systemd._clear
 #  # 結果: 既存の各scopeで共有上限まで利用できる
 z.governor.adapter.systemd._clear() {
-  local dir failed=0
+  local dir slice failed=0
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
+    slice=$(systemctl --user show "$dir:t" -p Slice --value) || { z.dir.not.exists "$dir" || failed=1; continue; }
+    z.is.eq "$slice" "$zgov_slice" || { failed=1; continue; }
     if z.str.start_with "$(<"$dir/cpu.max")" "max " && z.is.eq "$(<"$dir/cpu.weight")" 100; then
       continue
     fi
@@ -105,10 +119,50 @@ z.governor.adapter.systemd._clear() {
 #  # 結果: 各scopeとsliceの制限を解除する
 z.governor.adapter.systemd._release() {
   z.file.exists "$zgov_dir/governor.slice" || return 0
-  z.file.read path="$zgov_dir/governor.slice" || return 1
-  local zgov_slice=$REPLY
-  z.governor.adapter.systemd._locate || return 1
-  local zgov_group=$REPLY
+  local zgov_slice zgov_invocation zgov_group
+  read -r zgov_slice zgov_invocation < "$zgov_dir/governor.slice" || return 1
+  z.is.not.null "$zgov_invocation" || return 1
+  if z.governor.adapter.systemd._locate; then
+    zgov_group=$REPLY[1]
+  else
+    z.int.is.eq $? 2
+    return
+  fi
   z.governor.adapter.systemd._clear || return 1
   z.process.scope.systemd.limit unit="$zgov_slice" cpu=18446744073709551615 memory=18446744073709551615
+}
+
+# MemoryHigh到達回数とCPU・メモリの待ち時間が前回から増えたか記録する
+#
+# REPLY: null
+# return: 0
+#
+# example:
+#  z.governor.adapter.systemd._pressure
+#  # 結果: highが増加した場合はzgov_stalledを1にする
+z.governor.adapter.systemd._pressure() {
+  local metric key value avg10 avg60 avg300 total
+  zgov_stalled=0
+  for metric in memory.events cpu.pressure memory.pressure; do
+    [[ -r $zgov_group/$metric ]] || continue
+    value=""
+    if z.is.eq "$metric" memory.events; then
+      while read -r key total; do
+        z.is.eq "$key" high || continue
+        value=$total
+        break
+      done < "$zgov_group/$metric"
+    else
+      read -r key avg10 avg60 avg300 total < "$zgov_group/$metric" || continue
+      z.is.eq "$key" some || continue
+      z.str.remove.prefix "$total" total=
+      value=$REPLY
+    fi
+    z.int.is.match "$value" || continue
+    if z.int.is.gt "$value" "${zgov_counters[$metric]:-$value}"; then
+      zgov_stalled=1
+    fi
+    zgov_counters[$metric]=$value
+  done
+  return 0
 }

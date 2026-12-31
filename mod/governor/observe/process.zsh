@@ -68,7 +68,7 @@ z.governor.observe._tick() {
 #  # 結果: governor.statsを更新する
 z.governor.observe._publish() {
   local id state
-  local -a rows=("$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory")
+  local -a rows=("$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory $zgov_pressure")
   z.hash.keys zgov_time
   z.arr.sort.numeric "${REPLY[@]}" || return 1
   for id in "${REPLY[@]}"; do

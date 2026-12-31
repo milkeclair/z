@@ -105,11 +105,12 @@ z.governor._serve() {
   zmodload zsh/datetime || return 1
   local LC_ALL=C
   z.daemon.prepare || return 1
-  local zgov_dir=$REPLY zgov_slice zgov_group zgov_cpus zgov_memory
+  local zgov_dir=$REPLY zgov_slice zgov_group zgov_cpus zgov_memory zgov_invocation
   local zgov_last=$EPOCHREALTIME zgov_turn=0
   local -A zgov_time zgov_rss zgov_hot zgov_cold zgov_share zgov_weight zgov_pct
   local -A zgov_members zgov_stamp zgov_priority zgov_parent
-  local -i zgov_pressure=0
+  local -A zgov_counters=()
+  local -i zgov_pressure=0 zgov_stalled=0
   local -a zgov_queue=()
   z.governor.config._parse cpu_per=$Z_GOVERNOR_CPU memory_per=$Z_GOVERNOR_MEMORY || return 1
   z.str.quote "$zgov_dir"
