@@ -167,17 +167,12 @@ const relatedReaders: Partial<ChildReaders> = {
   },
 };
 
-export function syntaxChildCursor<Kind extends AstKind>(
+export function childrenOf<Kind extends AstKind>(
   node: AstNodeOf<Kind> & { readonly kind: Kind },
+  edges: 'syntax' | 'related',
 ): ChildCursor | null {
-  return syntaxReaders[node.kind](node);
-}
-
-export function relatedChildCursor<Kind extends AstKind>(
-  node: AstNodeOf<Kind> & { readonly kind: Kind },
-): ChildCursor | null {
-  const syntax = syntaxChildCursor<Kind>(node);
-  const readRelated = relatedReaders[node.kind];
+  const syntax = syntaxReaders[node.kind](node);
+  const readRelated = edges === 'related' ? relatedReaders[node.kind] : undefined;
 
   return readRelated ? childCursor(syntax, () => readRelated(node)) : syntax;
 }

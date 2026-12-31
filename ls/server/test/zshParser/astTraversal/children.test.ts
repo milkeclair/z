@@ -1,18 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import {
-  relatedChildCursor,
-  syntaxChildCursor,
-} from '../../../src/zshParser/astTraversal/children';
+import { childrenOf } from '../../../src/zshParser/astTraversal/children';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
 
-describe('syntaxChildCursor', () => {
+describe('childrenOf', () => {
   describe('sourceの構文上の子を取得する場合', () => {
     test('意味情報からの関連参照を含めず出現順に取得する', () => {
       const parsed = parseSource('source lib.zsh');
       const command = requireFirstCommand(parsed.ast.syntax.body);
 
-      const first = syntaxChildCursor(command);
+      const first = childrenOf(command, 'syntax');
       const second = first?.tail();
 
       expect(first?.node).toBe(command.syntax.commandName);
@@ -30,7 +27,7 @@ describe('syntaxChildCursor', () => {
 
       const pipeline = sublist.first;
 
-      const first = syntaxChildCursor(pipeline);
+      const first = childrenOf(pipeline, 'syntax');
       const second = first?.tail();
       const third = second?.tail();
 
@@ -45,18 +42,18 @@ describe('syntaxChildCursor', () => {
     test('EOFでは構文上の子を返さない', () => {
       const file = parseSource('print ok').ast;
 
-      expect(syntaxChildCursor(file.syntax.eof)).toBeNull();
+      expect(childrenOf(file.syntax.eof, 'syntax')).toBeNull();
     });
   });
 });
 
-describe('relatedChildCursor', () => {
+describe('childrenOf', () => {
   describe('sourceの関連参照も取得する場合', () => {
     test('意味情報の参照先は構文側の引数と同じオブジェクトとして保持する', () => {
       const parsed = parseSource('source lib.zsh');
       const command = requireFirstCommand(parsed.ast.syntax.body);
 
-      const first = relatedChildCursor(command);
+      const first = childrenOf(command, 'related');
       const second = first?.tail();
       const related = second?.tail();
 
@@ -70,7 +67,7 @@ describe('relatedChildCursor', () => {
     test('文書の構文上の子に続いてコメントを返す', () => {
       const file = parseSource('# comment\nprint ok').ast;
 
-      const first = relatedChildCursor(file);
+      const first = childrenOf(file, 'related');
       const second = first?.tail();
       const third = second?.tail();
 

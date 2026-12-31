@@ -2,7 +2,7 @@ import { again, done, loop } from '../../util/loop';
 import { pushStack, type Stack } from '../../util/stack';
 import type { AstKind, AstNode, AstNodeOf, FileNode } from '../ast';
 import type { ChildCursor } from './childCursor';
-import { relatedChildCursor } from './children';
+import { childrenOf } from './children';
 import { isNodeKind } from './kind';
 import { type ChildMapper, childMapper } from './mapping';
 import { rebuildNode } from './rebuildNode';
@@ -56,7 +56,7 @@ function descend({
 
   index.active.add(child.node);
 
-  return pushStack({ node: child.node, children: relatedChildCursor(child.node) }, frames);
+  return pushStack({ node: child.node, children: childrenOf(child.node, 'related') }, frames);
 }
 
 /** 子の変換結果を組み合わせて親を変換し、共有参照の対応を確定する。 */
@@ -69,7 +69,7 @@ function completeNode({
   readonly index: TransformIndex;
   readonly transform: MapPlan['transform'];
 }): void {
-  const changed = loop<ChildCursor | null, boolean>(relatedChildCursor(node), (child) => {
+  const changed = loop<ChildCursor | null, boolean>(childrenOf(node, 'related'), (child) => {
     if (!child) {
       return done(false);
     }
@@ -109,7 +109,7 @@ export function mapAst(file: FileNode, { transform, shouldVisit }: MapPlan): Fil
     active: new Set<AstNode>([file]),
     mapChild: childMapper(mapped),
   };
-  const initial = pushStack<Frame>({ node: file, children: relatedChildCursor(file) });
+  const initial = pushStack<Frame>({ node: file, children: childrenOf(file, 'related') });
 
   loop<Stack<Frame> | null, void>(initial, (stack) => {
     if (!stack) {
