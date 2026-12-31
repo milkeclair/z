@@ -100,26 +100,31 @@ z.governor.adapter.taskpolicy._observe() {
   local -a registrations=("$zgov_dir"/shell.<->(N))
   local listing
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o pri= -o lstart=) || return 1
-  local pid parent cpu rss priority stamp root file part micros_value
-  local -a members
-  local -A children times bytes roots
+  local pid parent stamp root file part micros_value row cpu rss priority registered
+  local -a members fields
+  local -A children rows roots
   local -F seconds
   zgov_members=()
   zgov_stamp=()
   zgov_priority=()
   zgov_parent=()
-  while read -r pid parent cpu rss priority stamp; do
-    [[ $pid == <1-> && $parent == <-> && $rss == <-> && $priority == <-> ]] || continue
+
+  # 全件では親子関係だけを索引化し、時刻と使用量は対象の行から読む。
+  z.str.split.line "$listing" empty=drop
+  for row in "${REPLY[@]}"; do
+    fields=(${=row})
+    pid=$fields[1]
+    parent=$fields[2]
+    # 対象外も含む全行で毎秒行うため、psの数値列はここでまとめて照合する。
+    [[ $pid == <1-> && $parent == <-> ]] || continue
     children[$parent]+=" $pid"
-    zgov_stamp[$pid]=$stamp
-    zgov_priority[$pid]=$priority
-    zgov_parent[$pid]=$parent
-    times[$pid]=$cpu
-    bytes[$pid]=$(( rss * 1024 ))
-  done <<< "$listing"
+    rows[$pid]=$row
+  done
   for file in "${registrations[@]}"; do
     z.path.ext "$file" && root=$REPLY
-    if read -r stamp < "$file" && z.is.not.null "$stamp" && z.is.eq "$stamp" "$zgov_stamp[$root]"; then
+    read -r pid parent cpu rss priority stamp <<< "$rows[$root]"
+    read -r registered < "$file" || continue
+    if z.is.not.null "$stamp" && z.is.eq "$stamp" "$registered"; then
       roots[$root]=1
     else
       rm -f -- "$file"
@@ -133,15 +138,20 @@ z.governor.adapter.taskpolicy._observe() {
     while z.int.is.lteq "$i" ${#members}; do
       pid=$members[i]
       (( ++i ))
-      z.is.eq "$pid" "$root" || z.hash.has.not.key roots key="$pid" || continue
-      z.is.not.eq "$pid" "$$" && z.hash.has.not.key excluded key="$pid" || continue
+      z.is.eq "$pid" "$root" || z.is.null "$roots[$pid]" || continue
+      z.is.not.eq "$pid" "$$" && z.is.null "$excluded[$pid]" || continue
+      read -r pid parent cpu rss priority stamp <<< "$rows[$pid]"
+      z.int.is.match "$rss" && z.int.is.match "$priority" && z.is.not.null "$stamp" || continue
       zgov_members[$root]+=" $pid"
-      z.str.split str="$times[$pid]" delimiter=:
+      zgov_stamp[$pid]=$stamp
+      zgov_priority[$pid]=$priority
+      zgov_parent[$pid]=$parent
+      z.str.split str="$cpu" delimiter=:
       seconds=0
       for part in "${REPLY[@]}"; do seconds=$(( seconds * 60 + part )); done
       printf -v micros_value '%.0f' $(( seconds * 1000000 ))
       (( zgov_time[$root] += micros_value ))
-      (( zgov_rss[$root] += bytes[$pid] ))
+      (( zgov_rss[$root] += rss * 1024 ))
       members+=(${=children[$pid]})
     done
   done

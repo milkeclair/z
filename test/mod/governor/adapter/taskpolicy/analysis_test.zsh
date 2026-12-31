@@ -18,4 +18,13 @@ z.t.describe "z.governor.adapter.taskpolicy._targets"; {
     z.governor.adapter.taskpolicy._targets 10 0
     z.t.expect.reply.is.arr "10 true before" "11 false child" "12 true new" "13 false other"
   }
+
+  z.t.it "起点が終了した後は保存済みの時刻で子を再照合できる"; {
+    local zgov_dir=/tmp/z_t/orphan
+    z.dir.make path="$zgov_dir"
+    z.file.write path="$zgov_dir/throttled.10" content=$'11 true child\n'
+    local -A zgov_members=() zgov_stamp=()
+    z.governor.adapter.taskpolicy._targets 10 0
+    z.t.expect.reply.is.arr "11 true child"
+  }
 }

@@ -28,6 +28,10 @@ z.governor.adapter.taskpolicy._targets() {
   local -a members=("${REPLY[@]}")
   for pid in "${members[@]}"; do
     stamp=$zgov_stamp[$pid]
+    # 起点の終了後に残った子も、解除直前に保存済みの開始時刻を照合する。
+    if z.is.null "$stamp" && z.int.is.zero "$share"; then
+      stamp=$saved[$pid]
+    fi
     if z.is.null "$stamp"; then
       kill -0 "$pid" 2>/dev/null && return 1
       continue
