@@ -1,10 +1,11 @@
 import { hydrateZshFile } from '../../src/zshHydrator/fileHydration';
 
-/** 単独のテスト文書を、同じソース名とファイル名で実際に解析・hydrationする。 */
+/** 単独のテスト文書を、指定がなければファイル名をソース名として実際に解析・hydrationする。 */
 export function hydrateFixture({
   file,
   content,
+  sourceFile = file,
   options,
-}: Omit<Parameters<typeof hydrateZshFile>[0], 'sourceFile'>) {
-  return hydrateZshFile({ sourceFile: file, file, content, options });
+}: Omit<Parameters<typeof hydrateZshFile>[0], 'sourceFile'> & { readonly sourceFile?: string }) {
+  return hydrateZshFile({ sourceFile, file, content, options });
 }
