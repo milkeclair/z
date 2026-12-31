@@ -1,6 +1,6 @@
 source ${z_main}
 
-z.t.describe "z.wtproxy.start.serve.remote._host"; {
+z.t.describe "z.socket.tcp.peer"; {
   z.t.context "fdに対応するztcp -L行がある場合"; {
     z.t.it "remote hostを返す"; {
       z.t.mock name="ztcp" behavior='
@@ -8,7 +8,7 @@ z.t.describe "z.wtproxy.start.serve.remote._host"; {
         z.io "12 4 127.0.0.1 3000 192.168.1.10 50001"
       '
 
-      z.wtproxy.start.serve.remote._host 12
+      z.socket.tcp.peer fd=12
 
       z.t.expect.reply 192.168.1.10
     }
@@ -18,7 +18,7 @@ z.t.describe "z.wtproxy.start.serve.remote._host"; {
     z.t.it "REPLYを空にする"; {
       z.t.mock name="ztcp" behavior="z.io '11 4 127.0.0.1 3000 127.0.0.1 50000'"
 
-      z.wtproxy.start.serve.remote._host 99
+      z.socket.tcp.peer fd=99
 
       z.t.expect.reply.is.null
     }

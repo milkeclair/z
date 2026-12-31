@@ -18,3 +18,5 @@ TCPは `z.socket.tcp.listen port=3000`、Unixソケットは `z.socket.unix.list
 `z.socket.select timeout=100 11 12` は最大1秒待ち、読み取り可能なFDの配列を返します。待受FDには `z.socket.tcp.accept fd=11` または `z.socket.unix.accept fd=11` を使用します。readは1回分の受信データを返します。
 
 `select` の `timeout=` はFDの前後いずれにも1回だけ指定できます。省略時は読み取り可能になるまで待機します。
+
+`z.socket.tcp.peer fd=12` は接続相手のホストを `REPLY` に返します。
