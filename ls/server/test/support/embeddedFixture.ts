@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { analyzeFixture } from './analyzeFixture';
-import { callDiagnostics } from './callDiagnostics';
+
 import { createDiagnosticFixture } from './diagnosticFixture';
 
 type ShellEnvironment = NonNullable<Parameters<typeof analyzeFixture>[0]['environment']>;
@@ -49,35 +49,12 @@ export function embeddedFixture() {
     project: ReturnType<typeof createDiagnosticProject>,
     expected: readonly Partial<ReturnType<typeof fixture.report>['items'][number]>[],
   ): void {
-    const { items: diagnostics } = fixture.report(project);
-
-    expect(callDiagnostics(diagnostics)).toMatchObject(expected);
-  }
-
-  // 認識した埋め込みコードの未定義コマンドは、元の文字列上の正確な範囲で報告する。
-  function expectMissingCommand(source: string, documentation = definitions): void {
-    const command = 'missing-command';
-    const project = createDiagnosticProject(source, documentation);
-    const start = source.indexOf(command);
-
-    const { items: diagnostics } = fixture.report(project);
-
-    expect(callDiagnostics(diagnostics)).toMatchObject([
-      {
-        code: 'undefined-command',
-        message: 'missing-command is not defined in the project or shell environment.',
-        range: {
-          start: { line: 0, character: start },
-          end: { line: 0, character: start + command.length },
-        },
-      },
-    ]);
+    expect(fixture.report(project).calls).toMatchObject(expected);
   }
 
   return {
     createDiagnosticProject,
     reportFor,
-    expectMissingCommand,
     expectCallDiagnostics,
     report: fixture.report,
     shell: { definitions, environment },

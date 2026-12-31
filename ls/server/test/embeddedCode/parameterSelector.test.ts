@@ -2,8 +2,27 @@ import { describe, expect, test } from 'vitest';
 import { callDiagnostics } from '../support/callDiagnostics';
 import { embeddedFixture } from '../support/embeddedFixture';
 
-const { createDiagnosticProject, expectMissingCommand, expectCallDiagnostics, report } =
-  embeddedFixture();
+const { createDiagnosticProject, expectCallDiagnostics, report } = embeddedFixture();
+
+// 認識した埋め込みコードの未定義コマンドは、元の文字列上の正確な範囲で報告する。
+function expectMissingCommand(source: string, documentation?: string): void {
+  const command = 'missing-command';
+  const project = createDiagnosticProject(source, documentation);
+  const start = source.indexOf(command);
+
+  const { items: diagnostics } = report(project);
+
+  expect(callDiagnostics(diagnostics)).toMatchObject([
+    {
+      code: 'undefined-command',
+      message: 'missing-command is not defined in the project or shell environment.',
+      range: {
+        start: { line: 0, character: start },
+        end: { line: 0, character: start + command.length },
+      },
+    },
+  ]);
+}
 
 describe('analyzeEmbeddedCode', () => {
   describe('呼び出し先の引数を解決する場合', () => {
