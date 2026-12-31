@@ -19,6 +19,13 @@ z.daemon.stop._locked() {
       sleep 0.05
     done
     z.daemon._identify "$dir/$key" && return 1
+    if z.file.exists "$dir/$key.pid"; then
+      z.daemon._finish "$dir/$key" 1 || return 1
+    fi
+    return 0
+  elif z.file.exists "$dir/$key.pid"; then
+    z.daemon._finish "$dir/$key" 1
+    return
   elif z.is.null "$callback"; then
     return 1
   fi

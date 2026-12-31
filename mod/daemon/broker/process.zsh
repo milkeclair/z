@@ -123,7 +123,7 @@ z.daemon.broker._ensure() {
 #  z.daemon.broker._recover /tmp/example
 #  # 結果: 終了したインスタンスの登録を解除する
 z.daemon.broker._recover() {
-  local dir=$1 file key lock handler
+  local dir=$1 file key lock
   for file in "$dir"/*@*.reserve(N); do
     if z.file.exists "$file:r.failed"; then
       rm -f -- "$file"
@@ -134,7 +134,7 @@ z.daemon.broker._recover() {
     z.file.write path="$file:r.failed" content=expired || continue
     rm -f -- "$file"
   done
-  for file in "$dir"/*@*.ready(N); do
+  for file in "$dir"/*@*.pid(N); do
     z.path.stem "$file" && key=$REPLY
     z.daemon.is._key "$key" || continue
     z.daemon._identify "$dir/$key" && continue
@@ -143,14 +143,7 @@ z.daemon.broker._recover() {
     {
       z.file.exists "$file" || continue
       z.daemon._identify "$dir/$key" && continue
-      handler="z.${key%@*}.daemon._recover"
-      if z.hash.has.key functions key="$handler"; then
-        "$handler" "$dir" "${key#*@}" || continue
-      fi
-      if z.file.not.exists "$dir/$key.stopping"; then
-        z.file.write path="$dir/$key.failed" content=exited || continue
-      fi
-      rm -f -- "$dir/$key.ready" "$dir/$key.pid" "$dir/$key.stopping"
+      z.daemon._finish "$dir/$key" 1 || continue
     } always {
       zsystem flock -u "$lock"
     }
