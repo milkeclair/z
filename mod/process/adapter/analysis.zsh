@@ -68,14 +68,27 @@ z.process.adapter._ps() {
   z.str.trim "$value"
   case $2 in
     rss) REPLY=$(( REPLY * 1024 )) ;;
-    cpu)
-      z.str.split str="$REPLY" delimiter=:
-      local -a parts=("${REPLY[@]}")
-      local -F seconds=0
-      local part
-      for part in "${parts[@]}"; do seconds=$(( seconds * 60 + part )); done
-      printf -v REPLY "%.0f" $(( seconds * 1000000 ))
-      ;;
+    cpu) z.process.adapter._micros "$REPLY" ;;
     state) REPLY=$REPLY[1] ;;
   esac
+}
+
+# psの累積CPU時間をマイクロ秒へ変換する
+#
+# $1: time列の値
+# REPLY: 累積CPU時間（マイクロ秒）
+# return: 0|1
+#
+# example:
+#  z.process.adapter._micros 1:02.50
+#  # REPLY: 62500000
+z.process.adapter._micros() {
+  local LC_ALL=C part
+  local -F seconds=0
+  z.str.split str="$1" delimiter=:
+  for part in "${REPLY[@]}"; do
+    [[ $part == <-> || $part == <->.<-> ]] || return 1
+    seconds=$(( seconds * 60 + part ))
+  done
+  printf -v REPLY "%.0f" $(( seconds * 1000000 ))
 }

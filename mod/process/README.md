@@ -35,3 +35,23 @@ z.process.is.running pid=$$
 ```
 
 CPU時間は累積マイクロ秒、常駐メモリはバイトです。開始時刻はLinuxでは起動後のtick数、macOSではpsのlstartです。commandはLinuxでは引数の配列、macOSでは表示用文字列です。is.runningは終了ステータスで生存を返します。
+
+## scopeを分ける
+
+`z.process.scope.create` は現在のプロセスを起点とするscopeを作成し、PIDを返します。子プロセスだけを分離する場合はサブシェルで呼び出します。
+
+```zsh
+(
+  z.process.scope.create || exit 1
+  z.process.scope.list pid=$REPLY
+  print -l -- "${REPLY[@]}"
+)
+```
+
+Linuxではsystemdのユーザーマネージャーとcgroup v2が必要です。既定の配置先は `app.slice` です。`z.process.scope.join pid=123` は起点が生存する既存のscopeへ参加します。macOSでは起点とその子孫を対象とし、joinは所属を確認します。
+
+Linuxの起動処理では`z.process.scope.systemd.enter app.slice` で同じsliceの起点を引き継ぎます。未参加の場合は新しいscopeを作ります。
+`z.process.scope.systemd.limit unit=example.slice cpu=2000000 memory=1073741824 create=true` は2 CPU相当、MemoryHighが1 GiBのsliceを作成します。既存のscopeやsliceを更新するときは `create=true` を省略します。
+競合時の重みは `weight=200` のように指定します。CPUの時間上限と同時に反映できます。
+
+プロセスツリーをまとめて観測する場合は、起点PIDと開始時刻の連想配列を `z.process.scope.sample roots=shells` に渡します。1回の `ps` から起点別にPID・累積CPU時間・RSS・開始時刻を返します。別の起点に属する子孫と `exclude=` で指定した部分木は重複して集計しません。
