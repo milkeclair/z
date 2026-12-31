@@ -6,7 +6,7 @@
 
 `z.install.mod wtproxy`
 
-`git`がなければ同時に導入します。
+依存する `git`、`socket`、`daemon`、`process` も同時に導入します。
 
 ## 概要
 
@@ -170,5 +170,4 @@ services:
 - 設定: `${XDG_CONFIG_HOME:-$HOME/.config}/wtproxy/<project>.env`
 - 状態: `${XDG_STATE_HOME:-$HOME/.local/state}/wtproxy/<project>.state`
 - ロック: `${XDG_STATE_HOME:-$HOME/.local/state}/wtproxy/<project>.lock`
-- PID: `${XDG_STATE_HOME:-$HOME/.local/state}/wtproxy/<project>.pid`
-- ログ: `${XDG_STATE_HOME:-$HOME/.local/state}/wtproxy/<project>.log`
+- PID・ログ: `z.daemon` が `wtproxy@<project>` ごとに管理します。

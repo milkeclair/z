@@ -4,37 +4,10 @@
 # return: デーモンが動作中の場合は0、それ以外は1
 #
 # example:
-#  # 有効な設定があり、PIDファイルが存在しない場合
+#  # 有効な設定があり、登録がない場合
 #  z.wtproxy.proxy.is._running
 #  # return: 1
 z.wtproxy.proxy.is._running() {
-  z.wtproxy.config._value pid_file || return 1
-  local pid_file=$REPLY
-
-  z.file.not.exists $pid_file && return 1
-
-  z.file.read path=$pid_file
-  local pid=$REPLY
-
-  z.wtproxy.proxy.is._pid "$pid"
-}
-
-# PIDがwtproxyデーモンのものか確認する
-#
-# $1: プロセスID
-# REPLY: null
-# return: wtproxyデーモンのプロセスの場合は0、それ以外は1
-#
-# example:
-#  # PID12345が生存し、コマンド行にz.wtproxy.start._serveを含む場合
-#  z.wtproxy.proxy.is._pid 12345
-#  # return: 0
-z.wtproxy.proxy.is._pid() {
-  local pid=$1
-
-  z.is.null "$pid" && return 1
-  z.io.null kill -0 "$pid" || return 1
-
-  local command_line=$(ps -p "$pid" -o command= 2>/dev/null)
-  z.str.includes "$command_line" "z.wtproxy.start._serve"
+  z.wtproxy.config.file._default_project || return 1
+  z.daemon.is.running name=wtproxy scope="$REPLY"
 }
