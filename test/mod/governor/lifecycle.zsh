@@ -51,6 +51,10 @@ for mode in -c -lc; do
   zsh "$mode" '[[ $Z_PROCESS_SCOPE_PID == $$ ]]' || exit 1
 done
 
+print -r -- '[[ $Z_PROCESS_SCOPE_PID == $$ && $+functions[z.t] == 0 ]]' > "$tmp/entry.zsh"
+zsh "$tmp/entry.zsh" || exit 1
+zsh -fc '[[ -z $Z_PROCESS_SCOPE_PID ]]' || exit 1
+
 # 起動と測定はサブシェルに閉じ、片付ける時点でscopeを空にしておく。
 (
   z.governor.join || exit 1
@@ -71,7 +75,24 @@ done
   done
   [[ $REPLY == "$root"$'\t'* ]] || exit 1
 
+  zsh -fc '[[ $Z_PROCESS_SCOPE_PID == $1 ]]' check "$root" || exit 1
+  print 'sample input' > "$tmp/input"
+  z.governor.bench /bin/sh -c 'cat; echo "$1" >&2; exit 9' check 'a b' < "$tmp/input" > "$tmp/output" 2>"$tmp/err"
+  [[ $? == 9 && $(<"$tmp/output") == 'sample input' && $(<"$tmp/err") == 'a b' ]] || exit 1
+
+  parent_policy() {
+    case $OSTYPE in
+      darwin*) ps -p "$root" -o pri= ;;
+      linux*)
+        local group
+        IFS= read -r group < "/proc/$root/cgroup" || return 1
+        cat "/sys/fs/cgroup${group#0::}/cpu.max" "/sys/fs/cgroup${group#0::}/cpu.weight"
+        ;;
+    esac
+  }
+  before=$(parent_policy) || exit 1
   measured() {
+    [[ $(parent_policy) == "$before" ]] || return 1
     [[ $1 == 'a b' && $Z_PROCESS_SCOPE_PID != $root ]] || return 1
     return 7
   }
