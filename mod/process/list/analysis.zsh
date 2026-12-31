@@ -13,7 +13,7 @@
 z.process.list._ports() {
   z.arg.named pid "$@" && local target=$REPLY
   local -a selection=()
-  if [[ -n $target ]]; then
+  if z.is.not.null "$target"; then
     selection=(-a -p "$target")
   fi
   local listing="$(lsof -nP -w "${selection[@]}" -iTCP -sTCP:LISTEN -Fpn 2>&1)" lookup_status=$?
