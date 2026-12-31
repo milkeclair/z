@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { analyzeCalls } from '../../src/diagnostics/calls';
 import { callDiagnostics } from '../support/callDiagnostics';
@@ -8,19 +8,6 @@ import { hydrateFixture } from '../support/hydrateFixture';
 import { isolatedResolutionContext } from '../support/isolatedResolutionContext';
 
 const fixture = createDiagnosticFixture();
-
-beforeAll(async () => {
-  const environment = await fixture.initialize();
-
-  expect(environment.kind).toBe('available');
-});
-
-afterAll(() => fixture.closeShell());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanupProjects();
-});
 
 describe('validateTextDocument', () => {
   describe('一般の関数呼び出しや置換内の呼び出しを診断する場合', () => {

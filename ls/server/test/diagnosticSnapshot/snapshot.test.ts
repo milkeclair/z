@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
@@ -12,19 +12,6 @@ import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
-
-beforeAll(async () => {
-  const environment = await fixture.initialize();
-
-  expect(environment.kind).toBe('available');
-});
-
-afterAll(() => fixture.closeShell());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanupProjects();
-});
 
 // workspace外の文書を開いたときも、project内の文書は既存snapshotから引き継ぐ。
 function openOutside({

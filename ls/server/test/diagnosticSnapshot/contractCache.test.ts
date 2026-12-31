@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { zDefinition } from '../../src/connection/definition';
 import { zHover } from '../../src/connection/hover';
@@ -11,19 +11,6 @@ import { analyzeFixture, type DiagnosticState } from '../support/analyzeFixture'
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture({ definitionFile: 'definitions.zsh', zshrc: '' });
-
-beforeAll(async () => {
-  const environment = await fixture.initialize();
-
-  expect(environment.kind).toBe('available');
-});
-
-afterAll(() => fixture.closeShell());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanupProjects();
-});
 
 const original =
   '# Original docs\n# $1: first\n# $2: second\ngreet() { print "$1" "$2" }\nsecond() { : }\n';

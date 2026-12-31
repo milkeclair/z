@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
@@ -10,18 +10,9 @@ import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
 const fixture = createDiagnosticFixture();
 
-beforeAll(async () => {
-  const environment = await fixture.initialize();
-
-  expect(environment.kind).toBe('available');
-});
-
-afterAll(() => fixture.closeShell());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanupProjects();
-});
+function expectUndefined(source: string): void {
+  expect(fixture.calls(source)).toMatchObject([{ code: 'undefined-command' }]);
+}
 
 describe('validateTextDocument', () => {
   describe('シェル環境のbuiltinや外部コマンドを解決する場合', () => {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { validateTextDocument } from '../../src/diagnosticSnapshot/document';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
@@ -12,12 +12,7 @@ import { analyzeFixture } from '../support/analyzeFixture';
 import { callDiagnostics } from '../support/callDiagnostics';
 import { createDiagnosticFixture } from '../support/diagnosticFixture';
 
-const fixture = createDiagnosticFixture();
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  fixture.cleanupProjects();
-});
+const fixture = createDiagnosticFixture({ shouldProbe: false });
 
 const environment: ShellEnvironment = {
   kind: 'available',
