@@ -1,6 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeEmbeddedCode } from '../../src/embeddedCode';
+import { analyzeFixture } from '../support/analyzeFixture';
 import { embeddedCallsFixture } from '../support/embeddedCallsFixture';
+import { embeddedFixture } from '../support/embeddedFixture';
 
 describe('analyzeEmbeddedCode', () => {
   describe('複数の入れ子のコードを解析する場合', () => {
@@ -49,6 +54,34 @@ describe('analyzeEmbeddedCode', () => {
           },
         },
       ]);
+    });
+  });
+});
+
+const {
+  createDiagnosticProject,
+  shell: { environment },
+} = embeddedFixture();
+
+describe('analyzeEmbeddedCode', () => {
+  describe('コード文字列の副作用を防ぐ場合', () => {
+    test('コマンド文字列を実行しない', () => {
+      const project = createDiagnosticProject('');
+      const marker = path.join(project.root, 'never-created');
+      const document = TextDocument.create(
+        project.textDocument.uri,
+        'shellscript',
+        2,
+        `run_code code='print changed > ${marker}'\n`,
+      );
+      analyzeFixture({
+        projectRoot: project.root,
+        documents: [document],
+        environment,
+        previous: project,
+      });
+
+      expect(fs.existsSync(marker)).toBe(false);
     });
   });
 });

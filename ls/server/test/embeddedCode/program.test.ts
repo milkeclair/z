@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { createCodeProgram } from '../../src/embeddedCode/program';
 import { decodeLiteral } from '../../src/embeddedSource/literal';
 import type { ListNode } from '../../src/zshParser/ast';
+import { callDiagnostics } from '../support/callDiagnostics';
+import { embeddedFixture } from '../support/embeddedFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
 import { rangeFixture } from '../support/rangeFixture';
 import { requireFirstCommand } from '../support/requireFirstCommand';
@@ -84,6 +86,100 @@ describe('createCodeProgram', () => {
 
       expect(parent.complete).toBe(false);
       expect(child.complete).toBe(false);
+    });
+  });
+});
+
+const { createDiagnosticProject, report } = embeddedFixture();
+
+describe('analyzeEmbeddedCode', () => {
+  describe('埋め込みコードの位置を原文へ対応付ける場合', () => {
+    test('ANSI escapeのコマンド位置を元のescape範囲へ戻す', () => {
+      const rawCommand = String.raw`\x6dissing-command`;
+      const source = `${String.raw`run_code code=$'print ok\n${rawCommand}'`}\n`;
+      const item = callDiagnostics(report(createDiagnosticProject(source)).items)[0];
+
+      expect(item?.code).toBe('undefined-command');
+      expect(item?.range).toEqual({
+        start: { line: 0, character: source.indexOf(rawCommand) },
+        end: { line: 0, character: source.indexOf(rawCommand) + rawCommand.length },
+      });
+    });
+
+    test('CRLFと日本語を含む物理行の位置を保持する', () => {
+      const source = "run_code code='print 日本\r\n  missing-command'\r\n";
+
+      const project = createDiagnosticProject(source);
+
+      const diagnostics = report(project).items;
+
+      expect(callDiagnostics(diagnostics)).toMatchObject([
+        {
+          range: { start: { line: 1, character: 2 }, end: { line: 1, character: 17 } },
+        },
+      ]);
+    });
+
+    test('絵文字より後の位置をUTF-16として返す', () => {
+      const source = "print 😀; run_code code='missing-command'\n";
+
+      const project = createDiagnosticProject(source);
+
+      const diagnostics = report(project).items;
+
+      expect(callDiagnostics(diagnostics)[0]?.range.start.character).toBe(
+        source.indexOf('missing-command'),
+      );
+    });
+  });
+});
+
+describe('analyzeEmbeddedCode', () => {
+  describe('入れ子のコードと構文診断を原文へ対応付ける場合', () => {
+    test('入れ子のコード文字列も元のfileへ診断を返す', () => {
+      const source = 'run_code code="run_code code=\'missing-command\'"\n';
+
+      const project = createDiagnosticProject(source);
+
+      const diagnostics = report(project).items;
+
+      expect(callDiagnostics(diagnostics)).toMatchObject([
+        {
+          code: 'undefined-command',
+          range: { start: { line: 0, character: source.indexOf('missing-command') } },
+        },
+      ]);
+    });
+
+    test('内側の構文エラーを元の文字列内へ返す', () => {
+      const source = "run_code code='if true; then print ok'\n";
+      const closingQuote = source.lastIndexOf("'");
+      const diagnostics = report(createDiagnosticProject(source)).items;
+
+      expect(diagnostics).toEqual([
+        {
+          code: 'missingCompoundEnd',
+          message: 'Expected fi',
+          severity: 1,
+          source: 'z-ls/parser',
+          range: {
+            start: { line: 0, character: closingQuote },
+            end: { line: 0, character: closingQuote },
+          },
+        },
+      ]);
+    });
+
+    test('コード内のドキュメント診断も元の位置へ返す', () => {
+      const source = "run_code code='# $1 [unknown]: value\ninner() { : }'\n";
+
+      const project = createDiagnosticProject(source);
+
+      const diagnostics = report(project).items;
+
+      expect(diagnostics).toMatchObject([
+        { code: 'invalidParameterDoc', source: 'z-ls/documentation' },
+      ]);
     });
   });
 });
