@@ -63,7 +63,7 @@ z.process.scope.sample() {
   fi
 
   local listing row parent cpu rss stamp root
-  local -A children rows
+  local -A children rows micros
   local -a fields members result
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
   z.str.split.line "$listing" empty=drop
@@ -100,8 +100,12 @@ z.process.scope.sample() {
       fi
       read -r pid parent cpu rss stamp <<< "$rows[$pid]"
       z.int.is.match "$rss" && z.is.not.null "$stamp" || continue
-      z.process.adapter._micros "$cpu" || continue
-      result+=("$root $pid $REPLY $(( rss * 1024 )) $stamp")
+      # 待機中の親子では同一のCPU時間が多いため、変換結果はこの観測内で共有する。
+      if z.is.null "$micros[$cpu]"; then
+        z.process.adapter._micros "$cpu" || continue
+        micros[$cpu]=$REPLY
+      fi
+      result+=("$root $pid $micros[$cpu] $(( rss * 1024 )) $stamp")
       members+=(${=children[$pid]})
     done
   done
