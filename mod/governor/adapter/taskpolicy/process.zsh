@@ -7,10 +7,10 @@
 #  z.governor.adapter.taskpolicy._init
 #  # 結果: zgov_cpusとzgov_memoryを設定する
 z.governor.adapter.taskpolicy._init() {
-  (( $+commands[taskpolicy] )) || return 1
+  z.hash.has.key commands key=taskpolicy || return 1
   zgov_cpus=$(sysctl -n hw.logicalcpu) || return 1
   zgov_memory=$(sysctl -n hw.memsize) || return 1
-  (( zgov_cpus > 0 && zgov_memory > 0 )) || return 1
+  z.int.is.positive "$zgov_cpus" && z.int.is.positive "$zgov_memory" || return 1
   z.governor.adapter.taskpolicy._release
 }
 
@@ -70,10 +70,10 @@ z.governor.adapter.taskpolicy._release() {
   local -A zgov_members zgov_stamp zgov_time zgov_rss zgov_priority zgov_parent
   local marker id failed=0
   local -a markers=("$zgov_dir"/throttled.<->(N))
-  (( $#markers )) || return 0
+  z.arg.is.present "${markers[@]}" || return 0
   z.governor.adapter.taskpolicy._observe || return 1
   for marker in "${markers[@]}"; do
-    id=${marker:e}
+    z.path.ext "$marker" && id=$REPLY
     z.governor.adapter.taskpolicy._limit "$id" 0 || failed=1
   done
   return $failed
@@ -101,8 +101,8 @@ z.governor.adapter.taskpolicy._observe() {
   local listing
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o pri= -o lstart=) || return 1
   local pid parent cpu rss priority stamp root file part micros_value
-  local -a members parts
-  local -A children micros bytes roots
+  local -a members
+  local -A children times bytes roots
   local -F seconds
   zgov_members=()
   zgov_stamp=()
@@ -114,32 +114,33 @@ z.governor.adapter.taskpolicy._observe() {
     zgov_stamp[$pid]=$stamp
     zgov_priority[$pid]=$priority
     zgov_parent[$pid]=$parent
-    parts=("${(@s/:/)cpu}")
-    seconds=0
-    for part in "${parts[@]}"; do seconds=$(( seconds * 60 + part )); done
-    printf -v micros_value '%.0f' $(( seconds * 1000000 ))
-    micros[$pid]=$micros_value
+    times[$pid]=$cpu
     bytes[$pid]=$(( rss * 1024 ))
   done <<< "$listing"
   for file in "${registrations[@]}"; do
-    root=${file:e}
-    if read -r stamp < "$file" && [[ -n $stamp && $stamp == "${zgov_stamp[$root]}" ]]; then
+    z.path.ext "$file" && root=$REPLY
+    if read -r stamp < "$file" && z.is.not.null "$stamp" && z.is.eq "$stamp" "$zgov_stamp[$root]"; then
       roots[$root]=1
     else
       rm -f -- "$file"
     fi
   done
   local -i i
-  for root in ${(k)roots}; do
+  z.hash.keys roots
+  for root in "${REPLY[@]}"; do
     members=("$root")
     i=1
-    while (( i <= $#members )); do
+    while z.int.is.lteq "$i" ${#members}; do
       pid=$members[i]
       (( ++i ))
-      [[ $pid == $root || -z ${roots[$pid]} ]] || continue
-      [[ $pid != $$ && -z ${excluded[$pid]} ]] || continue
+      z.is.eq "$pid" "$root" || z.hash.has.not.key roots key="$pid" || continue
+      z.is.not.eq "$pid" "$$" && z.hash.has.not.key excluded key="$pid" || continue
       zgov_members[$root]+=" $pid"
-      (( zgov_time[$root] += micros[$pid] ))
+      z.str.split str="$times[$pid]" delimiter=:
+      seconds=0
+      for part in "${REPLY[@]}"; do seconds=$(( seconds * 60 + part )); done
+      printf -v micros_value '%.0f' $(( seconds * 1000000 ))
+      (( zgov_time[$root] += micros_value ))
       (( zgov_rss[$root] += bytes[$pid] ))
       members+=(${=children[$pid]})
     done

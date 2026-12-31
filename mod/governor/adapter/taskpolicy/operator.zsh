@@ -9,7 +9,8 @@
 z.governor.adapter.taskpolicy._pressure() {
   local -F total=0
   local value
-  for value in "${(@v)zgov_pct}"; do
+  z.hash.values zgov_pct
+  for value in "${REPLY[@]}"; do
     (( total += value ))
   done
   (( total > Z_GOVERNOR_CPU ))

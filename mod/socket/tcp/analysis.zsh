@@ -10,7 +10,7 @@
 z.socket.tcp.peer() {
   z.arg.named fd "$@" && local target=$REPLY
   REPLY=""
-  [[ $target == <3-> ]] || return 1
+  z.socket.is._fd "$target" || return 1
   zmodload zsh/net/tcp || return 1
 
   local listing fd type address port host remote_port

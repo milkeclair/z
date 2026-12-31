@@ -48,32 +48,32 @@ z.governor.appoint() {
 #  # 未任命または参加済みの場合のreturn: 0
 z.governor.join() {
   emulate -L zsh
-  [[ -z $Z_GOVERNOR_EXEMPT ]] || return 0
-  (( $+functions[z.daemon.runtime] )) || return 0
-  z.daemon.runtime governor || return 0
-  local dir=$REPLY root slice
+  z.is.not.null "$Z_GOVERNOR_EXEMPT" && return 0
+  z.daemon.runtime name=governor || return 0
+  local dir=$REPLY root
+  zmodload zsh/system || return 1
   case $OSTYPE in
     linux*)
-      IFS= read -r slice < "$dir/governor.slice" || return 1
-      [[ $slice == zgov<->.slice ]] || return 1
+      z.file.read path="$dir/governor.slice" || return 1
+      local slice=$REPLY
+      z.str.is.match "$slice" '^zgov[0-9]+\.slice$' || return 1
       z.process.scope.systemd.enter "$slice" || return 1
       root=$REPLY
       ;;
     darwin*)
-      if [[ $Z_PROCESS_SCOPE_PID == <1-> && -f $dir/shell.$Z_PROCESS_SCOPE_PID ]]; then
+      if z.int.is.positive "$Z_PROCESS_SCOPE_PID" && z.file.exists "$dir/shell.$Z_PROCESS_SCOPE_PID"; then
         return 0
       fi
       root=$sysparams[pid]
-      local stamp
-      stamp=$(LC_ALL=C ps -p "$root" -o lstart=) || return 1
-      print -r -- "$stamp" >| "$dir/shell.$root" || return 1
+      z.process.started pid="$root" || return 1
+      z.file.write path="$dir/shell.$root" content="$REPLY"$'\n' || return 1
       ;;
     *) return 1 ;;
   esac
   typeset -gx Z_PROCESS_SCOPE_PID=$root
-  [[ $root == $sysparams[pid] ]] || return 0
-  typeset -ga chpwd_functions
-  (( ${chpwd_functions[(Ie)z.governor._moved]} )) || chpwd_functions+=(z.governor._moved)
+  z.is.eq "$root" "$sysparams[pid]" || return 0
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd z.governor._moved || return 1
   z.governor._moved
 }
 
@@ -87,8 +87,8 @@ z.governor.join() {
 #  # 結果: 参加中なら表示用のパスを更新する
 z.governor._moved() {
   local REPLY
-  if [[ $Z_PROCESS_SCOPE_PID == $sysparams[pid] ]] && z.daemon.runtime governor; then
-    print -r -- "$PWD" >| "$REPLY/cwd.$Z_PROCESS_SCOPE_PID"
+  if z.is.eq "$Z_PROCESS_SCOPE_PID" "$sysparams[pid]" && z.daemon.runtime name=governor; then
+    z.file.write path="$REPLY/cwd.$Z_PROCESS_SCOPE_PID" content="$PWD"
   fi
   return 0
 }
@@ -112,7 +112,8 @@ z.governor._serve() {
   local -i zgov_pressure=0
   local -a zgov_queue=()
   z.governor.config._parse cpu_per=$Z_GOVERNOR_CPU memory_per=$Z_GOVERNOR_MEMORY || return 1
-  trap 'rm -f -- "$zgov_dir/bench.ready"; z.governor.adapter._release' EXIT
+  z.str.quote "$zgov_dir"
+  trap "z.governor.daemon._recover $REPLY" EXIT
   z.governor.adapter._init || return 1
   z.governor.observe._publish || return 1
   z.daemon.ready || return 1
@@ -151,8 +152,8 @@ z.governor.dismiss() {
 #  z.governor.bench z.version
 #  # 正常終了した場合のreturn: 0
 z.governor.bench() {
-  (( $# )) || return 1
-  if [[ -n $Z_GOVERNOR_EXEMPT ]] || ! z.daemon.is.running name=governor; then
+  z.arg.is.present "$@" || return 1
+  if z.is.not.null "$Z_GOVERNOR_EXEMPT" || ! z.daemon.is.running name=governor; then
     ( "$@" )
     return $?
   fi
@@ -167,22 +168,22 @@ z.governor.bench() {
     : >> "$dir/bench.lock" || exit 1
     zsystem flock -f lock "$dir/bench.lock" || exit 1
     export Z_GOVERNOR_EXEMPT=1
-    if [[ $OSTYPE == darwin* ]]; then
+    if z.str.start_with "$OSTYPE" darwin; then
       taskpolicy -B -p "$pid" || exit 1
     fi
     z.process.scope.create || exit 1
     z.process.started pid=$pid || exit 1
     rm -f -- "$dir/bench.ready"
-    print -r -- "$pid $REPLY" >| "$dir/bench.pid" || exit 1
+    z.file.write path="$dir/bench.pid" content="$pid $REPLY"$'\n' || exit 1
     {
       repeat 100; do
-        if [[ -f $dir/bench.ready && $(<"$dir/bench.ready") == $pid ]]; then
+        if z.file.read path="$dir/bench.ready" && z.is.eq "$REPLY" "$pid"; then
           acknowledged=true
           break
         fi
         sleep 0.05
       done
-      [[ $acknowledged == true ]] || exit 1
+      z.is.true "$acknowledged" || exit 1
       "$@"
       local result=$?
     } always {

@@ -11,18 +11,20 @@ z.governor.regulate._order() {
   local now=$1 id old=$zgov_queue[1]
   local -a next=()
   for id in "${zgov_queue[@]}"; do
-    if [[ -n ${zgov_time[$id]} ]] && (( zgov_cold[$id] < 5 )); then
+    if z.hash.has.key zgov_time key="$id" && z.int.is.lt "${zgov_cold[$id]:-0}" 5; then
       next+=("$id")
     fi
   done
-  for id in ${(onk)zgov_time}; do
-    if (( zgov_hot[$id] >= 3 && ! ${next[(Ie)$id]} )); then
+  z.hash.keys zgov_time
+  z.arr.sort.numeric "${REPLY[@]}" || return 1
+  for id in "${REPLY[@]}"; do
+    if z.int.is.gteq "${zgov_hot[$id]:-0}" 3 && z.arr.excludes target="$id" "${next[@]}"; then
       next+=("$id")
     fi
   done
-  if [[ $old != $next[1] ]] || (( $#next < 2 )); then
+  if z.is.not.eq "$old" "$next[1]" || z.int.is.lt ${#next} 2; then
     zgov_turn=$now
-  elif (( now - zgov_turn >= 30 )); then
+  elif z.int.is.gteq $(( now - zgov_turn )) 30; then
     shift next
     next+=("$old")
     zgov_turn=$now
@@ -41,14 +43,19 @@ z.governor.regulate._order() {
 #  # 結果: 競合しなくなったscopeの上限を解除する
 z.governor.regulate._apply() {
   local id share failed=false
-  for id in ${(k)zgov_time}; do
+  z.hash.keys zgov_time
+  for id in "${REPLY[@]}"; do
     share=0
-    if (( $1 || ( zgov_pressure && ${zgov_queue[(Ie)$id]} ) )); then
+    if z.int.is.positive "$1"; then
       share=$(( $#zgov_queue + 2 ))
-    elif (( ${zgov_queue[(Ie)$id]} > 1 )); then
-      share=$(( $#zgov_queue + 1 ))
+    elif z.arr.includes target="$id" "${zgov_queue[@]}"; then
+      if z.int.is.positive "$zgov_pressure"; then
+        share=$(( $#zgov_queue + 2 ))
+      elif z.is.not.eq "$id" "$zgov_queue[1]"; then
+        share=$(( $#zgov_queue + 1 ))
+      fi
     fi
-    if (( zgov_share[$id] != share )); then
+    if z.int.is.not.eq "${zgov_share[$id]:-0}" "$share"; then
       if z.governor.adapter._limit "$id" "$share"; then
         zgov_share[$id]=$share
       else

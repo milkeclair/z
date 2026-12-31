@@ -25,7 +25,7 @@ z.process.scope.systemd._await() {
   local group
   repeat 100; do
     IFS= read -r group < /proc/self/cgroup || return 1
-    [[ $group == 0::*/"$1" ]] && return 0
+    z.str.start_with "$group" "0::" && z.str.end_with "$group" "/$1" && return 0
     sleep 0.01
   done
   return 1
@@ -41,7 +41,7 @@ z.process.scope.systemd._await() {
 #  z.process.scope.systemd._create app.slice
 #  # 結果: 現在のプロセスをapp.sliceに配置する
 z.process.scope.systemd._create() {
-  [[ $# == 1 && $1 == [a-zA-Z0-9]*.slice && $1 != *[^a-zA-Z0-9_.-]* ]] || return 1
+  z.int.is.eq $# 1 && z.str.is.match "$1" '^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.slice$' || return 1
   zmodload zsh/system || return 1
   local pid=$sysparams[pid] slice=$1
   local unit="z-shell-$pid.scope"
@@ -62,8 +62,9 @@ z.process.scope.systemd.enter() {
   local slice=$1 group
   IFS= read -r group < /proc/self/cgroup || return 1
   if [[ $group == */"$slice"/z-shell-<1->.scope ]]; then
-    local unit=${group:t:r}
-    REPLY=${unit#z-shell-}
+    z.str.remove.prefix "$group" "0::"
+    z.path.stem "$REPLY"
+    z.str.remove.prefix "$REPLY" "z-shell-"
     return 0
   fi
 
@@ -88,15 +89,16 @@ z.process.scope.systemd.limit() {
   z.arg.named cpu "$@" && local cpu=$REPLY
   z.arg.named memory "$@" && local memory=$REPLY
   z.arg.named create "$@" default=false && local create=$REPLY
-  [[ $unit == [a-zA-Z0-9]*.(slice|scope) && $unit != *[^a-zA-Z0-9_.-]* && $cpu == <-> ]] || return 1
+  z.str.is.match "$unit" '^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(slice|scope)$' || return 1
+  z.str.is.match "$cpu" '^[0-9]+$' || return 1
   local -a props=(CPUQuotaPerSecUSec t "$cpu")
-  if [[ -n $memory ]]; then
-    [[ $memory == <-> ]] || return 1
+  if z.is.not.null "$memory"; then
+    z.str.is.match "$memory" '^[0-9]+$' || return 1
     props+=(MemoryHigh t "$memory")
   fi
-  if [[ $create == true && $unit == *.slice ]]; then
+  if z.is.true "$create" && z.str.end_with "$unit" ".slice"; then
     z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail $(( $#props / 3 )) "${props[@]}" 0
-  elif [[ $create == false ]]; then
+  elif z.is.false "$create"; then
     z.process.scope.systemd._call SetUnitProperties 'sba(sv)' "$unit" true $(( $#props / 3 )) "${props[@]}"
   else
     return 1

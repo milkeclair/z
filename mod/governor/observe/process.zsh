@@ -7,34 +7,39 @@
 #  z.governor.observe._tick
 #  # 結果: 3回連続で高負荷になったscopeを待ち列に加える
 z.governor.observe._tick() {
-  local -A previous=("${(@kv)zgov_time}")
+  z.hash.entries zgov_time
+  local -A previous=("${REPLY[@]}")
   zgov_time=()
   zgov_rss=()
   z.governor.adapter._observe || return 1
   local id
   local -i bytes=0
-  for id in ${(k)zgov_rss}; do (( bytes += zgov_rss[$id] )); done
+  local rss
+  z.hash.values zgov_rss
+  for rss in "${REPLY[@]}"; do (( bytes += rss )); done
   zgov_pressure=$(( bytes * 100 >= zgov_memory * Z_GOVERNOR_MEMORY ))
   local now=$EPOCHREALTIME
   local -F seconds=$(( now - zgov_last ))
   zgov_last=$now
   (( seconds > 0 )) || return 1
-  for id in ${(k)previous}; do
-    if [[ -z ${zgov_time[$id]} ]]; then
+  z.hash.keys previous
+  for id in "${REPLY[@]}"; do
+    if z.hash.has.not.key zgov_time key="$id"; then
       unset "zgov_hot[$id]" "zgov_cold[$id]" "zgov_share[$id]" "zgov_pct[$id]"
       rm -f -- "$zgov_dir/cwd.$id"
     fi
   done
   local value
   local -F used threshold
-  for id in ${(k)zgov_time}; do
+  z.hash.keys zgov_time
+  for id in "${REPLY[@]}"; do
     used=$(( (zgov_time[$id] - ${previous[$id]:-$zgov_time[$id]}) / seconds / 1000000.0 ))
     (( used < 0 )) && used=0
     printf -v value '%.2f' $(( used * 100 / zgov_cpus ))
     zgov_pct[$id]=$value
     # 抑制された処理が上限まで使っている間は軽負荷とみなさない。
     threshold=0.5
-    if (( zgov_share[$id] > 0 )); then
+    if z.int.is.positive "${zgov_share[$id]:-0}"; then
       local -F cap=$(( zgov_cpus * Z_GOVERNOR_CPU / 100.0 / zgov_share[$id] ))
       (( cap < 1 )) && threshold=$(( cap / 2 ))
     fi
@@ -63,19 +68,21 @@ z.governor.observe._tick() {
 #  # 結果: governor.statsを更新する
 z.governor.observe._publish() {
   local id state
-  {
-    print -r -- "$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory"
-    for id in ${(onk)zgov_time}; do
-      state=active
-      if (( zgov_share[$id] > 0 )); then
-        state=throttled
-      elif (( ${zgov_queue[(Ie)$id]} )); then
-        state=heavy
-      elif (( zgov_pct[$id] < 0.1 )); then
-        state=idle
-      fi
-      print -r -- "$id $zgov_pct[$id] $zgov_rss[$id] $state"
-    done
-  } >| "$zgov_dir/governor.stats.tmp" || return 1
+  local -a rows=("$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory")
+  z.hash.keys zgov_time
+  z.arr.sort.numeric "${REPLY[@]}" || return 1
+  for id in "${REPLY[@]}"; do
+    state=active
+    if z.int.is.positive "${zgov_share[$id]:-0}"; then
+      state=throttled
+    elif z.arr.includes target="$id" "${zgov_queue[@]}"; then
+      state=heavy
+    elif (( zgov_pct[$id] < 0.1 )); then
+      state=idle
+    fi
+    rows+=("$id $zgov_pct[$id] $zgov_rss[$id] $state")
+  done
+  z.arr.join.line "${rows[@]}"
+  z.file.write path="$zgov_dir/governor.stats.tmp" content="$REPLY"$'\n' || return 1
   mv -f -- "$zgov_dir/governor.stats.tmp" "$zgov_dir/governor.stats"
 }

@@ -1,4 +1,4 @@
-# 起動時に参加に必要な関数だけを読み込む行を組み立てる
+# 未読込のシェルでzを読み込み、参加する行を組み立てる
 #
 # REPLY: .zshenvに追加する行
 # return: 0|1
@@ -7,17 +7,9 @@
 #  z.governor.init._join
 #  # REPLYの例（末尾）: && z.governor.join
 z.governor.init._join() {
-  zmodload zsh/parameter || return 1
-  local -a required=(z.daemon.runtime z.governor.join)
-  [[ $OSTYPE == linux* ]] && required+=(z.process.scope.systemd.enter)
-
-  local fn file
-  local -a steps=()
-  for fn in "${required[@]}"; do
-    file=$functions_source[$fn]
-    z.file.exists "$file" || return 1
-    z.str.quote "$file" || return 1
-    steps+=("[[ -r $REPLY ]] && source $REPLY")
-  done
-  REPLY="${(j: && :)steps} && z.governor.join"
+  z.file.exists "$z_root/main.zsh" || return 1
+  z.str.quote "$z_root" || return 1
+  local root=$REPLY
+  local load="z_mode= Z_ROOT=$root source $root/main.zsh"
+  REPLY="if (( ! \$+functions[z.governor.join] )) && [[ -r $root/main.zsh ]]; then $load; fi; (( \$+functions[z.governor.join] )) && z.governor.join"
 }

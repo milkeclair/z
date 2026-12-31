@@ -12,11 +12,12 @@ z.governor.init._write() {
   local file=$1 generated="$2 # z.governor.init" line
   [[ ! -e $file || ( -f $file && -r $file && -w $file ) ]] || return 1
   local -a lines=()
-  if [[ -f $file ]]; then
-    while IFS= read -r line || [[ -n $line ]]; do
-      [[ $line == *' # z.governor.init' ]] || lines+=("$line")
+  if z.file.exists "$file"; then
+    while IFS= read -r line || z.is.not.null "$line"; do
+      z.str.end_with "$line" ' # z.governor.init' || lines+=("$line")
     done < "$file"
   fi
   # シンボリックリンク先を維持する。
-  (umask 077; print -rl -- "${lines[@]}" "$generated" >| "$file")
+  z.arr.join.line "${lines[@]}" "$generated"
+  (umask 077; z.file.write path="$file" content="$REPLY"$'\n')
 }

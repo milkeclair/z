@@ -16,29 +16,31 @@ z.governor.adapter.taskpolicy._targets() {
 
   if z.file.exists "$file"; then
     while read -r pid managed stamp; do
-      [[ $pid == <1-> && $managed == (true|false) && -n $stamp ]] || return 1
+      z.int.is.positive "$pid" && z.arr.includes target="$managed" true false && z.is.not.null "$stamp" || return 1
       saved[$pid]=$stamp
       selected[$pid]=$managed
     done < "$file"
   fi
 
   # メンバーは親から子の順。初回から低優先度だった親の子には解除を引き継がない。
-  local -aU members=(${=zgov_members[$id]} ${(k)saved})
+  z.hash.keys saved
+  z.arr.unique ${=zgov_members[$id]} "${REPLY[@]}"
+  local -a members=("${REPLY[@]}")
   for pid in "${members[@]}"; do
     stamp=$zgov_stamp[$pid]
-    if [[ -z $stamp ]]; then
+    if z.is.null "$stamp"; then
       kill -0 "$pid" 2>/dev/null && return 1
       continue
     fi
-    if [[ -n $saved[$pid] ]]; then
+    if z.hash.has.key saved key="$pid"; then
       if z.is.not.eq "$stamp" "$saved[$pid]"; then
         unset "selected[$pid]"
         continue
       fi
-    elif [[ $zgov_priority[$pid] == <0-4> ]]; then
+    elif z.int.is.lteq "$zgov_priority[$pid]" 4; then
       parent=$zgov_parent[$pid]
       selected[$pid]=false
-      if [[ -n $saved[$id] && $selected[$parent] == true ]]; then
+      if z.hash.has.key saved key="$id" && z.is.true "$selected[$parent]"; then
         selected[$pid]=true
       fi
     elif z.int.is.zero "$share"; then

@@ -1,6 +1,11 @@
 source ${z_main}
 
 z.t.describe "z.governor.daemon._recover"; {
+  z.t.it "実行ディレクトリがなければ復旧処理を開始しない"; {
+    z.governor.daemon._recover ""
+    z.t.expect.status.is.false
+  }
+
   z.t.it "異常終了した任期を一度だけ解放する"; {
     local dir=$(mktemp -d /tmp/zgov-recovery.XXXXXXXX)
     [[ -d $dir ]] || return 1

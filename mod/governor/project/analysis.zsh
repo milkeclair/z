@@ -9,12 +9,14 @@
 #  # /repo/exampleがGitルートの場合のREPLY: example
 z.governor.project._name() {
   local folder=$1
-  REPLY=$folder:t
-  [[ -d $folder ]] || return 0
+  z.path.base "$folder"
+  local fallback=${REPLY:-$folder}
+  z.dir.exists "$folder" || { REPLY=$fallback; return 0; }
   local project
   project=$(
-    builtin cd -q -- "$folder" && z.git.wt.current.common_dir && print -r -- "$REPLY:h:t"
+    builtin cd -q -- "$folder" && z.git.wt.current.common_dir &&
+      z.path.dir "$REPLY" && z.path.base "$REPLY" && z.io message="$REPLY"
   ) 2>/dev/null
-  [[ -n $project ]] && REPLY=$project
+  REPLY=${project:-$fallback}
   return 0
 }

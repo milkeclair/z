@@ -8,8 +8,8 @@
 #  # REPLYの例: /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/zgov123.slice
 z.governor.adapter.systemd._locate() {
   local group
-  [[ $zgov_slice == zgov<->.slice ]] || return 1
+  z.str.is.match "$zgov_slice" '^zgov[0-9]+\.slice$' || return 1
   group=$(systemctl --user show "$zgov_slice" -p ControlGroup --value) || return 1
-  [[ $group == */"$zgov_slice" && -d /sys/fs/cgroup$group ]] || return 1
+  z.str.end_with "$group" "/$zgov_slice" && z.dir.exists "/sys/fs/cgroup$group" || return 1
   REPLY=/sys/fs/cgroup$group
 }

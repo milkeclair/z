@@ -11,7 +11,10 @@
 z.governor.config._parse() {
   z.arg.named cpu_per "$@" && local cpu=$REPLY
   z.arg.named memory_per "$@" && local memory=$REPLY
-  if [[ $# != 2 || $cpu != <1-100> || $memory != <1-100> || ${#cpu} -gt 3 || ${#memory} -gt 3 ]]; then
+  if ! z.int.is.eq $# 2 ||
+     ! z.int.is.between "$cpu" min=1 max=100 signed=false ||
+     ! z.int.is.between "$memory" min=1 max=100 signed=false ||
+     z.int.is.gt ${#cpu} 3 || z.int.is.gt ${#memory} 3; then
     z.io.error "cpu_per and memory_per must both be between 1 and 100"
     return 1
   fi
