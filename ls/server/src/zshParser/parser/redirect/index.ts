@@ -1,15 +1,14 @@
 import { again, done, loop } from '../../../util/loop';
 import { pushStack, type Stack, stackInsertionOrder } from '../../../util/stack';
-import { readDecimal } from '../../../zshGrammar/decimal';
 import type { HereDocumentNode, RedirectNode, WordNode } from '../../ast';
 import type { Token } from '../../lexer';
-import { areAdjacentTokens } from '../../source/areAdjacentTokens';
 import type { SourceRange } from '../../source/location';
 import { isOperator } from '../../token';
+import { descriptorWidth } from '../boundary/descriptorWidth';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import { startsWord } from '../boundary/wordStart';
 import type { ReadWord, RedirectOwner } from '../readers';
-import { advanceState, currentToken } from '../state/cursor';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { hereDocumentTokens } from '../state/hereDocuments';
 import { skipTrivia } from '../state/trivia';
@@ -35,28 +34,22 @@ function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
     return null;
   }
 
-  const next = cursor.source.tokens[cursor.index + 1];
-  const fd =
-    token.kind === 'word' &&
-    isOperator(next, 'redirect') &&
-    areAdjacentTokens(token, next) &&
-    readDecimal(token.value) === token.value.length
-      ? token
-      : null;
-  const operator = fd ? next : token;
+  const operatorIndex = cursor.index + descriptorWidth(cursor.source.tokens, cursor.index);
+  const operator = cursor.source.tokens[operatorIndex];
 
   if (!isOperator(operator, 'redirect')) {
     return null;
   }
 
-  const width = fd ? 2 : 1;
+  const endIndex = operatorIndex + 1;
+  const prefix = tokenSlice(cursor, { start: cursor.index, endExclusive: endIndex });
 
   return {
     operator,
-    value: fd ? `${fd.value}${operator.value}` : operator.value,
-    range: fd ? { start: fd.range.start, end: operator.range.end } : operator.range,
-    afterOperator: skipTrivia(advanceState(cursor, width), 'inline'),
-    endIndex: cursor.index + width,
+    value: prefix.map((part) => part.value).join(''),
+    range: { start: token.range.start, end: operator.range.end },
+    afterOperator: skipTrivia(advanceState(cursor, prefix.length), 'inline'),
+    endIndex,
   };
 }
 
