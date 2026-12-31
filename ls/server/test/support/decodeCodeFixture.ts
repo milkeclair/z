@@ -1,4 +1,4 @@
-import { decodeLiteral, literalValue } from '../../src/embeddedSource/literal';
+import { decodeLiteral } from '../../src/embeddedSource/literal';
 
 /** 静的なcode=引数を実際に復号し、接頭辞を取り除いた位置対応を保持する。 */
 export function decodeCodeFixture(
@@ -12,5 +12,9 @@ export function decodeCodeFixture(
     throw new Error('static code= argument required');
   }
 
-  return literalValue(decoded, prefix.length);
+  return {
+    ...decoded,
+    text: decoded.text.slice(prefix.length),
+    spans: decoded.spans.slice(prefix.length),
+  };
 }

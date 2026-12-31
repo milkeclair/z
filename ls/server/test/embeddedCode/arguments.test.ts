@@ -41,6 +41,9 @@ describe('codeArguments', () => {
       expect(result.arguments).toMatchObject([
         { kind: 'code', source: { text: 'print ok' }, prefix: 'code=' },
       ]);
+      const first = result.arguments[0];
+
+      expect(first.kind === 'code' && first.source.spans[0]).toEqual({ start: 6, end: 7 });
     });
 
     test('名前付き引数を数えず二番目の位置引数を選ぶ', () => {

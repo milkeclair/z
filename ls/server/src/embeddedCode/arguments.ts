@@ -1,5 +1,5 @@
 import type { ResolutionContext } from '../diagnostics/resolutionContext';
-import { type DecodeMode, decodeLiteral, literalValue } from '../embeddedSource/literal';
+import { type DecodeMode, decodeLiteral } from '../embeddedSource/literal';
 import type { DecodedLiteral } from '../embeddedSource/literalTypes';
 import { pushStack, type Stack, stackInsertionOrder } from '../util/stack';
 import type { FunctionParameter } from '../zshHydrator/contracts';
@@ -22,6 +22,11 @@ export type CodeArgument =
       readonly kind: 'limit';
       readonly word: WordNode;
     };
+
+/** 元ソースとの位置対応を保ちながら、復号済みの名前付き引数から接頭辞を取り除く。 */
+function literalValue(source: DecodedLiteral, prefix: number): DecodedLiteral {
+  return { ...source, text: source.text.slice(prefix), spans: source.spans.slice(prefix) };
+}
 
 type ArgumentProgress = {
   readonly cursor: ArgumentCursor;
