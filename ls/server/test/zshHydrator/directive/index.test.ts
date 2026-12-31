@@ -8,7 +8,7 @@ describe('parseDirective', () => {
     test('タブと複数の文字単位を含む引数の元の範囲を保持する', () => {
       const source = 'echo before\r\n# custom:\tignore\t桜🌸\tlast\r\n';
       const comment = parseSource(source).ast.comments[0];
-      const directive = parseDirective(comment, { directiveNamespaces: ['custom'] });
+      const directive = parseDirective({ comment }, { directiveNamespaces: ['custom'] })?.read();
 
       const first = source.indexOf('桜🌸');
       const last = source.indexOf('last');
@@ -34,7 +34,7 @@ describe('parseDirective', () => {
     test('引数を持たない名前空間だけのディレクティブを保持する', () => {
       const comment = parseSource('# zls:  \n').ast.comments[0];
 
-      expect(parseDirective(comment)).toMatchObject({
+      expect(parseDirective({ comment })?.read()).toMatchObject({
         namespace: 'zls',
         invocation: null,
       });
@@ -48,9 +48,12 @@ describe('parseDirective', () => {
       const options = { directiveNamespaces: ['custom'] };
 
       expect(
-        parseDirective(parseSource('# custom: ignore').ast.comments[0], options)?.namespace,
+        parseDirective({ comment: parseSource('# custom: ignore').ast.comments[0] }, options)
+          ?.namespace,
       ).toBe('custom');
-      expect(parseDirective(parseSource('# zls: ignore').ast.comments[0], options)).toBeNull();
+      expect(
+        parseDirective({ comment: parseSource('# zls: ignore').ast.comments[0] }, options),
+      ).toBeNull();
     });
   });
 });
