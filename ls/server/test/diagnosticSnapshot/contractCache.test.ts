@@ -95,7 +95,7 @@ function expectCallerInvalidation({
 }
 
 describe('refreshDiagnosticSnapshot', () => {
-  describe('引数仕様を変更しない定義編集の場合', () => {
+  describe('関数本体のみを編集する場合', () => {
     test('本文編集で宣言位置が動いても未編集callerを再利用し、変更ファイルの使用状況は更新する', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
       const spy = vi.spyOn(calls, 'analyzeCalls');
@@ -131,7 +131,11 @@ describe('refreshDiagnosticSnapshot', () => {
       ]);
       parity(next);
     });
+  });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
+  describe('説明文と定義位置を変更する場合', () => {
     test('説明文と位置の変更をhover/定義へ反映しながらcaller診断を再利用する', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
       const editedSource = original.replace(
@@ -166,7 +170,9 @@ describe('refreshDiagnosticSnapshot', () => {
       parity(next);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('引数仕様を変更する場合', () => {
     test('位置番号の変更で呼び出し元を再診断する', () => {
       expectCallerInvalidation({
@@ -225,7 +231,9 @@ describe('refreshDiagnosticSnapshot', () => {
       });
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('呼び出せる関数の集合が変わる場合', () => {
     test('関数名の変更で呼び出し元を再診断する', () => {
       expectCallerInvalidation({
@@ -263,7 +271,9 @@ describe('refreshDiagnosticSnapshot', () => {
       });
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('関数の解決順序が変わる場合', () => {
     test('同名定義の順序変更で解決先の引数仕様を再評価する', () => {
       const first = '# $1: first\ngreet() { print "$1" }\n';
@@ -309,7 +319,9 @@ describe('refreshDiagnosticSnapshot', () => {
       parity(moved);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('定義の所属するファイルが変わる場合', () => {
     test('引数仕様が同じでも候補URIの変更では再診断する', () => {
       const environment = fixture.environment();
@@ -335,7 +347,9 @@ describe('refreshDiagnosticSnapshot', () => {
       parity(next);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('シェルの宣言と実行環境が変わる場合', () => {
     test('alias/autoloadコンテキストの変化を再診断へ反映する', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });
@@ -377,7 +391,9 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(next.files.get(project.textDocument.uri)?.items).toEqual([]);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('連続編集で古い契約が残らない場合', () => {
     test('引数仕様を変えて元に戻してもfresh結果と一致し、過去targetsを保持しない', () => {
       const project = fixture.prepare('greet one\n', { definitions: original });

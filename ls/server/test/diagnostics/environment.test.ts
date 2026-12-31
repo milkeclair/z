@@ -61,6 +61,10 @@ afterEach(() => {
   temporaryDirectories.cleanup();
 });
 
+function exitCode(child: ReturnType<typeof spawn>) {
+  return child.exitCode;
+}
+
 describe('readShellEnvironment', () => {
   describe('シェルのコマンド情報を取得する場合', () => {
     test('実Zshの外部コマンド・builtin・alias・autoloadと関数を取得する', async () => {
@@ -89,7 +93,9 @@ describe('readShellEnvironment', () => {
       expect(result.kind === 'available' && result.commandBuiltins).toBe(true);
     });
   });
+});
 
+describe('readShellEnvironment', () => {
   describe('シェルを起動できない場合', () => {
     test('起動失敗は未解決のまま返す', async () => {
       const project = createDiagnosticProject();
@@ -101,7 +107,9 @@ describe('readShellEnvironment', () => {
       ).toEqual({ kind: 'unavailable', reason: 'spawn' });
     });
   });
+});
 
+describe('readShellEnvironment', () => {
   describe('起動時間を超過した場合', () => {
     test(
       '時間制限で起動したprocess groupを終了する',
@@ -119,7 +127,9 @@ describe('readShellEnvironment', () => {
       groupTimeoutMs,
     );
   });
+});
 
+describe('readShellEnvironment', () => {
   describe('呼び出し元のプロセスが終了した場合', () => {
     test(
       '呼び出し元Nodeの終了時にも検査用process groupを停止する',
@@ -140,7 +150,7 @@ describe('readShellEnvironment', () => {
           expect(pids.some(processTerminated)).toBe(false);
           child.send('exit');
 
-          await expect.poll(() => child.exitCode, { timeout: 3000 }).toBe(0);
+          await expect.poll(exitCode.bind(null, child), { timeout: 3000 }).toBe(0);
           await expect.poll(processesTerminated.bind(null, pids), { timeout: 1500 }).toBe(true);
         } finally {
           if (child.exitCode === null) {
@@ -159,7 +169,9 @@ describe('readShellEnvironment', () => {
       exitTimeoutMs,
     );
   });
+});
 
+describe('readShellEnvironment', () => {
   describe('シェルの出力が上限を超えた場合', () => {
     test('標準エラーの起動出力も制限する', async () => {
       const project = createDiagnosticProject();

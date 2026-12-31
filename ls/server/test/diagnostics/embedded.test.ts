@@ -114,7 +114,7 @@ function expectMissingCommand(source: string, documentation = definitions): void
 }
 
 describe('analyzeEmbeddedCode', () => {
-  describe('コードとして診断する条件を判定する場合', () => {
+  describe('呼び出し先の引数を解決する場合', () => {
     test('一般名の関数のコード引数を診断し、元の文字列へrangeを返す', () => {
       expectMissingCommand("run_code code='missing-command'\n");
     });
@@ -132,7 +132,11 @@ describe('analyzeEmbeddedCode', () => {
     test('通常の文字列はコードとして診断しない', () => {
       expectCallDiagnostics(createDiagnosticProject("print 'missing-command'\n"), []);
     });
+  });
+});
 
+describe('analyzeEmbeddedCode', () => {
+  describe('型と許可値を照合する場合', () => {
     test('型アノテーションのない引数はコードとして診断しない', () => {
       const project = createDiagnosticProject(
         "run_code code='missing-command'\n",
@@ -160,7 +164,11 @@ describe('analyzeEmbeddedCode', () => {
 
       expectMissingCommand("run_code code='missing-command'\n", definition);
     });
+  });
+});
 
+describe('analyzeEmbeddedCode', () => {
+  describe('実行時の展開を含む場合', () => {
     test('変数だけからなるコード引数は保留する', () => {
       expectCallDiagnostics(createDiagnosticProject('run_code code="$commands"\n'), []);
     });
@@ -181,7 +189,9 @@ describe('analyzeEmbeddedCode', () => {
       expect(items[0].message.startsWith('run_code ')).toBe(true);
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('引数の表記とパラメータの対応を解決する場合', () => {
     test('単引用された名前付きコード引数を診断する', () => {
       expectMissingCommand("run_code 'code=missing-command'\n");
@@ -227,7 +237,9 @@ describe('analyzeEmbeddedCode', () => {
       );
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('埋め込みコードの位置を原文へ対応付ける場合', () => {
     test('ANSI escapeのコマンド位置を元のescape範囲へ戻す', () => {
       const rawCommand = String.raw`\x6dissing-command`;
@@ -267,7 +279,9 @@ describe('analyzeEmbeddedCode', () => {
       );
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('入れ子のコードと構文診断を原文へ対応付ける場合', () => {
     test('入れ子のコード文字列も元のfileへ診断を返す', () => {
       const source = 'run_code code="run_code code=\'missing-command\'"\n';
@@ -315,7 +329,9 @@ describe('analyzeEmbeddedCode', () => {
       ]);
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('外側と内側のスコープを分離する場合', () => {
     test('内側の関数・alias・zmodload宣言をそのコード内だけで解決する', () => {
       const source =
@@ -359,7 +375,9 @@ describe('analyzeEmbeddedCode', () => {
       ]);
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('診断の抑制と重複を制御する場合', () => {
     test('内側のignoreを仮想行へ適用し、外側へ漏らさない', () => {
       const source = `${String.raw`run_code code=$'missing-one # zls: ignore\nmissing-two'`}\nmissing-three\n`;
@@ -405,7 +423,9 @@ describe('analyzeEmbeddedCode', () => {
       expect(callDiagnostics(diagnostics)).toHaveLength(1);
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('定義編集と未変更文書の再診断を行う場合', () => {
     test('引数の型アノテーションの変更で未編集の呼び出しを再評価する', () => {
       const project = createDiagnosticProject(
@@ -454,7 +474,9 @@ describe('analyzeEmbeddedCode', () => {
       expect(callDiagnostics(reportFor(next.files, project.textDocument.uri).items)).toEqual([]);
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('解析結果を変更せず再利用する場合', () => {
     test('未編集のreportとfactsを再利用する', () => {
       const project = createDiagnosticProject("run_code code='missing-command'\n");
@@ -482,7 +504,9 @@ describe('analyzeEmbeddedCode', () => {
       expect(spy).not.toHaveBeenCalled();
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('解析予算を制限する場合', () => {
     test('入れ子の深さ上限で解析を止める', () => {
       const limits = { maxDepth: 0 };
@@ -534,7 +558,9 @@ describe('analyzeEmbeddedCode', () => {
       );
     });
   });
+});
 
+describe('analyzeEmbeddedCode', () => {
   describe('コード文字列の副作用を防ぐ場合', () => {
     test('コマンド文字列を実行しない', () => {
       const project = createDiagnosticProject('');

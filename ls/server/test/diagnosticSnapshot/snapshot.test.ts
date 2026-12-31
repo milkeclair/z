@@ -96,8 +96,10 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(project.diagnostics.files.get(project.textDocument.uri)?.items).toEqual([]);
     });
   });
+});
 
-  describe('変更に応じて診断キャッシュを更新する場合', () => {
+describe('refreshDiagnosticSnapshot', () => {
+  describe('解析結果に変化がない場合', () => {
     test('変更のない解析結果を再利用し、呼び出し編集では他ファイルを再走査しない', () => {
       const environment = fixture.environment();
 
@@ -141,7 +143,11 @@ describe('refreshDiagnosticSnapshot', () => {
 
       expect(diagnostics3).toEqual([]);
     });
+  });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
+  describe('モジュールの読込条件を変える場合', () => {
     test('module読み込みの追加・削除で未編集の呼び出しも再評価する', () => {
       const environment = fixture.environment();
 
@@ -188,7 +194,11 @@ describe('refreshDiagnosticSnapshot', () => {
 
       expect(callDiagnostics(diagnostics4)).toEqual([]);
     });
+  });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
+  describe('呼び出し先の文書を変える場合', () => {
     test('calleeのドキュメント変更で未編集の呼び出しを再評価する', () => {
       const environment = fixture.environment();
 
@@ -217,7 +227,9 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(callDiagnostics(diagnostics2)).toHaveLength(1);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('workspace外の文書に局所宣言を適用する場合', () => {
     test('workspace外のaliasはその文書へ適用し、projectへ混ぜない', () => {
       const project = fixture.prepare('fixture-outside-alias\n');
@@ -272,7 +284,9 @@ describe('refreshDiagnosticSnapshot', () => {
       ).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('workspaceの診断結果を返す場合', () => {
     test('workspaceレポートはopen versionと未保存ファイルを含み、削除済みの結果を空にする', () => {
       const project = fixture.prepare('greet one\n');
@@ -307,7 +321,9 @@ describe('refreshDiagnosticSnapshot', () => {
       expect(report.items).toEqual(expect.arrayContaining(expectedReports));
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('構文の診断を返す場合', () => {
     test('未完成の引用をlexerの診断として返す', () => {
       const project = fixture.prepare('print "unfinished\n');
@@ -344,7 +360,9 @@ describe('refreshDiagnosticSnapshot', () => {
       ]);
     });
   });
+});
 
+describe('refreshDiagnosticSnapshot', () => {
   describe('書式の診断を返す場合', () => {
     test('CRLFの書式診断は改行を含まないLSP範囲を返す', () => {
       const project = fixture.prepare(' \r\nprint x\r\n');

@@ -46,7 +46,9 @@ describe('collectFileFacts', () => {
       expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
   });
+});
 
+describe('collectFileFacts', () => {
   describe('引用やコメントの位置引数を調べる場合', () => {
     test('単引用内の位置パラメータを使用に数えない', () => {
       const body = "print '$1'";
@@ -80,7 +82,9 @@ describe('collectFileFacts', () => {
       ]);
     });
   });
+});
 
+describe('collectFileFacts', () => {
   describe('位置引数の関数スコープを調べる場合', () => {
     test('入れ子の関数の位置パラメータを外側へ数えない', () => {
       const body = 'nested() { print "$1" }';
@@ -141,7 +145,9 @@ describe('collectFileFacts', () => {
       expect(unused[0].range.start.line).toBe(0);
     });
   });
+});
 
+describe('collectFileFacts', () => {
   describe('全位置引数の利用を調べる場合', () => {
     test('全位置引数を転送する場合は未使用の判定を保留する', () => {
       const body = 'print "$@"';
@@ -167,7 +173,9 @@ describe('collectFileFacts', () => {
       expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
   });
+});
 
+describe('collectFileFacts', () => {
   describe('複雑な構文で判定を保留する場合', () => {
     test('条件式内の位置パラメータは判定を保留する', () => {
       const body = '[[ "$1" = x ]]';
@@ -205,7 +213,9 @@ describe('collectFileFacts', () => {
       expect(facts.base).not.toContainEqual(expect.objectContaining({ code: 'unused-argument' }));
     });
   });
+});
 
+describe('collectFileFacts', () => {
   describe('名前付き引数の使用状況を調べる場合', () => {
     test('名前付き引数の変数参照を使用として数える', () => {
       const body = 'print "$option"';

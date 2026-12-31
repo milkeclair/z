@@ -65,7 +65,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('シェル環境のaliasを解決する場合', () => {
     test('通常のaliasを解決する', () => {
       const source = 'fixture-shell-alias\n';
@@ -87,7 +89,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('project内のaliasとautoload宣言を解決する場合', () => {
     test('project内の通常aliasを解決する', () => {
       const source = "alias fixture-local='print x'\nfixture-local\n";
@@ -129,7 +133,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('commandとbuiltinによって解決経路が変わる場合', () => {
     test('builtin修飾子の後のコマンドを解決する', () => {
       const source = 'builtin print x\n';
@@ -175,7 +181,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics3)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('読み込んだシステムmoduleのbuiltinを解決する場合', () => {
     test('zsh/zptyのzptyを解決する', () => {
       const module = 'zsh/zpty';
@@ -221,7 +229,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('読み込んだネットワークや日時moduleのbuiltinを解決する場合', () => {
     test('zsh/net/tcpのztcpを解決する', () => {
       const module = 'zsh/net/tcp';
@@ -245,7 +255,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('moduleが読み込まれていない場合', () => {
     test('読み込み宣言のないmodule builtinは未定義として残す', () => {
       const commands = ['zpty', 'zselect', 'sysread', 'zsystem'];
@@ -302,7 +314,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('featureの照会だけでは組み込まれない場合', () => {
     test('feature一覧を読み込み宣言にしない', () => {
       const option = '-Fl';
@@ -334,7 +348,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('moduleの具体的な名前と修飾子を解決する場合', () => {
     test('builtin修飾子を含む静的なmodule名を解決する', () => {
       const source = 'builtin zmodload -is -- "zsh/zpty"\nzpty\n';
@@ -377,7 +393,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('module名を静的に解決できない場合', () => {
     test('動的なmodule名を読み込んだと断定しない', () => {
       const source = 'zmodload "$module"\nzpty\n';
@@ -399,7 +417,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('feature指定でbuiltinが有効にならない場合', () => {
     test('明示的に無効化した別のbuiltinを解決しない', () => {
       const source = 'zmodload -F zsh/system b:sysread -b:zsystem\nzsystem\n';
@@ -431,7 +451,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('module読み込みが実行されない構文を読む場合', () => {
     test('command -vの照会をmodule読み込みとみなさない', () => {
       const source = 'command -v zmodload zsh/zpty\nzpty\n';
@@ -453,7 +475,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('module builtinの呼び出しを解決する場合', () => {
     test('module builtinでもbuiltinとcommandの解決規則を維持する', () => {
       const environment = fixture.environment();
@@ -485,7 +509,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics3)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('実行ファイルのパスと実行権限を確認する場合', () => {
     test('絶対パス・workspaceからの相対パスは実行権限も確認する', () => {
       const environment = fixture.environment();
@@ -528,7 +554,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics4)).toMatchObject([{ code: 'undefined-command' }]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('動的なパスやコマンド名を読む場合', () => {
     test('cwd依存の相対パスを未定義と断定しない', () => {
       const source = './fixture-elsewhere\n';
@@ -570,7 +598,9 @@ describe('validateTextDocument', () => {
       expect(callDiagnostics(diagnostics)).toEqual([]);
     });
   });
+});
 
+describe('validateTextDocument', () => {
   describe('コマンドが存在しないか環境取得できない場合', () => {
     test('一般名の未定義コマンドを診断する', () => {
       const source = 'fixture-missing-command\n';
