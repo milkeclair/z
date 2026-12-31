@@ -2,7 +2,7 @@ import type { EofNode, FileNode } from '../../ast';
 import type { Token } from '../../lexer';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { parseCommand } from '../command';
-import { collectDiagnostics, type ParserDiagnostic } from '../diagnostic';
+import type { ParserDiagnostic } from '../diagnostic';
 import { parseList } from '../list';
 import type { CommandReaders, ReadCommand } from '../readers';
 import { createParseState } from '../state/create';
@@ -45,7 +45,7 @@ function parseWithContext(tokens: readonly Token[], options: ParseStateOptions):
       comments: bodyResult.nextState.observations.comments.comments,
     },
     tokens: allTokens,
-    diagnostics: collectDiagnostics(bodyResult.nextState.observations.diagnostics),
+    diagnostics: bodyResult.nextState.observations.diagnostics?.collect() ?? [],
   };
 }
 
