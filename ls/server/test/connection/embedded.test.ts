@@ -16,9 +16,12 @@ function completionByLabel(items: ReturnType<typeof zCompletion>, label: string)
   return items?.find((item) => item.label === label);
 }
 
-function expectInsertion(source: string, name = 'hello world', declaration?: string) {
+function expectInsertion(input: string | { name: string; declaration: string }) {
+  const custom = typeof input === 'string' ? undefined : input;
+  const name = custom?.name ?? 'hello world';
+  const source = typeof input === 'string' ? input : 'run_code code="run_code code=\'¦\'"';
   const { request, document } = prepareEmbeddedRequest(source, {
-    extraDefinitions: declaration ? [`function ${declaration} { : }\n`] : [],
+    extraDefinitions: custom ? [`function ${custom.declaration} { : }\n`] : [],
   });
   const item = completionByLabel(zCompletion(request), name);
 
@@ -28,7 +31,7 @@ function expectInsertion(source: string, name = 'hello world', declaration?: str
 
   const edited = TextDocument.applyEdits(document, [item.textEdit]);
   const inner = decodeEditedLayer(edited);
-  const text = declaration ? decodeEditedLayer(inner) : inner;
+  const text = custom ? decodeEditedLayer(inner) : inner;
   const file = hydrateFixture({ file: 'x', content: text });
   const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
 
@@ -174,21 +177,39 @@ describe('zCompletion', () => {
 describe('zCompletion', () => {
   describe('複数段の引用で特殊文字を実行可能な展開にしない場合', () => {
     test('単引用符を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion('run_code code="run_code code=\'¦\'"', "a'b", "'a'\\''b'"));
+      expectInsertion({
+        name: "a'b",
+        declaration: "'a'\\''b'",
+      }));
 
     test('二重引用符を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion('run_code code="run_code code=\'¦\'"', 'a"b', "'a\"b'"));
+      expectInsertion({
+        name: 'a"b',
+        declaration: "'a\"b'",
+      }));
 
     test('バックスラッシュを含む関数名をリテラルとして挿入する', () =>
-      expectInsertion('run_code code="run_code code=\'¦\'"', 'a\\b', "'a\\b'"));
+      expectInsertion({
+        name: 'a\\b',
+        declaration: "'a\\b'",
+      }));
 
     test('変数展開を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion('run_code code="run_code code=\'¦\'"', '$value', "'$value'"));
+      expectInsertion({
+        name: '$value',
+        declaration: "'$value'",
+      }));
 
     test('コマンド置換を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion('run_code code="run_code code=\'¦\'"', '$(never-run)', "'$(never-run)'"));
+      expectInsertion({
+        name: '$(never-run)',
+        declaration: "'$(never-run)'",
+      }));
 
     test('バッククォートを含む関数名をリテラルとして挿入する', () =>
-      expectInsertion('run_code code="run_code code=\'¦\'"', '`never-run`', "'`never-run`'"));
+      expectInsertion({
+        name: '`never-run`',
+        declaration: "'`never-run`'",
+      }));
   });
 });

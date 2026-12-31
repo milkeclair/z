@@ -84,22 +84,19 @@ async function expectEmbeddedReplacement(source: string): Promise<void> {
   expect(resolved.documentation).toMatchObject({ value: expect.stringContaining('Greeting') });
 }
 
-// 空のコード引数でも、カーソルがコードの開始位置なら候補を提示する。
-async function expectEmbeddedCandidate(source: string): Promise<void> {
+async function expectCandidates(source: string, labels: readonly string[]) {
   const request = await open(source);
+  const result = await request.completion.items();
 
-  const completion = await request.completion.items();
+  if (labels.length === 0) {
+    expect(result).toEqual([]);
 
-  expect(completion).toContainEqual(expect.objectContaining({ label: 'greet' }));
-}
+    return;
+  }
 
-// 静的なコードとして確定できない位置では補完を行わない。
-async function expectNoCompletion(source: string): Promise<void> {
-  const request = await open(source);
-
-  const completion = await request.completion.items();
-
-  expect(completion).toEqual([]);
+  for (const label of labels) {
+    expect(result).toContainEqual(expect.objectContaining({ label }));
+  }
 }
 
 describe('zCompletion', () => {
@@ -135,19 +132,21 @@ describe('zCompletion', () => {
 
 describe('zCompletion', () => {
   describe('空のコードを入力する場合', () => {
-    test('空のコード文字列から候補を返す', () => expectEmbeddedCandidate("run_code code='¦'"));
+    test('空のコード文字列から候補を返す', () => expectCandidates("run_code code='¦'", ['greet']));
 
-    test('引用符を入力した直後から候補を返す', () => expectEmbeddedCandidate("run_code code='¦"));
+    test('引用符を入力した直後から候補を返す', () =>
+      expectCandidates("run_code code='¦", ['greet']));
   });
 });
 
 describe('zCompletion', () => {
   describe('コードとして解析しない位置の場合', () => {
-    test('通常の文字列ではコード補完を行わない', () => expectNoCompletion("print 'gr¦'"));
+    test('通常の文字列ではコード補完を行わない', () => expectCandidates("print 'gr¦'", []));
 
-    test('許可値の途中ではコード補完を行わない', () => expectNoCompletion("run_code code='no¦op'"));
+    test('許可値の途中ではコード補完を行わない', () =>
+      expectCandidates("run_code code='no¦op'", []));
 
     test('変数展開の途中ではコード補完を行わない', () =>
-      expectNoCompletion('run_code code="$gr¦"'));
+      expectCandidates('run_code code="$gr¦"', []));
   });
 });

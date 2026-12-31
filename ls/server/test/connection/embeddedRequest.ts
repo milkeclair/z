@@ -25,6 +25,7 @@ export function prepareEmbeddedRequest(
       : path.join(root, 'caller.zsh');
   const { document, offset } = markedDocument(source, pathToFileURL(sourceFile).href);
   const { snapshot, diagnostics } = analyzeFixture({ projectRoot: root, documents: [document] });
+
   const programsFor = (uri: string) => diagnostics.files.get(uri)?.codePrograms ?? [];
 
   const programs = programsFor(document.uri);
