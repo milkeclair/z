@@ -19,12 +19,12 @@ function cleanup {
   set +e
   local f key
   for f in "$d"/run/*.pid(N); do
-    if z.daemon._identify "$f:r"; then kill -TERM "$REPLY"; fi
+    if z.daemon.identify "$f:r"; then kill -TERM "$REPLY"; fi
   done
   repeat 40; do
     local active=0
     for f in "$d"/run/*.pid(N); do
-      if z.daemon._identify "$f:r"; then active=1; fi
+      if z.daemon.identify "$f:r"; then active=1; fi
     done
     (( active )) || break
     sleep 0.05
@@ -46,7 +46,7 @@ wait $two
 [[ $(<"$d/run/started") == "$PWD case1" ]]
 z.daemon.pid name=trial
 old=$REPLY
-z.daemon._identify "$d/run/broker"
+z.daemon.identify "$d/run/broker"
 kill -KILL $REPLY
 sleep 0.2
 z.daemon.start name=trial command=example.serve

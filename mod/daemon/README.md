@@ -14,3 +14,6 @@ z.daemon.stop name=proxy scope=sample
 `command` には、子のZshで `main.zsh` を読み込んだ後に呼べる関数を指定します。初期化が終了したら、その関数から `z.daemon.ready` を呼び出します。起動元の作業ディレクトリと環境変数を引き継ぎます。
 
 同じ名前とscopeで再度起動すると、稼働中のPIDを返します。scopeの既定値は `default` です。管理プロセスが終了した場合は次の起動・停止要求で復旧します。ログは `$Z_DAEMON_DIR`（既定 `${XDG_RUNTIME_DIR:-/tmp}/z-daemon-$EUID`）の `名前@scope.log` です。
+
+実行ディレクトリを共有する処理では `z.daemon.prepare` で所有者と権限を確認した絶対パスを取得します。
+`z.daemon.identify "$REPLY/broker"` は指定した接頭辞のPIDファイル、開始時刻、ロックを照合してPIDを返します。起動完了も確認する場合は `z.daemon.pid name=example` を使います。

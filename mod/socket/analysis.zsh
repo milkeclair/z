@@ -11,18 +11,20 @@
 z.socket.select() {
   zmodload zsh/zselect || return 1
   local -a args
-  local fd
-  if [[ $1 == timeout=* ]]; then
-    [[ $1 == timeout=<-> ]] || return 1
-    args=(-t "${1#timeout=}")
-    shift
+  z.arg.named timeout "$@" && local timeout=$REPLY
+  z.arg.named.shift timeout "$@"
+  local -a fds=("${REPLY[@]}")
+  if (( $#fds != $# )); then
+    [[ $timeout == <-> && $#fds == $(( $# - 1 )) ]] || return 1
+    args=(-t "$timeout")
   fi
-  (( $# )) || return 1
-  for fd in "$@"; do
+  (( $#fds )) || return 1
+  local fd
+  for fd in "${fds[@]}"; do
     [[ $fd == <3-> ]] || return 1
   done
   local -A ready
   REPLY=()
-  zselect -A ready "${args[@]}" "$@" || return 1
+  zselect -A ready "${args[@]}" "${fds[@]}" || return 1
   REPLY=("${(@k)ready}")
 }
