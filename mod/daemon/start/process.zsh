@@ -28,7 +28,6 @@ z.daemon.start._locked() {
     esac
     if z.is.not.null "$child" && ! kill -0 "$child" 2>/dev/null; then
       z.file.write path="$dir/$key.failed" content=initialization
-      rm -f -- "$dir/$key.reserve"
       return 1
     fi
     sleep 0.05

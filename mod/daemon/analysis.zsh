@@ -158,9 +158,11 @@ z.daemon._state() {
     else
       REPLY=starting
     fi
+  elif z.file.exists "$file.failed"; then
+    REPLY=failed
   elif z.daemon.is._reserved "$file"; then
     REPLY=starting
-  elif z.file.exists "$file.failed" || z.file.exists "$file.reserve"; then
+  elif z.file.exists "$file.reserve"; then
     REPLY=failed
   else
     REPLY=stopped
