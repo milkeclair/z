@@ -3,7 +3,7 @@ source ${z_main}
 z.t.describe "z.wtproxy.start._daemon"; {
   z.t.it "同じプロジェクトのworktreeはデーモンを共有する"; {
     z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
-    z.t.mock name="z.daemon.start" behavior='[[ "$*" == "name=wtproxy scope=sample command=z.wtproxy.start._serve" ]]; return $?'
+    z.t.mock name="z.daemon.start" behavior='[[ "$*" == "name=wtproxy scope=sample command=z.wtproxy.start._serve on_stop=z.wtproxy.start.serve._cleanup" ]]; return $?'
 
     z.wtproxy.start._daemon
 
@@ -95,36 +95,23 @@ z.t.describe "z.wtproxy.start._serve"; {
 
 
   z.t.context "全ポートの待受後に準備完了の通知に失敗した場合"; {
-    z.t.it "falseを返してcleanupする"; {
-      local base_dir=/tmp/z_t/wtproxy_serve_ready_failure
-      local cleanup_calls=$base_dir/cleanup_calls
-      local -A config=(
-        state_dir $base_dir/state
-      )
-      z.dir.make path=$base_dir
-      z.file.write path=$cleanup_calls content=""
-      disable zmodload 2>/dev/null
-      disable ztcp 2>/dev/null
-      z.t.mock name="zmodload" behavior="return 0"
-      z.t.mock name="ztcp" behavior="REPLY=11"
-      z.t.mock name="z.daemon.ready" behavior="return 1"
-      z.t.mock name="z.wtproxy._config" behavior="z.hash.entries config"
-      z.t.mock name="z.wtproxy.port.keys._from_config" behavior="REPLY=worktree_port_1"
-      z.t.mock name="z.wtproxy.port._proxy" behavior="REPLY=3000"
-      z.t.mock name="z.wtproxy.start.serve._cleanup" behavior="print -r -- \"\$*\" >> /tmp/z_t/wtproxy_serve_ready_failure/cleanup_calls"
-
-      (z.wtproxy.start._serve)
-
-      z.t.expect.status.is.false skip_unmock=true
-      z.file.read path=$cleanup_calls
-      z.t.expect.reply "11"
+    z.t.it "後処理が待受FDを参照できる状態で失敗を返す"; {
+      local -A config=(state_dir /tmp/z_t/wtproxy_serve_ready_failure)
+      z.t.mock name=z.socket.tcp.listen behavior='REPLY=11; return 0'
+      z.t.mock name=z.daemon.ready behavior="return 1"
+      z.t.mock name=z.wtproxy._config behavior="z.hash.entries config"
+      z.t.mock name=z.wtproxy.port.keys._from_config behavior="REPLY=worktree_port_1"
+      z.t.mock name=z.wtproxy.port._proxy behavior="REPLY=3000"
+      z.wtproxy.start._serve
+      z.t.expect.status.is.false
+      z.t.expect "$z_wtproxy_serve_listener_fds" 11
+      z_wtproxy_serve_listener_fds=()
     }
   }
   z.t.context "listenerがreadyになった場合"; {
-    z.t.it "対応するworktree port keyでacceptを呼び出してcleanupする"; {
+    z.t.it "対応するworktree port keyでacceptを呼び出す"; {
       local base_dir=/tmp/z_t/wtproxy_serve_accept
       local accept_calls=$base_dir/accept_calls
-      local cleanup_calls=$base_dir/cleanup_calls
       local -A config=(state_dir $base_dir/state)
       z.dir.make path=$base_dir
       z.t.mock name=z.daemon.ready behavior=":"
@@ -157,16 +144,10 @@ z.t.describe "z.wtproxy.start._serve"; {
         print -r -- "$*" >> /tmp/z_t/wtproxy_serve_accept/accept_calls
         exit 0
       '
-      z.t.mock name="z.wtproxy.start.serve._cleanup" behavior='
-        print -r -- "$*" >> /tmp/z_t/wtproxy_serve_accept/cleanup_calls
-      '
-
       (z.wtproxy.start._serve)
       z.t.expect.status.is.true skip_unmock=true
       z.file.read path=$accept_calls
       z.t.expect.reply $'maintained\n12 worktree_port_2 11 12'
-      z.file.read path=$cleanup_calls
-      z.t.expect.reply "11 12"
     }
   }
 }

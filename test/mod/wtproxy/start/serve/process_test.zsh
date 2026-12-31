@@ -188,7 +188,8 @@ z.t.describe "z.wtproxy.start.serve._cleanup"; {
       z.t.mock name="kill" behavior=":"
       z.t.mock name="ztcp" behavior=":"
 
-      z.wtproxy.start.serve._cleanup 11 12
+      local -a z_wtproxy_serve_listener_fds=(11 12)
+      z.wtproxy.start.serve._cleanup /tmp/run sample
 
       z.t.mock.result name="kill"
       z.t.expect.reply.is.arr "-TERM 12345" "-TERM 23456" skip_unmock=true
