@@ -31,8 +31,16 @@ z.daemon.broker._read() {
 #  z.daemon.broker._request /tmp/example "status proxy@default"
 #  # 停止時のREPLY: stopped
 z.daemon.broker._request() {
-  z.socket.unix.connect path="$1/control.sock" 2>/dev/null || return 1
-  local client=$REPLY answer
+  # 起動確認と準備完了通知が重なった場合も、送信した要求は再実行しない。
+  local client="" answer
+  repeat 5; do
+    if z.io.null z.socket.unix.connect path="$1/control.sock"; then
+      client=$REPLY
+      break
+    fi
+    sleep 0.05
+  done
+  z.is.not.null "$client" || return 1
   {
     z.socket.write fd=$client content="$2"$'\n' || return 1
     z.daemon.broker._read $client || return 1
