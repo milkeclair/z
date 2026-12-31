@@ -10,6 +10,9 @@ Z_ROOT=$SOURCE_ROOT source "$SOURCE_ROOT/main.zsh"
 example.serve() {
   print -r -- "$PWD $DEMO" >> "$Z_DAEMON_DIR/started"
   z.daemon.ready || return 1
+  z.daemon.pid.list || return 1
+  z.arr.includes target=$$ "${REPLY[@]}" || return 1
+  : > "$Z_DAEMON_DIR/listed"
   repeat 300; do z.daemon.maintain || return 1; sleep 0.1; done
 }
 EOF
@@ -43,6 +46,8 @@ one=$!
 two=$!
 wait $one
 wait $two
+repeat 100; do [[ -f $d/run/listed ]] && break; sleep 0.02; done
+[[ -f $d/run/listed ]] || exit 1
 [[ $(<"$d/run/started") == "$PWD case1" ]]
 z.daemon.pid name=trial
 old=$REPLY

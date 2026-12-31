@@ -30,6 +30,11 @@ z.daemon._identify() {
   IFS=' ' read -r pid started < "$file.pid" || return 1
   [[ $pid == <1-> && -n $started ]] || return 1
   zmodload zsh/system || return 1
+  # 自分のロックを取り直して解放すると常駐中の排他も失われる。
+  if [[ $pid == $sysparams[pid] && $file == "$z_daemon_dir/$z_daemon_key" ]]; then
+    REPLY=$pid
+    return 0
+  fi
   if zsystem flock -t 0 -f lock "$file.lock" 2>/dev/null; then
     zsystem flock -u $lock
     return 1
