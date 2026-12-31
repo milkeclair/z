@@ -4,7 +4,6 @@ import { documentationOf } from '../../src/zshHydrator/documentationOf';
 import { hydrateZshFile } from '../../src/zshHydrator/fileHydration';
 import { hydrateAst } from '../../src/zshHydrator/hydrate';
 import type { ListNode } from '../../src/zshParser/ast';
-import { locate } from '../../src/zshParser/astTraversal/query';
 import { commentContaining } from './commentFixture';
 
 /** 既知の構文上の位置からコマンドを取得し、索引の走査処理を検証側では使わない。 */
@@ -82,7 +81,7 @@ describe('hydrateZshFile', () => {
       const first = helper.leadingDoc?.comments[0];
 
       expect(first).toBe(comments[0]);
-      const location = locate(result.indexes.query, comments[0].range.start.offset + 2);
+      const location = result.indexes.query.locate(comments[0].range.start.offset + 2);
 
       expect(location).toMatchObject({ kind: 'comment', target: helper });
     });

@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { findAll } from '../../../src/zshParser/astTraversal/findAll';
 import { foldAst, type NodeVisit } from '../../../src/zshParser/astTraversal/fold';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
-import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
+import { createQueryContext } from '../../../src/zshParser/astTraversal/query';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
 import { commandFromItem } from '../parser/helper';
@@ -32,7 +32,7 @@ describe('AST traversal', () => {
       const source = 'cat <<EOF; [[ -n x ]]\nbody\nEOF\n';
       const query = createQueryContext(parseSource(source).ast);
 
-      expect(locate(query, source.indexOf('-n'))).toMatchObject({
+      expect(query.locate(source.indexOf('-n'))).toMatchObject({
         kind: 'syntax',
         node: { kind: 'opaqueCommand' },
       });
@@ -44,9 +44,9 @@ describe('AST traversal', () => {
       const redirects = requireFirstCommand(file.syntax.body).syntax.redirects;
       const query = createQueryContext(file);
 
-      expect(locate(query, source.indexOf('<<B'))?.node).toBe(redirects[1]);
-      expect(locate(query, source.indexOf('\nA\n') + 1)?.node).toBe(redirects[0]);
-      expect(locate(query, source.indexOf('\nB\n') + 1)?.node).toBe(redirects[1]);
+      expect(query.locate(source.indexOf('<<B'))?.node).toBe(redirects[1]);
+      expect(query.locate(source.indexOf('\nA\n') + 1)?.node).toBe(redirects[0]);
+      expect(query.locate(source.indexOf('\nB\n') + 1)?.node).toBe(redirects[1]);
     });
 
     test('leading doc、構文の最深ノード、EOFを検索する', () => {
@@ -54,12 +54,12 @@ describe('AST traversal', () => {
       const file = parseSource(source).ast;
       const query = createQueryContext(file);
 
-      expect(locate(query, 2)).toMatchObject({
+      expect(query.locate(2)).toMatchObject({
         kind: 'comment',
         node: file.comments[0],
         target: commandFromItem(file.syntax.body.items[0]),
       });
-      const location = locate(query, source.indexOf('name') + 1);
+      const location = query.locate(source.indexOf('name') + 1);
 
       expect(location).toMatchObject({
         kind: 'syntax',
@@ -72,9 +72,9 @@ describe('AST traversal', () => {
 
       expect(location.path[0]).toBe(file);
       expect(location.path.at(-1)).toBe(location.node);
-      expect(locate(query, source.length)).toMatchObject({ kind: 'syntax', node: file.syntax.eof });
-      expect(locate(query, -1)).toBeNull();
-      expect(locate(query, source.length + 1)).toBeNull();
+      expect(query.locate(source.length)).toMatchObject({ kind: 'syntax', node: file.syntax.eof });
+      expect(query.locate(-1)).toBeNull();
+      expect(query.locate(source.length + 1)).toBeNull();
     });
   });
 });
@@ -142,7 +142,7 @@ describe('AST traversal', () => {
 
       expect(findAll(file, 'groupCommand')).toHaveLength(nestingDepth);
       expect(mapAst(file, { transform: {} })).toBe(file);
-      const location = locate(createQueryContext(file), 1);
+      const location = createQueryContext(file).locate(1);
 
       if (location?.kind !== 'syntax') {
         throw new Error('syntax location required');

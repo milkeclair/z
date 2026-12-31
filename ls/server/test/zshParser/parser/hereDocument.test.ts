@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
+import { createQueryContext } from '../../../src/zshParser/astTraversal/query';
 import { reconstructedSource } from '../../support/reconstructedSource';
 import { astContractViolations } from './contractViolations';
 import { parse, simpleCommandFromItem } from './helper';
@@ -117,12 +117,10 @@ function expectBodyLocation(header: string, bodyOffset: number): void {
 
   expect(parsed.diagnostics).toEqual([]);
   expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-  expect(locate(createQueryContext(parsed.ast), source.indexOf('body') + bodyOffset)).toMatchObject(
-    {
-      kind: 'syntax',
-      node: { kind: 'hereDocument', raw: 'body\n' },
-    },
-  );
+  expect(createQueryContext(parsed.ast).locate(source.indexOf('body') + bodyOffset)).toMatchObject({
+    kind: 'syntax',
+    node: { kind: 'hereDocument', raw: 'body\n' },
+  });
 }
 
 describe('Parser.parse', () => {

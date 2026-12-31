@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { PositionChildren } from '../../../src/zshParser/astTraversal/positionChildren';
-import { createQueryContext, locate } from '../../../src/zshParser/astTraversal/query';
+import { createQueryContext } from '../../../src/zshParser/astTraversal/query';
 import { numberedInputs } from '../../support/numberedInputs';
 import { parseSource } from '../../support/parseSource';
 
@@ -37,11 +37,11 @@ describe('PositionChildren', () => {
 
       expect(candidate?.node).toBe(file.syntax.body.items[0]);
       expect(candidate?.tail()?.node).toBe(file.syntax.body.items[1]);
-      expect(locate(query, source.indexOf('-n'))).toMatchObject({
+      expect(query.locate(source.indexOf('-n'))).toMatchObject({
         kind: 'syntax',
         node: { kind: 'opaqueCommand' },
       });
-      expect(locate(query, source.indexOf('body'))).toMatchObject({
+      expect(query.locate(source.indexOf('body'))).toMatchObject({
         kind: 'syntax',
         node: { kind: 'hereDocument' },
       });
