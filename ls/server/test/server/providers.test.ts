@@ -1,73 +1,33 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { describe, expect, onTestFinished, test } from 'vitest';
-import { DefinitionRequest, HoverRequest, SignatureHelpRequest } from 'vscode-languageserver/node';
-import { createLspClient } from './client';
-import { createProjectDirectory } from './projectDirectory';
+import { describe, expect, test } from 'vitest';
+import { openLanguageProject } from './languageProject';
 import { LspTimeout } from './timeouts';
 
 async function openNavigationProject(content: string) {
-  const root = createProjectDirectory();
-  const definition = path.join(root, '日本語 name.zsh');
-  fs.writeFileSync(definition, '# Greeting\n# $1: first\n# $2: second\n  function greet { : }\n');
-  const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-  const client = createLspClient();
-  onTestFinished(client.close);
-  await client.initialize({ projectRoot: root, capabilities: { diagnosticRefresh: false } });
-  await client.documents.open(caller, content);
+  const project = await openLanguageProject({
+    file: '日本語 name.zsh',
+    definition: '# Greeting\n# $1: first\n# $2: second\n  function greet { : }\n',
+  });
+  await project.client.documents.open(project.caller, content);
 
-  return {
-    client,
-    caller,
-    definitionUri: pathToFileURL(definition).href,
-    signatureAt(position: { line: number; character: number }) {
-      return LspTimeout.request(
-        client.connection.sendRequest(SignatureHelpRequest.type, {
-          textDocument: { uri: caller },
-          position,
-        }),
-      );
-    },
-  };
+  return project;
 }
 
 /** コマンド名でない位置では、定義要求とhover要求のどちらにも結果を返さない。 */
 async function expectNoNavigation(content: string): Promise<void> {
-  const { client, caller } = await openNavigationProject('greet');
-  expect(
-    await LspTimeout.request(
-      client.connection.sendRequest(DefinitionRequest.type, {
-        textDocument: { uri: caller },
-        position: { line: 0, character: 'gr'.length },
-      }),
-    ),
-  ).not.toBeNull();
+  const { client, caller, definitionAt, hoverAt } = await openNavigationProject('greet');
+  expect(await definitionAt({ line: 0, character: 'gr'.length })).not.toBeNull();
   await client.documents.edit(caller, { content });
-  const params = {
-    textDocument: { uri: caller },
-    position: { line: 0, character: content.indexOf('greet') + 'gr'.length },
-  };
+  const position = { line: 0, character: content.indexOf('greet') + 'gr'.length };
 
-  expect(
-    await LspTimeout.request(client.connection.sendRequest(DefinitionRequest.type, params)),
-  ).toBeNull();
-  expect(
-    await LspTimeout.request(client.connection.sendRequest(HoverRequest.type, params)),
-  ).toBeNull();
+  expect(await definitionAt(position)).toBeNull();
+  expect(await hoverAt(position)).toBeNull();
 }
 
 describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('定義とhoverを要求する場合', () => {
     test('一般名の呼び出しに対して正確な定義位置を返す', async () => {
-      const { client, caller, definitionUri } =
-        await openNavigationProject('greet "hello\nworld" ');
-      const location = await LspTimeout.request(
-        client.connection.sendRequest(DefinitionRequest.type, {
-          textDocument: { uri: caller },
-          position: { line: 0, character: 'gr'.length },
-        }),
-      );
+      const { definitionAt, definitionUri } = await openNavigationProject('greet "hello\nworld" ');
+      const location = await definitionAt({ line: 0, character: 'gr'.length });
 
       expect(location).toEqual({
         uri: definitionUri,

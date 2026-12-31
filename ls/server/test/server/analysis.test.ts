@@ -1,22 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   CompletionResolveRequest,
-  DefinitionRequest,
   DidChangeWatchedFilesNotification,
-  DocumentDiagnosticRequest,
   FileChangeType,
-  HoverRequest,
-  SignatureHelpRequest,
   WorkspaceDiagnosticRequest,
 } from 'vscode-languageserver/node';
-import { createLspClient } from './client';
 import { CompletionFixture } from './completionFixture';
 import { DiagnosticFixture } from './diagnosticFixture';
+import { openLanguageProject } from './languageProject';
 import { openObservedProject } from './observedClient';
-import { createProjectDirectory } from './projectDirectory';
 import { LspTimeout } from './timeouts';
 
 const FirstEditVersion = 2;
@@ -29,22 +24,17 @@ const GreetPrefix = 'greet_';
 const InitialDefinition = '# First docs\n# $1: first\ngreet() { print "$1" }\n';
 
 async function openProviderProject() {
-  const root = createProjectDirectory();
-  const filename = path.join(root, 'definitions.zsh');
-  const uri = pathToFileURL(filename).href;
-  const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
-  fs.writeFileSync(filename, InitialDefinition);
-  const client = createLspClient();
-  onTestFinished(client.close);
-  await client.initialize({
-    projectRoot: root,
+  const project = await openLanguageProject({
+    definition: InitialDefinition,
+    file: 'definitions.zsh',
     capabilities: { diagnosticRefresh: true, watchRegistration: true },
   });
-  await client.documents.open(uri, InitialDefinition);
+  const { client, caller, definitionUri } = project;
+  await client.documents.open(definitionUri, InitialDefinition);
   await client.documents.open(caller, 'greet one\n');
   await client.documents.completions(caller, 'greet'.length);
 
-  return { client, root, filename, uri, caller };
+  return { ...project, uri: definitionUri };
 }
 
 function matchingRecords(records: readonly string[], text: string): readonly string[] {
@@ -135,23 +125,20 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     });
 
     test('定義の位置を最新のbufferに合わせる', async () => {
-      const { client, uri, caller } = await openProviderProject();
+      const { client, uri, definitionAt } = await openProviderProject();
       await client.documents.edit(uri, { content: `\n${InitialDefinition}` });
-      const params = { textDocument: { uri: caller }, position: { line: 0, character: 2 } };
-
-      expect(
-        await LspTimeout.request(client.connection.sendRequest(DefinitionRequest.type, params)),
-      ).toMatchObject({ uri, range: { start: { line: 3 } } });
+      expect(await definitionAt({ line: 0, character: 2 })).toMatchObject({
+        uri,
+        range: { start: { line: 3 } },
+      });
     });
 
     test('hoverに最新のドキュメントを反映する', async () => {
-      const { client, uri, caller } = await openProviderProject();
+      const { client, uri, hoverAt } = await openProviderProject();
       await client.documents.edit(uri, { content: InitialDefinition.replace('First', 'Fresh') });
-      const params = { textDocument: { uri: caller }, position: { line: 0, character: 2 } };
-
-      expect(
-        await LspTimeout.request(client.connection.sendRequest(HoverRequest.type, params)),
-      ).toMatchObject({ contents: { value: expect.stringContaining('Fresh docs') } });
+      expect(await hoverAt({ line: 0, character: 2 })).toMatchObject({
+        contents: { value: expect.stringContaining('Fresh docs') },
+      });
     });
   });
 });
@@ -164,13 +151,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         content: InitialDefinition.replace('$1: first', '$2: second'),
       });
 
-      expect(
-        await LspTimeout.request(
-          client.connection.sendRequest(DocumentDiagnosticRequest.type, {
-            textDocument: { uri: caller },
-          }),
-        ),
-      ).toMatchObject({
+      const diagnostics = DiagnosticFixture.request(client.connection, caller);
+
+      expect(await diagnostics()).toMatchObject({
         items: [
           { code: 'missing-positional-argument', message: 'Missing required argument(s): $2' },
         ],
@@ -178,21 +161,16 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
     });
 
     test('署名では最新の引数説明を使う', async () => {
-      const { client, uri, caller } = await openProviderProject();
+      const { client, uri, caller, signatureAt } = await openProviderProject();
       await client.documents.edit(uri, {
         content: InitialDefinition.replace('$1: first', '$1: newest'),
       });
       const call = 'greet ';
       await client.documents.edit(caller, { content: call });
 
-      expect(
-        await LspTimeout.request(
-          client.connection.sendRequest(SignatureHelpRequest.type, {
-            textDocument: { uri: caller },
-            position: { line: 0, character: call.length },
-          }),
-        ),
-      ).toMatchObject({ signatures: [{ parameters: [{ documentation: { value: 'newest' } }] }] });
+      expect(await signatureAt({ line: 0, character: call.length })).toMatchObject({
+        signatures: [{ parameters: [{ documentation: { value: 'newest' } }] }],
+      });
     });
 
     test('workspace診断では最新の版と診断を一致させる', async () => {
