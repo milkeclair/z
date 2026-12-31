@@ -8,30 +8,31 @@
 #  z.process.scope.list pid=1234
 #  # REPLYの例: (1234 1235)
 z.process.scope.list() {
-  [[ $1 == pid=* ]] || return 1
+  z.str.start_with "$1" "pid=" || return 1
   z.process._pids "$@" || return 1
   local root=$REPLY[1]
-  if [[ $OSTYPE == linux* ]]; then
+  if z.str.start_with "$OSTYPE" linux; then
     z.process.scope.systemd._path "$root" || return 1
-    local members
-    members=$(</sys/fs/cgroup$REPLY/cgroup.procs) || return 1
-    REPLY=(${=members})
+    local file="/sys/fs/cgroup$REPLY/cgroup.procs"
+    z.file.exists "$file" || return 1
+    z.file.read path="$file" || return 1
+    z.str.split.line "$REPLY" empty=drop
     return 0
   fi
-  [[ $OSTYPE == darwin* ]] || return 1
+  z.str.start_with "$OSTYPE" darwin || return 1
   local listing pid parent
   listing=$(ps -U "$EUID" -o pid= -o ppid=) || return 1
   local -A children
   local found=false
   while read -r pid parent; do
-    [[ $pid == <-> && $parent == <-> ]] || continue
-    [[ $pid == $root ]] && found=true
+    z.int.is.match "$pid" && z.int.is.match "$parent" || continue
+    z.is.eq "$pid" "$root" && found=true
     children[$parent]+=" $pid"
   done <<< "$listing"
-  [[ $found == true ]] || return 1
+  z.is.true "$found" || return 1
   local -a members=("$root")
   local i=1
-  while (( i <= $#members )); do
+  while z.int.is.lteq "$i" "${#members}"; do
     pid=$members[i]
     members+=(${=children[$pid]})
     (( ++i ))

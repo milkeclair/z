@@ -30,6 +30,19 @@ z.t.describe "z.wtproxy.start._serve"; {
     }
   }
 
+  z.t.context "待受ポートの設定が空の場合"; {
+    z.t.it "準備完了を通知しない"; {
+      local -A config=(state_dir /tmp/z_t/wtproxy_empty)
+      z.t.mock name=z.wtproxy._config behavior="z.hash.entries config"
+      z.t.mock name=z.wtproxy.port.keys._from_config behavior="REPLY=()"
+      z.t.mock name=z.daemon.ready behavior="return 1"
+      z.wtproxy.start._serve
+      z.t.expect.status.is.false skip_unmock=true
+      z.t.mock.result name=z.daemon.ready
+      z.t.expect.reply.is.arr
+    }
+  }
+
   z.t.context "proxy portが取得できない場合"; {
     z.t.it "listenを開始せずfalseを返す"; {
       local base_dir=/tmp/z_t/wtproxy_serve_proxy_port_failure

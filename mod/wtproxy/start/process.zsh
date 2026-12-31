@@ -24,7 +24,9 @@ z.wtproxy.start._daemon() {
 z.wtproxy.start._serve() {
   z.wtproxy._config || return 1
   local -A config=("${(@)REPLY}")
-  z.dir.make path=$config[state_dir]
+  if z.dir.not.exists "$config[state_dir]"; then
+    z.dir.make path="$config[state_dir]" || return 1
+  fi
 
   local -A listener_keys=()
   local listener_fds=()
@@ -43,6 +45,7 @@ z.wtproxy.start._serve() {
     listener_fds+=($listener_fd)
   done
 
+  z.arg.is.present "${listener_fds[@]}" || return 1
   z.arr.join "${listener_fds[@]}"
   local cleanup="z.wtproxy.start.serve._cleanup $REPLY"
   trap "exit 0" INT TERM

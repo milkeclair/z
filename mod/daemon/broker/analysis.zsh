@@ -9,11 +9,11 @@
 #  # REPLYの例: status example@default
 z.daemon.broker._read() {
   local line=""
-  while (( ${#line} < 1024 )); do
+  while z.int.is.lt ${#line} 1024; do
     z.socket.read fd=$1 timeout=1 || return 1
     line+=$REPLY
-    if [[ $line == *$'\n' ]]; then
-      REPLY=${line%$'\n'}
+    if z.str.end_with "$line" $'\n'; then
+      z.str.remove.suffix "$line" $'\n'
       return 0
     fi
   done
@@ -41,5 +41,5 @@ z.daemon.broker._request() {
     z.socket.close fd=$client
   }
   REPLY=$answer
-  [[ $answer != error ]]
+  z.is.not.eq "$answer" error
 }

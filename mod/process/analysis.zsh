@@ -154,14 +154,14 @@ z.process.list() {
   local pid name
   local -a rows=()
   while IFS=$'\t ' read -r pid name; do
-    [[ $pid == <-> ]] || continue
-    [[ -z $filter_pid || $pid == "$filter_pid" ]] || continue
-    [[ -z $filter_name || $name == "$filter_name" ]] || continue
-    [[ -z $filter_port || ",${ports[$pid]}," == *",$filter_port,"* ]] || continue
+    z.int.is.match "$pid" || continue
+    z.is.null "$filter_pid" || z.is.eq "$pid" "$filter_pid" || continue
+    z.is.null "$filter_name" || z.is.eq "$name" "$filter_name" || continue
+    z.is.null "$filter_port" || z.str.includes ",${ports[$pid]}," ",$filter_port," || continue
     rows+=("$pid"$'\t'"$name"$'\t'"${ports[$pid]:--}")
   done <<< "$listing"
 
-  if (( $# && ! $#rows )); then
+  if z.arg.is.present "$@" && z.arg.is.empty "${rows[@]}"; then
     z.io.error "No matching process: $1"
     REPLY=""
     return 1
@@ -187,7 +187,7 @@ z.process.list() {
 z.process._field() {
   local field=$1
   shift
-  [[ $1 == pid=* ]] || return 1
+  z.str.start_with "$1" "pid=" || return 1
   z.process._pids "$@" || return 1
   local pid=$REPLY[1]
   REPLY=""
