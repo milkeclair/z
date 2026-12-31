@@ -17,6 +17,8 @@ z.t.describe "z.socket.tcp"; {
       z.socket.select timeout=100 "$listener" || return 1
       z.socket.tcp.accept fd=$listener || return 1
       peer=$REPLY
+      z.socket.tcp.peer fd=$peer || return 1
+      z.t.expect.reply.is.not.null
       z.socket.write fd=$client content=hello
       z.socket.read fd=$peer to=$peer timeout=1
       z.socket.read fd=$client timeout=1

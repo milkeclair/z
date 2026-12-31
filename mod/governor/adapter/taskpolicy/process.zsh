@@ -25,76 +25,37 @@ z.governor.adapter.taskpolicy._init() {
 #  z.governor.adapter.taskpolicy._limit 123 3
 #  # 結果: 123とその子孫の優先度を下げる
 z.governor.adapter.taskpolicy._limit() {
-  local id=$1 marker=$zgov_dir/throttled.$1
-  local pid stamp parent external active row failed=0
-  local -A saved owned
-  if [[ -f $marker ]]; then
-    while read -r pid stamp active; do
-      [[ $pid == <1-> && $stamp == <->.<-> && $active == [01] ]] || return 1
-      saved[$pid]=$stamp
-      owned[$pid]=$active
-    done < "$marker"
-  elif (( !$2 )); then
+  local id=$1 marker=$zgov_dir/throttled.$1 flag=-B
+  if z.int.is.zero "$2" && z.file.not.exists "$marker"; then
     return 0
   fi
 
-  # 親から子への順序を維持し、起点終了後も記録済みのPIDを照合する。
-  local -aU pids=(${=zgov_members[$id]} ${(k)saved})
-  local -a changes records
-  local -A seen inherited
-  z.governor.adapter.taskpolicy._snapshot "${pids[@]}" || return 1
-  for row in "${REPLY[@]}"; do
-    read -r pid stamp parent external <<< "$row"
-    [[ $pid == <1-> ]] || continue
-    seen[$pid]=1
-    if [[ ${saved[$pid]} == "$stamp" ]]; then
-      active=${owned[$pid]}
-    elif [[ -n ${saved[$pid]} || -z ${zgov_stamp[$pid]} ]]; then
-      continue
-    elif (( external )); then
-      # 制限開始後に生まれた子だけが、親の外部指定を引き継ぐ。
-      active=${inherited[$parent]:-0}
-    elif (( $2 )); then
-      active=1
-    else
-      continue
-    fi
-    records+=("$pid $stamp $active")
-    (( active )) || continue
-    (( external )) && inherited[$pid]=1
-    if (( ($2 && !external) || (!$2 && external) )); then
-      changes+=("$pid")
-    fi
-  done
-  for pid in "${pids[@]}"; do
-    if [[ -z ${seen[$pid]} ]] && kill -0 "$pid" 2>/dev/null; then
-      return 1
-    fi
-  done
-
-  local flag=-B
-  if (( $2 )); then
+  z.governor.adapter.taskpolicy._targets "$id" "$2" || return 1
+  local -a rows=("${REPLY[@]}")
+  if z.int.is.positive "$2"; then
+    z.arg.is.present "${rows[@]}" || return 1
     flag=-b
-    # 操作直後に異常終了しても、次の任期で復旧できるよう先に保存する。
-    (( $#records )) || return 1
-    print -rl -- "${records[@]}" >| "$marker.tmp" && mv -f -- "$marker.tmp" "$marker" || return 1
+    z.arr.join.line "${rows[@]}"
+    z.file.write path="$marker.tmp" content="$REPLY"$'\n' || return 1
+    mv -f -- "$marker.tmp" "$marker" || return 1
   fi
-  for pid in "${changes[@]}"; do
-    if ! z.process.started pid=$pid 2>/dev/null; then
-      kill -0 "$pid" 2>/dev/null && failed=1
+
+  local row pid managed stamp failed=false
+  for row in "${rows[@]}"; do
+    read -r pid managed stamp <<< "$row"
+    z.is.true "$managed" || continue
+    if ! z.process.started pid="$pid" 2>/dev/null; then
+      kill -0 "$pid" 2>/dev/null && failed=true
       continue
     fi
-    if [[ -z ${zgov_stamp[$pid]} ]]; then
-      failed=1
-      continue
-    fi
-    [[ $REPLY == "${zgov_stamp[$pid]}" ]] || continue
-    command taskpolicy "$flag" -p "$pid" 2>/dev/null || failed=1
+    z.is.eq "$REPLY" "$stamp" || continue
+    command taskpolicy "$flag" -p "$pid" 2>/dev/null || failed=true
   done
-  if [[ $flag == -B && $failed == 0 ]]; then
+  z.is.true "$failed" && return 1
+  if z.is.eq "$flag" -B; then
     rm -f -- "$marker" || return 1
   fi
-  return $failed
+  return 0
 }
 
 # 抑制していたシェルと子孫の外部優先度指定を解除する
@@ -106,7 +67,7 @@ z.governor.adapter.taskpolicy._limit() {
 #  z.governor.adapter.taskpolicy._release
 #  # 結果: 抑制対象を通常の優先度に戻す
 z.governor.adapter.taskpolicy._release() {
-  local -A zgov_members zgov_stamp zgov_time zgov_rss
+  local -A zgov_members zgov_stamp zgov_time zgov_rss zgov_priority zgov_parent
   local marker id failed=0
   local -a markers=("$zgov_dir"/throttled.<->(N))
   (( $#markers )) || return 0
@@ -127,23 +88,32 @@ z.governor.adapter.taskpolicy._release() {
 #  z.governor.adapter.taskpolicy._observe
 #  # 結果: zgov_time、zgov_rssと所属PIDを更新する
 z.governor.adapter.taskpolicy._observe() {
-  local zgov_bench="" zgov_broker=""
-  z.daemon.identify "$zgov_dir/bench" && zgov_bench=$REPLY
-  z.daemon.identify "$zgov_dir/broker" && zgov_broker=$REPLY
+  local -A excluded=()
+  local daemon
+  local Z_DAEMON_DIR=$zgov_dir
+  z.daemon.pid.list || return 1
+  for daemon in "${REPLY[@]}"; do
+    excluded[$daemon]=true
+  done
+  z.governor.bench._pid "$zgov_dir" && excluded[$REPLY]=true
   # psの取得後に参加した起点は、次の観測で照合する。
   local -a registrations=("$zgov_dir"/shell.<->(N))
   local listing
-  listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
-  local pid parent cpu rss stamp root file part micros_value
+  listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o pri= -o lstart=) || return 1
+  local pid parent cpu rss priority stamp root file part micros_value
   local -a members parts
-  local -A children micros bytes roots excluded
+  local -A children micros bytes roots
   local -F seconds
   zgov_members=()
   zgov_stamp=()
-  while read -r pid parent cpu rss stamp; do
-    [[ $pid == <1-> && $parent == <-> && $rss == <-> ]] || continue
+  zgov_priority=()
+  zgov_parent=()
+  while read -r pid parent cpu rss priority stamp; do
+    [[ $pid == <1-> && $parent == <-> && $rss == <-> && $priority == <-> ]] || continue
     children[$parent]+=" $pid"
     zgov_stamp[$pid]=$stamp
+    zgov_priority[$pid]=$priority
+    zgov_parent[$pid]=$parent
     parts=("${(@s/:/)cpu}")
     seconds=0
     for part in "${parts[@]}"; do seconds=$(( seconds * 60 + part )); done
@@ -159,10 +129,6 @@ z.governor.adapter.taskpolicy._observe() {
       rm -f -- "$file"
     fi
   done
-  local daemon
-  for daemon in "$zgov_dir"/*@*.pid(N); do
-    if [[ $daemon:t != governor@default.pid ]] && z.daemon.identify "$daemon:r"; then excluded[$REPLY]=1; fi
-  done
   local -i i
   for root in ${(k)roots}; do
     members=("$root")
@@ -171,7 +137,7 @@ z.governor.adapter.taskpolicy._observe() {
       pid=$members[i]
       (( ++i ))
       [[ $pid == $root || -z ${roots[$pid]} ]] || continue
-      [[ $pid != $$ && $pid != $zgov_bench && $pid != $zgov_broker && -z ${excluded[$pid]} ]] || continue
+      [[ $pid != $$ && -z ${excluded[$pid]} ]] || continue
       zgov_members[$root]+=" $pid"
       (( zgov_time[$root] += micros[$pid] ))
       (( zgov_rss[$root] += bytes[$pid] ))

@@ -1,3 +1,52 @@
+# 一覧表示とPID解決で共通の検索条件を取得する
+#
+# $pid?: プロセスID
+# $port?: 待受ポート
+# $name?: プロセス名
+# REPLY: 条件名と値
+# return: 0|1
+#
+# example:
+#  z.process._selector port=0080
+#  # REPLY: (port 80)
+z.process._selector() {
+  if ! z.int.is.eq $# 1; then
+    z.io.error "Specify exactly one of pid=, port=, or name="
+    return 1
+  fi
+
+  case $1 in
+  pid=*)
+    z.arg.named pid "$@" && local pid=$REPLY
+    if ! z.process.is._pid "$pid"; then
+      z.io.error "Invalid process ID: $pid"
+      return 1
+    fi
+    REPLY=(pid $(( 10#$pid )))
+    ;;
+  port=*)
+    z.arg.named port "$@" && local port=$REPLY
+    if ! z.int.is.lteq ${#port} 5 || ! z.int.is.between "$port" min=1 max=65535 signed=false; then
+      z.io.error "Invalid TCP port: $port"
+      return 1
+    fi
+    REPLY=(port $(( 10#$port )))
+    ;;
+  name=*)
+    z.arg.named name "$@" && local name=$REPLY
+    if z.is.null "$name"; then
+      z.io.error "Process name is required"
+      return 1
+    fi
+    REPLY=(name "$name")
+    ;;
+  *)
+    z.io.error "Invalid process selector: $1"
+    return 1
+    ;;
+  esac
+}
+
 # 1つのプロセス指定から、重複のない正のPIDを解決する
 #
 # $pid?: プロセスID（1..2147483647）
@@ -11,23 +60,16 @@
 #  # REPLY: ("12345")
 #  # return: 0
 z.process._pids() {
-  if ! z.int.is.eq $# 1; then
-    z.io.error "Specify exactly one of pid=, port=, or name="
-    return 1
-  fi
+  z.process._selector "$@" || return 1
+  local selector=$REPLY[1] value=$REPLY[2]
 
-  case $1 in
-  pid=*)
-    z.arg.named pid "$@" && local pid=$REPLY
-    local pids=("$pid")
+  case $selector in
+  pid)
+    REPLY=("$value")
+    return 0
     ;;
-  port=*)
-    z.arg.named port "$@" && local port=$REPLY
-    if ! z.int.is.lteq ${#port} 5 || ! z.int.is.between "$port" min=1 max=65535 signed=false; then
-      z.io.error "Invalid TCP port: $port"
-      return 1
-    fi
-
+  port)
+    local port=$value
     # localの終了コードで上書きされる前に、コマンド置換の成否を保存する。
     local listing="$(lsof -nP -t -iTCP:$port -sTCP:LISTEN)" lookup_status=$?
     if z.int.is.not.zero "$lookup_status"; then
@@ -37,13 +79,8 @@ z.process._pids() {
     z.str.split.line "$listing" empty=drop
     local pids=("${REPLY[@]}")
     ;;
-  name=*)
-    z.arg.named name "$@" && local name=$REPLY
-    if z.is.null "$name"; then
-      z.io.error "Process name is required"
-      return 1
-    fi
-
+  name)
+    local name=$value
     local listing="$(ps -A -o pid= -o comm=)" lookup_status=$?
     if z.int.is.not.zero "$lookup_status"; then
       z.io.error "Unable to list processes"
@@ -56,10 +93,6 @@ z.process._pids() {
       z.is.eq "$process_name" "$name" && pids+=("$process_pid")
     done <<< "$listing"
     ;;
-  *)
-    z.io.error "Specify exactly one of pid=, port=, or name="
-    return 1
-    ;;
   esac
 
   if z.int.is.zero ${#pids}; then
@@ -69,7 +102,7 @@ z.process._pids() {
 
   local target_pid
   for target_pid in "${pids[@]}"; do
-    if ! z.int.is.lteq ${#target_pid} 10 || ! z.int.is.between "$target_pid" min=1 max=2147483647 signed=false; then
+    if ! z.process.is._pid "$target_pid"; then
       z.io.error "Invalid process ID: $target_pid"
       return 1
     fi
@@ -98,33 +131,15 @@ z.process._pids() {
 z.process.list() {
   local filter_pid="" filter_name="" filter_port=""
   local -a selection=(-A)
-  if (( $# > 1 )); then
-    z.io.error "Specify at most one of pid=, port=, or name="
-    REPLY=""
-    return 1
-  fi
-  if (( $# )); then
-    case $1 in
-    pid=*)
-      z.process._pids "$@" || { REPLY=""; return 1; }
-      filter_pid=$REPLY[1]
+  if z.arg.is.present "$@"; then
+    z.process._selector "$@" || { REPLY=""; return 1; }
+    case $REPLY[1] in
+    pid)
+      filter_pid=$REPLY[2]
       selection=(-p "$filter_pid")
       ;;
-    name=?*) filter_name=${1#name=} ;;
-    port=*)
-      filter_port=${1#port=}
-      if ! z.int.is.lteq ${#filter_port} 5 || ! z.int.is.between "$filter_port" min=1 max=65535 signed=false; then
-        z.io.error "Invalid TCP port: $filter_port"
-        REPLY=""
-        return 1
-      fi
-      filter_port=$(( 10#$filter_port ))
-      ;;
-    *)
-      z.io.error "Invalid process selector: $1"
-      REPLY=""
-      return 1
-      ;;
+    name) filter_name=$REPLY[2] ;;
+    port) filter_port=$REPLY[2] ;;
     esac
   fi
 

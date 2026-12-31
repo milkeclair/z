@@ -40,7 +40,7 @@ z.governor.regulate._order() {
 #  z.governor.regulate._apply 0
 #  # 結果: 競合しなくなったscopeの上限を解除する
 z.governor.regulate._apply() {
-  local id share
+  local id share failed=false
   for id in ${(k)zgov_time}; do
     share=0
     if (( $1 || ( zgov_pressure && ${zgov_queue[(Ie)$id]} ) )); then
@@ -49,8 +49,14 @@ z.governor.regulate._apply() {
       share=$(( $#zgov_queue + 1 ))
     fi
     if (( zgov_share[$id] != share )); then
-      z.governor.adapter._limit "$id" "$share" || continue
-      zgov_share[$id]=$share
+      if z.governor.adapter._limit "$id" "$share"; then
+        zgov_share[$id]=$share
+      else
+        # 部分的に反映された制限も次の観測で再設定または解除する。
+        zgov_share[$id]=-1
+        failed=true
+      fi
     fi
   done
+  z.is.false "$failed"
 }

@@ -33,4 +33,13 @@ z.t.describe "z.governor.regulate._apply"; {
     z.t.expect "$zgov_share[2]" 4
     z.t.expect "$zgov_share[3]" 4
   }
+
+  z.t.it "一部の制限に失敗してもほかの起点を処理し、失敗を呼び出し側に返す"; {
+    local -A zgov_time=(1 10 2 20) zgov_share=()
+    local -a zgov_queue=()
+    z.t.mock name=z.governor.adapter._limit behavior='[[ $1 != 1 ]]; return $?'
+    z.governor.regulate._apply 1
+    z.t.expect.status.is.false
+    z.t.expect "$zgov_share[2]" 2
+  }
 }

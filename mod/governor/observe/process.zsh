@@ -67,7 +67,7 @@ z.governor.observe._publish() {
     print -r -- "$Z_GOVERNOR_CPU $Z_GOVERNOR_MEMORY $zgov_memory"
     for id in ${(onk)zgov_time}; do
       state=active
-      if (( zgov_share[$id] )); then
+      if (( zgov_share[$id] > 0 )); then
         state=throttled
       elif (( ${zgov_queue[(Ie)$id]} )); then
         state=heavy

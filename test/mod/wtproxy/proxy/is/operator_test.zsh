@@ -3,7 +3,7 @@ source ${z_main}
 z.t.describe "z.wtproxy.proxy.is._running"; {
   z.t.it "同じプロジェクトのworktreeはデーモンを共有する"; {
     z.t.mock name="z.wtproxy.config.file._default_project" behavior="REPLY=sample"
-    z.t.mock name="z.daemon.is.running" behavior='[[ "$*" == "name=wtproxy scope=sample" ]]'
+    z.t.mock name="z.daemon.is.running" behavior='[[ "$*" == "name=wtproxy scope=sample" ]]; return $?'
 
     z.wtproxy.proxy.is._running
 

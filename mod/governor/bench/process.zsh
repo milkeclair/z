@@ -33,3 +33,17 @@ z.governor.bench._wait() {
   done
   REPLY=$ticket
 }
+
+# すべての起点に制限を反映できた時点で測定を許可する
+#
+# $1: 測定プロセスのPID
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.governor.bench._acknowledge 123
+#  # 成功時にbench.readyへ123を書き込む
+z.governor.bench._acknowledge() {
+  z.governor.regulate._apply 1 || return 1
+  z.file.write path="$zgov_dir/bench.ready" content="$1"
+}

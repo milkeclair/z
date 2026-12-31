@@ -6,7 +6,7 @@ export Z_ROOT=${0:A:h:h:h:h:h:h}
 export HOME=$(mktemp -d /tmp/zgov-pri.XXXXXXXX) || exit 1
 export TMPDIR=$HOME ZDOTDIR=$HOME
 local zgov_dir=$HOME
-local -A zgov_members zgov_stamp zgov_time zgov_rss
+local -A zgov_members zgov_stamp zgov_time zgov_rss zgov_priority zgov_parent
 local root child prior
 cleanup() {
   local pid

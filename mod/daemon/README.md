@@ -16,4 +16,6 @@ z.daemon.stop name=proxy scope=sample
 同じ名前とscopeで再度起動すると、稼働中のPIDを返します。scopeの既定値は `default` です。管理プロセスが終了した場合は常駐ループで `z.daemon.maintain` を呼ぶか、次の起動・停止要求で復旧します。ログは `$Z_DAEMON_DIR`（既定 `${XDG_RUNTIME_DIR:-/tmp}/z-daemon-$EUID`）の `名前@scope.log` です。
 
 実行ディレクトリを共有する処理では `z.daemon.prepare` で所有者と権限を確認した絶対パスを取得します。
-`z.daemon.identify "$REPLY/broker"` は指定した接頭辞のPIDファイル、開始時刻、ロックを照合してPIDを返します。起動完了も確認する場合は `z.daemon.pid name=example` を使います。
+`z.daemon.pid.list` は管理プロセスを含む稼働中のPIDを配列で返します。
+`z.daemon.stop name=example on_stop=example.cleanup` は、停止済みの場合も実行ディレクトリを引数に後処理を呼びます。後処理の終了まで同じインスタンスの起動を待たせます。
+起動ファイルでは `z.daemon.runtime example` が稼働中の実行ディレクトリを返します。

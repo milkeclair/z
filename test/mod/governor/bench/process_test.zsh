@@ -39,3 +39,15 @@ z.t.describe "z.governor.bench._wait"; {
     }
   }
 }
+
+z.t.describe "z.governor.bench._acknowledge"; {
+  z.t.it "制限に失敗した測定には開始許可を出さない"; {
+    local zgov_dir=/tmp/z_t/bench_ack
+    z.dir.make path="$zgov_dir"
+    z.t.mock name=z.governor.regulate._apply behavior="return 1"
+    z.governor.bench._acknowledge 123
+    z.t.expect.status.is.false
+    z.file.not.exists "$zgov_dir/bench.ready"
+    z.t.expect.status.is.true
+  }
+}

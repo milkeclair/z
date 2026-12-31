@@ -1,35 +1,52 @@
-# macOSのプロセス開始時刻、親PID、外部からの背景化フラグを一括取得する
+# 初回の観測で既に低い優先度のプロセスを記録し、再適用時もその判断を保つ
 #
-# $@: PIDの一覧
-# REPLY: PID、開始時刻、親PID、背景化フラグを並べた行の配列
+# $1: 起点PID
+# $2: 配分の分母（0で解除）
+# REPLY: PID、操作対象かどうか、開始時刻の行
 # return: 0|1
 #
 # example:
-#  z.governor.adapter.taskpolicy._snapshot 123
-#  # REPLYの例: ("123 1798687374.294600 100 0")
-z.governor.adapter.taskpolicy._snapshot() {
-  local rows
-  rows=$(/usr/bin/osascript -l JavaScript - "$@" <<'JXA'
-ObjC.import('Foundation')
-ObjC.bindFunction('proc_pidinfo', ['int', ['int', 'int', 'uint64', 'void *', 'int']])
+#  z.governor.adapter.taskpolicy._targets 123 2
+#  # REPLYの例: ("123 true Wed Dec 30 13:14:15 2026")
+z.governor.adapter.taskpolicy._targets() {
+  local id=$1 share=$2 file=$zgov_dir/throttled.$1
+  local pid managed stamp parent
+  local -A saved=() selected=()
+  local -a rows=()
 
-function run(pids) {
-  // proc_bsdinfo のサイズとPIDを照合し、異なるレイアウトでは操作しない。
-  const size = 136
-  const info = $.NSMutableData.dataWithLength(size)
-  const rows = []
-  for (const pid of pids) {
-    if ($.proc_pidinfo(Number(pid), 3, 0, info.mutableBytes, size) !== size) continue
-    const b = info.bytes
-    const word = i => (b[i] | b[i+1] << 8 | b[i+2] << 16 | b[i+3] << 24) >>> 0
-    if (word(12) !== Number(pid) || !word(120) || word(128) >= 1000000) continue
-    const started = word(120) + '.' + word(128)
-    const external = (word(0) & 0x10000) !== 0 // PROC_FLAG_EXT_DARWINBG
-    rows.push([pid, started, word(16), Number(external)].join(' '))
-  }
-  return rows.join('\n')
-}
-JXA
-  ) || return 1
-  REPLY=("${(@f)rows}")
+  if z.file.exists "$file"; then
+    while read -r pid managed stamp; do
+      [[ $pid == <1-> && $managed == (true|false) && -n $stamp ]] || return 1
+      saved[$pid]=$stamp
+      selected[$pid]=$managed
+    done < "$file"
+  fi
+
+  # メンバーは親から子の順。初回から低優先度だった親の子には解除を引き継がない。
+  local -aU members=(${=zgov_members[$id]} ${(k)saved})
+  for pid in "${members[@]}"; do
+    stamp=$zgov_stamp[$pid]
+    if [[ -z $stamp ]]; then
+      kill -0 "$pid" 2>/dev/null && return 1
+      continue
+    fi
+    if [[ -n $saved[$pid] ]]; then
+      if z.is.not.eq "$stamp" "$saved[$pid]"; then
+        unset "selected[$pid]"
+        continue
+      fi
+    elif [[ $zgov_priority[$pid] == <0-4> ]]; then
+      parent=$zgov_parent[$pid]
+      selected[$pid]=false
+      if [[ -n $saved[$id] && $selected[$parent] == true ]]; then
+        selected[$pid]=true
+      fi
+    elif z.int.is.zero "$share"; then
+      continue
+    else
+      selected[$pid]=true
+    fi
+    rows+=("$pid $selected[$pid] $stamp")
+  done
+  REPLY=("${rows[@]}")
 }
