@@ -16,3 +16,22 @@ z.process.kill name=node
 名前は`ps -A -o comm=`と完全一致で照合し、OSの名前長制限も適用されます。ポートの一覧取得とポートによる絞り込みには`lsof`が必要です。ポート指定はTCP待受を対象とし、一覧には選択した各プロセスの報告された全待受ポートを表示します。
 
 `z.process.kill`では対象の指定を1つだけ渡し、一致する全PIDへSIGTERMを送ります。成功は送信できたことを意味し、プロセスの終了を待たず直ちに戻ります。`REPLY`は送信に成功したPIDです。指定不正、該当なし、照会失敗、送信失敗では終了コード1を返します。
+
+## プロセスの情報を取得する
+
+`z.process.pid.list` は全PIDを配列で返します。`name=` と `port=` で絞り込めます。
+以下の関数は `pid=` で対象を指定します。取得結果は `REPLY` に入ります。
+
+```zsh
+z.process.name pid=$$
+z.process.command pid=$$
+z.process.ppid pid=$$
+z.process.pgid pid=$$
+z.process.state pid=$$
+z.process.started pid=$$
+z.process.cpu.time pid=$$
+z.process.memory.rss pid=$$
+z.process.is.running pid=$$
+```
+
+CPU時間は累積マイクロ秒、常駐メモリはバイトです。開始時刻はLinuxでは起動後のtick数、macOSではpsのlstartです。commandはLinuxでは引数の配列、macOSでは表示用文字列です。is.runningは終了ステータスで生存を返します。

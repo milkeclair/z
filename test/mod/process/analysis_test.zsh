@@ -1,5 +1,16 @@
 source ${z_main}
 
+z.t.describe "z.process._selector"; {
+  z.t.it "PIDとポートの先頭のゼロを除き、名前はそのまま保持する"; {
+    z.process._selector pid=00123
+    z.t.expect.reply.is.arr pid 123
+    z.process._selector port=0080
+    z.t.expect.reply.is.arr port 80
+    z.process._selector "name=a b"
+    z.t.expect "$REPLY[2]" "a b"
+  }
+}
+
 z.t.describe "z.process._pids"; {
   z.t.context "対象の指定を検証する場合"; {
     z.t.it "空のselectorを拒否する"; {
@@ -316,5 +327,57 @@ z.t.describe "z.process.list"; {
 
       z.t.expect.status.is.false
     }
+  }
+}
+
+z.t.describe "z.process の属性"; {
+  z.t.it "実行中のシェルについて名前・親PID・グループ・状態・開始時刻を読み取る"; {
+    z.process.name pid=$$
+    z.t.expect.includes "$REPLY" "zsh"
+    z.process.ppid pid=$$
+    z.t.expect.reply "$PPID"
+    z.process.pgid pid=$$
+    local group=$REPLY
+    z.t.expect "$group" "$(ps -p $$ -o pgid= | tr -d ' ')"
+    z.process.state pid=$$
+    [[ $REPLY == ? ]]
+    z.t.expect.status.is.true
+    z.process.started pid=$$
+    [[ -n $REPLY ]]
+    z.t.expect.status.is.true
+    z.process.command pid=$$
+    z.t.expect.includes "$REPLY" "zsh"
+  }
+
+  z.t.it "PID以外の条件や複数指定を受け付けない"; {
+    z.process.name name=zsh
+    z.t.expect.status.is.false
+    z.process.ppid pid=1 pid=2 2>/dev/null
+    z.t.expect.status.is.false
+  }
+}
+
+z.t.describe "z.process.list の取得範囲"; {
+  z.t.it "pid指定ではpsとlsofの両方で対象を限定する"; {
+    z.t.mock name=ps behavior='
+      [[ $* == "-p 456 -o pid= -o comm=" ]] || return 2
+      print "456 worker"
+    '
+    z.t.mock name=lsof behavior='
+      [[ $* == "-nP -w -a -p 456 -iTCP -sTCP:LISTEN -Fpn" ]] || return 2
+      print -l p456 n127.0.0.1:8080
+    '
+    z.process.list pid=456 >/dev/null
+    z.t.expect.reply $'456\tworker\t8080'
+  }
+
+  z.t.it "ポートの部分一致を除き未選択の待受も同じ照会から取得する"; {
+    z.t.mock name=ps behavior='print -l "123 a" "456 b"'
+    z.t.mock name=lsof behavior='
+      [[ $* == "-nP -w -iTCP -sTCP:LISTEN -Fpn" ]] || return 2
+      print -l p123 "n*:8080" p456 "n*:80" "n*:443"
+    '
+    z.process.list port=80 >/dev/null
+    z.t.expect.reply $'456\tb\t80,443'
   }
 }
