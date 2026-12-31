@@ -8,7 +8,7 @@ export Z_ROOT=$d
 cat > "$d/main.zsh" <<'EOF'
 Z_ROOT=$SOURCE_ROOT source "$SOURCE_ROOT/main.zsh"
 z_root=$Z_ROOT
-example.finish() { print "$2" >> "$1/finished"; }
+example.finish() { z.daemon.pid.list || return 1; print "$2" >> "$1/finished"; }
 example.fail() { return 1; }
 example.serve() {
   print -r -- "$PWD $DEMO" >> "$Z_DAEMON_DIR/started"
@@ -89,4 +89,5 @@ done
 [[ $(<"$d/run/finished") == $'default\ndefault' ]] || exit 1
 z.daemon.status name=trial >/dev/null
 [[ $REPLY == failed ]] || exit 1
+z.daemon._identify "$d/run/broker" || exit 1
 echo pass
