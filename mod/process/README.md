@@ -52,3 +52,4 @@ Linuxではsystemdのユーザーマネージャーとcgroup v2が必要です�
 
 Linuxの起動処理では`z.process.scope.systemd.enter app.slice` で同じsliceの起点を引き継ぎます。未参加の場合は新しいscopeを作ります。
 `z.process.scope.systemd.limit unit=example.slice cpu=2000000 memory=1073741824 create=true` は2 CPU相当、MemoryHighが1 GiBのsliceを作成します。既存のscopeやsliceを更新するときは `create=true` を省略します。
+競合時の重みは `weight=200` のように指定します。CPUの時間上限と同時に反映できます。

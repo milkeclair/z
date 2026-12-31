@@ -77,6 +77,7 @@ z.process.scope.systemd.enter() {
 # $unit: 対象のscopeまたはslice
 # $cpu: 1秒あたりのCPU時間（マイクロ秒）
 # $memory?: MemoryHigh（バイト）
+# $weight?: 競合時のCPUWeight（1〜10000）
 # $create?: 新しいsliceを作成する場合はtrue
 # REPLY: null
 # return: 0|1
@@ -87,11 +88,16 @@ z.process.scope.systemd.enter() {
 z.process.scope.systemd.limit() {
   z.arg.named unit "$@" && local unit=$REPLY
   z.arg.named cpu "$@" && local cpu=$REPLY
+  z.arg.named weight "$@" && local weight=$REPLY
   z.arg.named memory "$@" && local memory=$REPLY
   z.arg.named create "$@" default=false && local create=$REPLY
   z.str.is.match "$unit" '^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(slice|scope)$' || return 1
   z.str.is.match "$cpu" '^[0-9]+$' || return 1
   local -a props=(CPUQuotaPerSecUSec t "$cpu")
+  if z.is.not.null "$weight"; then
+    z.int.is.between "$weight" min=1 max=10000 signed=false || return 1
+    props+=(CPUWeight t "$weight")
+  fi
   if z.is.not.null "$memory"; then
     z.str.is.match "$memory" '^[0-9]+$' || return 1
     props+=(MemoryHigh t "$memory")

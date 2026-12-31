@@ -36,4 +36,17 @@ z.t.describe "z.process.scope.systemd.limit"; {
     z.process.scope.systemd.limit unit=test.scope cpu=100 memory=bad
     z.t.expect.status.is.false
   }
+
+  z.t.it "CPU上限と競合時の重みを一括で更新する"; {
+    local request=""
+    z.t.mock name=z.process.scope.systemd._call behavior='request="$*"'
+    z.process.scope.systemd.limit unit=test.scope cpu=100000 weight=200
+    z.t.expect "$request" 'SetUnitProperties sba(sv) test.scope true 2 CPUQuotaPerSecUSec t 100000 CPUWeight t 200'
+  }
+
+  z.t.it "範囲外の重みをsystemdに渡さない"; {
+    z.t.mock name=z.process.scope.systemd._call behavior="return 0"
+    z.process.scope.systemd.limit unit=test.scope cpu=100000 weight=10001
+    z.t.expect.status.is.false
+  }
 }
