@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createQueryContext } from '../../../src/zshParser/astTraversal/query';
 import { reconstructedSource } from '../../support/reconstructedSource';
 import { astContractViolations } from './contractViolations';
-import { parse, simpleCommandFromItem } from './helper';
+import { parse, requireSimpleCommand } from './helper';
 
 // 直置き・置換内ともにcatのリダイレクトとして読む。後続のprintは本文に含めない。
 function heredocRedirect(command: string, isNested: boolean) {
@@ -13,8 +13,8 @@ function heredocRedirect(command: string, isNested: boolean) {
   expect(parsed.diagnostics).toEqual([]);
   expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
   expect(parsed.ast.syntax.body.items).toHaveLength(2);
-  const first = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
-  const after = simpleCommandFromItem(parsed.ast.syntax.body.items[1]);
+  const first = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
+  const after = requireSimpleCommand(parsed.ast.syntax.body.items[1]);
 
   expect(after.syntax).toMatchObject({
     commandName: { value: 'print' },
@@ -41,7 +41,7 @@ function heredocRedirect(command: string, isNested: boolean) {
   const substitution = first.syntax.arguments[0]?.parts[1];
   const cat =
     isNested && substitution?.kind === 'commandSubstitution'
-      ? simpleCommandFromItem(substitution.body?.items[0])
+      ? requireSimpleCommand(substitution.body?.items[0])
       : first;
 
   expect(cat.syntax.commandName?.value).toBe('cat');
@@ -96,8 +96,8 @@ function expectMissingHeader(header: string): void {
   expect(parsed.ast.comments).toHaveLength(1);
   expect(parsed.ast.syntax.body.items).toHaveLength(2);
 
-  const cat = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
-  const after = simpleCommandFromItem(parsed.ast.syntax.body.items[1]);
+  const cat = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
+  const after = requireSimpleCommand(parsed.ast.syntax.body.items[1]);
 
   expect(cat.syntax).toMatchObject({
     commandName: { value: 'cat' },
@@ -152,7 +152,7 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.lexerDiagnostics).toEqual([]);
-      const cat = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      const cat = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
       expect(cat.syntax.redirects).toMatchObject([
         { hereDocument: { header: { delimiter: 'EOF', quoted: false } } },
       ]);
@@ -163,7 +163,7 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.lexerDiagnostics).toEqual([]);
-      const cat = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      const cat = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
       expect(cat.syntax.redirects).toMatchObject([{ hereDocument: { raw: 'EO\\\n\tF\n' } }]);
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
     });
@@ -353,7 +353,7 @@ describe('Parser.parse', () => {
       expect(parsed.lexerDiagnostics).toEqual([]);
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
       expect(
-        simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
+        requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({
         header: { delimiter: 'EOF' },
         raw: '\tbody\n',
@@ -386,7 +386,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
-      const outer = simpleCommandFromItem(parsed.ast.syntax.body.items[0]);
+      const outer = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
 
       expect(outer.syntax.redirects[0].hereDocument?.raw).toBe('outer\n');
       expect(outer.syntax.arguments[0].parts).toMatchObject([
@@ -412,12 +412,11 @@ describe('Parser.parse', () => {
       const parsed = parse(source);
 
       expect(parsed.diagnostics).toEqual([]);
-      expect(simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.arguments[0].raw).toBe(
+      expect(requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.arguments[0].raw).toBe(
         '$(printf x\n)',
       );
       expect(
-        simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument
-          ?.raw,
+        requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument?.raw,
       ).toBe('body\n');
       expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
     });
@@ -428,9 +427,9 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(parsed.ast.comments).toMatchObject([{ text: '# trailing' }]);
-      expect(simpleCommandFromItem(parsed.ast.syntax.body.items[1]).syntax.arguments).toMatchObject(
-        [{ raw: 'ok' }],
-      );
+      expect(requireSimpleCommand(parsed.ast.syntax.body.items[1]).syntax.arguments).toMatchObject([
+        { raw: 'ok' },
+      ]);
     });
   });
 });
@@ -481,7 +480,7 @@ describe('Parser.parse', () => {
       const result = parse('echo "$(cat <<EOF\n) literal\nEOF\n)"');
 
       expect(result.diagnostics).toEqual([]);
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const argument = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(argument.raw).toBe('"$(cat <<EOF\n) literal\nEOF\n)"');
       expect(argument.parts).toMatchObject([
@@ -524,7 +523,7 @@ describe('Parser.parse', () => {
       expect(result.ast.syntax.body.items).toHaveLength(2);
       expect(result.ast.comments).toEqual([]);
       expect(
-        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects[0],
+        requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.redirects[0],
       ).toMatchObject({
         operator: '<<',
         hereDocument: {
@@ -542,7 +541,7 @@ describe('Parser.parse', () => {
   describe('本文の終端と未終端を対応させる場合', () => {
     test('同じ行の複数here-documentを出現順に対応させる', () => {
       const result = parse('cat <<A <<-B\none\nA\n\ttwo\n\tB\n');
-      const redirects = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects;
+      const redirects = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.redirects;
 
       expect(result.diagnostics).toEqual([]);
       expect(redirects).toMatchObject([
@@ -558,7 +557,7 @@ describe('Parser.parse', () => {
       expect(result.lexerDiagnostics).toMatchObject([{ kind: 'unclosedHereDocument' }]);
 
       expect(
-        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
+        requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument,
       ).toMatchObject({ raw: 'body\n', close: null });
     });
   });

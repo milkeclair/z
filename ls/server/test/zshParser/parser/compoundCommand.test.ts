@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
+import { commandFromItem, parse, printBody, requireSimpleCommand } from './helper';
 
 describe('Parser.parse', () => {
   describe('条件節の予約語を読む場合', () => {
@@ -29,7 +29,7 @@ describe('Parser.parse', () => {
 
       for (const branch of command.branches) {
         expect(branch.condition.items).toHaveLength(1);
-        const condition = simpleCommandFromItem(branch.condition.items[0]);
+        const condition = requireSimpleCommand(branch.condition.items[0]);
         expect(condition.syntax.commandName?.value).toBe('print');
         conditionArguments.push(condition.syntax.arguments[0].raw);
       }
@@ -148,10 +148,10 @@ describe('Parser.parse', () => {
       expect(command.branches[0].condition.items).toHaveLength(1);
       expect(command.branches[1].condition.items).toHaveLength(1);
       expect(
-        simpleCommandFromItem(command.branches[0].condition.items[0]).syntax.commandName?.value,
+        requireSimpleCommand(command.branches[0].condition.items[0]).syntax.commandName?.value,
       ).toBe('ready');
       expect(
-        simpleCommandFromItem(command.branches[1].condition.items[0]).syntax.commandName?.value,
+        requireSimpleCommand(command.branches[1].condition.items[0]).syntax.commandName?.value,
       ).toBe('other');
       expect(command.branches[0].body.items).toHaveLength(1);
       expect(command.branches[1].body.items).toHaveLength(1);

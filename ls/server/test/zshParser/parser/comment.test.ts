@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, simpleCommandFromItem, tokensInRange } from './helper';
+import { commandFromItem, parse, requireSimpleCommand, tokensInRange } from './helper';
 
 describe('Parser.parse', () => {
   describe('コメントを解析する場合', () => {
     test('commentはfileに保持しcommandの構造からは除外する', () => {
       const result = parse('# doc\necho foo # inline\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.ast.comments).toMatchObject([{ text: '# doc' }, { text: '# inline' }]);
       expect(command.syntax.commandName?.value).toBe('echo');

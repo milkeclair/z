@@ -25,7 +25,7 @@ export function commandFromItem(item: ListItemNode | undefined): CommandNode {
   }
 }
 
-export function simpleCommandFromItem(item: ListItemNode | undefined): SimpleCommandNode {
+export function requireSimpleCommand(item: ListItemNode | undefined): SimpleCommandNode {
   const command = commandFromItem(item);
 
   if (command.kind !== 'simpleCommand') {

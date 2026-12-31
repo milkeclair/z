@@ -3,7 +3,7 @@ import type { FileNode, WordNode } from '../../../src/zshParser/ast';
 import { mapAst } from '../../../src/zshParser/astTraversal/map';
 import { parseSource } from '../../support/parseSource';
 import { requireFirstCommand } from '../../support/requireFirstCommand';
-import { commandFromItem, simpleCommandFromItem } from '../parser/helper';
+import { commandFromItem, requireSimpleCommand } from '../parser/helper';
 import { graphNodes } from './graphNodes';
 
 function identity<Node>(node: Node): Node {
@@ -171,13 +171,13 @@ describe('mapAst', () => {
       const definition = firstDefinition(original);
 
       const { mapped, visits } = mapOutsideDefinition(original, definition);
-      const outer = simpleCommandFromItem(original.syntax.body.items[1]);
+      const outer = requireSimpleCommand(original.syntax.body.items[1]);
 
       expect(visits).toEqual([outer.syntax.commandName?.word, outer.syntax.arguments[0]]);
 
       expect(firstDefinition(mapped)).toBe(definition);
       expect(definitionArgument(mapped)).toBe(definitionArgument(original));
-      expect(simpleCommandFromItem(mapped.syntax.body.items[1]).syntax.arguments[0]).toMatchObject({
+      expect(requireSimpleCommand(mapped.syntax.body.items[1]).syntax.arguments[0]).toMatchObject({
         raw: 'outer',
         transformed: true,
       });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, simpleCommandFromItem, TestSourceFile } from './helper';
+import { commandFromItem, parse, requireSimpleCommand, TestSourceFile } from './helper';
 
 describe('Parser.parse', () => {
   describe('ファイルとlistItemを構成する場合', () => {
@@ -32,10 +32,10 @@ describe('Parser.parse', () => {
         { terminator: { type: 'newline' } },
         { terminator: { type: 'newline' } },
       ]);
-      expect(simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.commandName?.value).toBe(
+      expect(requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.commandName?.value).toBe(
         'source',
       );
-      expect(simpleCommandFromItem(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
+      expect(requireSimpleCommand(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
         'local',
       );
     });

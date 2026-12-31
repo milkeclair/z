@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { commandFromItem, parse, printBody, simpleCommandFromItem } from './helper';
+import { commandFromItem, parse, printBody, requireSimpleCommand } from './helper';
 
 const InputWord = {
   raw: '<(print x)',
@@ -44,7 +44,7 @@ function expectFileSubstitution(gap: string): void {
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(1);
-  const assignments = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
+  const assignments = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax
     .prefixAssignments;
 
   expect(assignments).toMatchObject([
@@ -76,7 +76,7 @@ function expectArgumentSubstitution(raw: string, direction: 'input' | 'output' |
 
   expect(result.diagnostics).toEqual([]);
   expect(result.ast.syntax.body.items).toHaveLength(1);
-  const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+  const argument = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
   expect(argument).toMatchObject({
     raw,
@@ -105,7 +105,7 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.comments).toMatchObject([{ text: '# after' }]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
-      const assignments = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
+      const assignments = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax
         .prefixAssignments;
 
       expect(assignments).toMatchObject([

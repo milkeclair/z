@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { parse, simpleCommandFromItem } from './helper';
+import { parse, requireSimpleCommand } from './helper';
 
 describe('Parser.parse', () => {
   describe('commandのフラグを読む場合', () => {
     test('commandのoptionはmodifierに入りcommandNameから除外する', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('command -p typeset foo=bar\n').ast.syntax.body.items[0],
       );
 
@@ -25,7 +25,7 @@ describe('Parser.parse', () => {
     });
 
     test('commandのフラグを順に読み、未対応のフラグはコマンド名として残す', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('command -pvV -p -x echo\n').ast.syntax.body.items[0],
       );
 
@@ -42,18 +42,18 @@ describe('Parser.parse', () => {
   describe('execのオプション値を読む場合', () => {
     test('execの値が欠けたオプションは次行のコマンドを消費しない', () => {
       const result = parse('exec -a\necho after\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(command.syntax.precommandModifiers).toMatchObject([
         { type: 'exec', options: [{ name: '-a', value: null }] },
       ]);
-      expect(simpleCommandFromItem(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
+      expect(requireSimpleCommand(result.ast.syntax.body.items[1]).syntax.commandName?.value).toBe(
         'echo',
       );
     });
 
     test('execの-aは値を持つoptionとして読む', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('exec -cl -a shell zsh\n').ast.syntax.body.items[0],
       );
 
@@ -82,7 +82,7 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('複数の修飾子が続く場合', () => {
     test('nocorrectは他のprecommand modifierの後ではcommandNameとして読む', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('command nocorrect echo ok\n').ast.syntax.body.items[0],
       );
 
@@ -100,7 +100,7 @@ describe('Parser.parse', () => {
 
       expect(result.diagnostics).toEqual([]);
       expect(
-        simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.precommandModifiers,
+        requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.precommandModifiers,
       ).toMatchObject([
         {
           type: 'exec',

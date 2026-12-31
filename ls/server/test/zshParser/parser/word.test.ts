@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { parse, partsRaw, simpleCommandFromItem, sublistFromItem, tokensInRange } from './helper';
+import { parse, partsRaw, requireSimpleCommand, sublistFromItem, tokensInRange } from './helper';
 
 describe('Parser.parse', () => {
   describe('置換の本体を構築する場合', () => {
     test('Parserの単語解析で置換の本体を構築する', () => {
       const result = parse('print =(print first)=(print second)');
-      const argument = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const argument = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(argument.raw).toBe('=(print first)=(print second)');
@@ -27,10 +27,10 @@ describe('Parser.parse', () => {
         throw new Error('process substitutions required');
       }
 
-      expect(simpleCommandFromItem(first.body?.items[0]).syntax.arguments).toMatchObject([
+      expect(requireSimpleCommand(first.body?.items[0]).syntax.arguments).toMatchObject([
         { raw: 'first' },
       ]);
-      expect(simpleCommandFromItem(second.body?.items[0]).syntax.arguments).toMatchObject([
+      expect(requireSimpleCommand(second.body?.items[0]).syntax.arguments).toMatchObject([
         { raw: 'second' },
       ]);
     });
@@ -40,9 +40,7 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('単語に変数参照を含む場合', () => {
     test('wordは変数参照をpartとして持つ', () => {
-      const command = simpleCommandFromItem(
-        parse('echo somevar=$other\n').ast.syntax.body.items[0],
-      );
+      const command = requireSimpleCommand(parse('echo somevar=$other\n').ast.syntax.body.items[0]);
       const word = command.syntax.arguments[0];
 
       expect(word).toMatchObject({
@@ -76,7 +74,7 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('代入を名前と値に分ける場合', () => {
     test('assignは同じword tokenからnameとvalueを分解する', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('local somevar=$other\n').ast.syntax.body.items[0],
       );
 
@@ -124,7 +122,7 @@ describe('Parser.parse', () => {
   describe('単語から元の字句を求める場合', () => {
     test('nodeのrangeから元のword tokenを逆引きできる', () => {
       const result = parse('local somevar=$other\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       if (command.semantic.role !== 'declaration') {
         throw new Error('declarationではありません');
@@ -152,7 +150,7 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('展開が複数の字句にまたがる場合', () => {
     test('複数tokenの展開構文を1つのwordとして読む', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse(`echo \${foo} $(bar) $((1+2)) a\${foo}b\n`).ast.syntax.body.items[0],
       );
 
@@ -185,7 +183,7 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('ドル記号を引用する場合', () => {
     test('single quoteとbackslashでquotedされた$は変数参照にしない', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('echo \'$foo\' \\$bar "$baz"\n').ast.syntax.body.items[0],
       );
 
@@ -214,7 +212,7 @@ describe('Parser.parse', () => {
 describe('Parser.parse', () => {
   describe('位置パラメータと特殊パラメータを読む場合', () => {
     test('位置パラメータと特殊パラメータは展開partとして読む', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('echo function_name=$1 "$@" $? $! $$ $# $#args\n').ast.syntax.body.items[0],
       );
 
@@ -255,7 +253,7 @@ describe('Parser.parse', () => {
     });
 
     test('配列内の位置パラメータと特殊パラメータもraw全体を表す', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('local args=($@) pids=($!)\n').ast.syntax.body.items[0],
       );
 
@@ -272,7 +270,7 @@ describe('Parser.parse', () => {
   describe('配列の範囲を確定する場合', () => {
     test('配列代入は括弧内を含めてassignとして読む', () => {
       const result = parse('local arr=($REPLY) empty=() name+=(a b)\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.semantic).toMatchObject({
@@ -317,7 +315,7 @@ describe('Parser.parse', () => {
   describe('配列と添字の構文を保持する場合', () => {
     test('配列代入のword partsは括弧と区切り空白を含めてraw全体を表す', () => {
       const result = parse(`local words=( \${=str} ) result=($log $failed $compact)\n`);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       if (command.semantic.role !== 'declaration') {
         throw new Error('declarationではありません');
@@ -336,7 +334,7 @@ describe('Parser.parse', () => {
     });
 
     test('代入の添字と値は元の単語で確定した展開ノードを共有する', () => {
-      const command = simpleCommandFromItem(
+      const command = requireSimpleCommand(
         parse('local hash[$key]=$value').ast.syntax.body.items[0],
       );
 
@@ -360,7 +358,7 @@ describe('Parser.parse', () => {
   describe('コマンド名の前に代入がある場合', () => {
     test('prefixの配列代入はcommandNameの前に保持する', () => {
       const result = parse('args=($@) echo ok\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.prefixAssignments).toMatchObject([
@@ -384,8 +382,8 @@ describe('Parser.parse', () => {
       const result = parse(
         'hash[name]="John"\nz_completion_docs[z.example]=$\'docs\' # zls: ignore\n',
       );
-      const first = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-      const second = simpleCommandFromItem(result.ast.syntax.body.items[1]);
+      const first = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const second = requireSimpleCommand(result.ast.syntax.body.items[1]);
 
       expect(result.diagnostics).toEqual([]);
       expect(first.syntax.commandName).toBeNull();
@@ -420,7 +418,7 @@ describe('Parser.parse', () => {
   describe('配列にコメントを含む場合', () => {
     test('配列代入内のcommentはsource textとしてrawに保持する', () => {
       const result = parse('local order=(\n  var # var are used in fn\n  fn\n)\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
       const assignment =
         command.semantic.role === 'declaration'
           ? command.semantic.declaration.assignments[0]
@@ -443,7 +441,7 @@ describe('Parser.parse', () => {
   describe('パラメータ展開が入れ子になる場合', () => {
     test('ネストしたparameter expansionは1つのwordとして読む', () => {
       const result = parse(`export z_root=\${Z_ROOT:-\${\${(%):-%N}:A:h}}\n`);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.semantic).toMatchObject({
@@ -475,8 +473,8 @@ describe('Parser.parse', () => {
   describe('パラメータ展開にハッシュ記号を含む場合', () => {
     test('parameter expansion内の#はcommentにせずwordとして読む', () => {
       const result = parse(`local line_count=\${#lines[@]}\nstr=\${str##[[:space:]]##}\n`);
-      const firstCommand = simpleCommandFromItem(result.ast.syntax.body.items[0]);
-      const secondCommand = simpleCommandFromItem(result.ast.syntax.body.items[1]);
+      const firstCommand = requireSimpleCommand(result.ast.syntax.body.items[0]);
+      const secondCommand = requireSimpleCommand(result.ast.syntax.body.items[1]);
 
       expect(result.diagnostics).toEqual([]);
       expect(firstCommand.semantic).toMatchObject({
@@ -517,19 +515,17 @@ describe('Parser.parse', () => {
       expect(result.diagnostics).toEqual([]);
       expect(result.ast.syntax.body.items).toHaveLength(1);
       expect(sublist.rest).toHaveLength(1);
-      expect(simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments).toMatchObject(
-        [
-          {
-            raw: `\${#function_names[@]}`,
-            parts: [
-              {
-                kind: 'parameterExpansion',
-                raw: `\${#function_names[@]}`,
-              },
-            ],
-          },
-        ],
-      );
+      expect(requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments).toMatchObject([
+        {
+          raw: `\${#function_names[@]}`,
+          parts: [
+            {
+              kind: 'parameterExpansion',
+              raw: `\${#function_names[@]}`,
+            },
+          ],
+        },
+      ]);
       expect(sublist.rest[0]?.operator.type).toBe('andIf');
       expect(sublist.rest[0]?.pipeline.first).toMatchObject({
         kind: 'simpleCommand',
@@ -552,7 +548,7 @@ describe('Parser.parse', () => {
   describe('コマンド置換が入れ子になる場合', () => {
     test('ネストしたcommand substitutionは1つのwordとして読む', () => {
       const result = parse('z.t.expect.reply $(dirname $(pwd))\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.arguments).toMatchObject([
@@ -605,7 +601,7 @@ describe('Parser.parse', () => {
       const result = parse(source);
 
       expect(result.diagnostics).toEqual([]);
-      const assignment = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax
+      const assignment = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax
         .prefixAssignments;
       expect(assignment).toMatchObject([
         {

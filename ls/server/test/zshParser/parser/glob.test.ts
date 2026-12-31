@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { parseSource } from '../../support/parseSource';
 import { astContractViolations } from './contractViolations';
-import { commandFromItem, simpleCommandFromItem } from './helper';
+import { commandFromItem, requireSimpleCommand } from './helper';
 
 function expectGlobArguments(source: string, expected: readonly { readonly raw: string }[]): void {
   const parsed = parseSource(source);
 
   expect(parsed.diagnostics).toEqual([]);
   expect(parsed.ast.syntax.body.items).toHaveLength(1);
-  expect(simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax.arguments).toMatchObject(
+  expect(requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.arguments).toMatchObject(
     expected,
   );
   expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
@@ -36,7 +36,7 @@ describe('Parser.parse', () => {
 
       expect(parsed.diagnostics).toEqual([]);
       expect(parsed.ast.syntax.body.items).toHaveLength(2);
-      expect(simpleCommandFromItem(parsed.ast.syntax.body.items[0]).syntax).toMatchObject({
+      expect(requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax).toMatchObject({
         commandName: { value: 'print' },
         arguments: [{ raw: 'x' }],
       });
@@ -48,7 +48,7 @@ describe('Parser.parse', () => {
       }
 
       expect(subshell.body.items).toHaveLength(1);
-      expect(simpleCommandFromItem(subshell.body.items[0]).syntax).toMatchObject({
+      expect(requireSimpleCommand(subshell.body.items[0]).syntax).toMatchObject({
         commandName: { value: 'print' },
         arguments: [{ raw: 'y' }],
       });

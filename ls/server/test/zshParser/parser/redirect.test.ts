@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { parse, simpleCommandFromItem } from './helper';
+import { parse, requireSimpleCommand } from './helper';
 
 describe('Parser.parse', () => {
   describe('リダイレクトを単語と区別する場合', () => {
     test('fd付きredirectはargumentにしない', () => {
       const result = parse('echo ok 2>&1\n');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.arguments).toMatchObject([{ raw: 'ok' }]);
@@ -14,7 +14,7 @@ describe('Parser.parse', () => {
 
     test('演算子から離れた数値は引数になる', () => {
       const result = parse('echo 2 >out');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.arguments).toMatchObject([{ raw: '2' }]);
@@ -23,7 +23,7 @@ describe('Parser.parse', () => {
 
     test('プロセス置換を引数に保持し後続のリダイレクトだけを読む', () => {
       const result = parse('echo >(print x) >out');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.syntax.arguments).toMatchObject([
@@ -34,7 +34,7 @@ describe('Parser.parse', () => {
 
     test('対象がないリダイレクトも演算子と診断を保持する', () => {
       const result = parse('echo >');
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(command.syntax.arguments).toEqual([]);
       expect(command.syntax.redirects).toMatchObject([{ operator: '>', target: null }]);

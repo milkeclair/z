@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { parse, partsRaw, simpleCommandFromItem } from './helper';
+import { parse, partsRaw, requireSimpleCommand } from './helper';
 
 // 位置の異なる行継続を含んでも、二重引用の原文と論理名を同時に保持する。
 function expectQuotedVariable(raw: string): void {
   const result = parse(`print "${raw}"`);
-  const word = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+  const word = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
   expect(result.diagnostics).toEqual([]);
   expect(word.parts[1]).toMatchObject({ kind: 'variableReference', raw, name: { value: 'name' } });
@@ -16,7 +16,7 @@ describe('Parser.parse', () => {
     test('ドル記号の後の行継続と変数名の物理位置を保持する', () => {
       const raw = '$\\\nname';
       const result = parse(`print ${raw}`);
-      const word = simpleCommandFromItem(result.ast.syntax.body.items[0]).syntax.arguments[0];
+      const word = requireSimpleCommand(result.ast.syntax.body.items[0]).syntax.arguments[0];
 
       expect(result.diagnostics).toEqual([]);
       expect(word.parts).toMatchObject([
@@ -50,7 +50,7 @@ describe('Parser.parse', () => {
     test('代入の値を分離しても行継続と後続の文字を失わない', () => {
       const raw = '$na\\\nme:suffix';
       const result = parse(`local output=${raw}`);
-      const command = simpleCommandFromItem(result.ast.syntax.body.items[0]);
+      const command = requireSimpleCommand(result.ast.syntax.body.items[0]);
 
       expect(result.diagnostics).toEqual([]);
       expect(command.semantic).toMatchObject({
