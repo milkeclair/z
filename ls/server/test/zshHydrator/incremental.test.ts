@@ -1,36 +1,14 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { refreshZshHydrator, type ZshHydrator } from '../../src/zshHydrator/hydrator';
+import { projectFiles } from '../support/projectFiles';
 import { createShellDocument } from '../support/shellDocument';
-import { createTemporaryDirectories } from '../support/tempDirectories';
 
 import { denyStat } from './statFixture';
 
-const temporaryDirectories = createTemporaryDirectories();
-
-function createHydrationFixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-hydrator-diff-'));
-  temporaryDirectories.track(root);
-
-  return root;
-}
-
-function writeProjectFile({
-  root,
-  file,
-  content,
-}: {
-  readonly root: string;
-  readonly file: string;
-  readonly content: string;
-}) {
-  const filename = path.join(root, file);
-  fs.mkdirSync(path.dirname(filename), { recursive: true });
-  fs.writeFileSync(filename, content);
-}
+const disk = projectFiles('z-hydrator-diff-');
 
 function expectScanParity(snapshot: ZshHydrator, documents: readonly TextDocument[] = []) {
   const fresh = refreshZshHydrator({
@@ -47,11 +25,6 @@ function expectScanParity(snapshot: ZshHydrator, documents: readonly TextDocumen
   }
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  temporaryDirectories.cleanup();
-});
-
 function requestedPaths(calls: readonly (readonly unknown[])[]): readonly unknown[] {
   return calls.map(([filename]) => filename);
 }
@@ -59,16 +32,9 @@ function requestedPaths(calls: readonly (readonly unknown[])[]): readonly unknow
 describe('refreshZshHydrator', () => {
   describe('文書の編集だけを反映する場合', () => {
     test('buffer編集だけならdiskを走査せず、他ファイルのASTを共有する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'a.zsh', content: 'first() { : }\n' });
-      writeProjectFile({ root, file: 'b.zsh', content: 'second() { : }\n' });
+      const root = disk.create({ 'a.zsh': 'first() { : }\n', 'b.zsh': 'second() { : }\n' });
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
-      const opened = createShellDocument({
-        root,
-        file: 'a.zsh',
-        version: 1,
-        content: 'edited() { : }\n',
-      });
+      const opened = createShellDocument({ root, file: 'a.zsh', content: 'edited() { : }\n' });
       const stat = vi.spyOn(fs, 'statSync');
       const directories = vi.spyOn(fs, 'readdirSync');
       const next = refreshZshHydrator({
@@ -100,11 +66,9 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('既存ファイルの更新通知を受ける場合', () => {
     test('通知されたdiskだけstat/readし、ASTと変更前の状態を保持する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'a.zsh', content: 'first() { : }\n' });
-      writeProjectFile({ root, file: 'b.zsh', content: 'second() { : }\n' });
+      const root = disk.create({ 'a.zsh': 'first() { : }\n', 'b.zsh': 'second() { : }\n' });
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
-      writeProjectFile({ root, file: 'a.zsh', content: 'changed() { : }\n' });
+      disk.write(root, { 'a.zsh': 'changed() { : }\n' });
       const stat = vi.spyOn(fs, 'statSync');
       const read = vi.spyOn(fs, 'readFileSync');
       const directories = vi.spyOn(fs, 'readdirSync');
@@ -133,12 +97,10 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('ファイルの構成が変わる場合', () => {
     test('作成・削除・renameを最終disk状態から反映し、順不同通知でも全走査と一致する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'z.zsh', content: 'last() { : }\n' });
-      writeProjectFile({ root, file: 'old.zsh', content: 'old() { : }\n' });
+      const root = disk.create({ 'z.zsh': 'last() { : }\n', 'old.zsh': 'old() { : }\n' });
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
       fs.renameSync(path.join(root, 'old.zsh'), path.join(root, 'a.zsh'));
-      writeProjectFile({ root, file: 'b.zsh', content: 'added() { : }\n' });
+      disk.write(root, { 'b.zsh': 'added() { : }\n' });
       const next = refreshZshHydrator({
         previous,
         projectRoot: root,
@@ -164,14 +126,8 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('未保存の文書とディスクが異なる場合', () => {
     test('ディスクが変更されても未保存文書を優先する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'file.zsh', content: 'disk() { : }\n' });
-      const opened = createShellDocument({
-        root,
-        file: 'file.zsh',
-        version: 1,
-        content: 'live() { : }\n',
-      });
+      const root = disk.create({ 'file.zsh': 'disk() { : }\n' });
+      const opened = createShellDocument({ root, file: 'file.zsh', content: 'live() { : }\n' });
       const previous = refreshZshHydrator({
         previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,
@@ -179,7 +135,7 @@ describe('refreshZshHydrator', () => {
         changedPaths: [],
       });
 
-      writeProjectFile({ root, file: 'file.zsh', content: 'saved() { : }\n' });
+      disk.write(root, { 'file.zsh': 'saved() { : }\n' });
 
       const next = refreshZshHydrator({
         previous,
@@ -208,14 +164,8 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('開いたファイルが削除される場合', () => {
     test('ディスクから削除されても未保存文書を優先する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'file.zsh', content: 'disk() { : }\n' });
-      const opened = createShellDocument({
-        root,
-        file: 'file.zsh',
-        version: 1,
-        content: 'live() { : }\n',
-      });
+      const root = disk.create({ 'file.zsh': 'disk() { : }\n' });
+      const opened = createShellDocument({ root, file: 'file.zsh', content: 'live() { : }\n' });
       const previous = refreshZshHydrator({
         previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,
@@ -252,14 +202,8 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('ファイルがディレクトリに置き換わる場合', () => {
     test('ディスクがディレクトリへ置換されても未保存文書を優先する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'file.zsh', content: 'disk() { : }\n' });
-      const opened = createShellDocument({
-        root,
-        file: 'file.zsh',
-        version: 1,
-        content: 'live() { : }\n',
-      });
+      const root = disk.create({ 'file.zsh': 'disk() { : }\n' });
+      const opened = createShellDocument({ root, file: 'file.zsh', content: 'live() { : }\n' });
       const previous = refreshZshHydrator({
         previous: refreshZshHydrator({ projectRoot: root, documents: [] }),
         projectRoot: root,
@@ -298,15 +242,9 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('ディスクにない文書を開く場合', () => {
     test('buffer-only文書の保存でdisk順序へ移し、未通知のdisk文書もopen時に対象だけ確認する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'z.zsh', content: 'same() { : }\n' });
+      const root = disk.create({ 'z.zsh': 'same() { : }\n' });
       const initial = refreshZshHydrator({ projectRoot: root, documents: [] });
-      const opened = createShellDocument({
-        root,
-        file: 'a.zsh',
-        version: 1,
-        content: 'same() { : }\n',
-      });
+      const opened = createShellDocument({ root, file: 'a.zsh', content: 'same() { : }\n' });
       const live = refreshZshHydrator({
         previous: initial,
         projectRoot: root,
@@ -315,7 +253,7 @@ describe('refreshZshHydrator', () => {
       });
 
       expect([...live.files.keys()]).toEqual(['z.zsh', 'a.zsh']);
-      writeProjectFile({ root, file: 'a.zsh', content: opened.getText() });
+      disk.write(root, { 'a.zsh': opened.getText() });
       const saved = refreshZshHydrator({
         previous: live,
         projectRoot: root,
@@ -326,11 +264,10 @@ describe('refreshZshHydrator', () => {
       expect([...saved.files.keys()]).toEqual(['a.zsh', 'z.zsh']);
       expect(saved.files.get('a.zsh')).toBe(live.files.get('a.zsh'));
       expectScanParity(saved, [opened]);
-      writeProjectFile({ root, file: 'new.zsh', content: 'new_disk() { : }\n' });
+      disk.write(root, { 'new.zsh': 'new_disk() { : }\n' });
       const additional = createShellDocument({
         root,
         file: 'new.zsh',
-        version: 1,
         content: 'new_live() { : }\n',
       });
       const next = refreshZshHydrator({
@@ -347,11 +284,11 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('ルート自体がリンクである場合', () => {
     test('明示したprojectルートのリンクはたどり、文書のパスには指定時の名前を使う', () => {
-      const fixture = createHydrationFixture();
+      const fixture = disk.create();
       const physical = path.join(fixture, 'physical');
       const projectRoot = path.join(fixture, 'project');
       const file = path.join('nested', 'helper.zsh');
-      writeProjectFile({ root: physical, file, content: 'helper() { : }\n' });
+      disk.write(physical, { [file]: 'helper() { : }\n' });
       fs.symlinkSync(physical, projectRoot, 'junction');
       fs.symlinkSync(path.join(physical, 'nested'), path.join(physical, 'linked'), 'junction');
 
@@ -378,10 +315,10 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('配下にリンクがある場合', () => {
     test('リンク先のディレクトリは差分通知からも重複して索引化しない', () => {
-      const root = createHydrationFixture();
+      const root = disk.create();
       const file = path.join('physical', 'helper.zsh');
       const alias = path.join('linked', 'helper.zsh');
-      writeProjectFile({ root, file, content: 'helper() { : }\n' });
+      disk.write(root, { [file]: 'helper() { : }\n' });
       fs.symlinkSync(path.join(root, 'physical'), path.join(root, 'linked'), 'junction');
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
 
@@ -403,18 +340,13 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('リンク先の文書を開く場合', () => {
     test('リンク先でも開いている文書は解析し、閉じた時はディスク索引に残さない', () => {
-      const root = createHydrationFixture();
+      const root = disk.create();
       const file = path.join('physical', 'helper.zsh');
       const alias = path.join('linked', 'helper.zsh');
-      writeProjectFile({ root, file, content: 'helper() { : }\n' });
+      disk.write(root, { [file]: 'helper() { : }\n' });
       fs.symlinkSync(path.join(root, 'physical'), path.join(root, 'linked'), 'junction');
 
-      const document = createShellDocument({
-        root,
-        file: alias,
-        version: 1,
-        content: 'edited() { : }\n',
-      });
+      const document = createShellDocument({ root, file: alias, content: 'edited() { : }\n' });
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       const opened = refreshZshHydrator({
@@ -445,7 +377,7 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('パスの大文字小文字が異なる場合', () => {
     test('拡張子と除外ディレクトリの大文字小文字を全走査と差分照合で同じように扱う', () => {
-      const root = createHydrationFixture();
+      const root = disk.create();
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       const uppercaseExtension = 'ignored.ZSH';
@@ -454,7 +386,7 @@ describe('refreshZshHydrator', () => {
       const changedPaths = [uppercaseExtension, uppercaseGit, uppercaseDependencies, 'shell.zsh'];
 
       for (const file of changedPaths) {
-        writeProjectFile({ root, file, content: 'helper() { : }\n' });
+        disk.write(root, { [file]: 'helper() { : }\n' });
       }
 
       const next = refreshZshHydrator({
@@ -473,7 +405,7 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('走査対象外のパスを通知する場合', () => {
     test('hiddenパスを含め、git・依存・project外・対象外拡張子のdisk通知を除外する', () => {
-      const root = createHydrationFixture();
+      const root = disk.create();
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
 
       for (const file of [
@@ -486,7 +418,7 @@ describe('refreshZshHydrator', () => {
         'node_modules/ignored.zsh',
         'ignored.txt',
       ]) {
-        writeProjectFile({ root, file, content: 'helper() { : }\n' });
+        disk.write(root, { [file]: 'helper() { : }\n' });
       }
 
       const outside = path.join(path.dirname(root), `${path.basename(root)}-outside.zsh`);
@@ -528,9 +460,9 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('走査対象外の文書を開く場合', () => {
     test('diskの除外対象でも開いている文書は解析し、閉じたら除外する', () => {
-      const root = createHydrationFixture();
+      const root = disk.create();
       const file = 'node_modules/helper.zsh';
-      writeProjectFile({ root, file, content: 'disk() { : }\n' });
+      disk.write(root, { [file]: 'disk() { : }\n' });
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
       const opened = createShellDocument({ root, file, version: 1, content: 'live() { : }\n' });
       const next = refreshZshHydrator({
@@ -562,14 +494,8 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('ルートや解釈設定が変わる場合', () => {
     test('rootまたは解釈設定が変われば空の差分指定でも全体を作り直す', () => {
-      const first = createHydrationFixture();
-      const second = createHydrationFixture();
-      writeProjectFile({ root: first, file: 'first.zsh', content: 'first() { : }\n' });
-      writeProjectFile({
-        root: second,
-        file: 'second.zsh',
-        content: 'second() { : } # custom: ignore\n',
-      });
+      const first = disk.create({ 'first.zsh': 'first() { : }\n' });
+      const second = disk.create({ 'second.zsh': 'second() { : } # custom: ignore\n' });
       const previous = refreshZshHydrator({ projectRoot: first, documents: [] });
       const moved = refreshZshHydrator({
         previous,
@@ -596,8 +522,7 @@ describe('refreshZshHydrator', () => {
 describe('refreshZshHydrator', () => {
   describe('通知先の読み取りに失敗する場合', () => {
     test('通知されたパスの権限エラーを返し、以前の状態はそのまま保持する', () => {
-      const root = createHydrationFixture();
-      writeProjectFile({ root, file: 'file.zsh', content: 'helper() { : }\n' });
+      const root = disk.create({ 'file.zsh': 'helper() { : }\n' });
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
       const denied = Object.assign(new Error('denied'), { code: 'EACCES' });
       denyStat(path.join(root, 'file.zsh'), denied);

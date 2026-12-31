@@ -6,12 +6,12 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 export function createShellDocument({
   root,
   file,
-  version,
+  version = 1,
   content,
 }: {
   readonly root: string;
   readonly file: string;
-  readonly version: number;
+  readonly version?: number;
   readonly content: string;
 }): TextDocument {
   return TextDocument.create(

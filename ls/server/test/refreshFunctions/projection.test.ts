@@ -1,27 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
 import { documentationOf } from '../../src/zshHydrator/documentationOf';
+import { projectFiles } from '../support/projectFiles';
 import { createShellDocument } from '../support/shellDocument';
-import { createTemporaryDirectories } from '../support/tempDirectories';
 
-const temporaryDirectories = createTemporaryDirectories();
-
-function createSnapshotFixture(files: Readonly<Record<string, string>>): string {
-  const root = temporaryDirectories.create('z-file-projection-');
-
-  for (const [file, content] of Object.entries(files)) {
-    fs.writeFileSync(path.join(root, file), content);
-  }
-
-  return root;
-}
-
-afterEach(() => {
-  temporaryDirectories.cleanup();
-});
+const disk = projectFiles('z-file-projection-');
 
 describe('projectFunctions', () => {
   describe('関数の説明と宣言位置を編集する場合', () => {
@@ -29,7 +15,7 @@ describe('projectFunctions', () => {
       const originalDocs = ['# Old description', '# $1: old argument'];
       const editedDocs = ['', '# New description', '# $2?: next argument'];
       const definition = 'helper() { : }';
-      const root = createSnapshotFixture({
+      const root = disk.create({
         'a.zsh': [...originalDocs, definition, ''].join('\n'),
         'b.zsh': '# Stable description\n# $1: stable argument\nstable() { : }\n',
       });
@@ -38,7 +24,6 @@ describe('projectFunctions', () => {
       const opened = createShellDocument({
         root,
         file: 'a.zsh',
-        version: 1,
         content: [...editedDocs, definition, ''].join('\n'),
       });
       const next = refreshFunctionSnapshot({
@@ -79,7 +64,7 @@ describe('projectFunctions', () => {
 describe('projectFunctions', () => {
   describe('同名の定義が別ファイルにある場合', () => {
     test('同名候補を持つファイルを編集しても、別ファイルの候補と以前の配列を変更しない', () => {
-      const root = createSnapshotFixture({
+      const root = disk.create({
         'a.zsh': 'helper() { : }\n',
         'b.zsh': '# $1: second\nhelper() { : }\n',
       });
@@ -111,14 +96,13 @@ describe('projectFunctions', () => {
 describe('projectFunctions', () => {
   describe('保存した文書を閉じる場合', () => {
     test('保存とcloseで最新のdiskへ戻し、無関係なファイルの投影を共有する', () => {
-      const root = createSnapshotFixture({
+      const root = disk.create({
         'a.zsh': '# Disk\nhelper() { : }\n',
         'b.zsh': 'stable() { : }\n',
       });
       const opened = createShellDocument({
         root,
         file: 'a.zsh',
-        version: 1,
         content: '# Buffer\nhelper() { : }\n',
       });
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [opened] });
@@ -161,7 +145,7 @@ describe('projectFunctions', () => {
 describe('projectFunctions', () => {
   describe('一つの定義に複数名がある場合', () => {
     test('複数名を持つ定義を一度だけ変換し、他ファイルの編集で共有する', () => {
-      const root = createSnapshotFixture({
+      const root = disk.create({
         'a.zsh': '# $1: shared argument\nfunction -T first second () { : }\n',
         'b.zsh': 'other() { : }\n',
       });
@@ -206,7 +190,7 @@ describe('projectFunctions', () => {
 describe('projectFunctions', () => {
   describe('ファイル名や構成を変更する場合', () => {
     test('rename・削除・関数の消失で不要な投影を外し、候補を全走査と一致させる', () => {
-      const root = createSnapshotFixture({
+      const root = disk.create({
         'a.zsh': 'first() { : }\n',
         'b.zsh': 'second() { : }\n',
       });
@@ -254,7 +238,7 @@ describe('projectFunctions', () => {
 describe('projectFunctions', () => {
   describe('同じ文書を連続で編集する場合', () => {
     test('連続編集でも現在のhydrationだけをキャッシュに保持する', () => {
-      const root = createSnapshotFixture({ 'a.zsh': 'helper() { : }\n' });
+      const root = disk.create({ 'a.zsh': 'helper() { : }\n' });
       const editCount = 20;
       const initial = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
       const history = [initial];
@@ -302,8 +286,8 @@ describe('projectFunctions', () => {
 describe('projectFunctions', () => {
   describe('異なるルートに同名のファイルがある場合', () => {
     test('同じ相対パスのroot切替とproject解除で古い投影を解放する', () => {
-      const root = createSnapshotFixture({ 'a.zsh': '# First root\nhelper() { : }\n' });
-      const other = createSnapshotFixture({ 'a.zsh': '# Second root\nhelper() { : }\n' });
+      const root = disk.create({ 'a.zsh': '# First root\nhelper() { : }\n' });
+      const other = disk.create({ 'a.zsh': '# Second root\nhelper() { : }\n' });
       const previous = refreshFunctionSnapshot({ projectRoot: root, documents: [] });
       const next = refreshFunctionSnapshot({
         projectRoot: other,
