@@ -9,6 +9,7 @@
 #  # 結果: control.sock で待受を開始する
 z.daemon.broker._serve() {
   local dir=$1 listener client
+  typeset -g z_daemon_dir=$dir z_daemon_key=broker
   trap "" PIPE
   z.daemon._claim "$dir/broker" || return 1
   local lock=$REPLY
