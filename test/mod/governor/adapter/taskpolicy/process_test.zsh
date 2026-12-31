@@ -73,6 +73,7 @@ z.t.describe "z.governor.adapter.taskpolicy._observe"; {
     [[ -d $zgov_dir ]] || return 1
     local -A zgov_time zgov_members zgov_stamp zgov_rss zgov_ticks zgov_share
     {
+      print "Wed Dec 30 13:14:10 2026" > "$zgov_dir/shell.200"
       z.t.mock name=ps behavior='
         print "Wed Dec 30 13:14:15 2026" > "$zgov_dir/shell.100"
         print " 200 1 0:01.00 100 Wed Dec 30 13:14:10 2026"
@@ -81,7 +82,7 @@ z.t.describe "z.governor.adapter.taskpolicy._observe"; {
       [[ -s $zgov_dir/shell.100 ]]
       z.t.expect.status.is.true
     } always {
-      rm -f -- "$zgov_dir/shell.100"
+      rm -f -- "$zgov_dir/shell.100" "$zgov_dir/shell.200"
       rmdir "$zgov_dir"
     }
   }
