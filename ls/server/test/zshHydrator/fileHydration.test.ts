@@ -87,7 +87,9 @@ describe('hydrateZshFile', () => {
       expect(location).toMatchObject({ kind: 'comment', target: helper });
     });
   });
+});
 
+describe('hydrateZshFile', () => {
   describe('関数文書の引数と返却情報を付加する場合', () => {
     test('例示内のタグを実際の引数と区別し、文書の節を保持する', () => {
       const result = documentedFile();
@@ -119,7 +121,9 @@ describe('hydrateZshFile', () => {
       expect(documentation?.sections.examples[0].text).toContain('$2: example only');
     });
   });
+});
 
+describe('hydrateZshFile', () => {
   describe('関数文書のタグと使用例を解釈する場合', () => {
     test('タブで区切った引数コメントを元の範囲とともに付加する', () => {
       const source = '#\t$1: positional\n# $name?\t:\tnamed\nhelper() { : }\n';
@@ -159,8 +163,10 @@ describe('hydrateZshFile', () => {
       expect(result.analysis.ast.comments.flatMap(directivesOf)).toEqual([]);
     });
   });
+});
 
-  describe('制御コメントの区切りと名前空間を解釈する場合', () => {
+describe('hydrateZshFile', () => {
+  describe('制御コメントの開始を判別する場合', () => {
     test('例示中の制御コメントを除外し実コメントの指示だけを保持する', () => {
       const result = documentedFile();
       const comments = result.analysis.ast.comments;
@@ -199,7 +205,11 @@ describe('hydrateZshFile', () => {
         );
       }
     });
+  });
+});
 
+describe('hydrateZshFile', () => {
+  describe('名前空間の区切りを読む場合', () => {
     test('namespace直後がタブでも制御コメントを読む', () => {
       const comment = '# zls:\tignore\trule\tother';
 
@@ -226,7 +236,11 @@ describe('hydrateZshFile', () => {
         );
       }
     });
+  });
+});
 
+describe('hydrateZshFile', () => {
+  describe('独自の名前空間を登録する場合', () => {
     test('登録したnamespaceだけを実コメントから解釈する', () => {
       const result = hydrateZshFile({
         sourceFile: 'x',
@@ -240,7 +254,9 @@ describe('hydrateZshFile', () => {
       ]);
     });
   });
+});
 
+describe('hydrateZshFile', () => {
   describe('構文診断と文書の付加情報を区別する場合', () => {
     test('制御コメントを付加しても構文診断を抑制しない', () => {
       const result = hydrateZshFile({
@@ -266,7 +282,9 @@ describe('hydrateZshFile', () => {
       ]);
     });
   });
+});
 
+describe('hydrateZshFile', () => {
   describe('同じASTへ再度情報を付加する場合', () => {
     test('再ハイドレーションで付加情報を重複させず入力ASTを変更しない', () => {
       const source = '# $1: value\nhelper() { : } # zls: ignore\n';

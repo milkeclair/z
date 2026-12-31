@@ -57,7 +57,7 @@ function requestedPaths(calls: readonly (readonly unknown[])[]): readonly unknow
 }
 
 describe('refreshZshHydrator', () => {
-  describe('通知されたファイルだけを更新する場合', () => {
+  describe('文書の編集だけを反映する場合', () => {
     test('buffer編集だけならdiskを走査せず、他ファイルのASTを共有する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'a.zsh', content: 'first() { : }\n' });
@@ -94,7 +94,11 @@ describe('refreshZshHydrator', () => {
       ).toBe(next);
       expectScanParity(next, [opened]);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('既存ファイルの更新通知を受ける場合', () => {
     test('通知されたdiskだけstat/readし、ASTと変更前の状態を保持する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'a.zsh', content: 'first() { : }\n' });
@@ -123,7 +127,11 @@ describe('refreshZshHydrator', () => {
       );
       expectScanParity(next);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ファイルの構成が変わる場合', () => {
     test('作成・削除・renameを最終disk状態から反映し、順不同通知でも全走査と一致する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'z.zsh', content: 'last() { : }\n' });
@@ -150,7 +158,11 @@ describe('refreshZshHydrator', () => {
         }),
       ).toBe(next);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('未保存の文書とディスクが異なる場合', () => {
     test('ディスクが変更されても未保存文書を優先する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'file.zsh', content: 'disk() { : }\n' });
@@ -190,7 +202,11 @@ describe('refreshZshHydrator', () => {
       ).toBe('saved');
       expectScanParity(closed);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('開いたファイルが削除される場合', () => {
     test('ディスクから削除されても未保存文書を優先する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'file.zsh', content: 'disk() { : }\n' });
@@ -230,7 +246,11 @@ describe('refreshZshHydrator', () => {
       ).toBeUndefined();
       expectScanParity(closed);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ファイルがディレクトリに置き換わる場合', () => {
     test('ディスクがディレクトリへ置換されても未保存文書を優先する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'file.zsh', content: 'disk() { : }\n' });
@@ -272,7 +292,11 @@ describe('refreshZshHydrator', () => {
       ).toBeUndefined();
       expectScanParity(closed);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ディスクにない文書を開く場合', () => {
     test('buffer-only文書の保存でdisk順序へ移し、未通知のdisk文書もopen時に対象だけ確認する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'z.zsh', content: 'same() { : }\n' });
@@ -317,7 +341,11 @@ describe('refreshZshHydrator', () => {
       });
       expectScanParity(next, [opened, additional]);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ルート自体がリンクである場合', () => {
     test('明示したprojectルートのリンクはたどり、文書のパスには指定時の名前を使う', () => {
       const fixture = createHydrationFixture();
       const physical = path.join(fixture, 'physical');
@@ -344,7 +372,11 @@ describe('refreshZshHydrator', () => {
       expect(next).toBe(previous);
       expectScanParity(next);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('配下にリンクがある場合', () => {
     test('リンク先のディレクトリは差分通知からも重複して索引化しない', () => {
       const root = createHydrationFixture();
       const file = path.join('physical', 'helper.zsh');
@@ -365,7 +397,11 @@ describe('refreshZshHydrator', () => {
       expect(next).toBe(previous);
       expectScanParity(next);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('リンク先の文書を開く場合', () => {
     test('リンク先でも開いている文書は解析し、閉じた時はディスク索引に残さない', () => {
       const root = createHydrationFixture();
       const file = path.join('physical', 'helper.zsh');
@@ -403,7 +439,11 @@ describe('refreshZshHydrator', () => {
       expect([...closed.diskPaths]).toEqual([file]);
       expectScanParity(closed);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('パスの大文字小文字が異なる場合', () => {
     test('拡張子と除外ディレクトリの大文字小文字を全走査と差分照合で同じように扱う', () => {
       const root = createHydrationFixture();
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
@@ -427,7 +467,11 @@ describe('refreshZshHydrator', () => {
       expect([...next.files.keys()]).toEqual([uppercaseGit, uppercaseDependencies, 'shell.zsh']);
       expectScanParity(next);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('走査対象外のパスを通知する場合', () => {
     test('hiddenパスを含め、git・依存・project外・対象外拡張子のdisk通知を除外する', () => {
       const root = createHydrationFixture();
       const previous = refreshZshHydrator({ projectRoot: root, documents: [] });
@@ -478,7 +522,11 @@ describe('refreshZshHydrator', () => {
       ]);
       expectScanParity(next);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('走査対象外の文書を開く場合', () => {
     test('diskの除外対象でも開いている文書は解析し、閉じたら除外する', () => {
       const root = createHydrationFixture();
       const file = 'node_modules/helper.zsh';
@@ -508,7 +556,11 @@ describe('refreshZshHydrator', () => {
       expect(closed.files.has(file)).toBe(false);
       expectScanParity(closed);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ルートや解釈設定が変わる場合', () => {
     test('rootまたは解釈設定が変われば空の差分指定でも全体を作り直す', () => {
       const first = createHydrationFixture();
       const second = createHydrationFixture();
@@ -538,7 +590,11 @@ describe('refreshZshHydrator', () => {
       expect(configured.files.get('second.zsh')).not.toBe(moved.files.get('second.zsh'));
       expectScanParity(configured);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('通知先の読み取りに失敗する場合', () => {
     test('通知されたパスの権限エラーを返し、以前の状態はそのまま保持する', () => {
       const root = createHydrationFixture();
       writeProjectFile({ root, file: 'file.zsh', content: 'helper() { : }\n' });

@@ -35,7 +35,9 @@ describe('hydrateAst', () => {
       }
     });
   });
+});
 
+describe('hydrateAst', () => {
   describe('関数ドキュメントがなく制御コメントだけがある場合', () => {
     test('指定した名前空間の制御コメントを付加する', () => {
       const source = 'print ok # custom: ignore rule\n';
@@ -77,7 +79,9 @@ describe('hydrateAst', () => {
       expectIgnoreDirective(hydrated.comments[0], { value: 'rule' });
     });
   });
+});
 
+describe('hydrateAst', () => {
   describe('文書の原文と解釈結果を区別する場合', () => {
     test('原文範囲とコメントは構文ノードが保持し、付加情報へ複製しない', () => {
       const documentationSource = '# description\r\n# $1: path';
@@ -109,7 +113,9 @@ describe('hydrateAst', () => {
       expect(block).not.toHaveProperty('hydration.range');
     });
   });
+});
 
+describe('hydrateAst', () => {
   describe('関数ドキュメントと他の構文が混在する場合', () => {
     test('置換の中の関数へ文書を付加し、制御コメントの参照を共有する', () => {
       const source = [

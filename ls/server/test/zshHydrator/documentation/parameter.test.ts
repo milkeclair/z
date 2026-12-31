@@ -73,7 +73,9 @@ describe('parseFunctionDocumentation', () => {
       expect(result.firstParameterText).toBe(comment);
     });
   });
+});
 
+describe('parseFunctionDocumentation', () => {
   describe('許可値のunionを読む場合', () => {
     test('codeと許可する文字列のunionを保持する', () => {
       const result = hydrate(
@@ -102,7 +104,9 @@ describe('parseFunctionDocumentation', () => {
       ]);
     });
   });
+});
 
+describe('parseFunctionDocumentation', () => {
   describe('不正な型宣言を診断する場合', () => {
     test('未対応の型を文書診断にする', () => {
       const comment = '# $code [unknown]: commands';
@@ -137,7 +141,9 @@ describe('parseFunctionDocumentation', () => {
       ]);
     });
   });
+});
 
+describe('parseFunctionDocumentation', () => {
   describe('型アノテーション以外の文書を読む場合', () => {
     test('通常の説明文へ型を追加しない', () => {
       const result = hydrate('# $text?: [code] is ordinary description text');

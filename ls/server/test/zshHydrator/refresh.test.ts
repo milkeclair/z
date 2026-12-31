@@ -112,7 +112,7 @@ function openUnsavedFixture() {
 }
 
 describe('refreshZshHydrator', () => {
-  describe('ファイルの読み込みと再利用を行う場合', () => {
+  describe('走査中にファイルを読めなくなる場合', () => {
     test('stat後にディレクトリへ置き換わったファイルも除外する', () => {
       const root = createHydrationFixture();
       const file = path.join(root, 'sample.zsh');
@@ -145,7 +145,11 @@ describe('refreshZshHydrator', () => {
       expect(removeFile).toHaveBeenCalledOnce();
       expectOnlyFirst(result);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('走査中に親ディレクトリが変化する場合', () => {
     test('走査中に親がファイルへ置換された項目を除外する', () => {
       const { root, firstFile, parent, changedFile } = changingFileFixture('directory');
       const removeFile = beforeFirstStat(
@@ -168,7 +172,11 @@ describe('refreshZshHydrator', () => {
       expect(removeFile).toHaveBeenCalledOnce();
       expectOnlyFirst(result);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('同じ版の文書を受け取る場合', () => {
     test('同じversionと長さで開き直した文書も内容が変われば再解析する', () => {
       const root = createHydrationFixture();
       const first = refreshZshHydrator({
@@ -203,7 +211,11 @@ describe('refreshZshHydrator', () => {
 
       expect(unchanged.files.get('sample.zsh')).toBe(next.files.get('sample.zsh'));
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ルートを参照できない場合', () => {
     test('project未選択の空状態でも解釈設定を次のrefreshへ引き継ぐ', () => {
       const root = createHydrationFixture();
       fs.writeFileSync(path.join(root, 'sample.zsh'), 'helper() { : } # custom: ignore\n');
@@ -236,7 +248,11 @@ describe('refreshZshHydrator', () => {
       expect(result.diskPaths.size).toBe(0);
       expect(result.files.get('unsaved.zsh')?.sourceFile).toBe(path.join(root, 'unsaved.zsh'));
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('隠しパスを走査する場合', () => {
     test('隠しファイルと隠しディレクトリ内のdisk文書も読み込む', () => {
       const root = createHydrationFixture();
       fs.mkdirSync(path.join(root, '.config'));
@@ -259,7 +275,11 @@ describe('refreshZshHydrator', () => {
         [...refreshZshHydrator({ projectRoot: root, documents: [] }).files.keys()].toSorted(),
       ).toEqual(['.config/sample.zsh', '.hidden.zsh']);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('ディスク上の変更を判定する場合', () => {
     test('同じsizeとmtimeに戻したdiskの編集も再解析する', () => {
       const root = createHydrationFixture();
       const file = path.join(root, 'sample.zsh');
@@ -294,7 +314,11 @@ describe('refreshZshHydrator', () => {
       expect(removed.files.size).toBe(0);
       expect(first.files.size).toBe(1);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('未保存のテキストを優先する場合', () => {
     test('未保存テキストを優先し、版変更で古い付加情報を置き換える', () => {
       const { root, opened, live, entry } = openUnsavedFixture();
 
@@ -341,7 +365,11 @@ describe('refreshZshHydrator', () => {
         { parameter: { kind: 'positional', description: 'disk' } },
       ]);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('新しい文書を開く場合', () => {
     test('新規bufferとdot名を扱い、project外の文書を除外する', () => {
       const root = createHydrationFixture();
       const initialProject = refreshZshHydrator({ projectRoot: root, documents: [] });
@@ -374,7 +402,11 @@ describe('refreshZshHydrator', () => {
       expect(result.diskPaths.size).toBe(0);
       expect(initialProject.files.size).toBe(0);
     });
+  });
+});
 
+describe('refreshZshHydrator', () => {
+  describe('解釈設定を変更する場合', () => {
     test('解釈設定の変更でdiskとbufferの付加情報を再生成する', () => {
       const root = createHydrationFixture();
       const content = 'helper() { : } # custom: ignore\n';
@@ -403,6 +435,11 @@ describe('refreshZshHydrator', () => {
         expect(entry.analysis.ast.comments.flatMap(directivesOf)).toHaveLength(1);
       }
     });
+  });
+});
+
+describe('refreshZshHydrator', () => {
+  describe('設定変更後に再解析する場合', () => {
     test('解釈設定を変更しても保存済みファイルより開いたbufferを優先する', () => {
       const root = createHydrationFixture();
       const file = 'sample.zsh';
