@@ -23,7 +23,7 @@ z.process.adapter._linux() {
   line="$(<$base/stat)" || return 1
   # comm は空白や右括弧を含められる。
   local -a cols=(${=${line##*\) }})
-  (( $#cols >= 22 )) || return 1
+  z.int.is.gteq ${#cols} 22 || return 1
   case $field in
     state) REPLY=$cols[1] ;;
     ppid) REPLY=$cols[2] ;;
@@ -31,12 +31,12 @@ z.process.adapter._linux() {
     started) REPLY=$cols[20] ;;
     cpu)
       local hz=$(getconf CLK_TCK)
-      (( hz > 0 )) || return 1
+      z.int.is.positive "$hz" || return 1
       REPLY=$(( (cols[12] + cols[13]) * 1000000 / hz ))
       ;;
     rss)
       local bytes=$(getconf PAGESIZE)
-      (( bytes > 0 )) || return 1
+      z.int.is.positive "$bytes" || return 1
       REPLY=$(( cols[22] * bytes ))
       ;;
     *) return 1 ;;
@@ -69,7 +69,8 @@ z.process.adapter._ps() {
   case $2 in
     rss) REPLY=$(( REPLY * 1024 )) ;;
     cpu)
-      local -a parts=("${(@s/:/)REPLY}")
+      z.str.split str="$REPLY" delimiter=:
+      local -a parts=("${REPLY[@]}")
       local -F seconds=0
       local part
       for part in "${parts[@]}"; do seconds=$(( seconds * 60 + part )); done
