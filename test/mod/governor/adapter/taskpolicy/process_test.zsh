@@ -6,12 +6,11 @@ z.t.describe "z.governor.adapter.taskpolicy._limit"; {
     [[ -d $zgov_dir ]] || return 1
     local -A zgov_members zgov_stamp
     {
-      print "$$ 123.4 1" > "$zgov_dir/throttled.$$"
-      z.t.mock name=z.governor.adapter.taskpolicy._snapshot behavior='REPLY=(); return 0'
+      print "$$ true Wed Dec 30 13:14:15 2026" > "$zgov_dir/throttled.$$"
       z.governor.adapter.taskpolicy._limit $$ 0
       local result=$?
       z.t.expect "$result" 1
-      z.t.expect "$(<"$zgov_dir/throttled.$$")" "$$ 123.4 1"
+      z.t.expect "$(<"$zgov_dir/throttled.$$")" "$$ true Wed Dec 30 13:14:15 2026"
     } always {
       rm -f -- "$zgov_dir/throttled.$$"
       rmdir "$zgov_dir"
@@ -21,10 +20,9 @@ z.t.describe "z.governor.adapter.taskpolicy._limit"; {
   z.t.it "開始時刻が変わったPIDは操作対象から外す"; {
     local zgov_dir=$(mktemp -d /tmp/zgov-mac.XXXXXXXX)
     [[ -d $zgov_dir ]] || return 1
-    local -A zgov_members zgov_stamp
+    local -A zgov_members zgov_stamp=(123 "Wed Dec 30 13:14:16 2026")
     {
-      print '123 123.4 1' > "$zgov_dir/throttled.123"
-      z.t.mock name=z.governor.adapter.taskpolicy._snapshot behavior='REPLY=("123 123.5 1 1"); return 0'
+      print '123 true Wed Dec 30 13:14:15 2026' > "$zgov_dir/throttled.123"
       z.governor.adapter.taskpolicy._limit 123 0
       z.t.expect.status.is.true
       [[ ! -e $zgov_dir/throttled.123 ]]
@@ -49,15 +47,15 @@ z.t.describe "z.governor.adapter.taskpolicy._observe"; {
   z.t.it "起点の子孫だけを合計し、開始時刻が違うPIDを除外する"; {
     local zgov_dir=$(mktemp -d /tmp/zgov-mac.XXXXXXXX)
     [[ -d $zgov_dir ]] || return 1
-    local -A zgov_time zgov_members zgov_stamp zgov_rss
+    local -A zgov_time zgov_members zgov_stamp zgov_rss zgov_priority zgov_parent
     {
       print 'Wed Dec 30 13:14:15 2026    ' > "$zgov_dir/shell.100"
       print 'Wed Dec 30 13:00:00 2026' > "$zgov_dir/shell.200"
       z.t.mock name=ps behavior='
-        print -l -- " 100 1 0:05.00 100 Wed Dec 30 13:14:15 2026    " \
-          " 101 100 0:01.00 200 Wed Dec 30 13:15:15 2026" \
-          " 102 101 0:02.00 400 Wed Dec 30 13:15:18 2026" \
-          " 200 1 0:06.00 500 Wed Dec 30 13:30:15 2026"
+        print -l -- " 100 1 0:05.00 100 31 Wed Dec 30 13:14:15 2026    " \
+          " 101 100 0:01.00 200 31 Wed Dec 30 13:15:15 2026" \
+          " 102 101 0:02.00 400 31 Wed Dec 30 13:15:18 2026" \
+          " 200 1 0:06.00 500 31 Wed Dec 30 13:30:15 2026"
       '
       z.governor.adapter.taskpolicy._observe
       z.t.expect "$zgov_time[100]" 8000000
@@ -72,11 +70,11 @@ z.t.describe "z.governor.adapter.taskpolicy._observe"; {
   z.t.it "psの取得中に参加したシェルを次の観測まで残す"; {
     local zgov_dir=$(mktemp -d /tmp/zgov-mac.XXXXXXXX)
     [[ -d $zgov_dir ]] || return 1
-    local -A zgov_time zgov_members zgov_stamp zgov_rss
+    local -A zgov_time zgov_members zgov_stamp zgov_rss zgov_priority zgov_parent
     {
       z.t.mock name=ps behavior='
         print "Wed Dec 30 13:14:15 2026" > "$zgov_dir/shell.100"
-        print " 200 1 0:01.00 100 Wed Dec 30 13:14:10 2026"
+        print " 200 1 0:01.00 100 31 Wed Dec 30 13:14:10 2026"
       '
       z.governor.adapter.taskpolicy._observe
       [[ -s $zgov_dir/shell.100 ]]
