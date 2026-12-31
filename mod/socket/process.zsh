@@ -11,8 +11,8 @@ z.socket.close() {
   z.arg.named fd "$@" && local fd=$REPLY
   [[ $fd == <3-> ]] || return 1
   if [[ -n ${z_socket_unix_fds[$fd]} ]]; then
+    exec {fd}>&- || return 1
     unset "z_socket_unix_fds[$fd]"
-    exec {fd}>&-
   else
     zmodload zsh/net/tcp || return 1
     ztcp -c "$fd"

@@ -15,16 +15,17 @@ cleanup() {
   local file slice group
   if [[ -d $Z_DAEMON_DIR ]]; then
     z.governor.dismiss || return 1
-    if z.daemon.identify "$Z_DAEMON_DIR/broker"; then
-      kill -TERM "$REPLY" || return 1
-    fi
+    z.daemon.pid.list || return 1
+    local pid
+    for pid in "${REPLY[@]}"; do
+      kill -TERM "$pid" || return 1
+    done
     repeat 60; do
-      z.daemon.identify "$Z_DAEMON_DIR/broker" || break
+      z.daemon.pid.list || return 1
+      (( $#REPLY )) || break
       sleep 0.05
     done
-    for file in "$Z_DAEMON_DIR"/*.pid(N); do
-      if z.daemon.identify "$file:r"; then return 1; fi
-    done
+    (( $#REPLY == 0 )) || return 1
     if [[ -f $Z_DAEMON_DIR/governor.slice ]]; then
       slice=$(<"$Z_DAEMON_DIR/governor.slice")
       [[ $slice == zgov<->.slice ]] || return 1

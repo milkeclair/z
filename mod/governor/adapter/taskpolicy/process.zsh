@@ -127,16 +127,20 @@ z.governor.adapter.taskpolicy._release() {
 #  z.governor.adapter.taskpolicy._observe
 #  # 結果: zgov_time、zgov_rssと所属PIDを更新する
 z.governor.adapter.taskpolicy._observe() {
-  local zgov_bench="" zgov_broker=""
-  z.daemon.identify "$zgov_dir/bench" && zgov_bench=$REPLY
-  z.daemon.identify "$zgov_dir/broker" && zgov_broker=$REPLY
+  local -A excluded=()
+  local daemon
+  z.daemon.pid.list || return 1
+  for daemon in "${REPLY[@]}"; do
+    excluded[$daemon]=true
+  done
+  z.governor.bench._pid "$zgov_dir" && excluded[$REPLY]=true
   # psの取得後に参加した起点は、次の観測で照合する。
   local -a registrations=("$zgov_dir"/shell.<->(N))
   local listing
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
   local pid parent cpu rss stamp root file part micros_value
   local -a members parts
-  local -A children micros bytes roots excluded
+  local -A children micros bytes roots
   local -F seconds
   zgov_members=()
   zgov_stamp=()
@@ -159,10 +163,6 @@ z.governor.adapter.taskpolicy._observe() {
       rm -f -- "$file"
     fi
   done
-  local daemon
-  for daemon in "$zgov_dir"/*@*.pid(N); do
-    if [[ $daemon:t != governor@default.pid ]] && z.daemon.identify "$daemon:r"; then excluded[$REPLY]=1; fi
-  done
   local -i i
   for root in ${(k)roots}; do
     members=("$root")
@@ -171,7 +171,7 @@ z.governor.adapter.taskpolicy._observe() {
       pid=$members[i]
       (( ++i ))
       [[ $pid == $root || -z ${roots[$pid]} ]] || continue
-      [[ $pid != $$ && $pid != $zgov_bench && $pid != $zgov_broker && -z ${excluded[$pid]} ]] || continue
+      [[ $pid != $$ && -z ${excluded[$pid]} ]] || continue
       zgov_members[$root]+=" $pid"
       (( zgov_time[$root] += micros[$pid] ))
       (( zgov_rss[$root] += bytes[$pid] ))

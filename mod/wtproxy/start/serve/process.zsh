@@ -18,7 +18,10 @@ z.wtproxy.start.serve._accept() {
   z.io.null z.socket.tcp.accept fd=$listener_fd || return
   local client_fd=$REPLY
 
-  z.wtproxy.start.serve.remote._host $client_fd
+  if ! z.socket.tcp.peer fd=$client_fd; then
+    z.io.null z.socket.close fd=$client_fd
+    return 1
+  fi
   local remote_host=$REPLY
   # 0.0.0.0は閉じる(怖いので)
   if ! z.wtproxy.start.serve.host.is._localhost $remote_host; then
