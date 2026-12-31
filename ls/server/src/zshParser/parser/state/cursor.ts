@@ -1,16 +1,22 @@
 import type { Token } from '../../lexer';
 import type { ParseState } from './types';
 
-type TokenCursor = {
-  readonly source: Pick<ParseState['source'], 'tokens' | 'eof'>;
-  readonly index: number;
+type Cursor = {
+  readonly parseState: ParseState;
+  readonly token: Token;
+  readonly advance: typeof advance;
+  readonly consumed: typeof consumed;
 };
 
-export function currentToken(cursor: TokenCursor): Token {
-  return cursor.source.tokens[cursor.index] ?? cursor.source.eof;
+export function tokenCursor(parseState: ParseState): Cursor {
+  const token = parseState.source.tokens[parseState.index] ?? parseState.source.eof;
+
+  return { parseState, token, advance, consumed };
 }
 
-export function advanceState(parseState: ParseState, count = 1): ParseState {
+function advance(this: Cursor, count = 1): ParseState {
+  const { parseState } = this;
+
   return {
     ...parseState,
     index: Math.min(parseState.index + count, parseState.source.tokens.length - 1),
@@ -18,9 +24,11 @@ export function advanceState(parseState: ParseState, count = 1): ParseState {
 }
 
 /** 現在の字句位置までに消費した範囲を返す。構文終端が手前の場合は明示できる。 */
-export function tokenSlice(
-  cursor: { readonly source: Pick<TokenCursor['source'], 'tokens'>; readonly index: number },
+function consumed(
+  this: Cursor,
   extent: { readonly start: number; readonly endExclusive?: number },
 ): readonly Token[] {
-  return cursor.source.tokens.slice(extent.start, extent.endExclusive ?? cursor.index);
+  const { parseState } = this;
+
+  return parseState.source.tokens.slice(extent.start, extent.endExclusive ?? parseState.index);
 }

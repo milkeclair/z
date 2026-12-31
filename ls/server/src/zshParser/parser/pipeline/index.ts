@@ -5,7 +5,7 @@ import { laterPosition } from '../../source/laterPosition';
 import type { SourcePosition } from '../../source/location';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import type { ReadCommand } from '../readers';
-import { advanceState, currentToken, tokenSlice } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../state/types';
 import { readPipelineModifier } from './modifier';
@@ -34,7 +34,7 @@ export function parsePipeline({
     firstEnd: command.node.range.end,
     readCommand,
   });
-  const tokens = tokenSlice(rest.nextState, { start: startIndex });
+  const tokens = tokenCursor(rest.nextState).consumed({ start: startIndex });
   const range = rangeFromTokens(tokens, command.node.range);
 
   return {
@@ -69,7 +69,8 @@ function readPipelineRest({
   const initial: Progress = { current: skipTrivia(startState), collected: null, end: firstEnd };
 
   return loop<Progress, PipelineRestResult>(initial, ({ current, collected, end }) => {
-    const operator = current.stopped ? null : pipelineOperator(currentToken(current));
+    const position = tokenCursor(current);
+    const operator = current.stopped ? null : pipelineOperator(position.token);
 
     if (!operator) {
       return done({
@@ -79,7 +80,7 @@ function readPipelineRest({
       });
     }
 
-    const parsed = readCommand(skipTrivia(advanceState(current), 'continuing'));
+    const parsed = readCommand(skipTrivia(position.advance(), 'continuing'));
 
     return again({
       current: skipTrivia(parsed.nextState),

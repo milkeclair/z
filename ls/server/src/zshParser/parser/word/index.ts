@@ -11,7 +11,7 @@ import { indexTextRanges } from '../../source/textRangeIndex';
 import { type CommentContext, createCommentContext } from '../comment';
 import { appendDiagnostics, type ParserDiagnostic } from '../diagnostic';
 import type { ParseSubstitution } from '../readers';
-import { advanceState } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import type { NodeResult, ParseState } from '../state/types';
 import { createWordNode } from '../wordSyntax';
 import { readWordTokens } from './composite/token';
@@ -123,7 +123,7 @@ export function readWordNode(
 
     return body.comments;
   }, wordStart.observations.comments);
-  const next = advanceState(wordStart, result.nextIndex - wordStart.index);
+  const next = tokenCursor(wordStart).advance(result.nextIndex - wordStart.index);
 
   return {
     node: { ...syntax, parts },

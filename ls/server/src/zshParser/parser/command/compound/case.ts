@@ -5,7 +5,7 @@ import { isOperator } from '../../../token';
 import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
-import { advanceState, currentToken } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
@@ -25,7 +25,7 @@ function readPatterns(patternStart: ParseState, readWord: ReadWord): PatternsRea
   };
 
   return loop<typeof initial, PatternsRead>(initial, (progress) => {
-    const token = currentToken(progress.current);
+    const token = tokenCursor(progress.current).token;
 
     if (token.kind === 'eof' || isOperator(token, 'rightParen')) {
       return done({
@@ -39,7 +39,7 @@ function readPatterns(patternStart: ParseState, readWord: ReadWord): PatternsRea
       : null;
 
     return again({
-      current: skipTrivia(word?.nextState ?? advanceState(progress.current)),
+      current: skipTrivia(word?.nextState ?? tokenCursor(progress.current).advance()),
       patterns: word ? pushStack(word.node, progress.patterns) : progress.patterns,
     });
   });
@@ -50,9 +50,9 @@ function readCaseArm({
   readList,
   readWord,
 }: ReadInput<CompoundReaders>): NodeResult<CaseArmNode> {
-  const open = currentToken(startState);
+  const open = tokenCursor(startState).token;
   const patterns = readPatterns(
-    isOperator(open, 'leftParen') ? advanceState(startState) : startState,
+    isOperator(open, 'leftParen') ? tokenCursor(startState).advance() : startState,
     readWord,
   );
   const diagnosed =
@@ -61,11 +61,11 @@ function readCaseArm({
           parseState: patterns.nextState,
           kind: 'unexpectedToken',
           message: 'Expected case pattern',
-          tokens: [currentToken(patterns.nextState)],
+          tokens: [tokenCursor(patterns.nextState).token],
         })
       : patterns.nextState;
-  const current = isOperator(currentToken(diagnosed), 'rightParen')
-    ? advanceState(diagnosed)
+  const current = isOperator(tokenCursor(diagnosed).token, 'rightParen')
+    ? tokenCursor(diagnosed).advance()
     : diagnosed;
   const body = readList(
     current,
@@ -76,7 +76,7 @@ function readCaseArm({
       isOperator(token, 'caseContinue'),
   );
 
-  const close = currentToken(body.nextState);
+  const close = tokenCursor(body.nextState).token;
   const terminator: CaseArmNode['terminator'] =
     close.value === ';;' || close.value === ';&' || close.value === ';|'
       ? { range: close.range, operator: close.value }
@@ -110,7 +110,7 @@ export function readCaseBody({
     arms: null,
   };
   const parsed = loop<typeof initial, typeof initial>(initial, (progress) => {
-    if (CaseEnd(currentToken(progress.current))) {
+    if (CaseEnd(tokenCursor(progress.current).token)) {
       return done(progress);
     }
 
@@ -118,7 +118,7 @@ export function readCaseBody({
     const arms = pushStack(arm.node, progress.arms);
 
     return arm.node.terminator
-      ? again({ current: skipCommandTerm(advanceState(arm.nextState)), arms })
+      ? again({ current: skipCommandTerm(tokenCursor(arm.nextState).advance()), arms })
       : done({ current: arm.nextState, arms });
   });
 

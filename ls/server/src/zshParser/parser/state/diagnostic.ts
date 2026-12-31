@@ -2,7 +2,7 @@ import type { ParserDiagnosticKind } from '../../ast';
 import type { Token } from '../../lexer';
 import { rangeFromTokens } from '../../source/rangeFromTokens';
 import { appendDiagnostics } from '../diagnostic';
-import { currentToken } from './cursor';
+import { tokenCursor } from './cursor';
 import type { ParseState } from './types';
 
 export function addDiagnostic({
@@ -29,7 +29,7 @@ export function addDiagnostic({
           kind,
           message,
           sourceFile: parseState.source.sourceFile,
-          range: rangeFromTokens(tokens, currentToken(parseState).range),
+          range: rangeFromTokens(tokens, tokenCursor(parseState).token.range),
         },
       ]),
     },

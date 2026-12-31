@@ -7,7 +7,7 @@ import { isOperator } from '../../token';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import { startsWord } from '../boundary/wordStart';
 import type { ReadWord } from '../readers';
-import { advanceState, currentToken } from '../state/cursor';
+import { tokenCursor } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState } from '../state/types';
@@ -26,7 +26,8 @@ type RedirectPrefix = {
 
 /** ファイル記述子を含む演算子の原文範囲と、その直後の解析位置を確定する。 */
 function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
-  const token = currentToken(cursor);
+  const position = tokenCursor(cursor);
+  const token = position.token;
 
   if (startsProcessSubstitution(cursor.source.tokens, cursor.index)) {
     return null;
@@ -52,7 +53,7 @@ function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
     operator,
     value: fd ? `${fd.value}${operator.value}` : operator.value,
     range: fd ? { start: fd.range.start, end: operator.range.end } : operator.range,
-    afterOperator: skipTrivia(advanceState(cursor, width), 'inline'),
+    afterOperator: skipTrivia(position.advance(width), 'inline'),
     endIndex: cursor.index + width,
   };
 }
@@ -134,7 +135,8 @@ export function readRedirectNode(
 }
 
 function readDelimiter(cursor: ParseState): NodeResult<WordNode> {
-  const token = currentToken(cursor);
+  const position = tokenCursor(cursor);
+  const token = position.token;
 
   return {
     node: {
@@ -144,6 +146,6 @@ function readDelimiter(cursor: ParseState): NodeResult<WordNode> {
       quoteKind: token.kind === 'word' ? token.quoteKind : 'none',
       parts: [{ kind: 'stringLiteral', range: token.range, value: token.value }],
     },
-    nextState: advanceState(cursor),
+    nextState: position.advance(),
   };
 }

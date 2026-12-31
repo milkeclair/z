@@ -6,7 +6,7 @@ import { isOperator } from '../../../token';
 import { bareWordText } from '../../boundary/bareWord';
 import { dollarExpansionKind } from '../../boundary/dollarExpansionKind';
 import { optionFromToken } from '../../option';
-import { advanceState, currentToken } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { addDiagnostic } from '../../state/diagnostic';
 import { skipTrivia } from '../../state/trivia';
 import type { ParseState, ReadTransition } from '../../state/types';
@@ -22,7 +22,7 @@ type ParenthesesResult = ReadTransition<{
 
 /** ヘッダーを認識できない場合は入力を消費せず、関数定義以外の解析に任せる。 */
 export function readFunctionHeader(headerStart: ParseState): HeaderResult | null {
-  if (isFunctionKeyword(currentToken(headerStart))) {
+  if (isFunctionKeyword(tokenCursor(headerStart).token)) {
     return readKeywordHeader(headerStart);
   } else if (hasShHeader(headerStart.source.tokens, headerStart.index)) {
     return readShHeader(headerStart);
@@ -77,7 +77,7 @@ function isAssignmentPrefix(value: string): boolean {
 
 function readKeywordHeader(keywordStart: ParseState): HeaderResult {
   const options = readHeaderNodes({
-    startState: advanceState(keywordStart),
+    startState: tokenCursor(keywordStart).advance(),
     accepts: isFunctionOption,
     convert: (token) => optionFromToken(token, null),
   });
@@ -122,7 +122,8 @@ function readHeaderNodes<Node>({
   const nodes: Node[] = [];
 
   return loop<ParseState, HeaderNodesResult<Node>>(skipTrivia(startState), (cursor) => {
-    const token = currentToken(cursor);
+    const position = tokenCursor(cursor);
+    const token = position.token;
 
     if (!accepts(token)) {
       return done({ nodes, nextState: cursor });
@@ -130,13 +131,13 @@ function readHeaderNodes<Node>({
 
     nodes.push(convert(token));
 
-    return again(skipTrivia(advanceState(cursor)));
+    return again(skipTrivia(position.advance()));
   });
 }
 
 function readOptionalParens(headerEnd: ParseState): ParenthesesResult {
   const current = skipTrivia(headerEnd);
-  const openParen = currentToken(current);
+  const openParen = tokenCursor(current).token;
 
   if (!isOperator(openParen, 'leftParen')) {
     return {
@@ -149,13 +150,13 @@ function readOptionalParens(headerEnd: ParseState): ParenthesesResult {
 }
 
 function readCloseParen(openState: ParseState, openParen: Token): ParenthesesResult {
-  const closeState = skipTrivia(advanceState(openState));
-  const closeParen = currentToken(closeState);
+  const closeState = skipTrivia(tokenCursor(openState).advance());
+  const closeParen = tokenCursor(closeState).token;
 
   if (isOperator(closeParen, 'rightParen')) {
     return {
       parentheses: { open: openParen.range, close: closeParen.range },
-      nextState: advanceState(closeState),
+      nextState: tokenCursor(closeState).advance(),
     };
   } else {
     const diagnosed = addDiagnostic({

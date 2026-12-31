@@ -9,7 +9,7 @@ import type {
 import { startsWord } from '../../../boundary/wordStart';
 import { optionFromToken } from '../../../option';
 import type { ReadWord } from '../../../readers';
-import { advanceState, currentToken } from '../../../state/cursor';
+import { tokenCursor } from '../../../state/cursor';
 import { skipTrivia } from '../../../state/trivia';
 import type { NodeResult, ParseState, ReadInput, ReadTransition } from '../../../state/types';
 
@@ -47,7 +47,7 @@ export function readModifier({
   readonly isFirstModifier: boolean;
   readonly readWord: ReadWord;
 }>): NodeResult<PrecommandModifierNode> | null {
-  const modifierToken = currentToken(startState);
+  const modifierToken = tokenCursor(startState).token;
   const rule = ModifierRules.get(modifierToken.value);
 
   if (!rule || (rule.kind === 'nocorrect' && !isFirstModifier)) {
@@ -55,7 +55,7 @@ export function readModifier({
   }
 
   const parsedOptions = readOptions({
-    startState: advanceState(startState),
+    startState: tokenCursor(startState).advance(),
     grammar: rule.options,
     readWord,
   });
@@ -113,14 +113,14 @@ function readOption({
   readonly grammar: OptionGrammar;
   readonly readWord: ReadWord;
 }>): NodeResult<OptionNode> | null {
-  const optionToken = currentToken(startState);
+  const optionToken = tokenCursor(startState).token;
 
   if (optionToken.kind !== 'word') {
     return null;
   }
 
   if (grammar.valueOptions.has(optionToken.value)) {
-    const value = readOptionValue(advanceState(startState), readWord);
+    const value = readOptionValue(tokenCursor(startState).advance(), readWord);
 
     return {
       node: optionFromToken(optionToken, value.node),
@@ -131,7 +131,7 @@ function readOption({
   if (isFlagGroup(optionToken.value, grammar.flagLetters)) {
     return {
       node: optionFromToken(optionToken, null),
-      nextState: advanceState(startState),
+      nextState: tokenCursor(startState).advance(),
     };
   }
 

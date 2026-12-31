@@ -4,7 +4,7 @@ import { enclosingSource } from '../../../source/enclosingSource';
 import { nextLineBoundary } from '../../../source/lineBoundaryIndex';
 import { bareWordText } from '../../boundary/bareWord';
 import { readTrailingRedirects } from '../../redirect/trailing';
-import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import type { NodeResult, ParseState } from '../../state/types';
 import { compoundRules } from './grammar';
 import { takeKeyword } from './takeKeyword';
@@ -13,7 +13,7 @@ import type { CompoundInput, CompoundRule } from './types';
 /** 開始語を認識できる場合だけ複合コマンドとして解析する。 */
 export function parseCompoundCommand(input: CompoundInput): NodeResult<CompoundCommandNode> | null {
   const { startState } = input;
-  const keyword = bareWordText(currentToken(startState));
+  const keyword = bareWordText(tokenCursor(startState).token);
   const rule = keyword === null ? undefined : compoundRules.get(keyword);
 
   if (!rule) {
@@ -63,9 +63,9 @@ function parseCompoundWithin(
   { startState, context, redirectOwner }: CompoundInput,
   rule: CompoundRule,
 ): NodeResult<CompoundCommandNode> {
-  const open = currentToken(startState);
+  const open = tokenCursor(startState).token;
   const contents = rule.read({
-    startState: advanceState(startState),
+    startState: tokenCursor(startState).advance(),
     opening: open,
     readList: context.parseNestedList,
     readWord: context.readWord,
@@ -76,7 +76,7 @@ function parseCompoundWithin(
     readWord: context.readWord,
     owner: redirectOwner,
   });
-  const tokens = tokenSlice(post.nextState, { start: startState.index });
+  const tokens = tokenCursor(post.nextState).consumed({ start: startState.index });
 
   const { range, raw } = enclosingSource({
     tokens: startState.source.tokens,

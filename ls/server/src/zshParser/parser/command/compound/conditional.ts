@@ -5,7 +5,7 @@ import type { Token } from '../../../lexer';
 import { bareWordText } from '../../boundary/bareWord';
 import { endAtKeyword } from '../../boundary/keywordEnd';
 import type { ParseList } from '../../list/types';
-import { advanceState, currentToken } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { takeKeyword } from './takeKeyword';
 import type { CompoundContents, CompoundRule } from './types';
@@ -37,15 +37,15 @@ function readIfBody({
       },
       progress.branches,
     );
-    const keyword = currentToken(body.nextState);
+    const keyword = tokenCursor(body.nextState).token;
 
     return bareWordText(keyword) === 'elif'
-      ? again({ current: advanceState(body.nextState), keyword, branches })
+      ? again({ current: tokenCursor(body.nextState).advance(), keyword, branches })
       : done({ current: body.nextState, keyword: progress.keyword, branches });
   });
   const alternative =
-    bareWordText(currentToken(parsed.current)) === 'else'
-      ? readList(advanceState(parsed.current), endAtKeyword('fi'))
+    bareWordText(tokenCursor(parsed.current).token) === 'else'
+      ? readList(tokenCursor(parsed.current).advance(), endAtKeyword('fi'))
       : null;
 
   return {

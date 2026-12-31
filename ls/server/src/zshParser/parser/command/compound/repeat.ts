@@ -5,7 +5,7 @@ import { endAtKeyword } from '../../boundary/keywordEnd';
 import { startsWord } from '../../boundary/wordStart';
 import type { ReadWord } from '../../readers';
 import { readTrailingRedirects } from '../../redirect/trailing';
-import { advanceState, currentToken, tokenSlice } from '../../state/cursor';
+import { tokenCursor } from '../../state/cursor';
 import { skipCommandTerm } from '../../state/skipCommandTerm';
 import { skipTrivia } from '../../state/trivia';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
@@ -34,7 +34,7 @@ function readRepeatBody({
 
 /** repeatの回数の直後にdoがなければ、単一コマンド形式として読んだ回数を再利用する。 */
 function readShortCount(startState: ParseState, readWord: ReadWord): NodeResult<WordNode> | null {
-  const header = skipTrivia(advanceState(startState));
+  const header = skipTrivia(tokenCursor(startState).advance());
 
   if (!startsWord(header.source.tokens, header.index)) {
     return null;
@@ -42,7 +42,7 @@ function readShortCount(startState: ParseState, readWord: ReadWord): NodeResult<
 
   const count = readWord(header);
 
-  return bareWordText(currentToken(skipCommandTerm(count.nextState))) === 'do' ? null : count;
+  return bareWordText(tokenCursor(skipCommandTerm(count.nextState)).token) === 'do' ? null : count;
 }
 
 function listFromCommand(command: CommandNode): ListNode {
@@ -77,14 +77,14 @@ function parseShortForm(
   { startState, context, redirectOwner }: CompoundInput,
   count: NodeResult<WordNode>,
 ): NodeResult<CompoundCommandNode> {
-  const keyword = currentToken(startState);
+  const keyword = tokenCursor(startState).token;
   const result = context.parseNestedCommand(skipTrivia(count.nextState), 'enclosing');
   const post = readTrailingRedirects({
     startState: result.nextState,
     readWord: context.readWord,
     owner: redirectOwner,
   });
-  const tokens = tokenSlice(post.nextState, { start: startState.index });
+  const tokens = tokenCursor(post.nextState).consumed({ start: startState.index });
 
   const { range, raw } = enclosingSource({
     tokens: startState.source.tokens,
