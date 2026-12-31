@@ -54,7 +54,9 @@ z.daemon._spawn() {
     umask 077
     unset z_mode
     source "$Z_ROOT/main.zsh" || exit 1
-    if z.is.not.null "$Z_PROCESS_SCOPE_PID"; then
+    # systemdのない環境でも、管理外のシェルからは単独で起動できる。
+    if z.is.not.null "$Z_PROCESS_SCOPE_PID" || z.str.start_with "$OSTYPE" darwin ||
+       [[ -S ${XDG_RUNTIME_DIR:-/run/user/$EUID}/bus ]]; then
       z.process.scope.create || exit 1
     fi
     if z.is.eq "$2" broker; then
@@ -82,8 +84,8 @@ z.daemon._worker() {
   z.daemon.is._reserved "$1/$2" || return 1
   z.daemon._claim "$1/$2" || return 1
   local instance_lock=$REPLY
-  trap 'exit 0' TERM INT
-  trap 'z.daemon._finish "$z_daemon_dir/$z_daemon_key"' EXIT
+  trap 'exit 143' TERM INT
+  trap 'z.daemon._finish "$z_daemon_dir/$z_daemon_key" "$?"' EXIT
   "$3"
 }
 
@@ -106,6 +108,7 @@ z.daemon.ready() {
 # $name: デーモン名
 # $scope?: インスタンス名（既定 default）
 # $command: main.zshの読み込み後に使える常駐関数
+# $on_stop?: 実行ディレクトリとscopeを受け取る後処理関数
 # REPLY: PID
 # return: 0|1
 #
@@ -115,8 +118,12 @@ z.daemon.ready() {
 z.daemon.start() {
   z.arg.named command "$@" && local fn=$REPLY
   z.is.not.null "$fn" && z.hash.has.key functions "key=$fn" || return 1
+  z.arg.named on_stop "$@" && local callback=$REPLY
+  if z.is.not.null "$callback"; then
+    z.hash.has.key functions "key=$callback" || return 1
+  fi
   z.daemon._key "$@" || return 1
-  z.daemon._with_lock "$REPLY" z.daemon.start._locked "$fn"
+  z.daemon._with_lock "$REPLY" z.daemon.start._locked "$fn" "$callback"
 }
 
 # 起動と停止が同じインスタンスを同時に操作しないようにする
@@ -185,19 +192,31 @@ z.daemon.maintain() {
   typeset -g z_daemon_broker_pid=$broker
 }
 
-# 停止要求のない初期化失敗を、呼び出し元が終了した後も確認できるようにする
+# 稼働中に登録した後処理を通常終了時と異常終了後の復旧で共有する
 #
 # $1: 状態ファイルの接頭辞
+# $2: 終了コード。強制終了を検出した場合は1
 # REPLY: null
 # return: 0|1
 #
 # example:
-#  z.daemon._finish /tmp/run/example@default
-#  # 結果: PIDと準備完了の登録を解除する
+#  z.daemon._finish /tmp/run/example@default 1
+#  # 結果: 後処理を終えて失敗を記録し、PIDの登録を解除する
 z.daemon._finish() {
-  local file=$1
-  if z.file.not.exists "$file.stopping" && z.file.not.exists "$file.ready"; then
-    z.file.write path="$file.failed" content=initialization || return 1
+  local file=$1 result=$2
+  if z.file.not.exists "$file.stopping"; then
+    if z.file.not.exists "$file.ready"; then
+      z.file.write path="$file.failed" content=initialization || return 1
+    elif z.int.is.not.zero "$result"; then
+      z.file.write path="$file.failed" content=exited || return 1
+    fi
   fi
-  rm -f -- "$file.pid" "$file.ready" "$file.stopping"
+  if z.file.exists "$file.on_stop"; then
+    z.file.read path="$file.on_stop" || return 1
+    local callback=$REPLY
+    z.hash.has.key functions "key=$callback" || return 1
+    z.path.dir "$file" && local dir=$REPLY
+    "$callback" "$dir" "${file##*@}" || return 1
+  fi
+  rm -f -- "$file.on_stop" "$file.pid" "$file.ready" "$file.stopping"
 }
