@@ -14,12 +14,6 @@ import { openLanguageProject } from './languageProject';
 import { openObservedProject } from './observedClient';
 import { LspTimeout } from './timeouts';
 
-const FirstEditVersion = 2;
-const LastEditVersion = 101;
-const BurstVersions = Array.from(
-  Array.from({ length: LastEditVersion - FirstEditVersion + 1 }).keys(),
-  (versionOffset) => FirstEditVersion + versionOffset,
-);
 const GreetPrefix = 'greet_';
 const InitialDefinition = '# First docs\n# $1: first\ngreet() { print "$1" }\n';
 
@@ -37,64 +31,33 @@ async function openProviderProject() {
   return { ...project, uri: definitionUri };
 }
 
-function matchingRecords(records: readonly string[], text: string): readonly string[] {
-  return records.filter((record) => record.includes(text));
-}
-
-function recentMatches(
-  parsed: () => readonly string[],
-  { start, text }: { start: number; text: string },
-) {
-  return () => matchingRecords(parsed().slice(start), text);
-}
-
 describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('編集の解析をまとめる場合', () => {
     test('連続編集を最新内容の一回の解析へまとめ、補完要求では待機せず反映する', async () => {
-      const { client, parsed, root, uri } = await openObservedProject({
+      const { client, caller, editBurst } = await openObservedProject({
         content: 'greet_old() { : }\n',
         capabilities: { diagnosticRefresh: true, watchRegistration: true },
       });
-      const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
       await client.documents.open(caller, GreetPrefix);
       await client.documents.completions(caller, GreetPrefix.length);
-      const before = parsed();
-
-      for (const version of BurstVersions) {
-        await client.documents.edit(uri, {
-          content: `# Version ${version}\ngreet_final() { : }\n`,
-          version,
-        });
-      }
+      const { records, latest } = await editBurst('greet_final() { : }\n');
 
       expect(await client.documents.completions(caller, GreetPrefix.length)).toMatchObject([
         { label: 'greet_final' },
       ]);
-      const additions = parsed().slice(before.length);
 
-      expect(matchingRecords(additions, 'greet_final')).toHaveLength(1);
-      expect(additions).toEqual([expect.stringContaining(`Version ${LastEditVersion}`)]);
+      expect(records()).toEqual([expect.stringContaining('greet_final')]);
+      expect(records()).toEqual([expect.stringContaining(latest)]);
     });
 
     test('要求がなくても待機後に最新bufferを解析する', async () => {
-      const { client, parsed, uri } = await openObservedProject({
+      const { parsed, editBurst } = await openObservedProject({
         content: 'old() { : }\n',
         capabilities: { diagnosticRefresh: false },
       });
-      const before = parsed();
+      const { latestRecords, latest } = await editBurst('quiet_latest() { : }\n');
 
-      for (const version of BurstVersions) {
-        await client.documents.edit(uri, {
-          content: `# Version ${version}\nquiet_latest() { : }\n`,
-          version,
-        });
-      }
-
-      const latest = `Version ${LastEditVersion}`;
-
-      await expect
-        .poll(recentMatches(parsed, { start: before.length, text: latest }))
-        .toEqual([expect.stringContaining('quiet_latest')]);
+      await expect.poll(latestRecords).toEqual([expect.stringContaining('quiet_latest')]);
       expect(parsed().at(-1)).toContain(latest);
     });
   });
