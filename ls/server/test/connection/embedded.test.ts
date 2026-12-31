@@ -7,8 +7,8 @@ import { zHover } from '../../src/connection/hover';
 import { zSignatureHelp } from '../../src/connection/signatureHelp';
 import { literalWord } from '../../src/shellSemantics/literalWord';
 import { Lexer } from '../../src/zshParser/lexer';
-import { decodeCodeFixture } from '../support/decodeCodeFixture';
 import { hydrateFixture } from '../support/hydrateFixture';
+import { readCodeArgument } from '../support/readCodeArgument';
 import { requireFirstCommand } from '../support/requireFirstCommand';
 import { prepareEmbeddedRequest } from './embeddedRequest';
 
@@ -16,12 +16,9 @@ function completionByLabel(items: ReturnType<typeof zCompletion>, label: string)
   return items?.find((item) => item.label === label);
 }
 
-function expectInsertion(input: string | { name: string; declaration: string }) {
-  const custom = typeof input === 'string' ? undefined : input;
-  const name = custom?.name ?? 'hello world';
-  const source = typeof input === 'string' ? input : 'run_code code="run_code code=\'¦\'"';
+function editedCode(source: string, { name, declaration }: { name: string; declaration?: string }) {
   const { request, document } = prepareEmbeddedRequest(source, {
-    extraDefinitions: custom ? [`function ${custom.declaration} { : }\n`] : [],
+    extraDefinitions: declaration ? [`function ${declaration} { : }\n`] : [],
   });
   const item = completionByLabel(zCompletion(request), name);
 
@@ -30,8 +27,21 @@ function expectInsertion(input: string | { name: string; declaration: string }) 
   }
 
   const edited = TextDocument.applyEdits(document, [item.textEdit]);
-  const inner = decodeEditedLayer(edited);
-  const text = custom ? decodeEditedLayer(inner) : inner;
+
+  return readCodeArgument(edited).literal.text;
+}
+
+function expectInsertion(source: string) {
+  const name = 'hello world';
+  expect(commandName(editedCode(source, { name }))).toBe(name);
+}
+
+function expectNestedInsertion(name: string, declaration: string) {
+  const inner = editedCode('run_code code="run_code code=\'¦\'"', { name, declaration });
+  expect(commandName(readCodeArgument(inner).literal.text)).toBe(name);
+}
+
+function commandName(text: string) {
   const file = hydrateFixture({ file: 'x', content: text });
   const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.commandName?.word;
 
@@ -39,17 +49,7 @@ function expectInsertion(input: string | { name: string; declaration: string }) 
     throw new Error('command expected');
   }
 
-  expect(literalWord(word)).toBe(name);
-}
-
-/** 各階層で補完後の原文を再解析して、意図しない展開や字句診断がないことを確認する。 */
-function decodeEditedLayer(source: string): string {
-  const file = hydrateFixture({ file: 'x', content: source });
-
-  expect(file.analysis.diagnostics.lexer).toEqual([]);
-  const argument = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
-
-  return decodeCodeFixture(argument).text;
+  return literalWord(word);
 }
 
 describe('zCompletion', () => {
@@ -177,39 +177,21 @@ describe('zCompletion', () => {
 describe('zCompletion', () => {
   describe('複数段の引用で特殊文字を実行可能な展開にしない場合', () => {
     test('単引用符を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion({
-        name: "a'b",
-        declaration: "'a'\\''b'",
-      }));
+      expectNestedInsertion("a'b", "'a'\\''b'"));
 
     test('二重引用符を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion({
-        name: 'a"b',
-        declaration: "'a\"b'",
-      }));
+      expectNestedInsertion('a"b', "'a\"b'"));
 
     test('バックスラッシュを含む関数名をリテラルとして挿入する', () =>
-      expectInsertion({
-        name: 'a\\b',
-        declaration: "'a\\b'",
-      }));
+      expectNestedInsertion('a\\b', "'a\\b'"));
 
     test('変数展開を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion({
-        name: '$value',
-        declaration: "'$value'",
-      }));
+      expectNestedInsertion('$value', "'$value'"));
 
     test('コマンド置換を含む関数名をリテラルとして挿入する', () =>
-      expectInsertion({
-        name: '$(never-run)',
-        declaration: "'$(never-run)'",
-      }));
+      expectNestedInsertion('$(never-run)', "'$(never-run)'"));
 
     test('バッククォートを含む関数名をリテラルとして挿入する', () =>
-      expectInsertion({
-        name: '`never-run`',
-        declaration: "'`never-run`'",
-      }));
+      expectNestedInsertion('`never-run`', "'`never-run`'"));
   });
 });

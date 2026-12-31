@@ -5,14 +5,10 @@ import { flattenSourceMap } from '../../src/embeddedSource/sourceMap';
 import { CompletionFixture } from '../server/completionFixture';
 import { providerSession } from '../server/providerSession';
 import { codeDefinitions } from '../support/codeDefinitions';
-import { decodeCodeFixture } from '../support/decodeCodeFixture';
-import { hydrateFixture } from '../support/hydrateFixture';
-import { requireFirstCommand } from '../support/requireFirstCommand';
+import { readCodeArgument } from '../support/readCodeArgument';
 
 function prepare(content: string) {
-  const file = hydrateFixture({ file: 'x', content });
-  const word = requireFirstCommand(file.analysis.ast.syntax.body).syntax.arguments[0];
-  const literal = decodeCodeFixture(word);
+  const { word, literal } = readCodeArgument(content);
 
   const document = TextDocument.create('file:///code.zsh', 'shellscript', 1, literal.text);
   const lineStarts = Array.from(Array.from({ length: document.lineCount }).keys(), (line) =>
