@@ -36,7 +36,7 @@ z.process.list._ports() {
     case $line in
     p*)
       pid=${line#p}
-      if ! z.int.is.lteq ${#pid} 10 || ! z.int.is.between "$pid" min=1 max=2147483647 signed=false; then
+      if ! z.process.is._pid "$pid"; then
         invalid=true
         break
       fi

@@ -1,5 +1,16 @@
 source ${z_main}
 
+z.t.describe "z.process._selector"; {
+  z.t.it "PIDとポートの先頭のゼロを除き、名前はそのまま保持する"; {
+    z.process._selector pid=00123
+    z.t.expect.reply.is.arr pid 123
+    z.process._selector port=0080
+    z.t.expect.reply.is.arr port 80
+    z.process._selector "name=a b"
+    z.t.expect "$REPLY[2]" "a b"
+  }
+}
+
 z.t.describe "z.process._pids"; {
   z.t.context "対象の指定を検証する場合"; {
     z.t.it "空のselectorを拒否する"; {
