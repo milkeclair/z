@@ -49,14 +49,20 @@ z.process.scope.sample() {
   z.var.exists "$root_name" || return 1
   z.hash.entries "$root_name"
   local -A starts=("${REPLY[@]}")
+  z.hash.count starts
+  if z.int.is.zero "$REPLY"; then
+    REPLY=()
+    return 0
+  fi
   local -A omitted=()
+  local pid
   if z.is.not.null "$exclude_name"; then
     z.var.exists "$exclude_name" || return 1
-    z.hash.entries "$exclude_name"
-    omitted=("${REPLY[@]}")
+    z.hash.keys "$exclude_name"
+    for pid in "${REPLY[@]}"; do omitted[$pid]=true; done
   fi
 
-  local listing row pid parent cpu rss stamp root
+  local listing row parent cpu rss stamp root
   local -A children rows
   local -a fields members result
   listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
@@ -75,6 +81,8 @@ z.process.scope.sample() {
     read -r pid parent cpu rss stamp <<< "$rows[$root]"
     if z.is.null "$stamp" || { z.is.not.null "$starts[$root]" && z.is.not.eq "$starts[$root]" "$stamp"; }; then
       unset "starts[$root]"
+    else
+      starts[$root]=$stamp
     fi
   done
 
@@ -86,8 +94,8 @@ z.process.scope.sample() {
     while z.int.is.lteq "$i" ${#members}; do
       pid=$members[i]
       (( ++i ))
-      z.hash.has.key omitted key="$pid" && continue
-      if z.is.not.eq "$pid" "$root" && z.hash.has.key starts key="$pid"; then
+      z.is.true "$omitted[$pid]" && continue
+      if z.is.not.eq "$pid" "$root" && z.is.not.null "$starts[$pid]"; then
         continue
       fi
       read -r pid parent cpu rss stamp <<< "$rows[$pid]"
