@@ -19,10 +19,10 @@ function resolveContext(
     readonly environment: ShellEnvironment;
     readonly inputs: ReadonlyMap<string, AnalyzedInput>;
   },
-  previous: DiagnosticSnapshot,
+  previous: Pick<DiagnosticSnapshot, 'files' | 'context'>,
 ): ResolutionContext {
   const prior = previous.context;
-  const collected = projectDeclarations(inputs, previous);
+  const collected = projectDeclarations(inputs, previous.files);
 
   if (
     prior.environment === environment &&
@@ -38,12 +38,12 @@ function resolveContext(
 /** 各プロジェクト文書の宣言が変わらなければ、集約済みの記号表をそのまま用いる。 */
 function projectDeclarations(
   inputs: ReadonlyMap<string, AnalyzedInput>,
-  previous: DiagnosticSnapshot,
+  previous: DiagnosticSnapshot['files'],
 ) {
   const unchanged =
-    inputs.size === previous.files.size &&
+    inputs.size === previous.size &&
     inputs.entries().every(([uri, input]) => {
-      const report = previous.files.get(uri);
+      const report = previous.get(uri);
 
       return (
         report !== undefined &&
