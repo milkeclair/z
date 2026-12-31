@@ -1,8 +1,16 @@
 source ${z_main}
 
-z.t.describe "z.process.scope.systemd.create"; {
+z.t.describe "z.process.scope.systemd._create"; {
   z.t.it "slice以外の配置先を拒否する"; {
-    z.process.scope.systemd.create ../bad.slice
+    z.process.scope.systemd._create ../bad.slice
+    z.t.expect.status.is.false
+  }
+}
+
+z.t.describe "z.process.scope.systemd.enter"; {
+  z.t.it "参加できなければ起点を返さず失敗する"; {
+    z.t.mock name=z.process.scope.systemd._create behavior="return 1"
+    z.process.scope.systemd.enter ../bad.slice 2>/dev/null
     z.t.expect.status.is.false
   }
 }
