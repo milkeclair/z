@@ -71,7 +71,7 @@ z.governor.join() {
         root=${root%.scope}
       else
         source "$z_governor_home/../process/scope/systemd/process.zsh" || return 1
-        z.process.scope.systemd._create "$slice" || return 1
+        z.process.scope.systemd.create "$slice" || return 1
         root=$sysparams[pid]
       fi
       ;;
@@ -135,7 +135,7 @@ z.governor._serve() {
   while true; do
     z.daemon.maintain || :
     z.governor.observe._tick || return 1
-    if z.daemon._identify "$zgov_dir/bench"; then
+    if z.daemon.identify "$zgov_dir/bench"; then
       measurement_pid=$REPLY
       z.governor.regulate._apply 1
       print -r -- "$measurement_pid" >| "$zgov_dir/bench.ready"
@@ -156,14 +156,14 @@ z.governor._serve() {
 #  z.governor.dismiss
 #  # 結果: 稼働中の処理を残して制限を解除する
 z.governor.dismiss() {
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local zgov_dir=$REPLY lock
   zmodload zsh/system || return 1
   # 後処理中に別シェルが新しい任期の制限を設定しないよう起動予約を保持する。
   : >> "$zgov_dir/governor@default.start" || return 1
   zsystem flock -t 10 -f lock "$zgov_dir/governor@default.start" || return 1
   {
-    if z.daemon._identify "$zgov_dir/governor@default"; then
+    if z.daemon.identify "$zgov_dir/governor@default"; then
       z.daemon.stop name=governor || return 1
     fi
     z.governor.adapter._release
@@ -187,7 +187,7 @@ z.governor.bench() {
     ( "$@" )
     return $?
   fi
-  z.daemon._dir || return 1
+  z.daemon.prepare || return 1
   local dir=$REPLY
   (
     zmodload zsh/system || exit 1
