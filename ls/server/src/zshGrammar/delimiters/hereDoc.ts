@@ -1,5 +1,5 @@
 import { again, done, loop } from '../../util/loop';
-import { pushStack, stackValues } from '../../util/stack';
+import { pushStack, stackInsertionOrder } from '../../util/stack';
 import { hereDocEnd } from '../hereDocument';
 import type { HereDocDelimiter } from '../hereDocument/contracts';
 import type { ActiveProgress, DelimiterStep, ScanInput } from './progress';
@@ -67,7 +67,7 @@ export function readHereDocument(input: ScanInput, progress: ActiveProgress): De
     const ending = pendingBodiesEnd({
       text,
       start: index + 1,
-      requests: [...stackValues(frame.shell.hereDocs)].toReversed(),
+      requests: stackInsertionOrder(frame.shell.hereDocs),
     });
 
     return ending === null
