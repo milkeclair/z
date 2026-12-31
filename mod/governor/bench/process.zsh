@@ -15,7 +15,7 @@ z.governor.bench._wait() {
   {
     ahead=("$dir"/bench.wait.<->(Nn))
     local last=0
-    if (( $#ahead )); then last=${ahead[-1]:e}; fi
+    if z.arg.is.present "${ahead[@]}"; then last=${ahead[-1]:e}; fi
     ticket="$dir/bench.wait.$(( last + 1 ))"
     : > "$ticket" || return 1
     zsystem flock -f held "$ticket" || return 1
@@ -27,7 +27,7 @@ z.governor.bench._wait() {
     if zsystem flock -f prior "$previous" 2>/dev/null; then
       rm -f -- "$previous"
       zsystem flock -u $prior
-    elif [[ -e $previous ]]; then
+    elif z.file.exists "$previous"; then
       return 1
     fi
   done

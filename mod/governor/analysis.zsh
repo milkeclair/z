@@ -7,12 +7,11 @@
 #  z.governor.status
 #  # 停止時の表示: Governor     stopped
 z.governor.status() {
-  if ! z.daemon.is.running name=governor; then
+  if ! z.daemon.runtime name=governor; then
+    z.io "Governor     stopped"
     REPLY="Governor     stopped"
-    print -r -- "$REPLY"
     return 0
   fi
-  z.daemon.prepare || return 1
   local file=$REPLY/governor.stats
   local LC_ALL=C cpu memory total pid pct rss state
   local -F usage=0
@@ -23,14 +22,16 @@ z.governor.status() {
       usage=$(( usage + pct ))
       bytes=$(( bytes + rss ))
       (( ++scopes ))
-      [[ $state == heavy ]] && (( ++heavy ))
-      [[ $state == throttled ]] && (( ++throttled ))
+      z.is.eq "$state" heavy && (( ++heavy ))
+      z.is.eq "$state" throttled && (( ++throttled ))
     done
   } < "$file"
-  (( total > 0 )) || return 1
-  printf -v REPLY 'Governor     running\nCPU          %.1f%% / %s%%\nMemory       %.1f%% / %s%%\nScopes       %d\nHeavy        %d\nThrottled    %d' \
+  z.int.is.positive "$total" || return 1
+  local result
+  printf -v result 'Governor     running\nCPU          %.1f%% / %s%%\nMemory       %.1f%% / %s%%\nScopes       %d\nHeavy        %d\nThrottled    %d' \
     "$usage" "$cpu" "$(( 100.0 * bytes / total ))" "$memory" "$scopes" "$heavy" "$throttled"
-  print -r -- "$REPLY"
+  z.io message="$result"
+  REPLY=$result
 }
 
 # 各シェルのプロジェクト名、CPU使用率、常駐メモリと状態を表示する
@@ -42,22 +43,23 @@ z.governor.status() {
 #  z.governor.list
 #  # 表示例（データ行）: 123  z  2.50%  0.12 GiB  active
 z.governor.list() {
-  z.daemon.is.running name=governor || return 1
-  z.daemon.prepare || return 1
+  z.daemon.runtime name=governor || return 1
   local dir=$REPLY pid pct rss state folder row
   local -a rows=()
   local LC_ALL=C
   {
     read -r row || return 1
     while read -r pid pct rss state; do
-      folder="-"
-      [[ -f $dir/cwd.$pid ]] && folder=$(<"$dir/cwd.$pid")
+      z.file.read path="$dir/cwd.$pid"
+      folder=${REPLY:--}
       z.governor.project._name "$folder"
       printf -v row '%s\t%s\t%s%%\t%.2f GiB\t%s' "$pid" "$REPLY" "$pct" "$(( rss / 1073741824.0 ))" "$state"
       rows+=("$row")
     done
   } < "$dir/governor.stats"
-  REPLY=${(F)rows}
-  print -r -- $'PID\tPROJECT\tCPU\tMEMORY\tSTATE'
-  [[ -z $REPLY ]] || print -r -- "$REPLY"
+  z.arr.join.line "${rows[@]}"
+  local result=$REPLY
+  z.io message=$'PID\tPROJECT\tCPU\tMEMORY\tSTATE'
+  z.is.not.null "$result" && z.io message="$result"
+  REPLY=$result
 }
