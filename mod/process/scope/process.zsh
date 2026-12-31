@@ -12,7 +12,7 @@ z.process.scope.create() {
   local pid=$sysparams[pid]
   if [[ $OSTYPE == linux* ]]; then
     z.arg.named slice "$@" default=app.slice && local slice=$REPLY
-    z.process.scope.systemd.create "$slice" || return 1
+    z.process.scope.systemd._create "$slice" || return 1
   elif [[ $OSTYPE != darwin* ]]; then
     return 1
   fi

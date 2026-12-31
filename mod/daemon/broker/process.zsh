@@ -18,6 +18,7 @@ z.daemon.broker._serve() {
   trap 'exit 0' INT TERM
   trap 'rm -f -- "$dir/control.sock" "$dir/broker.pid"' EXIT
   while true; do
+    z.daemon.broker._recover "$dir"
     z.socket.select timeout=100 "$listener" || continue
     z.socket.unix.accept fd=$listener || continue
     client=$REPLY
@@ -45,7 +46,7 @@ z.daemon.broker._dispatch() {
   REPLY=error
   [[ $key == ?*@?* && $key != *[^a-zA-Z0-9._@-]* ]] || return 1
   local file=$1/$key
-  if ! z.daemon.identify "$file"; then
+  if ! z.daemon._identify "$file"; then
     REPLY=stopped
     return 0
   fi
@@ -72,16 +73,47 @@ z.daemon.broker._dispatch() {
 #  z.daemon.broker._ensure /tmp/example
 #  # 待受開始後のreturn: 0
 z.daemon.broker._ensure() {
-  if [[ -S $1/control.sock ]] && z.daemon.identify "$1/broker"; then
+  if [[ -S $1/control.sock ]] && z.daemon._identify "$1/broker"; then
     return 0
   fi
   z.daemon._spawn "$1" broker z.daemon.broker._serve
   local delay
   for delay in 0.1 0.5 1 2 5; do
     sleep $delay
-    if [[ -S $1/control.sock ]] && z.daemon.identify "$1/broker"; then
+    if [[ -S $1/control.sock ]] && z.daemon._identify "$1/broker"; then
       return 0
     fi
   done
   return 1
+}
+
+# 終了通知を残せなかったインスタンスの後処理を行う
+#
+# $1: 実行ディレクトリ
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.daemon.broker._recover /tmp/example
+#  # 結果: 終了したインスタンスの登録を解除する
+z.daemon.broker._recover() {
+  local dir=$1 file key lock handler
+  for file in "$dir"/*@*.ready(N); do
+    key=${file:t:r}
+    [[ $key == ?*@?* && $key != *[^a-zA-Z0-9._@-]* ]] || continue
+    z.daemon._identify "$dir/$key" && continue
+    # 再任命との競合を防ぐため、予約と同じロックの下で再確認する。
+    zsystem flock -t 0 -f lock "$dir/$key.start" 2>/dev/null || continue
+    {
+      [[ -f $file ]] || continue
+      z.daemon._identify "$dir/$key" && continue
+      handler="z.${key%@*}.daemon._recover"
+      if (( ${+functions[$handler]} )); then
+        "$handler" "$dir" "${key#*@}" || continue
+      fi
+      rm -f -- "$dir/$key.ready" "$dir/$key.pid"
+    } always {
+      zsystem flock -u "$lock"
+    }
+  done
 }
