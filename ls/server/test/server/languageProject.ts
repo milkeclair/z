@@ -17,7 +17,6 @@ type LanguageProject = {
   readonly definition: string;
   readonly file?: string;
   readonly capabilities?: WorkspaceSupport;
-  readonly isolatedShell?: boolean;
 };
 
 /** 同一の呼び出し文書へ実サーバーの言語機能を要求し、初期化失敗時も接続を閉じる。 */
@@ -25,18 +24,13 @@ export async function openLanguageProject({
   definition,
   file = 'definition.zsh',
   capabilities = { diagnosticRefresh: false },
-  isolatedShell = false,
 }: LanguageProject) {
   const root = createProjectDirectory();
   const filename = path.join(root, file);
   fs.writeFileSync(filename, definition);
   const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
 
-  if (isolatedShell) {
-    fs.writeFileSync(path.join(root, '.zshrc'), '');
-  }
-
-  const client = createLspClient(isolatedShell ? { env: { ...process.env, ZDOTDIR: root } } : {});
+  const client = createLspClient();
   onTestFinished(client.close);
   const initialized = await client.initialize({ projectRoot: root, capabilities });
   const params = (position: Position) => ({ textDocument: { uri: caller }, position });

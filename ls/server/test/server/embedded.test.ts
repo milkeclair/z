@@ -26,7 +26,6 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const { client, caller, definitionUri } = await openLanguageProject({
         file: 'code.zsh',
         definition: '# $code? [code | \'call_original\']: commands\nrun_code() { print "$code" }\n',
-        isolatedShell: true,
       });
       const request = DiagnosticFixture.request(client.connection, caller);
 
