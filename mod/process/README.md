@@ -50,5 +50,5 @@ CPU時間は累積マイクロ秒、常駐メモリはバイトです。開始�
 
 Linuxではsystemdのユーザーマネージャーとcgroup v2が必要です。既定の配置先は `app.slice` です。`z.process.scope.join pid=123` は起点が生存する既存のscopeへ参加します。macOSでは起点とその子孫を対象とし、joinは所属を確認します。
 
-Linuxの起動処理からは `scope/systemd/process.zsh` だけを読み込み、`z.process.scope.systemd.create app.slice` で現在のプロセスを新しいscopeへ移せます。
+Linuxの起動処理からは `scope/systemd/process.zsh` だけを読み込み、`z.process.scope.systemd.enter app.slice` で同じsliceの起点を引き継ぎます。未参加の場合は新しいscopeを作ります。
 `z.process.scope.systemd.limit unit=example.slice cpu=2000000 memory=1073741824 create=true` は2 CPU相当、MemoryHighが1 GiBのsliceを作成します。既存のscopeやsliceを更新するときは `create=true` を省略します。

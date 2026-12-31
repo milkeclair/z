@@ -38,15 +38,37 @@ z.process.scope.systemd._await() {
 # return: 0|1
 #
 # example:
-#  z.process.scope.systemd.create app.slice
+#  z.process.scope.systemd._create app.slice
 #  # 結果: 現在のプロセスをapp.sliceに配置する
-z.process.scope.systemd.create() {
+z.process.scope.systemd._create() {
   [[ $# == 1 && $1 == [a-zA-Z0-9]*.slice && $1 != *[^a-zA-Z0-9_.-]* ]] || return 1
   zmodload zsh/system || return 1
   local pid=$sysparams[pid] slice=$1
   local unit="z-shell-$pid.scope"
   z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail 3 Delegate b true PIDs au 1 "$pid" Slice s "$slice" 0 || return 1
   z.process.scope.systemd._await "$unit" || return 1
+}
+
+# 現在のシェルが指定slice配下なら起点を引き継ぎ、未参加なら新規に配置する
+#
+# $1: slice名
+# REPLY: 起点のPID
+# return: 0|1
+#
+# example:
+#  z.process.scope.systemd.enter example.slice
+#  # 既にz-shell-123.scopeに所属している場合のREPLY: 123
+z.process.scope.systemd.enter() {
+  local slice=$1 group
+  IFS= read -r group < /proc/self/cgroup || return 1
+  if [[ $group == */"$slice"/z-shell-<1->.scope ]]; then
+    local unit=${group:t:r}
+    REPLY=${unit#z-shell-}
+    return 0
+  fi
+
+  z.process.scope.systemd._create "$slice" || return 1
+  REPLY=$sysparams[pid]
 }
 
 # ユーザーのscopeまたはsliceの資源上限を設定する
