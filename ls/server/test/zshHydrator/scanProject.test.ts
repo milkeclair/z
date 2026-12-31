@@ -63,7 +63,7 @@ function changingFileFixture(parentDirectory = '') {
   return { root, firstFile, parent, changedFile };
 }
 
-function expectOnlyFirst(result: ReturnType<typeof scanFixture>): void {
+function expectOnlyFirst(result: Pick<ReturnType<typeof scanFixture>, 'index'>): void {
   expect([...result.index.files.keys()]).toEqual(['a.zsh']);
   expect([...result.index.diskPaths]).toEqual(['a.zsh']);
   expect(result.index.files.get('a.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw).toBe(

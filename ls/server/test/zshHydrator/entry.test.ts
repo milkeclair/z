@@ -35,8 +35,10 @@ function openEditedFile() {
     });
 
     closed.expectScanParity();
+
     return closed.index.files.get('file.zsh')?.indexes.definitions[0]?.syntax.header.names[0]?.raw;
   }
+
   return { root, closeAfterChange };
 }
 
