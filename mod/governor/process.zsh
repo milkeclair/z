@@ -112,7 +112,8 @@ z.governor._serve() {
   local -i zgov_pressure=0
   local -a zgov_queue=()
   z.governor.config._parse cpu_per=$Z_GOVERNOR_CPU memory_per=$Z_GOVERNOR_MEMORY || return 1
-  trap 'rm -f -- "$zgov_dir/bench.ready"; z.governor.adapter._release' EXIT
+  z.str.quote "$zgov_dir"
+  trap "z.governor.daemon._recover $REPLY" EXIT
   z.governor.adapter._init || return 1
   z.governor.observe._publish || return 1
   z.daemon.ready || return 1

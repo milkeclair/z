@@ -11,6 +11,7 @@
 z.governor.daemon._recover() {
   z.is.eq "${2:-default}" default || return 1
   local zgov_dir=$1
+  z.is.not.null "$zgov_dir" && z.dir.exists "$zgov_dir" || return 1
   rm -f -- "$zgov_dir/bench.ready"
   z.governor.adapter._release
 }
