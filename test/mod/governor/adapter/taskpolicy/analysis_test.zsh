@@ -5,7 +5,7 @@ z.t.describe "z.governor.adapter.taskpolicy._targets"; {
     local zgov_dir=/tmp/z_t/priority
     local -A zgov_members=(10 "10 11") zgov_parent=(11 10)
     local -A zgov_priority=(10 31 11 4) zgov_stamp=(10 before 11 child)
-    z.governor.adapter.taskpolicy._targets 10
+    z.governor.adapter.taskpolicy._targets 10 2
     z.t.expect.reply.is.arr "10 true before" "11 false child"
   }
 
@@ -13,9 +13,9 @@ z.t.describe "z.governor.adapter.taskpolicy._targets"; {
     local zgov_dir=/tmp/z_t/priority
     z.dir.make path="$zgov_dir"
     z.file.write path="$zgov_dir/throttled.10" content=$'10 true before\n11 false child\n'
-    local -A zgov_members=(10 "10 11 12 13") zgov_parent=(11 10 12 10 13 11)
-    local -A zgov_priority=(10 4 11 4 12 4 13 4) zgov_stamp=(10 before 11 child 12 new 13 other)
-    z.governor.adapter.taskpolicy._targets 10
+    local -A zgov_members=(10 "10 11 12 13 14") zgov_parent=(11 10 12 10 13 11 14 10)
+    local -A zgov_priority=(10 4 11 4 12 4 13 4 14 31) zgov_stamp=(10 before 11 child 12 new 13 other 14 normal)
+    z.governor.adapter.taskpolicy._targets 10 0
     z.t.expect.reply.is.arr "10 true before" "11 false child" "12 true new" "13 false other"
   }
 }

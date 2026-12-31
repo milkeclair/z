@@ -49,6 +49,7 @@ z.governor.appoint() {
 z.governor.join() {
   emulate -L zsh
   [[ -z $Z_GOVERNOR_EXEMPT ]] || return 0
+  (( $+functions[z.daemon.runtime] )) || return 0
   z.daemon.runtime governor || return 0
   local dir=$REPLY root slice
   case $OSTYPE in

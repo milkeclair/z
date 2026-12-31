@@ -30,9 +30,10 @@ z.governor.adapter.taskpolicy._limit() {
     return 0
   fi
 
-  z.governor.adapter.taskpolicy._targets "$id" || return 1
+  z.governor.adapter.taskpolicy._targets "$id" "$2" || return 1
   local -a rows=("${REPLY[@]}")
   if z.int.is.positive "$2"; then
+    z.arg.is.present "${rows[@]}" || return 1
     flag=-b
     z.arr.join.line "${rows[@]}"
     z.file.write path="$marker.tmp" content="$REPLY"$'\n' || return 1

@@ -1,14 +1,15 @@
 # 初回の観測で既に低い優先度のプロセスを記録し、再適用時もその判断を保つ
 #
 # $1: 起点PID
+# $2: 配分の分母（0で解除）
 # REPLY: PID、操作対象かどうか、開始時刻の行
 # return: 0|1
 #
 # example:
-#  z.governor.adapter.taskpolicy._targets 123
+#  z.governor.adapter.taskpolicy._targets 123 2
 #  # REPLYの例: ("123 true Wed Dec 30 13:14:15 2026")
 z.governor.adapter.taskpolicy._targets() {
-  local id=$1 file=$zgov_dir/throttled.$1
+  local id=$1 share=$2 file=$zgov_dir/throttled.$1
   local pid managed stamp parent
   local -A saved=() selected=()
   local -a rows=()
@@ -30,13 +31,18 @@ z.governor.adapter.taskpolicy._targets() {
       continue
     fi
     if [[ -n $saved[$pid] ]]; then
-      [[ $stamp == "$saved[$pid]" ]] || continue
+      if z.is.not.eq "$stamp" "$saved[$pid]"; then
+        unset "selected[$pid]"
+        continue
+      fi
     elif [[ $zgov_priority[$pid] == <0-4> ]]; then
       parent=$zgov_parent[$pid]
       selected[$pid]=false
       if [[ -n $saved[$id] && $selected[$parent] == true ]]; then
         selected[$pid]=true
       fi
+    elif z.int.is.zero "$share"; then
+      continue
     else
       selected[$pid]=true
     fi
