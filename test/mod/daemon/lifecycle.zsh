@@ -10,7 +10,7 @@ Z_ROOT=$SOURCE_ROOT source "$SOURCE_ROOT/main.zsh"
 example.serve() {
   print -r -- "$PWD $DEMO" >> "$Z_DAEMON_DIR/started"
   z.daemon.ready || return 1
-  repeat 300; do sleep 0.1; done
+  repeat 300; do z.daemon.maintain || return 1; sleep 0.1; done
 }
 EOF
 source "$d/main.zsh"
@@ -19,12 +19,12 @@ function cleanup {
   set +e
   local f key
   for f in "$d"/run/*.pid(N); do
-    if z.daemon.identify "$f:r"; then kill -TERM "$REPLY"; fi
+    if z.daemon._identify "$f:r"; then kill -TERM "$REPLY"; fi
   done
   repeat 40; do
     local active=0
     for f in "$d"/run/*.pid(N); do
-      if z.daemon.identify "$f:r"; then active=1; fi
+      if z.daemon._identify "$f:r"; then active=1; fi
     done
     (( active )) || break
     sleep 0.05
@@ -46,8 +46,15 @@ wait $two
 [[ $(<"$d/run/started") == "$PWD case1" ]]
 z.daemon.pid name=trial
 old=$REPLY
-z.daemon.identify "$d/run/broker"
-kill -KILL $REPLY
+z.daemon.runtime trial && [[ $REPLY == "$Z_DAEMON_DIR" ]] || exit 1
+z.daemon._identify "$d/run/broker"
+broker=$REPLY
+kill -KILL $broker
+repeat 100; do
+  if z.daemon._identify "$d/run/broker" && [[ $REPLY != $broker ]]; then break; fi
+  sleep 0.05
+done
+z.daemon._identify "$d/run/broker" && [[ $REPLY != $broker ]] || exit 1
 sleep 0.2
 z.daemon.start name=trial command=example.serve
 [[ $REPLY == $old ]]
@@ -55,4 +62,5 @@ z.daemon.list >/dev/null
 z.daemon.stop name=trial
 z.daemon.status name=trial >/dev/null
 [[ $REPLY == stopped ]]
+if z.daemon.runtime trial; then exit 1; fi
 echo pass
