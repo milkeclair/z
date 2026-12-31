@@ -22,7 +22,10 @@ export type CodeProgram = {
 /** 内側の定義を公開索引へ加えず、表示位置だけを元のファイルへ対応付ける。 */
 function programTargets(
   file: ZshFileHydration,
-  { sourceMap, displayPath }: { readonly sourceMap: CodeSourceMap; readonly displayPath: string },
+  {
+    sourceMap,
+    displayPath,
+  }: { readonly sourceMap: Pick<CodeSourceMap, 'originalRange'>; readonly displayPath: string },
 ): FunctionTargets {
   return new Map(
     [...projectFileFunctions(file)].map(([key, targets]) => [

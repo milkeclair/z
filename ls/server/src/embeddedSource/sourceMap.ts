@@ -22,7 +22,7 @@ function coordinates({
 }: {
   readonly word: Pick<WordNode, 'raw' | 'range'>;
   readonly literal: Pick<DecodedLiteral, 'spans' | 'end'>;
-  readonly parent?: CodeSourceMap;
+  readonly parent?: Pick<CodeSourceMap, 'coordinates'>;
 }): Coordinates {
   const parent = outer?.coordinates;
 
