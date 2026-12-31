@@ -79,10 +79,11 @@ z.daemon._spawn() {
 #  # 結果: example.serveを実行する
 z.daemon._worker() {
   typeset -g z_daemon_dir=$1 z_daemon_key=$2
+  z.daemon.is._reserved "$1/$2" || return 1
   z.daemon._claim "$1/$2" || return 1
   local instance_lock=$REPLY
   trap 'exit 0' TERM INT
-  trap 'rm -f -- "$z_daemon_dir/$z_daemon_key.pid" "$z_daemon_dir/$z_daemon_key.ready"' EXIT
+  trap 'z.daemon._finish "$z_daemon_dir/$z_daemon_key"' EXIT
   "$3"
 }
 
@@ -179,6 +180,24 @@ z.daemon.maintain() {
   fi
   z.daemon.broker._ensure "$z_daemon_dir" || return 1
   z.daemon._identify "$z_daemon_dir/broker" || return 1
-  typeset -g z_daemon_broker_pid=$REPLY
-  z.daemon.ready
+  local broker=$REPLY
+  z.daemon.ready || return 1
+  typeset -g z_daemon_broker_pid=$broker
+}
+
+# 停止要求のない初期化失敗を、呼び出し元が終了した後も確認できるようにする
+#
+# $1: 状態ファイルの接頭辞
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.daemon._finish /tmp/run/example@default
+#  # 結果: PIDと準備完了の登録を解除する
+z.daemon._finish() {
+  local file=$1
+  if z.file.not.exists "$file.stopping" && z.file.not.exists "$file.ready"; then
+    z.file.write path="$file.failed" content=initialization || return 1
+  fi
+  rm -f -- "$file.pid" "$file.ready" "$file.stopping" "$file.reserve"
 }

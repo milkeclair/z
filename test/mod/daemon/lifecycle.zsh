@@ -7,6 +7,7 @@ export SOURCE_ROOT=$Z_ROOT
 export Z_ROOT=$d
 cat > "$d/main.zsh" <<'EOF'
 Z_ROOT=$SOURCE_ROOT source "$SOURCE_ROOT/main.zsh"
+example.fail() { return 1; }
 example.serve() {
   print -r -- "$PWD $DEMO" >> "$Z_DAEMON_DIR/started"
   z.daemon.ready || return 1
@@ -39,6 +40,9 @@ function cleanup {
   fi
 }
 trap cleanup EXIT
+if z.daemon.start name=broken command=example.fail; then exit 1; fi
+z.daemon.status name=broken >/dev/null
+[[ $REPLY == failed ]] || exit 1
 export DEMO=case1
 (z.daemon.start name=trial command=example.serve) &
 one=$!

@@ -60,8 +60,8 @@ z.daemon.pid() {
   local key=$REPLY
   z.daemon.prepare || return 1
   local dir=$REPLY
-  z.daemon._identify "$dir/$key" || return 1
-  z.daemon.is._ready "$dir/$key" "$REPLY"
+  z.daemon._state "$dir/$key"
+  z.int.is.positive "$REPLY"
 }
 
 # デーモンの状態を表示する
@@ -79,15 +79,8 @@ z.daemon.status() {
   local key=$REPLY
   z.daemon.prepare || return 1
   local dir=$REPLY
-  if z.daemon._identify "$dir/$key"; then
-    if z.daemon.is._ready "$dir/$key" "$REPLY"; then
-      REPLY=running
-    else
-      REPLY=starting
-    fi
-  else
-    REPLY=stopped
-  fi
+  z.daemon._state "$dir/$key"
+  z.int.is.positive "$REPLY" && REPLY=running
   local state=$REPLY
   z.io message="$state"
   REPLY=$state
@@ -143,4 +136,33 @@ z.daemon.runtime() {
   z.daemon._directory && z.dir.exists "$REPLY" || return 1
   z.daemon.is.running "$@" || return 1
   z.daemon._directory
+}
+
+# 起動待ちのクライアントと状態表示に同じ判定結果を返す
+#
+# $1: 状態ファイルの接頭辞
+# REPLY: 準備完了時のPID、またはstarting、stopping、stopped、failed
+# return: 0
+#
+# example:
+#  z.daemon._state /tmp/run/example@default
+#  # 起動待ちのREPLY: starting
+z.daemon._state() {
+  local file=$1
+  if z.daemon._identify "$file"; then
+    local pid=$REPLY
+    if z.file.exists "$file.stopping"; then
+      REPLY=stopping
+    elif z.daemon.is._ready "$file" "$pid"; then
+      REPLY=$pid
+    else
+      REPLY=starting
+    fi
+  elif z.daemon.is._reserved "$file"; then
+    REPLY=starting
+  elif z.file.exists "$file.failed" || z.file.exists "$file.reserve"; then
+    REPLY=failed
+  else
+    REPLY=stopped
+  fi
 }

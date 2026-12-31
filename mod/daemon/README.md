@@ -19,3 +19,6 @@ z.daemon.stop name=proxy scope=sample
 `z.daemon.pid.list` は管理プロセスを含む稼働中のPIDを配列で返します。
 `z.daemon.stop name=example on_stop=example.cleanup` は、停止済みの場合も実行ディレクトリを引数に後処理を呼びます。後処理の終了まで同じインスタンスの起動を待たせます。
 起動ファイルでは `z.daemon.runtime name=example` が稼働中の実行ディレクトリを返します。
+
+管理プロセスが起動要求を5秒間予約します。準備が済むと予約を解除し、以降はデーモン自身のロックで二重起動を防ぎます。起動元が消えた予約は期限後に再取得できます。
+`z.daemon.status` は `starting`、`running`、`stopping`、`stopped`、`failed` を返します。停止要求を受けた時点で新しい利用を止めます。

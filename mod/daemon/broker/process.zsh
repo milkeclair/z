@@ -47,21 +47,39 @@ z.daemon.broker._dispatch() {
   REPLY=error
   z.daemon.is._key "$key" || return 1
   local file=$1/$key
-  if ! z.daemon._identify "$file"; then
-    REPLY=stopped
-    return 0
-  fi
-  pid=$REPLY
   case $op in
-    ready) z.file.write path="$file.ready" content="$pid" || { REPLY=error; return 1; } ;;
-    stop) kill -TERM -- "$pid" || { REPLY=error; return 1; } ;;
-    status|reserve) ;;
-    *) REPLY=error; return 1 ;;
+    status) z.daemon._state "$file" ;;
+    reserve)
+      z.daemon._state "$file"
+      case $REPLY in
+        stopped|failed)
+          zmodload zsh/datetime || return 1
+          z.file.write path="$file.reserve" content=$(( EPOCHSECONDS + 5 )) || return 1
+          rm -f -- "$file.failed" "$file.stopping"
+          REPLY=reserved
+          ;;
+      esac
+      ;;
+    ready|stop)
+      z.daemon._identify "$file" || return 1
+      pid=$REPLY
+      if z.file.exists "$file.stopping"; then
+        REPLY=stopping
+      elif z.is.eq "$op" ready; then
+        z.file.write path="$file.ready" content="$pid" || return 1
+        rm -f -- "$file.reserve"
+        REPLY=$pid
+      else
+        z.file.write path="$file.stopping" content="$pid" || return 1
+        if ! kill -TERM -- "$pid"; then
+          rm -f -- "$file.stopping"
+          return 1
+        fi
+        REPLY=stopping
+      fi
+      ;;
+    *) return 1 ;;
   esac
-  REPLY=starting
-  if z.daemon.is._ready "$file" "$pid"; then
-    REPLY=$pid
-  fi
 }
 
 # 停止中の管理プロセスを起動して再接続する
@@ -99,6 +117,12 @@ z.daemon.broker._ensure() {
 #  # 結果: 終了したインスタンスの登録を解除する
 z.daemon.broker._recover() {
   local dir=$1 file key lock handler
+  for file in "$dir"/*@*.reserve(N); do
+    z.daemon.is._reserved "$file:r" && continue
+    z.daemon._identify "$file:r" && continue
+    z.file.write path="$file:r.failed" content=expired || continue
+    rm -f -- "$file"
+  done
   for file in "$dir"/*@*.ready(N); do
     z.path.stem "$file" && key=$REPLY
     z.daemon.is._key "$key" || continue
@@ -112,7 +136,10 @@ z.daemon.broker._recover() {
       if z.hash.has.key functions key="$handler"; then
         "$handler" "$dir" "${key#*@}" || continue
       fi
-      rm -f -- "$dir/$key.ready" "$dir/$key.pid"
+      if z.file.not.exists "$dir/$key.stopping"; then
+        z.file.write path="$dir/$key.failed" content=exited || continue
+      fi
+      rm -f -- "$dir/$key.ready" "$dir/$key.pid" "$dir/$key.stopping"
     } always {
       zsystem flock -u "$lock"
     }

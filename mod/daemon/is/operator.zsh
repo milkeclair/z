@@ -40,3 +40,20 @@ z.daemon.is._ready() {
   local REPLY
   z.file.exists "$1.ready" && z.file.read path="$1.ready" && z.is.eq "$REPLY" "$2"
 }
+
+# 管理プロセスが発行した起動予約の期限を確認する
+#
+# $1: 状態ファイルの接頭辞
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.daemon.is._reserved /tmp/run/demo@default
+#  # 予約期限内のreturn: 0
+z.daemon.is._reserved() {
+  local REPLY
+  z.file.exists "$1.reserve" || return 1
+  zmodload zsh/datetime || return 1
+  z.file.read path="$1.reserve" || return 1
+  z.int.is.gt "$REPLY" "$EPOCHSECONDS"
+}
