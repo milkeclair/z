@@ -13,22 +13,26 @@
 z.wtproxy.start.serve._accept() {
   local listener_fd=$1
   local target_key=$2
-  local listener_fds=("${(@)argv[3,-1]}")
+  shift 2
+  local listener_fds=("$@")
 
-  z.io.null ztcp -a -t $listener_fd || return
+  z.io.null z.socket.tcp.accept fd=$listener_fd || return
   local client_fd=$REPLY
 
-  z.wtproxy.start.serve.remote._host $client_fd
+  if ! z.socket.tcp.peer fd=$client_fd; then
+    z.io.null z.socket.close fd=$client_fd
+    return 1
+  fi
   local remote_host=$REPLY
   # 0.0.0.0は閉じる(怖いので)
   if ! z.wtproxy.start.serve.host.is._localhost $remote_host; then
-    z.io.null ztcp -c $client_fd
+    z.io.null z.socket.close fd=$client_fd
     return
   fi
 
   local -A entry=()
   if z.is.null "$z_wtproxy_serve_state_file"; then
-    z.wtproxy.entry._active || { z.io.null ztcp -c $client_fd; return; }
+    z.wtproxy.entry._active || { z.io.null z.socket.close fd=$client_fd; return; }
     entry=("${(@)REPLY}")
   else
     local active_line=""
@@ -36,31 +40,29 @@ z.wtproxy.start.serve._accept() {
 
     # active lineが違う、またはキャッシュがなければキャッシュミスとする
     if ! z.is.eq "$active_line" "$z_wtproxy_serve_active_line" || z.int.is.zero ${#z_wtproxy_serve_active_entry[@]}; then
-      z.wtproxy.entry._active || { z.io.null ztcp -c $client_fd; return; }
+      z.wtproxy.entry._active || { z.io.null z.socket.close fd=$client_fd; return; }
       z_wtproxy_serve_active_line=$active_line
       z_wtproxy_serve_active_entry=("${(@)REPLY}")
     fi
     entry=("${(@)z_wtproxy_serve_active_entry}")
   fi
 
-  z.io.null ztcp $z_wtproxy_host $entry[$target_key]
-  local exit_status=$?
-  local upstream_fd=$REPLY
-  if z.int.is.not.zero $exit_status; then
-    z.io.null ztcp -c $client_fd
+  if ! z.io.null z.socket.tcp.connect host=$z_wtproxy_host port=$entry[$target_key]; then
+    z.io.null z.socket.close fd=$client_fd
     return
   fi
 
+  local upstream_fd=$REPLY
   (
     for fd in $listener_fds; do
-      z.io.null ztcp -c $fd
+      z.io.null z.socket.close fd=$fd
     done
 
     z.wtproxy.start.serve.pipe._pair $client_fd $upstream_fd "$entry[path]"
   ) &
   z_wtproxy_serve_pipe_pids+=($!)
-  z.io.null ztcp -c $client_fd
-  z.io.null ztcp -c $upstream_fd
+  z.io.null z.socket.close fd=$client_fd
+  z.io.null z.socket.close fd=$upstream_fd
 }
 
 # プロキシの待受ファイルディスクリプタとPIDファイルを片付ける
@@ -79,7 +81,7 @@ z.wtproxy.start.serve._cleanup() {
   done
 
   for fd in "$@"; do
-    z.io.null ztcp -c $fd
+    z.io.null z.socket.close fd=$fd
   done
 
   z.io.null z.wtproxy.config._value pid_file || return
