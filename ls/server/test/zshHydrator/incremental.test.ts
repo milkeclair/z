@@ -37,6 +37,7 @@ describe('refreshZshHydrator', () => {
       const opened = createShellDocument({ root, file: 'a.zsh', content: 'edited() { : }\n' });
       const stat = vi.spyOn(fs, 'statSync');
       const directories = vi.spyOn(fs, 'readdirSync');
+
       const next = refreshZshHydrator({
         previous,
         projectRoot: root,
