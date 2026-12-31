@@ -3,7 +3,7 @@ import { astContractViolations } from './contractViolations';
 import { parse, requireSimpleCommand } from './helper';
 
 // 直置き・置換内ともにcatのリダイレクトとして読む。後続のprintは本文に含めない。
-export function heredocRedirect(command: string, isNested: boolean) {
+function heredocRedirect(command: string, isNested: boolean) {
   const source = `${isNested ? `print "$(${command})"\n` : command}print after\n`;
   const parsed = parse(source);
 
@@ -46,4 +46,36 @@ export function heredocRedirect(command: string, isNested: boolean) {
   expect(cat.syntax.redirects).toHaveLength(1);
 
   return cat.syntax.redirects[0];
+}
+
+type HeaderCase = {
+  readonly header: string;
+  readonly delimiter: string;
+  readonly placement?: 'direct' | 'both';
+};
+type BodyCase = { readonly header: string; readonly input: string; readonly raw: string };
+
+/** 通常のリダイレクトとコマンド置換で、終端の解釈と後続するコマンドの境界を比較する。 */
+export function expectHeredoc(sample: HeaderCase | BodyCase): void {
+  const { header } = sample;
+  const input = 'input' in sample ? sample.input : `) # literal\n${sample.delimiter}\n`;
+  const direct = 'placement' in sample && sample.placement === 'direct';
+
+  for (const nested of direct ? [false] : [false, true]) {
+    const redirect = heredocRedirect(`cat <<${header}\n${input}`, nested);
+
+    if ('raw' in sample) {
+      expect(redirect.hereDocument?.raw).toBe(sample.raw);
+
+      continue;
+    }
+
+    const target = redirect.target;
+
+    expect(target?.parts).toEqual([{ kind: 'stringLiteral', range: target?.range, value: header }]);
+    expect(redirect.hereDocument).toMatchObject({
+      header: { delimiter: sample.delimiter },
+      raw: ') # literal\n',
+    });
+  }
 }

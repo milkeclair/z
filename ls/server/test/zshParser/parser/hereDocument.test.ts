@@ -135,3 +135,59 @@ describe('Parser.parse', () => {
     });
   });
 });
+
+describe('Parser.parse', () => {
+  describe('複数のヒアドキュメントを対応付ける場合', () => {
+    test('置換の内外で別々のheredocキューを保持する', () => {
+      const source = 'cat <<OUT $(cat <<IN\ninner\nIN\n)\nouter\nOUT\n';
+      const parsed = parse(source);
+
+      expect(parsed.diagnostics).toEqual([]);
+      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
+      const outer = requireSimpleCommand(parsed.ast.syntax.body.items[0]);
+
+      expect(outer.syntax.redirects[0].hereDocument?.raw).toBe('outer\n');
+      expect(outer.syntax.arguments[0].parts).toMatchObject([
+        {
+          kind: 'commandSubstitution',
+          body: {
+            items: [
+              {
+                sublist: {
+                  first: {
+                    first: { syntax: { redirects: [{ hereDocument: { raw: 'inner\n' } }] } },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ]);
+    });
+
+    test('外側のheredocは置換内の改行で始めない', () => {
+      const source = 'cat <<EOF $(printf x\n)\nbody\nEOF\n';
+      const parsed = parse(source);
+
+      expect(parsed.diagnostics).toEqual([]);
+      expect(requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.arguments[0].raw).toBe(
+        '$(printf x\n)',
+      );
+      expect(
+        requireSimpleCommand(parsed.ast.syntax.body.items[0]).syntax.redirects[0].hereDocument?.raw,
+      ).toBe('body\n');
+      expect(astContractViolations({ ast: parsed.ast, tokens: parsed.tokens, source })).toEqual([]);
+    });
+
+    test('条件の置換内のheredocが外側の字句状態を変えない', () => {
+      const source = '[[ $(cat <<EOF\n(( literal\nEOF\n) == x ]]\necho ok # trailing\n';
+      const parsed = parse(source);
+
+      expect(parsed.diagnostics).toEqual([]);
+      expect(parsed.ast.comments).toMatchObject([{ text: '# trailing' }]);
+      expect(requireSimpleCommand(parsed.ast.syntax.body.items[1]).syntax.arguments).toMatchObject([
+        { raw: 'ok' },
+      ]);
+    });
+  });
+});
