@@ -53,6 +53,8 @@ z.governor.adapter.systemd._init() {
 #  # 結果: zgov_timeとzgov_rssを更新する
 z.governor.adapter.systemd._observe() {
   local dir id key micros bytes populated
+  zgov_time=()
+  zgov_rss=()
   z.governor.adapter.systemd._pressure
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
     z.path.stem "$dir"

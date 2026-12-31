@@ -9,8 +9,6 @@
 z.governor.observe._tick() {
   z.hash.entries zgov_time
   local -A previous=("${REPLY[@]}")
-  zgov_time=()
-  zgov_rss=()
   z.governor.adapter._observe || return 1
   local id
   local -i bytes=0
