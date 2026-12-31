@@ -11,6 +11,11 @@ import { createProviderFixture } from './providerFixture';
 
 const fixture = createProviderFixture();
 
+/** クライアントから返る参照には不正な値も含まれる。 */
+function greetItem(reference: unknown): CompletionItem {
+  return { label: 'greet', data: reference };
+}
+
 describe('zCompletion', () => {
   describe('挿入する文字列の構文を保持する場合', () => {
     test('複数行のcommand wordには不正なcompletion editを返さない', () => {
@@ -64,10 +69,11 @@ describe('zCompletion', () => {
     test('指定された定義の位置から現在の文書情報を解決し、入力項目を変更しない', () => {
       const definitions = '# First greeting\ngreet() { : }\n# Second greeting\ngreet() { : }\n';
       const { request, definitionUri } = fixture.prepare('gr¦', definitions);
-      const item: CompletionItem = {
-        label: 'greet',
-        data: { uri: definitionUri, name: 'greet', offset: definitions.lastIndexOf('greet') },
-      };
+      const item = greetItem({
+        uri: definitionUri,
+        name: 'greet',
+        offset: definitions.lastIndexOf('greet'),
+      });
 
       const resolved = zCompletionResolve(item, { snapshot: request.snapshot });
 
@@ -80,7 +86,7 @@ describe('zCompletion', () => {
 
     test('不正なURIは入力項目のまま返す', () => {
       const { request } = fixture.prepare('gr¦');
-      const item = { label: 'greet', data: { uri: 1 } };
+      const item = greetItem({ uri: 1 });
 
       const resolved = zCompletionResolve(item, { snapshot: request.snapshot });
 
@@ -89,10 +95,7 @@ describe('zCompletion', () => {
 
     test('不正な参照先は文書の埋め込み解析を検索せず入力を返す', () => {
       const { request, definitionUri } = fixture.prepare('gr¦');
-      const item = {
-        label: 'greet',
-        data: { uri: definitionUri, name: 'greet', offset: -1, local: true },
-      };
+      const item = greetItem({ uri: definitionUri, name: 'greet', offset: -1, local: true });
       const programsFor = vi
         .fn<NonNullable<Parameters<typeof zCompletionResolve>[1]['programsFor']>>()
         .mockReturnValue([]);
