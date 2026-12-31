@@ -20,22 +20,82 @@ z.process.scope.list() {
     return 0
   fi
   z.str.start_with "$OSTYPE" darwin || return 1
-  local listing pid parent
-  listing=$(ps -U "$EUID" -o pid= -o ppid=) || return 1
-  local -A children
-  local found=false
-  while read -r pid parent; do
-    z.int.is.match "$pid" && z.int.is.match "$parent" || continue
-    z.is.eq "$pid" "$root" && found=true
-    children[$parent]+=" $pid"
-  done <<< "$listing"
-  z.is.true "$found" || return 1
-  local -a members=("$root")
-  local i=1
-  while z.int.is.lteq "$i" "${#members}"; do
-    pid=$members[i]
-    members+=(${=children[$pid]})
-    (( ++i ))
+  local -A requested=("$root" "")
+  z.process.scope.sample roots=requested || return 1
+  local -a members=()
+  local row pid
+  for row in "${REPLY[@]}"; do
+    read -r root pid _ <<< "$row"
+    members+=("$pid")
   done
   REPLY=("${members[@]}")
+  z.arg.is.present "${members[@]}"
+}
+
+# 複数の起点と子孫の使用量を一度のpsで取得する
+#
+# $roots: 起点PIDから開始時刻への連想配列名。空の時刻はPIDのみで照合
+# $exclude?: 除外する部分木の起点PIDをキーとする連想配列名
+# REPLY: 起点PID、PID、累積CPU時間（マイクロ秒）、RSS（バイト）、開始時刻の行
+# return: 0|1
+#
+# example:
+#  local -A shells=(123 "")
+#  z.process.scope.sample roots=shells
+#  # REPLYの例: ("123 123 500000 102400 Wed Dec 30 13:14:15 2026")
+z.process.scope.sample() {
+  z.arg.named roots "$@" && local root_name=$REPLY
+  z.arg.named exclude "$@" && local exclude_name=$REPLY
+  z.var.exists "$root_name" || return 1
+  z.hash.entries "$root_name"
+  local -A starts=("${REPLY[@]}")
+  local -A omitted=()
+  if z.is.not.null "$exclude_name"; then
+    z.var.exists "$exclude_name" || return 1
+    z.hash.entries "$exclude_name"
+    omitted=("${REPLY[@]}")
+  fi
+
+  local listing row pid parent cpu rss stamp root
+  local -A children rows
+  local -a fields members result
+  listing=$(LC_ALL=C ps -U "$EUID" -o pid= -o ppid= -o time= -o rss= -o lstart=) || return 1
+  z.str.split.line "$listing" empty=drop
+  for row in "${REPLY[@]}"; do
+    fields=(${=row})
+    pid=$fields[1]
+    parent=$fields[2]
+    [[ $pid == <1-> && $parent == <-> ]] || continue
+    children[$parent]+=" $pid"
+    rows[$pid]=$row
+  done
+
+  z.hash.keys starts
+  for root in "${REPLY[@]}"; do
+    read -r pid parent cpu rss stamp <<< "$rows[$root]"
+    if z.is.null "$stamp" || { z.is.not.null "$starts[$root]" && z.is.not.eq "$starts[$root]" "$stamp"; }; then
+      unset "starts[$root]"
+    fi
+  done
+
+  local -i i
+  z.hash.keys starts
+  for root in "${REPLY[@]}"; do
+    members=("$root")
+    i=1
+    while z.int.is.lteq "$i" ${#members}; do
+      pid=$members[i]
+      (( ++i ))
+      z.hash.has.key omitted key="$pid" && continue
+      if z.is.not.eq "$pid" "$root" && z.hash.has.key starts key="$pid"; then
+        continue
+      fi
+      read -r pid parent cpu rss stamp <<< "$rows[$pid]"
+      z.int.is.match "$rss" && z.is.not.null "$stamp" || continue
+      z.process.adapter._micros "$cpu" || continue
+      result+=("$root $pid $REPLY $(( rss * 1024 )) $stamp")
+      members+=(${=children[$pid]})
+    done
+  done
+  REPLY=("${result[@]}")
 }
