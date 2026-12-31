@@ -8,7 +8,7 @@ import { descriptorWidth } from '../boundary/descriptorWidth';
 import { startsProcessSubstitution } from '../boundary/processSubstitutionStart';
 import { startsWord } from '../boundary/wordStart';
 import type { ReadWord, RedirectOwner } from '../readers';
-import { advanceState, currentToken } from '../state/cursor';
+import { advanceState, currentToken, tokenSlice } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
 import { hereDocumentTokens } from '../state/hereDocuments';
 import { skipTrivia } from '../state/trivia';
@@ -34,24 +34,22 @@ function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
     return null;
   }
 
-  const width = descriptorWidth(cursor.source.tokens, cursor.index) + 1;
-  const operator = cursor.source.tokens[cursor.index + width - 1];
+  const operatorIndex = cursor.index + descriptorWidth(cursor.source.tokens, cursor.index);
+  const operator = cursor.source.tokens[operatorIndex];
 
   if (!isOperator(operator, 'redirect')) {
     return null;
   }
 
-  const range = { start: token.range.start, end: operator.range.end };
+  const endIndex = operatorIndex + 1;
+  const prefix = tokenSlice(cursor, { start: cursor.index, endExclusive: endIndex });
 
   return {
     operator,
-    value: cursor.source.tokens
-      .slice(cursor.index, cursor.index + width)
-      .map((part) => part.value)
-      .join(''),
-    range,
-    afterOperator: skipTrivia(advanceState(cursor, width), 'inline'),
-    endIndex: cursor.index + width,
+    value: prefix.map((part) => part.value).join(''),
+    range: { start: token.range.start, end: operator.range.end },
+    afterOperator: skipTrivia(advanceState(cursor, prefix.length), 'inline'),
+    endIndex,
   };
 }
 

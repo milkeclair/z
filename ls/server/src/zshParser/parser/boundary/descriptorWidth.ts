@@ -15,12 +15,14 @@ export function descriptorWidth(tokens: readonly Token[], index: number): number
     return readDecimal(first.value) === first.value.length ? 1 : 0;
   }
 
+  if (!isOperator(first, 'leftBrace') || next?.kind !== 'word') {
+    return 0;
+  }
+
   const close = tokens[index + 2];
   const operator = tokens[index + bracedNameWidth];
 
   if (
-    isOperator(first, 'leftBrace') &&
-    next?.kind === 'word' &&
     readVariableName(next.value) === next.value.length &&
     isOperator(close, 'rightBrace') &&
     isOperator(operator, 'redirect') &&
