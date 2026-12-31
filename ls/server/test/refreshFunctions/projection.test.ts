@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe('projectFunctions', () => {
-  describe('ファイルごとの関数情報を投影する場合', () => {
+  describe('関数の説明と宣言位置を編集する場合', () => {
     test('変更した関数の説明・引数・位置だけを更新し、未変更の関数情報を共有する', () => {
       const originalDocs = ['# Old description', '# $1: old argument'];
       const editedDocs = ['', '# New description', '# $2?: next argument'];
@@ -73,7 +73,11 @@ describe('projectFunctions', () => {
 
       expect(next.targets).toEqual(fresh.targets);
     });
+  });
+});
 
+describe('projectFunctions', () => {
+  describe('同名の定義が別ファイルにある場合', () => {
     test('同名候補を持つファイルを編集しても、別ファイルの候補と以前の配列を変更しない', () => {
       const root = createSnapshotFixture({
         'a.zsh': 'helper() { : }\n',
@@ -101,7 +105,11 @@ describe('projectFunctions', () => {
       ]);
       expect([...next.targets.keys()]).toEqual(['renamed', 'helper']);
     });
+  });
+});
 
+describe('projectFunctions', () => {
+  describe('保存した文書を閉じる場合', () => {
     test('保存とcloseで最新のdiskへ戻し、無関係なファイルの投影を共有する', () => {
       const root = createSnapshotFixture({
         'a.zsh': '# Disk\nhelper() { : }\n',
@@ -147,7 +155,11 @@ describe('projectFunctions', () => {
 
       expect(closed.targets).toEqual(fresh.targets);
     });
+  });
+});
 
+describe('projectFunctions', () => {
+  describe('一つの定義に複数名がある場合', () => {
     test('複数名を持つ定義を一度だけ変換し、他ファイルの編集で共有する', () => {
       const root = createSnapshotFixture({
         'a.zsh': '# $1: shared argument\nfunction -T first second () { : }\n',
@@ -188,7 +200,11 @@ describe('projectFunctions', () => {
       expect(next.targets.get('second')?.[0]).toBe(previous.targets.get('second')?.[0]);
       expect([...next.targets.keys()]).toEqual(['first', 'second', 'edited']);
     });
+  });
+});
 
+describe('projectFunctions', () => {
+  describe('ファイル名や構成を変更する場合', () => {
     test('rename・削除・関数の消失で不要な投影を外し、候補を全走査と一致させる', () => {
       const root = createSnapshotFixture({
         'a.zsh': 'first() { : }\n',
@@ -232,7 +248,11 @@ describe('projectFunctions', () => {
       expect(removed.targets.size).toBe(0);
       expect(previous.fileProjections.size).toBe(2);
     });
+  });
+});
 
+describe('projectFunctions', () => {
+  describe('同じ文書を連続で編集する場合', () => {
     test('連続編集でも現在のhydrationだけをキャッシュに保持する', () => {
       const root = createSnapshotFixture({ 'a.zsh': 'helper() { : }\n' });
       const editCount = 20;
@@ -276,7 +296,11 @@ describe('projectFunctions', () => {
         expect([...revision.fileProjections.keys()]).toEqual([...revision.hydrator.files.values()]);
       }
     });
+  });
+});
 
+describe('projectFunctions', () => {
+  describe('異なるルートに同名のファイルがある場合', () => {
     test('同じ相対パスのroot切替とproject解除で古い投影を解放する', () => {
       const root = createSnapshotFixture({ 'a.zsh': '# First root\nhelper() { : }\n' });
       const other = createSnapshotFixture({ 'a.zsh': '# Second root\nhelper() { : }\n' });

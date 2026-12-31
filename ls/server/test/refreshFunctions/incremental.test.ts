@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe('refreshFunctionSnapshot', () => {
-  describe('変更した入力だけを更新する場合', () => {
+  describe('開いた文書だけを編集する場合', () => {
     test('buffer編集ではディスク走査も無関係なstatも実行しない', () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-incremental-'));
       temporaryDirectories.track(root);
@@ -47,7 +47,11 @@ describe('refreshFunctionSnapshot', () => {
       expect(unchanged).toBeDefined();
       expect(changed.targets.get('second')?.[0]).toBe(unchanged);
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('ディスクに存在しない文書を扱う場合', () => {
     test('buffer-only関数の保存で同名候補の順序が変わったら投影も更新する', () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'z-incremental-order-'));
       temporaryDirectories.track(root);

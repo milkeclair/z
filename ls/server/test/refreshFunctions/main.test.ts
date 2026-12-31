@@ -88,8 +88,10 @@ describe('refreshFunctionSnapshot', () => {
       expect(next.documents.get(document.uri)?.file).not.toBe(hydrated);
     });
   });
+});
 
-  describe('プロジェクトと文書を同期する場合', () => {
+describe('refreshFunctionSnapshot', () => {
+  describe('呼び出し元だけを編集する場合', () => {
     test('呼び出し側だけの編集では関数情報の投影を再利用する', () => {
       const root = createSnapshotFixture();
       fs.writeFileSync(path.join(root, 'functions.zsh'), 'helper() { : }\n');
@@ -108,7 +110,11 @@ describe('refreshFunctionSnapshot', () => {
       expect(next.fileProjections).toBe(first.fileProjections);
       expect(first.hydrator.files.has('caller.zsh')).toBe(false);
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('複数の宣言形式を含む場合', () => {
     test('一般名・入れ子・function形式をASTから関数索引へ変換する', () => {
       const root = createSnapshotFixture();
       const documentation = [
@@ -151,7 +157,11 @@ describe('refreshFunctionSnapshot', () => {
         result.targets,
       );
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('ドキュメントの例示を含む場合', () => {
     test('例示中の引数タグを表示用の引数へ混ぜない', () => {
       const root = createSnapshotFixture();
       const result = refreshFunctionSnapshot({
@@ -170,7 +180,11 @@ describe('refreshFunctionSnapshot', () => {
         { kind: 'positional', position: 1, description: 'real', optional: false, code: null },
       ]);
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('開いている文書を更新する場合', () => {
     test('編集したbufferだけを再解析し、変更のないsnapshotと関数索引を再利用する', () => {
       const root = createSnapshotFixture();
       fs.writeFileSync(path.join(root, 'a.zsh'), 'first() { : }\n');
@@ -195,7 +209,11 @@ describe('refreshFunctionSnapshot', () => {
       expect([...changed.targets.keys()]).toEqual(['edited', 'second']);
       expect([...first.targets.keys()]).toEqual(['first', 'second']);
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('文書とディスクを同期する場合', () => {
     test('保存・close・disk削除と文書の開き直しを反映する', () => {
       const root = createSnapshotFixture();
       const file = path.join(root, 'sample.zsh');
@@ -234,7 +252,11 @@ describe('refreshFunctionSnapshot', () => {
       ).toBe(0);
       expect([...first.targets.keys()]).toEqual(['live']);
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('索引の対象を絞る場合', () => {
     test('workspace外・非file URI・対象外拡張子を追加しない', () => {
       const root = createSnapshotFixture();
       const result = refreshFunctionSnapshot({
@@ -258,7 +280,11 @@ describe('refreshFunctionSnapshot', () => {
 
       expect(result.targets.size).toBe(0);
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('文書と索引が解析結果を共有する場合', () => {
     test('文書ASTと関数索引は同じhydrationを参照し、呼び出し編集では索引を再利用する', () => {
       const root = createSnapshotFixture();
       const definition = createShellDocument({
@@ -299,7 +325,11 @@ describe('refreshFunctionSnapshot', () => {
       expect(next.targets).toBe(first.targets);
       expect(next.documents.get(definition.uri)).toBe(first.documents.get(definition.uri));
     });
+  });
+});
 
+describe('refreshFunctionSnapshot', () => {
+  describe('プロジェクト外の文書を開く場合', () => {
     test('workspace外の開いた文書は探索用に保持し、候補へ混ぜず、close時に解放する', () => {
       const root = createSnapshotFixture();
       const external = createShellDocument({
