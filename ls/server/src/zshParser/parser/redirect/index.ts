@@ -9,7 +9,6 @@ import { startsWord } from '../boundary/wordStart';
 import type { ReadWord } from '../readers';
 import { advanceState, currentToken } from '../state/cursor';
 import { addDiagnostic } from '../state/diagnostic';
-import { hereDocumentTokens } from '../state/hereDocuments';
 import { skipTrivia } from '../state/trivia';
 import type { NodeResult, ParseState } from '../state/types';
 
@@ -60,10 +59,10 @@ function readRedirectPrefix(cursor: ParseState): RedirectPrefix | null {
 
 /** 終端語に対応する本文と終了位置は、構文上の語とは独立して取得する。 */
 function readHereDoc(
-  source: ParseState['source'],
+  source: Pick<ParseState['source'], 'tokens' | 'hereDocuments'>,
   operatorOffset: number,
 ): HereDocumentNode | null {
-  const { body, closing } = hereDocumentTokens(source, operatorOffset);
+  const { body, closing } = source.hereDocuments(source.tokens, operatorOffset);
 
   return body?.kind === 'hereDocBody'
     ? {
