@@ -7,5 +7,5 @@
 #  z.governor.adapter._pressure
 #  # Linuxでのreturn: 1
 z.governor.adapter._pressure() {
-  [[ $OSTYPE == darwin* ]] && z.governor.adapter.taskpolicy._pressure
+  z.str.start_with "$OSTYPE" darwin && z.governor.adapter.taskpolicy._pressure
 }

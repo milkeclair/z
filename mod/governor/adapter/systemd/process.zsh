@@ -10,17 +10,16 @@ z.governor.adapter.systemd._init() {
   local key amount units
   zgov_cpus=$(nproc) || return 1
   while read -r key amount units; do
-    if [[ $key == MemTotal: ]]; then
+    if z.is.eq "$key" MemTotal:; then
       zgov_memory=$(( amount * 1024 ))
       break
     fi
   done < /proc/meminfo
-  (( zgov_cpus && zgov_memory )) || return 1
+  z.int.is.positive "$zgov_cpus" && z.int.is.positive "$zgov_memory" || return 1
   local cpu=$(( zgov_cpus * Z_GOVERNOR_CPU * 10000 ))
   local memory=$(( zgov_memory * Z_GOVERNOR_MEMORY / 100 ))
-  if [[ -f $zgov_dir/governor.slice ]]; then
-    zgov_slice=$(<"$zgov_dir/governor.slice")
-  fi
+  z.file.read path="$zgov_dir/governor.slice" || return 1
+  zgov_slice=$REPLY
   if z.governor.adapter.systemd._locate; then
     zgov_group=$REPLY
     z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" || return 1
@@ -28,7 +27,7 @@ z.governor.adapter.systemd._init() {
   else
     zgov_slice=zgov$$.slice
     z.process.scope.systemd.limit unit="$zgov_slice" cpu="$cpu" memory="$memory" create=true || return 1
-    print -r -- "$zgov_slice" >| "$zgov_dir/governor.slice" || return 1
+    z.file.write path="$zgov_dir/governor.slice" content="$zgov_slice" || return 1
     z.governor.adapter.systemd._locate || return 1
     zgov_group=$REPLY
   fi
@@ -46,12 +45,12 @@ z.governor.adapter.systemd._init() {
 z.governor.adapter.systemd._observe() {
   local dir id key micros bytes
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
-    id=${dir:t:r}
-    id=${id#z-shell-}
+    z.path.stem "$dir"
+    z.str.remove.prefix "$REPLY" "z-shell-" && id=$REPLY
     # 列挙直後にもscopeが消えることがある。
     read -r key micros < "$dir/cpu.stat" || continue
     read -r bytes < "$dir/memory.current" || continue
-    [[ $key == usage_usec && $micros == <-> && $bytes == <-> ]] || continue
+    z.is.eq "$key" usage_usec && z.int.is.match "$micros" && z.int.is.match "$bytes" || continue
     zgov_time[$id]=$micros
     zgov_rss[$id]=$bytes
   done 2>/dev/null
@@ -69,9 +68,9 @@ z.governor.adapter.systemd._observe() {
 #  # 結果: 123のscopeを全体上限の3分の1に制限する
 z.governor.adapter.systemd._limit() {
   local quota=18446744073709551615
-  if (( $2 )); then
+  if z.int.is.positive "$2"; then
     quota=$(( zgov_cpus * Z_GOVERNOR_CPU * 10000 / $2 ))
-    (( quota < 1000 )) && quota=1000
+    z.int.is.lt "$quota" 1000 && quota=1000
   fi
   z.process.scope.systemd.limit unit="z-shell-$1.scope" cpu="$quota"
 }
@@ -87,8 +86,8 @@ z.governor.adapter.systemd._limit() {
 z.governor.adapter.systemd._clear() {
   local dir failed=0
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
-    [[ $(<"$dir/cpu.max") == 'max '* ]] && continue
-    z.process.scope.systemd.limit unit="$dir:t" cpu=18446744073709551615 || [[ ! -d $dir ]] || failed=1
+    z.str.start_with "$(<"$dir/cpu.max")" "max " && continue
+    z.process.scope.systemd.limit unit="$dir:t" cpu=18446744073709551615 || z.dir.not.exists "$dir" || failed=1
   done
   return $failed
 }
@@ -102,8 +101,9 @@ z.governor.adapter.systemd._clear() {
 #  z.governor.adapter.systemd._release
 #  # 結果: 各scopeとsliceの制限を解除する
 z.governor.adapter.systemd._release() {
-  [[ -f $zgov_dir/governor.slice ]] || return 0
-  local zgov_slice=$(<"$zgov_dir/governor.slice")
+  z.file.exists "$zgov_dir/governor.slice" || return 0
+  z.file.read path="$zgov_dir/governor.slice" || return 1
+  local zgov_slice=$REPLY
   z.governor.adapter.systemd._locate || return 1
   local zgov_group=$REPLY
   z.governor.adapter.systemd._clear || return 1
