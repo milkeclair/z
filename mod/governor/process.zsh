@@ -107,7 +107,7 @@ z.governor._serve() {
   z.daemon.prepare || return 1
   local zgov_dir=$REPLY zgov_slice zgov_group zgov_cpus zgov_memory
   local zgov_last=$EPOCHREALTIME zgov_turn=0
-  local -A zgov_time zgov_rss zgov_hot zgov_cold zgov_share zgov_pct
+  local -A zgov_time zgov_rss zgov_hot zgov_cold zgov_share zgov_weight zgov_pct
   local -A zgov_members zgov_stamp zgov_priority zgov_parent
   local -i zgov_pressure=0
   local -a zgov_queue=()

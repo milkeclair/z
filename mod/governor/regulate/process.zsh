@@ -42,27 +42,32 @@ z.governor.regulate._order() {
 #  z.governor.regulate._apply 0
 #  # 結果: 競合しなくなったscopeの上限を解除する
 z.governor.regulate._apply() {
-  local id share failed=false
+  local id share weight failed=false
+  z.arr.count "${zgov_queue[@]}"
+  local count=$REPLY
   z.hash.keys zgov_time
   for id in "${REPLY[@]}"; do
     share=0
+    weight=100
     if z.int.is.positive "$1"; then
-      share=$(( $#zgov_queue + 2 ))
-    elif z.arr.includes target="$id" "${zgov_queue[@]}"; then
-      if z.int.is.positive "$zgov_pressure"; then
-        share=$(( $#zgov_queue + 2 ))
-      elif z.is.not.eq "$id" "$zgov_queue[1]"; then
-        share=$(( $#zgov_queue + 1 ))
+      share=$(( count + 2 ))
+    elif z.int.is.gt "$count" 1 && z.arr.includes target="$id" "${zgov_queue[@]}"; then
+      if z.is.eq "$id" "$zgov_queue[1]"; then
+        weight=200
+      else
+        share=$(( count + 1 ))
       fi
     fi
-    if z.int.is.not.eq "${zgov_share[$id]:-0}" "$share"; then
-      if z.governor.adapter._limit "$id" "$share"; then
-        zgov_share[$id]=$share
-      else
-        # 部分的に反映された制限も次の観測で再設定または解除する。
-        zgov_share[$id]=-1
-        failed=true
-      fi
+
+    if z.int.is.eq "${zgov_share[$id]:-0}" "$share" && z.int.is.eq "${zgov_weight[$id]:-100}" "$weight"; then
+      continue
+    fi
+    if z.governor.adapter._limit "$id" "$share" "$weight"; then
+      zgov_share[$id]=$share
+      zgov_weight[$id]=$weight
+    else
+      zgov_share[$id]=-1
+      failed=true
     fi
   done
   z.is.false "$failed"

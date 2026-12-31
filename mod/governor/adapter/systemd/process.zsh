@@ -60,6 +60,7 @@ z.governor.adapter.systemd._observe() {
 #
 # $1: 起点PID
 # $2: 配分の分母（0で解除）
+# $3?: 競合時のCPUWeight（既定100）
 # REPLY: null
 # return: 0|1
 #
@@ -72,7 +73,7 @@ z.governor.adapter.systemd._limit() {
     quota=$(( zgov_cpus * Z_GOVERNOR_CPU * 10000 / $2 ))
     z.int.is.lt "$quota" 1000 && quota=1000
   fi
-  z.process.scope.systemd.limit unit="z-shell-$1.scope" cpu="$quota"
+  z.process.scope.systemd.limit unit="z-shell-$1.scope" cpu="$quota" weight="${3:-100}"
 }
 
 # 既存のscopeの追加制限を解除する
@@ -86,8 +87,10 @@ z.governor.adapter.systemd._limit() {
 z.governor.adapter.systemd._clear() {
   local dir failed=0
   for dir in "$zgov_group"/z-shell-<->.scope(N/); do
-    z.str.start_with "$(<"$dir/cpu.max")" "max " && continue
-    z.process.scope.systemd.limit unit="$dir:t" cpu=18446744073709551615 || z.dir.not.exists "$dir" || failed=1
+    if z.str.start_with "$(<"$dir/cpu.max")" "max " && z.is.eq "$(<"$dir/cpu.weight")" 100; then
+      continue
+    fi
+    z.process.scope.systemd.limit unit="$dir:t" cpu=18446744073709551615 weight=100 || z.dir.not.exists "$dir" || failed=1
   done
   return $failed
 }

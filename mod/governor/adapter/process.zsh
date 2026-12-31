@@ -34,6 +34,7 @@ z.governor.adapter._observe() {
 #
 # $1: 起点PID
 # $2: 配分の分母（0で解除）
+# $3?: 競合時のCPUWeight（既定100）
 # REPLY: null
 # return: 0|1
 #

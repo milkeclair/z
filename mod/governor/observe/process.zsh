@@ -25,7 +25,7 @@ z.governor.observe._tick() {
   z.hash.keys previous
   for id in "${REPLY[@]}"; do
     if z.hash.has.not.key zgov_time key="$id"; then
-      unset "zgov_hot[$id]" "zgov_cold[$id]" "zgov_share[$id]" "zgov_pct[$id]"
+      unset "zgov_hot[$id]" "zgov_cold[$id]" "zgov_share[$id]" "zgov_weight[$id]" "zgov_pct[$id]"
       rm -f -- "$zgov_dir/cwd.$id"
     fi
   done
