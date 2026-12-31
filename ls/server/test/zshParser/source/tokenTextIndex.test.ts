@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { Lexer } from '../../../src/zshParser/lexer';
 import {
+  indexAtLength,
   indexTokenText,
-  tokenIndexAtLength,
   tokenTextFrom,
 } from '../../../src/zshParser/source/tokenTextIndex';
 
@@ -58,7 +58,7 @@ describe('indexTokenText', () => {
       ]);
       expect(tokenTextFrom({ tokens: adjusted, tokenText }, emojiIndex)).toBe('😀 b');
       expect(
-        tokenIndexAtLength({
+        indexAtLength({
           source: { tokens: adjusted, tokenText },
           index: emojiIndex,
           length: '😀'.length,
@@ -90,14 +90,14 @@ describe('tokenTextFrom', () => {
 
       expect(tokenTextFrom({ tokens: current, tokenText }, 0)).toBe('print a\n');
       expect(
-        tokenIndexAtLength({
+        indexAtLength({
           source: { tokens: current, tokenText },
           index: 0,
           length: 'print a\n'.length,
         }),
       ).toBe(next - 1);
       expect(
-        tokenIndexAtLength({
+        indexAtLength({
           source: { tokens: current, tokenText },
           index: 0,
           length: tokenText.text.length,

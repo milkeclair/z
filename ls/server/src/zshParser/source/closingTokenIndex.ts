@@ -1,5 +1,5 @@
 import { type DelimiterKind, delimitedEnd } from '../../zshGrammar/delimiters';
-import { type TokenTextSource, tokenIndexAtLength, tokenTextFrom } from './tokenTextIndex';
+import { indexAtLength, type TokenTextSource, tokenTextFrom } from './tokenTextIndex';
 
 /** シェルの区切りを論理文字列で探し、閉じた字句の位置へ変換する。 */
 export function closingTokenIndex({
@@ -14,5 +14,5 @@ export function closingTokenIndex({
   const text = tokenTextFrom(source, index);
   const end = delimitedEnd({ text, start: 0, kind });
 
-  return end === null ? null : tokenIndexAtLength({ source, index, length: end });
+  return end === null ? null : indexAtLength({ source, index, length: end });
 }

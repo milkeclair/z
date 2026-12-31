@@ -39,7 +39,7 @@ export function tokenTextFrom(source: TokenTextSource, index: number): string {
 }
 
 /** 指定字句からの相対UTF-16長を満たす最初の字句を得る。 */
-export function tokenIndexAtLength({
+export function indexAtLength({
   source,
   index,
   length,
