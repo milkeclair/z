@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { refreshDiagnosticSnapshot } from '../../src/diagnosticSnapshot/snapshot';
 import {
@@ -22,7 +23,7 @@ export function analyzeFixture({
   readonly documents: readonly TextDocument[];
   readonly environment?: ShellEnvironment;
   readonly previous?: Partial<DiagnosticState>;
-}): DiagnosticState {
+}) {
   const snapshot = refreshFunctionSnapshot({
     projectRoot,
     documents,
@@ -34,5 +35,18 @@ export function analyzeFixture({
     previous: previous?.diagnostics,
   });
 
-  return { snapshot, diagnostics };
+  function expectFresh() {
+    const fresh = refreshDiagnosticSnapshot({
+      snapshot,
+      environment,
+    });
+
+    expect([...diagnostics.files.keys()]).toEqual([...fresh.files.keys()]);
+
+    for (const [uri, report] of diagnostics.files) {
+      expect(report.items).toEqual(fresh.files.get(uri)?.items);
+    }
+  }
+
+  return { snapshot, diagnostics, expectFresh };
 }
