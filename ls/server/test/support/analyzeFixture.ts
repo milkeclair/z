@@ -12,21 +12,26 @@ export type DiagnosticState = {
   readonly diagnostics: ReturnType<typeof refreshDiagnosticSnapshot>;
 };
 
+type AnalysisInput = {
+  readonly projectRoot: string;
+  readonly documents: readonly TextDocument[];
+  readonly environment?: ShellEnvironment;
+  readonly changedPaths?: readonly string[];
+  readonly previous?: Partial<DiagnosticState>;
+};
+
 /** 開いている文書とシェル環境の解析結果を構築し、編集時は直前の状態から更新する。 */
 export function analyzeFixture({
   projectRoot,
   documents,
   environment = emptyShellEnvironment(),
   previous,
-}: {
-  readonly projectRoot: string;
-  readonly documents: readonly TextDocument[];
-  readonly environment?: ShellEnvironment;
-  readonly previous?: Partial<DiagnosticState>;
-}) {
+  changedPaths,
+}: AnalysisInput) {
   const snapshot = refreshFunctionSnapshot({
     projectRoot,
     documents,
+    changedPaths,
     previous: previous?.snapshot,
   });
   const diagnostics = refreshDiagnosticSnapshot({
