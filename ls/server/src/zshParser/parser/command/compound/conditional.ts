@@ -8,9 +8,9 @@ import type { ParseList } from '../../list/types';
 import { advanceState, currentToken } from '../../state/cursor';
 import type { NodeResult, ParseState, ReadInput } from '../../state/types';
 import { takeKeyword } from './takeKeyword';
-import type { CompoundContents } from './types';
+import type { CompoundContents, CompoundRule } from './types';
 
-export function readIfBody({
+function readIfBody({
   startState,
   readList,
   opening,
@@ -58,7 +58,7 @@ export function readIfBody({
   };
 }
 
-export function readConditionalLoop({
+function readConditionalLoop({
   startState,
   readList,
   kind,
@@ -72,3 +72,17 @@ export function readConditionalLoop({
 
   return { node: { kind, condition: condition.node, body: body.node }, nextState: body.nextState };
 }
+
+function loopRule(kind: 'whileCommand' | 'untilCommand') {
+  return {
+    close: 'done',
+    read: (input: ReadInput<{ readonly readList: ParseList }>) =>
+      readConditionalLoop({ ...input, kind }),
+  } satisfies CompoundRule;
+}
+
+export const conditionalRules = {
+  if: { close: 'fi', read: readIfBody },
+  while: loopRule('whileCommand'),
+  until: loopRule('untilCommand'),
+} satisfies Record<string, CompoundRule>;

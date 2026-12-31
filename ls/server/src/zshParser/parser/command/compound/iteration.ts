@@ -68,14 +68,14 @@ function readValues(valueStart: ParseState, readWord: ReadWord): ValuesRead {
 }
 
 function readVariableHeader({
-  startState,
+  variables,
   syntax,
   readWord,
-}: ReadInput<{
+}: {
+  readonly variables: VariablesRead;
   readonly syntax: 'for' | 'select' | 'foreach';
   readonly readWord: ReadWord;
-}>): IterationHeaderResult {
-  const variables = readVariables(startState, readWord);
+}): IterationHeaderResult {
   const current =
     variables.variables.length === 0
       ? addDiagnostic({
@@ -126,7 +126,7 @@ export function readIterationBody({
 
   const iteration = isOperator(currentToken(current), 'arithmeticStart')
     ? readArithmeticHeader(current)
-    : readVariableHeader({ startState: current, syntax, readWord });
+    : readVariableHeader({ variables: readVariables(current, readWord), syntax, readWord });
   const terms = skipCommandTerm(iteration.nextState);
   const ready = syntax === 'foreach' ? terms : takeKeyword(terms, 'do').nextState;
   const body = readList(ready, endAtKeyword(close));
