@@ -26,5 +26,5 @@ z.socket.select() {
   local -A ready
   REPLY=()
   zselect -A ready "${args[@]}" "${fds[@]}" || return 1
-  REPLY=("${(@k)ready}")
+  z.hash.keys ready
 }
