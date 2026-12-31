@@ -99,11 +99,17 @@ export function createDiagnosticFixture({
     return shell.environment;
   }
 
+  function report(project: ReturnType<typeof prepare>, diagnostics = project.diagnostics) {
+    const items = validateTextDocument({ textDocument: project.textDocument, diagnostics });
+
+    return { items, calls: callDiagnostics(items) };
+  }
+
   function calls(content: string, definitions?: string) {
     const project = prepare(content, { definitions });
 
-    return callDiagnostics(validateTextDocument(project));
+    return report(project).calls;
   }
 
-  return { prepare, environment, calls };
+  return { prepare, environment, calls, report };
 }
