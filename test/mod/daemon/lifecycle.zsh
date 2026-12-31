@@ -51,7 +51,7 @@ repeat 100; do [[ -f $d/run/listed ]] && break; sleep 0.02; done
 [[ $(<"$d/run/started") == "$PWD case1" ]]
 z.daemon.pid name=trial
 old=$REPLY
-z.daemon.runtime trial && [[ $REPLY == "$Z_DAEMON_DIR" ]] || exit 1
+z.daemon.runtime name=trial && [[ $REPLY == "$Z_DAEMON_DIR" ]] || exit 1
 z.daemon._identify "$d/run/broker"
 broker=$REPLY
 kill -KILL $broker
@@ -67,5 +67,5 @@ z.daemon.list >/dev/null
 z.daemon.stop name=trial
 z.daemon.status name=trial >/dev/null
 [[ $REPLY == stopped ]]
-if z.daemon.runtime trial; then exit 1; fi
+if z.daemon.runtime name=trial; then exit 1; fi
 echo pass

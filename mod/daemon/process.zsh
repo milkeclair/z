@@ -10,10 +10,10 @@ z.daemon.prepare() {
   zmodload zsh/stat || return 1
   z.daemon._directory || return 1
   local dir=$REPLY
-  [[ -d $dir ]] || (umask 077; mkdir -- "$dir") 2>/dev/null
+  z.dir.exists "$dir" || (umask 077; z.dir.make path="$dir") 2>/dev/null
   local -A info
-  [[ -d $dir && -O $dir && ! -L $dir ]] && zstat -H info -- "$dir" || return 1
-  (( (info[mode] & 8#77) == 0 )) || return 1
+  z.dir.exists "$dir" && [[ -O $dir && ! -L $dir ]] && zstat -H info -- "$dir" || return 1
+  z.int.is.zero $(( info[mode] & 8#77 )) || return 1
   REPLY=$dir
 }
 
@@ -33,7 +33,7 @@ z.daemon._claim() {
   zsystem flock -t 0 -f lock "$file.lock" 2>/dev/null || return 1
   z.process.started pid=$$ || return 1
   rm -f -- "$file.ready"
-  print -r -- "$$ $REPLY" >| "$file.pid" || return 1
+  z.file.write path="$file.pid" content="$$ $REPLY"$'\n' || return 1
   REPLY=$lock
 }
 
@@ -54,10 +54,10 @@ z.daemon._spawn() {
     umask 077
     unset z_mode
     source "$Z_ROOT/main.zsh" || exit 1
-    if [[ -n $Z_PROCESS_SCOPE_PID ]]; then
+    if z.is.not.null "$Z_PROCESS_SCOPE_PID"; then
       z.process.scope.create || exit 1
     fi
-    if [[ $2 == broker ]]; then
+    if z.is.eq "$2" broker; then
       z.daemon.broker._serve "$1"
     else
       z.daemon._worker "$1" "$2" "$3"
@@ -95,9 +95,9 @@ z.daemon._worker() {
 #  z.daemon.ready
 #  # 登録済みデーモンでのreturn: 0
 z.daemon.ready() {
-  [[ -n $z_daemon_key && -n $z_daemon_dir ]] || return 1
+  z.is.not.null "$z_daemon_key" && z.is.not.null "$z_daemon_dir" || return 1
   z.daemon.broker._request "$z_daemon_dir" "ready $z_daemon_key" || return 1
-  [[ $REPLY == $$ ]]
+  z.is.eq "$REPLY" "$$"
 }
 
 # デーモンの準備完了を待つ。起動済みなら既存のPIDを返す
@@ -173,8 +173,8 @@ z.daemon.stop() {
 #  z.daemon.maintain
 #  # 管理ソケットが有効なら return: 0
 z.daemon.maintain() {
-  [[ -n $z_daemon_dir && -n $z_daemon_key ]] || return 1
-  if [[ -S $z_daemon_dir/control.sock && -n $z_daemon_broker_pid ]] && kill -0 "$z_daemon_broker_pid" 2>/dev/null; then
+  z.is.not.null "$z_daemon_dir" && z.is.not.null "$z_daemon_key" || return 1
+  if [[ -S $z_daemon_dir/control.sock ]] && z.is.not.null "$z_daemon_broker_pid" && kill -0 "$z_daemon_broker_pid" 2>/dev/null; then
     return 0
   fi
   z.daemon.broker._ensure "$z_daemon_dir" || return 1
