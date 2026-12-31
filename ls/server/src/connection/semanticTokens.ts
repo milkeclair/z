@@ -11,9 +11,13 @@ export function zSemanticTokens({
   document,
   programs,
 }: {
-  readonly document: TextDocument;
+  readonly document: TextDocument | undefined;
   readonly programs: readonly CodeProgram[];
 }): SemanticTokens {
+  if (!document || programs.length === 0) {
+    return encodeSpans();
+  }
+
   const spans: Span[] = [];
 
   for (const program of programs) {
@@ -28,5 +32,5 @@ export function zSemanticTokens({
     }
   }
 
-  return { data: encodeSpans(document, disjoint(spans)) };
+  return encodeSpans({ document, spans: disjoint(spans) });
 }

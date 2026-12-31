@@ -87,12 +87,10 @@ function registerColoring({ connection, documents, currentState }: LanguageFeatu
     const { diagnosticSnapshot } = currentState();
     const document = documents.get(params.textDocument.uri);
 
-    return document
-      ? zSemanticTokens({
-          document,
-          programs: diagnosticSnapshot.files.get(document.uri)?.codePrograms ?? [],
-        })
-      : { data: [] };
+    return zSemanticTokens({
+      document,
+      programs: diagnosticSnapshot.files.get(params.textDocument.uri)?.codePrograms ?? [],
+    });
   });
 }
 
