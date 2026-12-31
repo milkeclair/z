@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { createCursor, current } from '../../../../../src/zshParser/lexer/cursor';
+import { createCursor } from '../../../../../src/zshParser/lexer/cursor';
 import { readTextWhile } from '../../../../../src/zshParser/lexer/tokenize/reader/text';
 
-function beforeSpace(cursor: Parameters<typeof current>[0]) {
-  return current(cursor) !== ' ';
+function beforeSpace(character: string) {
+  return character !== ' ';
 }
 
 describe('readTextWhile', () => {
@@ -17,7 +17,7 @@ describe('readTextWhile', () => {
 
       expect(result.value).toBe('🌸定義');
       expect(result.cursor.position.offset).toBe('🌸定義'.length);
-      expect(current(result.cursor)).toBe(' ');
+      expect(result.cursor.character).toBe(' ');
     });
   });
 });

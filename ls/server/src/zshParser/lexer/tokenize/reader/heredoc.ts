@@ -3,7 +3,7 @@ import { hereDocEnd } from '../../../../zshGrammar/hereDocument';
 import type { HereDocRequest } from '../../../../zshGrammar/hereDocument/contracts';
 import type { Token } from '../../../token';
 import type { Cursor } from '../../cursor';
-import { advance, position } from '../../cursor';
+
 import { type LexerDiagnostic, unclosedHereDoc } from '../../diagnostic';
 
 export function readHereDocuments({
@@ -52,19 +52,19 @@ function readHereDocument({
   readonly tokens: readonly Token[];
   readonly diagnostics: readonly LexerDiagnostic[];
 } {
-  const start = position(cursor);
+  const start = cursor.position;
   const endingRange = hereDocEnd({ text: cursor.text, start: start.offset, rules: request });
   const delimiterStart = endingRange?.start ?? -1;
   const delimiterEnd = endingRange?.end ?? cursor.text.length;
   const bodyEnd = delimiterStart < 0 ? cursor.text.length : delimiterStart;
 
-  const body = advance(cursor, bodyEnd - start.offset);
+  const body = cursor.read(bodyEnd - start.offset);
   const metadata = { ...request, closed: delimiterStart >= 0 };
   const bodyToken: Token = {
     kind: 'hereDocBody',
     value: body.value,
     sourceFile,
-    range: { start, end: position(body.cursor) },
+    range: { start, end: body.cursor.position },
     hereDoc: metadata,
   };
 
@@ -76,18 +76,18 @@ function readHereDocument({
         unclosedHereDoc({
           sourceFile,
           delimiter: request.delimiter,
-          range: { start, end: position(body.cursor) },
+          range: { start, end: body.cursor.position },
         }),
       ],
     };
   }
 
-  const ending = advance(body.cursor, delimiterEnd - delimiterStart);
+  const ending = body.cursor.read(delimiterEnd - delimiterStart);
   const endToken: Token = {
     kind: 'hereDocEnd',
     value: ending.value,
     sourceFile,
-    range: { start: position(body.cursor), end: position(ending.cursor) },
+    range: { start: body.cursor.position, end: ending.cursor.position },
     hereDoc: metadata,
   };
 

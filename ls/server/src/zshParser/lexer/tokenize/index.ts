@@ -1,6 +1,6 @@
 import { again, done, loop } from '../../../util/loop';
 import type { Token, TokenizeOptions } from '../../token';
-import { createCursor, eof, position } from '../cursor';
+import { createCursor } from '../cursor';
 import { type LexerDiagnostic, unclosedHereDoc } from '../diagnostic';
 import type { LexicalPosition } from './context/position';
 import { createLexicalContext, type LexicalContext } from './context/scope';
@@ -21,7 +21,7 @@ export function tokenize(input: string, options: TokenizeOptions = {}): Tokenize
   const diagnostics: LexerDiagnostic[] = [];
 
   const location = loop(initial, (current) => {
-    if (eof(current.cursor) && !current.context.hereDocuments.isReady) {
+    if (current.cursor.character === '' && !current.context.hereDocuments.isReady) {
       return done(current);
     }
 
@@ -38,7 +38,7 @@ export function tokenize(input: string, options: TokenizeOptions = {}): Tokenize
     return again(step.next);
   });
 
-  const end = position(location.cursor);
+  const end = location.cursor.position;
   tokens.push({ kind: 'eof', value: '', sourceFile, range: { start: end, end } });
 
   for (const diagnostic of unclosedHereDocuments(location.context, { sourceFile, end })) {
@@ -50,7 +50,7 @@ export function tokenize(input: string, options: TokenizeOptions = {}): Tokenize
 
 function unclosedHereDocuments(
   context: LexicalContext | null,
-  origin: { readonly sourceFile: string; readonly end: ReturnType<typeof position> },
+  origin: { readonly sourceFile: string; readonly end: LexicalPosition['cursor']['position'] },
 ): readonly LexerDiagnostic[] {
   const diagnostics: LexerDiagnostic[] = [];
 

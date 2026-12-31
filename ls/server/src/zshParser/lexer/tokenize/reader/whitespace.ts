@@ -1,7 +1,7 @@
 import { isHorizontalWhitespace } from '../../../../util/isHorizontalWhitespace';
 import type { Token } from '../../../token';
 import type { Cursor, ReadResult } from '../../cursor';
-import { current, position } from '../../cursor';
+
 import { readTextWhile } from './text';
 
 type WhitespaceReadContext = {
@@ -10,10 +10,10 @@ type WhitespaceReadContext = {
 };
 
 export function readWhitespace({ sourceFile, cursor }: WhitespaceReadContext): ReadResult<Token> {
-  const start = position(cursor);
+  const start = cursor.position;
   const result = readTextWhile({
     cursor,
-    shouldContinue: (nextCursor) => isHorizontalWhitespace(current(nextCursor)),
+    shouldContinue: isHorizontalWhitespace,
   });
 
   return {
@@ -21,7 +21,7 @@ export function readWhitespace({ sourceFile, cursor }: WhitespaceReadContext): R
       kind: 'whitespace',
       value: result.value,
       sourceFile,
-      range: { start, end: position(result.cursor) },
+      range: { start, end: result.cursor.position },
     },
     cursor: result.cursor,
   };
