@@ -16,17 +16,12 @@ z.wtproxy.start.serve.pipe._pair() {
   local active_path=$3
   local active_check_started=false
 
-  zmodload zsh/zselect
-  zmodload zsh/system
-
   # 左右の接続を閉じる
-  trap "z.io.null ztcp -c $left_fd; z.io.null ztcp -c $right_fd; exit 0" INT TERM EXIT
+  trap "z.io.null z.socket.close fd=$left_fd; z.io.null z.socket.close fd=$right_fd; exit 0" INT TERM EXIT
 
   while true; do
-    local -A ready=()
-    zselect -A ready $left_fd $right_fd || return
+    z.socket.select $left_fd $right_fd || return
 
-    z.hash.keys ready
     for fd in "${REPLY[@]}"; do
       local out_fd=$right_fd
       z.is.eq $fd $right_fd && out_fd=$left_fd
@@ -42,16 +37,7 @@ z.wtproxy.start.serve.pipe._pair() {
         z.wtproxy.start.serve.pipe.active.is._current "$active_path" || return
       fi
 
-      # サイズは8kbだが、適当なので変えてもいい
-      sysread -i $fd -o $out_fd -s 8192
-      local exit_status=$?
-      case $exit_status in
-        0)
-          ;;
-        *)
-          return
-          ;;
-      esac
+      z.socket.read fd=$fd to=$out_fd || return
     done
   done
 }

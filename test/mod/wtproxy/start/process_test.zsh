@@ -256,7 +256,6 @@ z.t.describe "z.wtproxy.start._serve"; {
 
       z.t.expect.includes "$zmodload_content" "zsh/net/tcp" skip_unmock=true
       z.t.expect.includes "$zmodload_content" "zsh/zselect" skip_unmock=true
-      z.t.expect.includes "$zmodload_content" "zsh/system" skip_unmock=true
       z.t.expect.includes "$ztcp_content" "-l 3000" skip_unmock=true
       z.t.expect.includes "$ztcp_content" "-l 3002" skip_unmock=true
       z.t.expect "$zselect_content" "-A ready 11 12" skip_unmock=true
