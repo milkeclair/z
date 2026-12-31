@@ -3,19 +3,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, vi } from 'vitest';
 import { refreshFunctionSnapshot } from '../../src/refreshFunctions/main';
+import { greeting } from '../support/greeting';
 import { markedDocument } from '../support/markedDocument';
 import { createTemporaryDirectories } from '../support/tempDirectories';
-
-const definition = [
-  '# Greeting',
-  '# $1: first',
-  '# $2?: second',
-  '# $@: tail',
-  '# $one: option one',
-  '# $two?: option two',
-  '  function greet { : }',
-  '',
-].join('\n');
 
 function greetSignature(parameter: '$1' | '$2' | 'two=') {
   const parameters = [
@@ -45,7 +35,7 @@ function greetSignature(parameter: '$1' | '$2' | 'two=') {
 export function createProviderFixture() {
   const directories = createTemporaryDirectories();
 
-  function prepare(source: string, definitions = definition) {
+  function prepare(source: string, definitions = greeting) {
     const root = directories.create('z-provider-');
     const filename = path.join(root, '日本語 name.zsh');
     const definitionUri = pathToFileURL(filename).href;
