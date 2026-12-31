@@ -51,6 +51,13 @@ function matchingRecords(records: readonly string[], text: string): readonly str
   return records.filter((record) => record.includes(text));
 }
 
+function recentMatches(
+  parsed: () => readonly string[],
+  { start, text }: { start: number; text: string },
+) {
+  return () => matchingRecords(parsed().slice(start), text);
+}
+
 describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('編集の解析をまとめる場合', () => {
     test('連続編集を最新内容の一回の解析へまとめ、補完要求では待機せず反映する', async () => {
@@ -96,12 +103,14 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       const latest = `Version ${LastEditVersion}`;
 
       await expect
-        .poll(() => matchingRecords(parsed().slice(before.length), latest))
+        .poll(recentMatches(parsed, { start: before.length, text: latest }))
         .toEqual([expect.stringContaining('quiet_latest')]);
       expect(parsed().at(-1)).toContain(latest);
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('保留中の編集を補完・定義・hoverの要求で反映する場合', () => {
     test('以前の補完項目を解決しても最新の文書情報を返す', async () => {
       const { client, uri, caller } = await openProviderProject();
@@ -145,7 +154,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       ).toMatchObject({ contents: { value: expect.stringContaining('Fresh docs') } });
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('保留中の編集を診断・署名要求で反映する場合', () => {
     test('文書診断では最新の引数契約を使う', async () => {
       const { client, uri, caller } = await openProviderProject();
@@ -203,7 +214,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       });
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('保存・終了で保留中の通知を反映する場合', () => {
     test('save/closeはdisk通知とbuffer更新を併せて反映する', async () => {
       const { client, root, filename, uri, caller } = await openProviderProject();

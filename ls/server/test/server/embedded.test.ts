@@ -91,7 +91,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       }
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('コード引数の補完を要求する場合', () => {
     test('完成した引用と編集途中の引用の補完範囲を返す', async () => {
       const { root, uri, client } = createEmbeddedProject();
@@ -126,7 +128,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       }
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('コード引数の関数と引数情報を参照する場合', () => {
     test('編集後のコードでhover・定義・署名と外側の型情報を返す', async () => {
       const { root, definitionUri, uri, client } = createEmbeddedProject();
@@ -178,7 +182,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       }
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('コード引数の色分けを要求する場合', () => {
     test('コードの色分けを返し、許可値と通常文字列へ編集した場合は解除する', async () => {
       const { root, uri, client } = createEmbeddedProject();
@@ -209,7 +215,9 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
       }
     });
   });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
   describe('コード引数内だけの関数を参照する場合', () => {
     test('内部の定義までの位置を返し、外側の補完へ漏らさない', async () => {
       const { root, uri, client } = createEmbeddedProject();

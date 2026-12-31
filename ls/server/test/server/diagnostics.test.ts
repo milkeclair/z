@@ -41,7 +41,7 @@ async function openDiagnosticProject() {
 }
 
 describe('startServer', { timeout: LspTimeout.test }, () => {
-  describe('診断を取得する場合', () => {
+  describe('引用を含む引数を診断する場合', () => {
     test('引用した名前付き引数の診断・署名・hoverを実サーバーで返す', async () => {
       const root = createProjectDirectory();
       const caller = pathToFileURL(path.join(root, 'caller.zsh')).href;
@@ -97,7 +97,11 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
         await client.close();
       }
     });
+  });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
+  describe('シェル環境を解決する場合', () => {
     test('シェル環境を解決し、依存先の引数変更と診断抑制を反映する', async () => {
       const { client, caller, definitionUri, request } = await openDiagnosticProject();
 
@@ -126,7 +130,11 @@ describe('startServer', { timeout: LspTimeout.test }, () => {
 
       expect(await request()).toMatchObject({ items: [] });
     });
+  });
+});
 
+describe('startServer', { timeout: LspTimeout.test }, () => {
+  describe('モジュールを読み込む場合', () => {
     test('moduleの読み込み宣言を編集すると未編集文書の診断も更新する', async () => {
       const root = createProjectDirectory();
       fs.writeFileSync(path.join(root, '.zshrc'), '');
