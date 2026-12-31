@@ -1,13 +1,13 @@
 import { createConnection, ProposedFeatures, TextDocuments } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { flushAnalysis } from './server/analysis';
+import { requestAnalysis } from './server/analysis';
 import { registerServerLifecycle } from './server/lifecycle';
 import { registerLanguageFeatures } from './server/providers';
 import { createServerState, type ServerContext } from './server/state';
 import { createIoState } from './util/ioState';
 
 function currentLanguageState(context: ServerContext) {
-  flushAnalysis(context);
+  requestAnalysis(context, { kind: 'flush' });
   const { analysis, client } = context.sessionState.read();
 
   return {
