@@ -12,10 +12,7 @@ z.process.scope.create() {
   local pid=$sysparams[pid]
   if [[ $OSTYPE == linux* ]]; then
     z.arg.named slice "$@" default=app.slice && local slice=$REPLY
-    [[ $slice == [a-zA-Z0-9]*.slice && $slice != *[^a-zA-Z0-9_.-]* ]] || return 1
-    local unit="z-shell-$pid.scope"
-    z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail 3 Delegate b true PIDs au 1 "$pid" Slice s "$slice" 0 || return 1
-    z.process.scope.systemd._await "$unit" || return 1
+    z.process.scope.systemd.create "$slice" || return 1
   elif [[ $OSTYPE != darwin* ]]; then
     return 1
   fi

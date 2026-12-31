@@ -30,3 +30,53 @@ z.process.scope.systemd._await() {
   done
   return 1
 }
+
+# 現在のプロセスを指定sliceの新規scopeへ移す
+#
+# $1: slice名
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.process.scope.systemd.create app.slice
+#  # 結果: 現在のプロセスをapp.sliceに配置する
+z.process.scope.systemd.create() {
+  [[ $# == 1 && $1 == [a-zA-Z0-9]*.slice && $1 != *[^a-zA-Z0-9_.-]* ]] || return 1
+  zmodload zsh/system || return 1
+  local pid=$sysparams[pid] slice=$1
+  local unit="z-shell-$pid.scope"
+  z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail 3 Delegate b true PIDs au 1 "$pid" Slice s "$slice" 0 || return 1
+  z.process.scope.systemd._await "$unit" || return 1
+}
+
+# ユーザーのscopeまたはsliceの資源上限を設定する
+#
+# $unit: 対象のscopeまたはslice
+# $cpu: 1秒あたりのCPU時間（マイクロ秒）
+# $memory?: MemoryHigh（バイト）
+# $create?: 新しいsliceを作成する場合はtrue
+# REPLY: null
+# return: 0|1
+#
+# example:
+#  z.process.scope.systemd.limit unit=example.slice cpu=2000000
+#  # 結果: 既存のexample.sliceを2 CPU相当に制限する
+z.process.scope.systemd.limit() {
+  z.arg.named unit "$@" && local unit=$REPLY
+  z.arg.named cpu "$@" && local cpu=$REPLY
+  z.arg.named memory "$@" && local memory=$REPLY
+  z.arg.named create "$@" default=false && local create=$REPLY
+  [[ $unit == [a-zA-Z0-9]*.(slice|scope) && $unit != *[^a-zA-Z0-9_.-]* && $cpu == <-> ]] || return 1
+  local -a props=(CPUQuotaPerSecUSec t "$cpu")
+  if [[ -n $memory ]]; then
+    [[ $memory == <-> ]] || return 1
+    props+=(MemoryHigh t "$memory")
+  fi
+  if [[ $create == true && $unit == *.slice ]]; then
+    z.process.scope.systemd._call StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail $(( $#props / 3 )) "${props[@]}" 0
+  elif [[ $create == false ]]; then
+    z.process.scope.systemd._call SetUnitProperties 'sba(sv)' "$unit" true $(( $#props / 3 )) "${props[@]}"
+  else
+    return 1
+  fi
+}
