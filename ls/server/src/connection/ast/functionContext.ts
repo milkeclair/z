@@ -45,7 +45,7 @@ function declarationAt(
     : null;
 }
 
-export function ownerFunction(
+function ownerFunction(
   projectTargets: FunctionTargets,
   cursor: DefinitionCursor,
 ): FunctionTarget | null {
@@ -71,7 +71,7 @@ export function ownerFunction(
   return null;
 }
 
-export function targetAtName(
+function targetAtName(
   projectTargets: FunctionTargets,
   cursor: FunctionCursor,
 ): FunctionTarget | null {
@@ -93,4 +93,19 @@ export function targetAtName(
     syntax: command.syntax,
     location: lookupLocation(cursor),
   });
+}
+
+/** カーソルの名前が指す関数と、引数を所有する関数を区別する。 */
+export function functionAt({
+  projectTargets,
+  cursor,
+  role,
+}: {
+  readonly projectTargets: FunctionTargets;
+  readonly cursor: FunctionCursor;
+  readonly role: 'name' | 'owner';
+}): FunctionTarget | null {
+  return role === 'owner'
+    ? ownerFunction(projectTargets, cursor)
+    : targetAtName(projectTargets, cursor);
 }

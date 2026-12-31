@@ -5,7 +5,7 @@ import type { FunctionParameter } from '../zshHydrator/contracts';
 import { CallArgument } from './ast/callArgument';
 import { callAt } from './ast/callAt';
 import type { Cursor } from './ast/cursor';
-import { ownerFunction } from './ast/functionContext';
+import { functionAt } from './ast/functionContext';
 import { lookupLocation } from './ast/lookupLocation';
 import { parameterArgument } from './ast/parameter';
 import { parameterLabel } from './parameterLabel';
@@ -34,7 +34,7 @@ export function zArgumentHover(projectTargets: FunctionTargets, cursor: Cursor) 
     };
   }
 
-  const owner = ownerFunction(projectTargets, cursor);
+  const owner = functionAt({ projectTargets, cursor, role: 'owner' });
   const argument =
     owner &&
     parameterArgument({ body: owner.definition.syntax.body, parameters: owner.info.args, cursor });
