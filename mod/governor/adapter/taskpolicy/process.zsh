@@ -25,22 +25,74 @@ z.governor.adapter.taskpolicy._init() {
 #  z.governor.adapter.taskpolicy._limit 123 3
 #  # 結果: 123とその子孫の優先度を下げる
 z.governor.adapter.taskpolicy._limit() {
-  local id=$1 pid flag=-b
-  (( $2 )) || flag=-B
-  local marker=$zgov_dir/throttled.$id
-  if [[ $flag == -b ]]; then
-    : >| "$marker" || return 1
+  local id=$1 marker=$zgov_dir/throttled.$1
+  local pid stamp parent external active row failed=0
+  local -A saved owned
+  if [[ -f $marker ]]; then
+    while read -r pid stamp active; do
+      [[ $pid == <1-> && $stamp == <->.<-> && $active == [01] ]] || return 1
+      saved[$pid]=$stamp
+      owned[$pid]=$active
+    done < "$marker"
+  elif (( !$2 )); then
+    return 0
   fi
-  local failed=0
-  for pid in ${=zgov_members[$id]}; do
+
+  # 親から子への順序を維持し、起点終了後も記録済みのPIDを照合する。
+  local -aU pids=(${=zgov_members[$id]} ${(k)saved})
+  local -a changes records
+  local -A seen inherited
+  z.governor.adapter.taskpolicy._snapshot "${pids[@]}" || return 1
+  for row in "${REPLY[@]}"; do
+    read -r pid stamp parent external <<< "$row"
     [[ $pid == <1-> ]] || continue
-    # 観測後のPID再利用を確認してから操作する。
-    z.process.started pid=$pid 2>/dev/null || continue
+    seen[$pid]=1
+    if [[ ${saved[$pid]} == "$stamp" ]]; then
+      active=${owned[$pid]}
+    elif [[ -n ${saved[$pid]} || -z ${zgov_stamp[$pid]} ]]; then
+      continue
+    elif (( external )); then
+      # 制限開始後に生まれた子だけが、親の外部指定を引き継ぐ。
+      active=${inherited[$parent]:-0}
+    elif (( $2 )); then
+      active=1
+    else
+      continue
+    fi
+    records+=("$pid $stamp $active")
+    (( active )) || continue
+    (( external )) && inherited[$pid]=1
+    if (( ($2 && !external) || (!$2 && external) )); then
+      changes+=("$pid")
+    fi
+  done
+  for pid in "${pids[@]}"; do
+    if [[ -z ${seen[$pid]} ]] && kill -0 "$pid" 2>/dev/null; then
+      return 1
+    fi
+  done
+
+  local flag=-B
+  if (( $2 )); then
+    flag=-b
+    # 操作直後に異常終了しても、次の任期で復旧できるよう先に保存する。
+    (( $#records )) || return 1
+    print -rl -- "${records[@]}" >| "$marker.tmp" && mv -f -- "$marker.tmp" "$marker" || return 1
+  fi
+  for pid in "${changes[@]}"; do
+    if ! z.process.started pid=$pid 2>/dev/null; then
+      kill -0 "$pid" 2>/dev/null && failed=1
+      continue
+    fi
+    if [[ -z ${zgov_stamp[$pid]} ]]; then
+      failed=1
+      continue
+    fi
     [[ $REPLY == "${zgov_stamp[$pid]}" ]] || continue
     command taskpolicy "$flag" -p "$pid" 2>/dev/null || failed=1
   done
   if [[ $flag == -B && $failed == 0 ]]; then
-    rm -f -- "$marker"
+    rm -f -- "$marker" || return 1
   fi
   return $failed
 }
